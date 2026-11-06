@@ -1,0 +1,126 @@
+=== PagaPress – Checkout, Cart Recovery & Order Bumps for WooCommerce ===
+Contributors: CHANGE-ME
+Tags: woocommerce, checkout, abandoned cart, order bump, side cart
+Requires at least: 6.3
+Tested up to: 7.1
+Requires PHP: 7.4
+Stable tag: 1.1.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+All-in-one WooCommerce checkout: one-page or multi-step, side cart, order bumps, cart recovery, promotions, delivery slots. No licence, all free.
+
+== Description ==
+
+PagaPress improves the WooCommerce checkout **without replacing it**. Your payment gateways, shipping plugins and tracking keep working, because PagaPress keeps WooCommerce's own checkout form, its submit request, every standard hook and the order-received page. It never unhooks other plugins.
+
+It works with both the **classic checkout** (shortcode) and the **Checkout block**. Every feature is a module you can switch on or off, and turning one off never breaks your store.
+
+= Checkout =
+* 5 accessible designs (WCAG 2.2 AA), your logo and colours, and a distraction-free checkout page.
+* One-page or multi-step layout, with a collapsible order summary on mobile.
+* Field editor: reorder, rename, hide or add fields, and show fields only when a condition is met.
+* Address autocomplete that needs no API key (OpenStreetMap via Photon), or Google Places with your own key. House and flat numbers are kept.
+* Trust badges, a guarantee text and a coupon toggle.
+
+= Grow the order =
+* Order bumps with rules, on the classic checkout, the Checkout block and the side cart.
+* Side cart with a rewards bar (free shipping, a discount or a free gift at spending tiers) and recommendations.
+* Fast checkout inside the side cart, a "Buy now" button and an option to skip the cart page.
+* Post-purchase offer on the thank-you page, plus a next-order coupon.
+* Promotions: buy X get Y, quantity tiers, cart discounts, free shipping, free gifts and role pricing, with stacking rules. "You saved" is shown in the cart, checkout and emails, and taxes are calculated correctly.
+* Promo links that apply a discount automatically, and an optional exit-intent coupon popup.
+
+= Win back abandoned carts =
+* Captures carts on the classic checkout, the Checkout block and from any add-to-cart button.
+* Up to 5 reminder emails, each with an optional unique coupon that is single-use, locked to the shopper's email and set to expire.
+* Never emails someone who already ordered: the shopper's orders are checked again right before every send.
+* Bot and spam filter, a "did you mean gmail.com?" typo hint, and a consent notice or checkbox.
+* Recovery links restore the exact cart. A holdout group shows how many sales the emails really add.
+* Optional SMS (Twilio) and signed webhooks (Zapier, Make, n8n).
+
+= Delivery, affiliates and insights =
+* Delivery dates and time slots with a capacity per slot, cutoffs, holidays and slot fees, plus pickup scheduling. Off by default.
+* Affiliates: referral links and coupons, commission rules per affiliate, product or category, hold periods, refund reversal, payouts and an affiliate dashboard. Off by default.
+* Analytics based on real orders: conversion rate, order bump, upsell and recovered revenue.
+* Diagnostics: a hook inspector that shows which plugins run on your checkout, conflict hints, a system report and a bypass link (`?pagapress_bypass=1`) that shows the stock WooCommerce checkout.
+
+PagaPress has no licence key, no paid tiers and no kill switch. Nothing phones home.
+
+== Installation ==
+
+1. In WordPress, go to **Plugins → Add New**, search for "PagaPress", then install and activate it. WooCommerce must be active.
+2. Open **PagaPress → Settings → Modules** and choose the features you want.
+3. Open each module's tab to adjust it. Order bumps, post-purchase offers, promotions, recovery emails, delivery slots and affiliates each have their own screen in the PagaPress menu.
+4. Optional: if your store gets a lot of traffic, set a real server cron job for WordPress so recovery emails are sent on time. **PagaPress → Cart recovery → Health** shows how.
+
+== Frequently Asked Questions ==
+
+= Does it replace the WooCommerce checkout? =
+No. PagaPress restyles and extends WooCommerce's own checkout and keeps every standard hook, so payment gateways and other checkout plugins keep working. Add `?pagapress_bypass=1` to the checkout URL (as an administrator) to see the stock checkout at any time.
+
+= Does it work with the Checkout block? =
+Yes. Designs, the distraction-free page, order bumps, the side cart, address autocomplete, cart recovery, delivery slots, promotions, the thank-you page and analytics all work on the Checkout block. The multi-step layout and conditional fields need the classic checkout; the Modules screen shows which features support the block.
+
+= Is it compatible with HPOS? =
+Yes. PagaPress declares compatibility with WooCommerce's High-Performance Order Storage and the Cart and Checkout blocks.
+
+= Will it slow down my store? =
+Scripts load only on the pages that need them, use plain JavaScript and make no extra calls to your payment gateways. Data is kept in indexed tables and purged on a schedule.
+
+= Does it work with page caching? =
+Yes. Checkout and cart pages are never cached. On cached pages, PagaPress refreshes its security token automatically, and affiliate visits are recorded through an uncached request.
+
+= Where are translations? =
+`languages/pagapress.pot` is the template. Translations from translate.wordpress.org load automatically.
+
+== External services ==
+
+PagaPress works without any external service. The features below contact third parties only as described here.
+
+= Photon address search (komoot / OpenStreetMap) =
+Used by the **Address autocomplete** module when the provider is set to "OpenStreetMap via Photon", which is the default. When a shopper types at least 3 characters into the street address field, your server sends the typed text, the selected country and the store language to the Photon server and returns the suggestions. The request is proxied and cached by your site, so the shopper's IP address is not sent. Nothing is sent until the shopper types into that field. You can switch the module off, choose Google instead, or enter your own Photon server.
+Service: https://photon.komoot.io/ (run by komoot GmbH, using OpenStreetMap data, © OpenStreetMap contributors, ODbL). Terms and privacy: https://www.komoot.com/terms-of-service and https://www.komoot.com/privacy. OpenStreetMap copyright: https://www.openstreetmap.org/copyright
+
+= Google Places API (New) =
+Used only if you choose "Google Places" as the address provider and enter your own API key. The shopper's browser sends the typed address text, a session token and your key directly to Google to get suggestions and the selected place's address.
+Terms: https://cloud.google.com/maps-platform/terms. Privacy: https://policies.google.com/privacy
+
+= Twilio (SMS) =
+Used only if you enable the SMS channel in **Cart recovery** and enter your Twilio credentials. For carts whose shopper ticked the SMS consent box, your server sends the phone number and the reminder text to Twilio.
+Terms: https://www.twilio.com/en-us/legal/tos. Privacy: https://www.twilio.com/en-us/legal/privacy
+
+= Webhooks (URLs you configure) =
+Used only if you add webhook URLs in **Cart recovery**. Your server sends cart events (abandoned, recovered, lost, message sent) to those URLs, including the cart contents, totals and the shopper's email, signed with HMAC-SHA256. The receiving service is chosen and controlled by you, for example Zapier, Make or n8n.
+
+= DNS lookups =
+* If you enable "Check that the email domain can receive mail" (off by default), your server does a DNS MX lookup of the domain part of the shopper's email address through its own DNS resolver.
+* The **Cart recovery → Health** panel looks up your store's "From" domain (SPF/DMARC records) when an administrator opens it.
+
+== Screenshots ==
+
+1. Multi-step checkout with the Clean design and an order bump.
+2. Side cart with the rewards bar and recommendations.
+3. Cart recovery: abandoned carts list and the email sequence editor.
+4. Promotions: rule editor with conditions and stacking.
+5. Analytics dashboard: conversion, bump, upsell and recovered revenue.
+6. Delivery slots on the Checkout block.
+
+== Changelog ==
+
+= 1.1.0 =
+* New: Delivery and pickup slots module with capacity, cutoffs, holidays and slot fees.
+* New: Promotions module (buy X get Y, quantity tiers, cart discounts, free shipping, gifts, promo links, exit-intent coupon). Discounts are tax-correct, and the side-cart reward discount is now a coupon line instead of a negative fee.
+* New: Affiliates module (referral links and coupons, commission rules, hold periods, refund reversal, payouts, affiliate dashboard).
+* New: Fast checkout in the side cart, Buy now, skip cart page, next-order coupon and rule-based thank-you content.
+* Improved: recovery emails include a plain-text part; email coupons are applied by the recovery link; security tokens on cached pages refresh themselves.
+* Fixed: a shopper who typed a test or disposable email no longer loses cart recovery for the session.
+* Fixed: notice contrast on the Dark design.
+
+= 1.0.0 =
+* First release: checkout designs and layouts, field editor, address autocomplete, order bumps, side cart, post-purchase offers, cart recovery, analytics and diagnostics.
+
+== Upgrade Notice ==
+
+= 1.1.0 =
+Adds delivery slots, promotions and affiliates (the new modules are off or rule-free until you configure them). Database tables are created automatically.

@@ -1,0 +1,66 @@
+/* PagaPress delivery & pickup picker (classic checkout) + block hints. Uses core tokens from pagapress.css. */
+.pagapress-delivery {
+	margin: 0 0 var(--pagapress-gap);
+	padding: var(--pagapress-gap);
+	border: 1px solid var(--pagapress-border);
+	border-radius: var(--pagapress-radius);
+	background: var(--pagapress-bg);
+	color: var(--pagapress-text);
+}
+.pagapress-delivery[hidden] { display: none; }
+.pagapress-delivery[aria-busy="true"] { opacity: 0.7; }
+.pagapress-delivery__title { margin: 0 0 12px; font-size: 1.1em; }
+.pagapress-delivery__group { margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
+.pagapress-delivery__group[hidden] { display: none; }
+.pagapress-delivery__legend { padding: 0; margin: 0 0 8px; font-weight: 600; }
+.pagapress-delivery__week { margin: 0 0 10px; }
+.pagapress-delivery__week-title { margin: 0 0 6px; font-size: 0.875em; color: var(--pagapress-muted); }
+.pagapress-delivery__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+
+.pagapress-delivery__chip { position: relative; display: inline-flex; margin: 0; cursor: pointer; }
+.pagapress-delivery__chip-input {
+	position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0;
+	clip: rect(0, 0, 0, 0);
+}
+.pagapress-delivery__chip-body {
+	display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+	min-width: 64px; min-height: 52px; padding: 6px 10px;
+	border: 1px solid var(--pagapress-border); border-radius: var(--pagapress-radius);
+	background: var(--pagapress-surface); line-height: 1.2; text-align: center;
+}
+.pagapress-delivery__dow { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.03em; color: var(--pagapress-muted); }
+.pagapress-delivery__day { font-weight: 600; }
+.pagapress-delivery__chip-input:checked + .pagapress-delivery__chip-body {
+	border-color: var(--pagapress-primary); background: var(--pagapress-primary); color: var(--pagapress-primary-contrast);
+}
+.pagapress-delivery__chip-input:checked + .pagapress-delivery__chip-body .pagapress-delivery__dow { color: inherit; }
+.pagapress-delivery__chip-input:focus-visible + .pagapress-delivery__chip-body {
+	outline: 2px solid var(--pagapress-primary); outline-offset: 2px; box-shadow: var(--pagapress-focus);
+}
+
+.pagapress-delivery__options { display: grid; gap: 8px; }
+.pagapress-delivery__option {
+	display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px;
+	min-height: 44px; margin: 0; padding: 8px 12px;
+	border: 1px solid var(--pagapress-border); border-radius: var(--pagapress-radius);
+	cursor: pointer;
+}
+.pagapress-delivery__option:has(input:checked) { border-color: var(--pagapress-primary); box-shadow: inset 0 0 0 1px var(--pagapress-primary); }
+.pagapress-delivery__option input { margin: 0; width: 18px; height: 18px; flex: none; }
+.pagapress-delivery__slot-label { flex: 1 1 auto; }
+.pagapress-delivery__address { display: block; font-size: 0.875em; color: var(--pagapress-muted); }
+.pagapress-delivery__slot-meta { display: inline-flex; gap: 8px; font-size: 0.875em; }
+.pagapress-delivery__left { color: var(--pagapress-danger); font-weight: 600; }
+.pagapress-delivery__fee { color: var(--pagapress-muted); }
+.pagapress-delivery__hint, .pagapress-delivery__empty, .pagapress-delivery__msg { margin: 0 0 8px; color: var(--pagapress-muted); }
+.pagapress-delivery__msg:not(:empty) { display: block; color: var(--pagapress-danger); }
+.pagapress-delivery__native input[type="date"] { min-height: 44px; }
+
+.pagapress-delivery-hint { margin: 4px 0 0; font-size: 0.875em; color: var(--pagapress-muted); }
+.pagapress-delivery-hint:empty { display: none; }
+
+.pagapress-delivery-details__table th { width: 40%; }
+
+@media (forced-colors: active) {
+	.pagapress-delivery__chip-input:checked + .pagapress-delivery__chip-body { outline: 3px solid Highlight; }
+}

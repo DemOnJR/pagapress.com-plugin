@@ -1,0 +1,166 @@
+<?php
+/**
+ * Settings storage and sanitization.
+ *
+ * Option `pagapress_settings` = [ 'modules' => [ id => bool ], '<module id>' => [ key => value ] ].
+ *
+ * @package PagaPress
+ */
+
+namespace PagaPress;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Settings {
+
+	const OPTION = 'pagapress_settings';
+
+	/** @var array|null */
+	private static $cache = null;
+
+	public static function all(): array {
+		if ( null === self::$cache ) {
+			$raw         = get_option( self::OPTION, array() );
+			self::$cache = is_array( $raw ) ? $raw : array();
+		}
+		return self::$cache;
+	}
+
+	public static function flush_cache(): void {
+		self::$cache = null;
+	}
+
+	/**
+	 * Get a module option, merged with the module's defaults.
+	 *
+	 * @param string $module  Module id.
+	 * @param string $key     Key.
+	 * @param mixed  $default Fallback.
+	 * @return mixed
+	 */
+	public static function get( string $module, string $key, $default = null ) {
+		$all = self::all();
+		if ( isset( $all[ $module ] ) && is_array( $all[ $module ] ) && array_key_exists( $key, $all[ $module ] ) ) {
+			return $all[ $module ][ $key ];
+		}
+		$defaults = self::defaults_for( $module );
+		return array_key_exists( $key, $defaults ) ? $defaults[ $key ] : $default;
+	}
+
+	/** All options for a module merged with defaults. */
+	public static function module( string $module ): array {
+		$all   = self::all();
+		$saved = isset( $all[ $module ] ) && is_array( $all[ $module ] ) ? $all[ $module ] : array();
+		return array_merge( self::defaults_for( $module ), $saved );
+	}
+
+	public static function defaults_for( string $module ): array {
+		$m = Plugin::instance()->module( $module );
+		return $m ? $m->defaults() : array();
+	}
+
+	public static function module_enabled( string $module ): bool {
+		$all = self::all();
+		if ( isset( $all['modules'][ $module ] ) ) {
+			return (bool) $all['modules'][ $module ];
+		}
+		$m = Plugin::instance()->module( $module );
+		return $m ? $m->enabled_by_default() : false;
+	}
+
+	/** Persist values for a module (already sanitized). */
+	public static function update_module( string $module, array $values ): void {
+		$all            = self::all();
+		$all[ $module ] = array_merge( isset( $all[ $module ] ) && is_array( $all[ $module ] ) ? $all[ $module ] : array(), $values );
+		update_option( self::OPTION, $all, false );
+		self::$cache = $all;
+	}
+
+	public static function set_module_enabled( string $module, bool $enabled ): void {
+		$all                       = self::all();
+		$all['modules'][ $module ] = $enabled;
+		update_option( self::OPTION, $all, false );
+		self::$cache = $all;
+	}
+
+	/**
+	 * Sanitize a list of raw values against a module's schema.
+	 *
+	 * @param array $schema Module fields().
+	 * @param array $raw    Raw input (e.g. $_POST[module]).
+	 * @return array
+	 */
+	public static function sanitize( array $schema, array $raw ): array {
+		$out = array();
+		foreach ( $schema as $field ) {
+			if ( empty( $field['key'] ) || 'heading' === ( $field['type'] ?? '' ) ) {
+				continue;
+			}
+			$key         = $field['key'];
+			$out[ $key ] = self::sanitize_field( $field, $raw[ $key ] ?? null );
+		}
+		return $out;
+	}
+
+	/**
+	 * Sanitize one value by field type.
+	 *
+	 * @param array $field Schema item.
+	 * @param mixed $value Raw value.
+	 * @return mixed
+	 */
+	public static function sanitize_field( array $field, $value ) {
+		$type = $field['type'] ?? 'text';
+		switch ( $type ) {
+			case 'checkbox':
+				return ! empty( $value ) && 'no' !== $value;
+			case 'number':
+				$num = is_numeric( $value ) ? $value + 0 : ( $field['default'] ?? 0 );
+				if ( isset( $field['min'] ) && $num < $field['min'] ) {
+					$num = $field['min'];
+				}
+				if ( isset( $field['max'] ) && $num > $field['max'] ) {
+					$num = $field['max'];
+				}
+				return $num;
+			case 'select':
+				$options = array_map( 'strval', array_keys( $field['options'] ?? array() ) );
+				$value   = is_scalar( $value ) ? (string) $value : '';
+				return in_array( $value, $options, true ) ? $value : ( $options[0] ?? '' );
+			case 'multiselect':
+			case 'roles':
+				$options = array_map( 'strval', array_keys( $field['options'] ?? array() ) );
+				$value   = is_array( $value ) ? array_map( 'strval', $value ) : array();
+				return 'roles' === $type ? array_values( array_map( 'sanitize_key', $value ) ) : array_values( array_intersect( $value, $options ) );
+			case 'products':
+			case 'categories':
+				if ( is_string( $value ) ) {
+					$value = explode( ',', $value );
+				}
+				return array_values( array_filter( array_map( 'absint', (array) $value ) ) );
+			case 'color':
+				$color = is_string( $value ) ? sanitize_hex_color( $value ) : '';
+				return $color ? $color : '';
+			case 'email':
+				return is_string( $value ) ? sanitize_email( $value ) : '';
+			case 'url':
+				return is_string( $value ) ? esc_url_raw( $value ) : '';
+			case 'textarea':
+				return is_string( $value ) ? sanitize_textarea_field( wp_unslash( $value ) ) : '';
+			case 'html':
+				return is_string( $value ) ? wp_kses_post( wp_unslash( $value ) ) : '';
+			case 'code':
+				// CSS only; strip tags so it cannot break out of <style>.
+				return is_string( $value ) ? wp_strip_all_tags( wp_unslash( $value ) ) : '';
+			case 'json':
+				if ( is_array( $value ) ) {
+					return $value;
+				}
+				$decoded = is_string( $value ) ? json_decode( wp_unslash( $value ), true ) : null;
+				return is_array( $decoded ) ? $decoded : array();
+			case 'text':
+			default:
+				return is_scalar( $value ) ? sanitize_text_field( wp_unslash( (string) $value ) ) : '';
+		}
+	}
+}

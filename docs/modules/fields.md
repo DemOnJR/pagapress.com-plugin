@@ -1,0 +1,72 @@
+# Checkout fields (`fields`)
+
+Field editor for billing, shipping and additional (order) fields: reorder, label, placeholder, required, width, hide, custom fields, conditional display. Values are saved on the order (HPOS-safe) and shown in the admin, emails and the thank-you page.
+
+Checkout block support: **none** for editing (classic `[woocommerce_checkout]` only). On WooCommerce 8.9+ custom fields are additionally registered on the Checkout block with `woocommerce_register_additional_checkout_field()` (feature-detected).
+
+## For store owners
+
+**PagaPress → Checkout fields** (`admin.php?page=pagapress-fields`).
+
+* Tabs: Billing, Shipping, Additional / order.
+* Reorder with the drag handle (mouse) or the ↑ / ↓ buttons (keyboard; the new position is announced to screen readers).
+* Per field: label, required, width (full/half — half fields pair up automatically), hide, and under **Settings**: placeholder, conditional display, and for custom fields type, options, default value and where to show the value.
+* Custom field types: text, textarea, select, radio, checkbox, date, tel, email, number. Options for select/radio: one per line, `value|Label`.
+* Fields added by **other plugins** are listed (badge "Other plugin") and are kept untouched unless you change them or tick **Hide**. Fields not in your saved configuration (e.g. a plugin installed later) are always kept.
+* `billing_email`, `billing_country` and `shipping_country` cannot be hidden (WooCommerce needs them).
+* Only what you change is stored, so WooCommerce's per-country labels (e.g. "ZIP Code" vs "Postcode") keep working for fields you did not touch. If you do change the label/required flag of an address field, it is applied to every country (also when the customer switches country).
+* **Reset to WooCommerce defaults** deletes your configuration (values already on orders are kept).
+
+### Conditional display
+Show a field only when **all** / **any** of its rules match:
+
+| Rule | Operators |
+|---|---|
+| Another field | equals, does not equal, is empty, is not empty (checkboxes: compare with `1`/`yes`) |
+| Country (billing or shipping) | is one of / is not one of (`DE, AT`) |
+| Cart contains product | contains / does not contain (product or variation IDs) |
+| Cart contains category | contains / does not contain (category IDs, parents included) |
+| Cart subtotal | is at least / is less than |
+
+Fields are toggled instantly in the browser; on submit the server re-evaluates the rules: a field hidden by its conditions is **never required**, and its value is discarded.
+
+### Settings (PagaPress → Settings → Checkout fields)
+Show values on the admin order screen / in order emails / on the thank-you page; apply billing/shipping changes to My Account address forms; register custom fields on the Checkout block.
+
+### Checkout block
+With WooCommerce 8.9+ and "Register custom fields on the Checkout block" enabled, each custom field is registered as `pagapress/{field_key}`:
+billing fields → *Contact information* section, shipping fields → address forms (WooCommerce shows address fields in both shipping and billing address forms), order fields → *Additional order information*. Types: text (also used for textarea/tel/email/number, with validation for email/number/tel), select (also radio), checkbox, date (when the WooCommerce version supports it). Conditional rules, width, ordering and edits of core fields do not apply on the block; conditional fields are registered as optional there. WooCommerce stores and displays those values itself (`_wc_other/pagapress/…`, `_wc_billing/pagapress/…`).
+
+## For developers
+
+### Storage
+* Option `pagapress_fields_config` (not autoloaded), JSON:
+  `{"billing":[entry…],"shipping":[…],"order":[…]}` with entry `{key, custom?, type?, label?, placeholder?, required?, width?, hidden?, priority, options?, default?, conditions?, show_admin?, show_email?, show_thankyou?, block?}`.
+  Sanitized by `PagaPress\Modules\Fields\FieldConfig::sanitize()`.
+* Custom keys: `billing_pagapress_*`, `shipping_pagapress_*`, `pagapress_*` (order).
+* Order meta: `_{key}` per custom field and `_pagapress_fields` (snapshot: label, value, display value, section, visibility flags) — written with `$order->update_meta_data()` on `woocommerce_checkout_create_order`.
+
+### How it is applied
+* `woocommerce_checkout_fields` at priority **9999**, plus `woocommerce_billing_fields` / `woocommerce_shipping_fields` (9999, when "apply to My Account" is on). The merge (`FieldConfig::apply()`) is idempotent and never removes a field unless its entry says `hidden`.
+* `woocommerce_get_country_locale` / `woocommerce_get_country_locale_default` (9999): mirrors changed labels/required flags of address fields.
+* `woocommerce_checkout_posted_data` (20): blanks values of fields hidden by conditions; `woocommerce_after_checkout_validation` (20): removes their `{key}_required` / `{key}_validation` errors and validates custom select/radio/number/date values.
+* Rule logic: `PagaPress\Modules\Fields\RuleEvaluator` (pure, unit-tested), mirrored in `assets/js/fields/fields.js`. Cart facts are refreshed through the `.pagapress-fields-facts` fragment on `update_order_review`.
+
+### Hooks
+
+| Hook | Type | Description |
+|---|---|---|
+| `pagapress_fields_config` | filter `( array $config )` | Runtime config (e.g. add fields in code). |
+| `pagapress_fields_saved` | action `( array $config )` | After the editor saved (or reset: empty array). |
+| `pagapress_fields_cart_facts` | filter `( array $facts )` | `products`, `categories`, `subtotal` used by cart rules. |
+| `pagapress_fields_order_saved` | action `( WC_Order $order, array $snapshot )` | After custom values were added to the order (before save). |
+| `pagapress_fields_display_values` | filter `( array $values, WC_Order $order, string $where )` | Values shown in admin (`show_admin`), emails (`show_email`), thank-you (`show_thankyou`). |
+| `pagapress_fields_block_field_args` | filter `( array $args, array $entry )` | Args passed to `woocommerce_register_additional_checkout_field()`. |
+
+JS: `document` receives `pagapress:field_toggle` (`detail.key`, `detail.visible`).
+
+Template override: `yourtheme/pagapress/fields/order-fields.php` (thank-you / My Account order view), `fields/admin-page.php`.
+
+### Known limitations
+* WooCommerce's address JS may reorder address fields for some countries (country locale priorities); those countries keep WooCommerce's order.
+* Conditional fields in My Account address forms are always shown and not required there (no cart/context).

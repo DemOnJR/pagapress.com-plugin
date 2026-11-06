@@ -1,0 +1,52 @@
+/* PagaPress cart recovery: checkout consent / typo hint + capture popup. Uses core tokens from pagapress.css. */
+
+.pagapress-rc-hint { margin: 4px 0 0; font-size: 0.9em; color: var(--pagapress-text); min-height: 0; }
+.pagapress-rc-hint:empty { display: none; }
+.pagapress-rc-suggest {
+	display: inline; padding: 0 2px; margin: 0 2px; min-height: 0;
+	background: none; border: 0; color: var(--pagapress-primary); font: inherit; font-weight: 600;
+	text-decoration: underline; cursor: pointer;
+}
+.pagapress-rc-suggest:focus-visible { outline: 2px solid var(--pagapress-primary); outline-offset: 2px; }
+
+.pagapress-rc-consent { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0 12px; font-size: 0.875em; color: var(--pagapress-muted); line-height: 1.4; }
+.pagapress-rc-consent input[type="checkbox"] { width: 20px; height: 20px; margin: 1px 0 0; flex: 0 0 auto; }
+.pagapress-rc-consent label { color: var(--pagapress-text); cursor: pointer; }
+.pagapress-rc-consent--notice { display: block; }
+
+/* Honeypot: off-screen, not display:none (some bots skip hidden fields). */
+.pagapress-rc-hp { position: absolute !important; left: -10000px !important; top: auto; width: 1px; height: 1px; overflow: hidden; }
+
+/* Popup */
+.pagapress-rc-popup[hidden] { display: none !important; }
+.pagapress-rc-popup { position: fixed; inset: 0; z-index: var(--pagapress-z); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pagapress-rc-popup__backdrop { position: absolute; inset: 0; background: rgba(15, 18, 22, 0.55); }
+.pagapress-rc-popup__dialog {
+	position: relative; width: 100%; max-width: 420px; max-height: calc(100vh - 32px); overflow: auto;
+	padding: 28px 24px 22px; border-radius: calc(var(--pagapress-radius) + 4px);
+	background: var(--pagapress-bg); color: var(--pagapress-text); box-shadow: var(--pagapress-shadow);
+	font-family: var(--pagapress-font);
+	animation: pagapress-rc-in 160ms ease-out;
+}
+.pagapress-rc-popup__dialog:focus { outline: none; }
+.pagapress-rc-popup__close {
+	position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; min-height: 44px;
+	display: inline-flex; align-items: center; justify-content: center;
+	background: transparent; border: 0; border-radius: 50%; color: var(--pagapress-muted); font-size: 26px; line-height: 1; cursor: pointer;
+}
+.pagapress-rc-popup__close:hover { background: var(--pagapress-surface); color: var(--pagapress-text); }
+.pagapress-rc-popup__title { margin: 0 32px 8px 0; font-size: 1.35rem; line-height: 1.25; color: inherit; }
+.pagapress-rc-popup__text { margin: 0 0 16px; color: var(--pagapress-muted); }
+.pagapress-rc-popup__label { display: block; margin-bottom: 6px; font-weight: 600; }
+.pagapress-rc-popup__form input[type="email"] {
+	width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px;
+	border: 1px solid var(--pagapress-border); border-radius: var(--pagapress-radius); background: var(--pagapress-bg); color: var(--pagapress-text); font: inherit;
+}
+.pagapress-rc-popup__form input[aria-invalid="true"] { border-color: var(--pagapress-danger); }
+.pagapress-rc-popup__submit { width: 100%; margin-top: 12px; }
+.pagapress-rc-popup__dismiss { width: 100%; margin-top: 8px; }
+html.pagapress-rc-popup-open { overflow: hidden; }
+
+@keyframes pagapress-rc-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pagapress-rc-popup__dialog { animation: none; } }
+@media (forced-colors: active) { .pagapress-rc-popup__dialog { border: 1px solid CanvasText; } }

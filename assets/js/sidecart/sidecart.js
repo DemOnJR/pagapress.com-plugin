@@ -1,0 +1,596 @@
+/**
+ * PagaPress side cart. Vanilla JS; jQuery is only used to listen to / trigger WooCommerce's own jQuery events.
+ *
+ * The drawer shell is printed by PHP; its contents arrive as the Woo fragment `div.pagapress-sc__contents`
+ * (lazy: fetched via wc-ajax=get_refreshed_fragments on first open, cached in sessionStorage by cart hash).
+ *
+ * Drawer checkout mode: the Checkout button shows the REAL checkout page (`?pagapress_embed=1`) in an iframe
+ * inside the drawer; assets/js/sidecart/embed.js runs inside it and breaks out to the top window when needed.
+ */
+(function (window, document) {
+	'use strict';
+
+	var PagaPress = window.PagaPress;
+	if (!PagaPress) { return; }
+
+	var data = PagaPress.data('sidecart');
+	var i18n = data.i18n || {};
+	var $ = window.jQuery;
+	var FRAG = 'div.pagapress-sc__contents';
+	var STORE = 'pagapress_sc_fragments';
+	var UNLOCKED = 'pagapress_sc_unlocked';
+	var root = null;
+	var panel = null;
+	var release = null;
+	var isOpen = false;
+	var selfAdd = false;
+	var fetching = null;
+	var suppressStoreUntil = 0;
+	var qtyTimers = {};
+
+	// Drawer checkout state.
+	var view = null;
+	var frame = null;
+	var inCheckout = false;
+	var frameReady = false;
+	var frameHash = null;
+	var fallbackTimer = null;
+	var reembeds = 0;
+	var leaving = false;
+	var cartTitle = '';
+	var FALLBACK_MS = 20000;
+
+	/* ---------- helpers ---------- */
+
+	function wcEndpoint(name) {
+		return (PagaPress.cfg.ajax || '').replace('%%endpoint%%', name);
+	}
+
+	function cookie(name) {
+		var m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
+		return m ? decodeURIComponent(m[1]) : '';
+	}
+
+	function session(key, value) {
+		try {
+			if (value === undefined) { return JSON.parse(window.sessionStorage.getItem(key) || 'null'); }
+			if (value === null) { window.sessionStorage.removeItem(key); return null; }
+			window.sessionStorage.setItem(key, JSON.stringify(value));
+		} catch (e) { /* storage unavailable */ }
+		return null;
+	}
+
+	function trigger(name, args) {
+		if ($) { $(document.body).trigger(name, args || []); }
+	}
+
+	function mobileBlocked() {
+		return !data.mobile && window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+	}
+
+	function status(message) {
+		var el = root && root.querySelector('.pagapress-sc__status');
+		if (el) { el.textContent = message || ''; }
+		if (message) { PagaPress.announce(message); }
+	}
+
+	function contents() {
+		return document.querySelector(FRAG);
+	}
+
+	/* ---------- fragments ---------- */
+
+	function applyFragments(fragments, hash) {
+		if (!fragments) { return; }
+		var active = document.activeElement;
+		var focusKey = active && root && root.contains(active) ? active.getAttribute('data-focus-key') : null;
+		var hadFocus = active && root && root.contains(active);
+
+		Object.keys(fragments).forEach(function (selector) {
+			var nodes;
+			try { nodes = document.querySelectorAll(selector); } catch (e) { return; }
+			Array.prototype.forEach.call(nodes, function (node) { node.outerHTML = fragments[selector]; });
+		});
+
+		var keep = {};
+		[FRAG, 'span.pagapress-sc-count'].forEach(function (k) { if (fragments[k] !== undefined) { keep[k] = fragments[k]; } });
+		if (keep[FRAG]) { session(STORE, { hash: hash || cookie('woocommerce_cart_hash'), fragments: keep }); }
+
+		if (hadFocus && isOpen) {
+			var target = focusKey && root.querySelector('[data-focus-key="' + focusKey + '"]');
+			(target || root.querySelector('.pagapress-sc__title')).focus();
+		}
+		afterRender();
+	}
+
+	function afterRender() {
+		var c = contents();
+		if (c) { c.removeAttribute('aria-busy'); }
+		checkRewards();
+		document.dispatchEvent(new CustomEvent('pagapress:sidecart-rendered'));
+	}
+
+	function fetchFragments() {
+		if (fetching) { return fetching; }
+		var fd = new FormData();
+		fd.append('time', String(Date.now()));
+		fetching = fetch(wcEndpoint('get_refreshed_fragments'), { method: 'POST', body: fd, credentials: 'same-origin' })
+			.then(function (r) { return r.json(); })
+			.then(function (json) {
+				if (json && json.fragments) { applyFragments(json.fragments, json.cart_hash); }
+			})
+			.catch(function () {})
+			.then(function () { fetching = null; });
+		return fetching;
+	}
+
+	function ensureFilled() {
+		var c = contents();
+		if (!c || !c.hasAttribute('data-pending')) { return Promise.resolve(); }
+		var cached = session(STORE);
+		var hash = cookie('woocommerce_cart_hash');
+		if (cached && cached.fragments && cached.hash && cached.hash === hash) {
+			applyFragments(cached.fragments, cached.hash);
+			return Promise.resolve();
+		}
+		return fetchFragments();
+	}
+
+	/* ---------- open / close ---------- */
+
+	function setExpanded(value) {
+		Array.prototype.forEach.call(document.querySelectorAll('.pagapress-sc-toggle'), function (b) {
+			b.setAttribute('aria-expanded', value ? 'true' : 'false');
+		});
+	}
+
+	function open() {
+		if (!root || !data.drawer || mobileBlocked()) { return false; }
+		if (isOpen) { return true; }
+		isOpen = true;
+		root.hidden = false;
+		window.requestAnimationFrame(function () { root.classList.add('is-open'); });
+		document.documentElement.classList.add('pagapress-sc-lock');
+		setExpanded(true);
+		release = PagaPress.trapFocus(panel);
+		var title = root.querySelector('.pagapress-sc__title');
+		if (title) { title.focus(); }
+		ensureFilled();
+		PagaPress.track('sidecart_open', { page: PagaPress.cfg.page || '' });
+		document.dispatchEvent(new CustomEvent('pagapress:sidecart-open'));
+		return true;
+	}
+
+	function close() {
+		if (!isOpen) { return; }
+		isOpen = false;
+		root.classList.remove('is-open');
+		document.documentElement.classList.remove('pagapress-sc-lock');
+		setExpanded(false);
+		var done = function () {
+			if (isOpen) { return; }
+			root.hidden = true;
+			if (inCheckout) { showCart(false); }
+		};
+		var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (reduce) { done(); } else { window.setTimeout(done, 260); }
+		if (release) { release(); release = null; }
+		document.dispatchEvent(new CustomEvent('pagapress:sidecart-close'));
+	}
+
+	/* ---------- drawer checkout (iframe) ---------- */
+
+	function drawerCheckout() {
+		return data.checkoutMode === 'drawer' && !!data.embedUrl && !!root && !!root.querySelector('.pagapress-sc__checkout-view');
+	}
+
+	function titleEl() {
+		return root && root.querySelector('.pagapress-sc__title');
+	}
+
+	function setCloseLabel(text) {
+		var b = root && root.querySelector('.pagapress-sc__close');
+		if (b && text) { b.setAttribute('aria-label', text); }
+	}
+
+	function frameWrap() {
+		return view && view.querySelector('.pagapress-sc__frame-wrap');
+	}
+
+	function setFrameBusy(on) {
+		var w = frameWrap();
+		if (!w) { return; }
+		w.setAttribute('aria-busy', on ? 'true' : 'false');
+		w.classList.toggle('is-loading', !!on);
+	}
+
+	/** The checkout cannot be framed (X-Frame-Options / CSP / timeout): use the normal checkout page. */
+	function fallbackToPage() {
+		window.clearTimeout(fallbackTimer);
+		leaving = true;
+		window.location.href = data.checkoutUrl;
+	}
+
+	function markReady() {
+		frameReady = true;
+		reembeds = 0;
+		window.clearTimeout(fallbackTimer);
+		setFrameBusy(false);
+		if (inCheckout) { status(i18n.checkoutReady); }
+	}
+
+	function loadFrame() {
+		var wrap = frameWrap();
+		if (!wrap) { return; }
+		if (!frame) {
+			frame = document.createElement('iframe');
+			frame.className = 'pagapress-sc__frame';
+			frame.name = 'pagapress-frame';
+			frame.title = i18n.frameTitle || i18n.checkout || 'Checkout';
+			frame.setAttribute('allow', 'payment *');
+			frame.addEventListener('load', onFrameLoad);
+			wrap.appendChild(frame);
+		}
+		frameReady = false;
+		frameHash = cookie('woocommerce_cart_hash');
+		setFrameBusy(true);
+		frame.setAttribute('src', data.embedUrl);
+		window.clearTimeout(fallbackTimer);
+		fallbackTimer = window.setTimeout(function () {
+			if (!frameReady && inCheckout && !leaving) { fallbackToPage(); }
+		}, FALLBACK_MS);
+	}
+
+	function samePath(a, b) {
+		try { return new URL(a, window.location.href).pathname === new URL(b, window.location.href).pathname; } catch (e) { return false; }
+	}
+
+	function onFrameLoad() {
+		if (!frame || !frame.getAttribute('src') || leaving) { return; }
+		var href = '';
+		var isEmbed = false;
+		try {
+			href = frame.contentWindow.location.href;
+			isEmbed = !!(frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.classList.contains('pagapress-embed'));
+		} catch (err) {
+			// Cross-origin document: a blocked frame (X-Frame-Options / CSP error page) or an offsite page that
+			// embed.js could not intercept. Either way the drawer cannot show it: use the normal checkout page.
+			fallbackToPage();
+			return;
+		}
+		if (!href || href === 'about:blank') { return; }
+		if (isEmbed) { markReady(); return; }
+		if (samePath(href, data.checkoutUrl) && reembeds < 2) {
+			// The checkout without our shell (e.g. after a login redirect): show it embedded again.
+			reembeds++;
+			frame.setAttribute('src', data.embedUrl);
+			return;
+		}
+		// Any other page of the store (thank-you, order-pay, cart, account…) belongs in the top window.
+		leaving = true;
+		window.location.href = href;
+	}
+
+	function onMessage(e) {
+		if (e.origin !== window.location.origin || !frame || e.source !== frame.contentWindow) { return; }
+		var d = e.data;
+		if (!d || d.type !== 'pagapress-embed') { return; }
+		if (d.action === 'ready') { markReady(); }
+		else if (d.action === 'escape') { close(); }
+		else if (d.action === 'leave') { leaving = true; window.clearTimeout(fallbackTimer); }
+		else if (d.action === 'unload') { frameReady = false; setFrameBusy(true); }
+	}
+
+	function showCheckout() {
+		if (!drawerCheckout() || mobileBlocked()) { return false; }
+		if (!isOpen && !open()) { return false; }
+		view = root.querySelector('.pagapress-sc__checkout-view');
+		inCheckout = true;
+		root.classList.add('is-checkout');
+		view.hidden = false;
+		var t = titleEl();
+		if (t) { t.textContent = i18n.checkout || 'Checkout'; }
+		setCloseLabel(i18n.closeCheckout);
+		if (!frame || !frameReady || cookie('woocommerce_cart_hash') !== frameHash) { loadFrame(); } else { status(i18n.checkoutReady); }
+		if (t) { t.focus(); }
+		document.dispatchEvent(new CustomEvent('pagapress:sidecart-checkout'));
+		return true;
+	}
+
+	function showCart(refocus) {
+		if (!inCheckout) { return; }
+		inCheckout = false;
+		root.classList.remove('is-checkout');
+		if (view) { view.hidden = true; }
+		var t = titleEl();
+		if (t) { t.textContent = cartTitle; }
+		setCloseLabel(i18n.closeCart);
+		// The checkout may have changed the cart (coupons, quantities): refresh, and remember the state the frame shows.
+		frameHash = cookie('woocommerce_cart_hash');
+		fetchFragments();
+		if (refocus) {
+			var target = root.querySelector('[data-pagapress-sc-checkout]') || t;
+			if (target) { target.focus(); }
+			status(i18n.backToCart);
+		}
+	}
+
+	/** Focus wrap at the end of the checkout view: Tab out of the iframe returns to the top of the dialog. */
+	function onWrapFocus(e) {
+		var fromInside = e.relatedTarget && root.contains(e.relatedTarget);
+		if (fromInside && frame) {
+			// Shift+Tab wrapped from the first control: go to the end of the dialog = into the checkout.
+			try { frame.contentWindow.focus(); } catch (err) { frame.focus(); }
+			return;
+		}
+		var closeBtn = root.querySelector('.pagapress-sc__close');
+		if (closeBtn) { closeBtn.focus(); }
+	}
+
+	/* ---------- Buy now (product page) ---------- */
+
+	function setBuyNowState(form, ok) {
+		Array.prototype.forEach.call(form.querySelectorAll('.pagapress-buy-now'), function (b) {
+			b.classList.toggle('disabled', !ok);
+			b.setAttribute('aria-disabled', ok ? 'false' : 'true');
+		});
+	}
+
+	function buyNow(btn, e) {
+		if (btn._pagapressNative) { btn._pagapressNative = false; return; }
+		var form = btn.form;
+		if (!form) { return; }
+		if (btn.getAttribute('aria-disabled') === 'true') {
+			e.preventDefault();
+			var p = window.wc_add_to_cart_variation_params;
+			PagaPress.announce((p && p.i18n_make_a_selection_text) || i18n.chooseOptions || '', true);
+			return;
+		}
+		if (btn.getAttribute('data-pagapress-buy-now') !== 'drawer' || !drawerCheckout() || mobileBlocked() || !window.fetch || !window.FormData) { return; }
+		if (typeof form.checkValidity === 'function' && !form.checkValidity()) { return; } // Let the browser report it.
+		e.preventDefault();
+		var fd = new FormData(form);
+		fd.set(btn.name, btn.value);
+		btn.setAttribute('aria-busy', 'true');
+		btn.disabled = true;
+		var done = function () { btn.removeAttribute('aria-busy'); btn.disabled = false; };
+		fetch(btn.formAction || form.action, { method: 'POST', body: fd, credentials: 'same-origin', redirect: 'manual' })
+			.then(function (r) {
+				// Success = Woo's add-to-cart handler redirected (to checkout). Anything else: let the page show why.
+				if (r.type !== 'opaqueredirect' && !(r.status >= 300 && r.status < 400)) { throw new Error('buy-now'); }
+				done();
+				var c = contents();
+				if (c) { c.setAttribute('data-pending', '1'); }
+				session(STORE, null);
+				return fetchFragments().then(function () {
+					trigger('wc_fragment_refresh');
+					if (!showCheckout()) { window.location.href = data.checkoutUrl; }
+				});
+			})
+			.catch(function () {
+				done();
+				btn._pagapressNative = true;
+				if (typeof form.requestSubmit === 'function') { form.requestSubmit(btn); } else { btn.click(); }
+			});
+	}
+
+	/* ---------- cart actions ---------- */
+
+	function afterCartChange() {
+		suppressStoreUntil = Date.now() + 1500;
+		var wc = window.wc;
+		if (data.onCheckout) {
+			PagaPress.refreshCheckout(PagaPress.cfg.isBlock ? { action: 'refresh' } : undefined);
+			return;
+		}
+		if (wc && wc.blocksCheckout && typeof wc.blocksCheckout.extensionCartUpdate === 'function') {
+			wc.blocksCheckout.extensionCartUpdate({ namespace: 'pagapress', data: { action: 'refresh' } });
+		} else if (data.onCart && document.querySelector('form.woocommerce-cart-form')) {
+			trigger('wc_update_cart');
+		}
+		// Let themes / Woo's cart-fragments script resync (it re-fetches only when it is loaded).
+		trigger(window.wc_cart_fragments_params ? 'wc_fragment_refresh' : 'wc_fragments_refreshed');
+	}
+
+	function action(name, payload) {
+		var c = contents();
+		if (c) { c.setAttribute('aria-busy', 'true'); }
+		return PagaPress.post(name, payload)
+			.then(function (res) {
+				applyFragments(res.fragments, res.cart_hash);
+				status(res.message || i18n.updated);
+				afterCartChange();
+				return res;
+			})
+			.catch(function (err) {
+				if (err && err.data && err.data.fragments) { applyFragments(err.data.fragments, err.data.cart_hash); }
+				var c2 = contents();
+				if (c2) { c2.removeAttribute('aria-busy'); }
+				status((err && err.message) || i18n.error);
+			});
+	}
+
+	function scheduleQty(input) {
+		var row = input.closest('.pagapress-sc__qty');
+		var key = row && row.getAttribute('data-key');
+		if (!key) { return; }
+		window.clearTimeout(qtyTimers[key]);
+		qtyTimers[key] = window.setTimeout(function () {
+			var qty = Math.max(0, parseInt(input.value, 10) || 0);
+			action('sc_update_qty', { cart_key: key, qty: qty });
+		}, 450);
+	}
+
+	function step(button) {
+		var row = button.closest('.pagapress-sc__qty');
+		var input = row && row.querySelector('.pagapress-sc__qty-input');
+		if (!input) { return; }
+		var max = parseInt(input.getAttribute('max'), 10) || Infinity;
+		var next = Math.min(max, Math.max(0, (parseInt(input.value, 10) || 0) + Number(button.getAttribute('data-step'))));
+		input.value = String(next);
+		scheduleQty(input);
+	}
+
+	function addRecommendation(button) {
+		var fd = new FormData();
+		fd.append('product_id', button.getAttribute('data-product_id'));
+		fd.append('quantity', '1');
+		button.setAttribute('aria-busy', 'true');
+		button.disabled = true;
+		fetch(wcEndpoint('add_to_cart'), { method: 'POST', body: fd, credentials: 'same-origin' })
+			.then(function (r) { return r.json(); })
+			.then(function (json) {
+				if (!json || json.error) {
+					if (json && json.product_url) { window.location.href = json.product_url; return; }
+					throw new Error('add');
+				}
+				applyFragments(json.fragments, json.cart_hash);
+				selfAdd = true;
+				trigger('added_to_cart', [json.fragments, json.cart_hash, $ ? $(button) : null]);
+				selfAdd = false;
+				status(i18n.added);
+				afterCartChange();
+			})
+			.catch(function () {
+				button.removeAttribute('aria-busy');
+				button.disabled = false;
+				status(i18n.error);
+			});
+	}
+
+	/* ---------- rewards ---------- */
+
+	function checkRewards() {
+		var bar = document.querySelector('.pagapress-sc__contents .pagapress-rewards, .pagapress-rewards--page');
+		if (!bar || bar.hidden) { return; }
+		var now = (bar.getAttribute('data-unlocked') || '').split(',').filter(Boolean);
+		var before = session(UNLOCKED);
+		session(UNLOCKED, now);
+		if (!Array.isArray(before)) { return; } // first observation = baseline, no announcement.
+		var titles = {};
+		try { titles = JSON.parse(bar.getAttribute('data-titles') || '{}'); } catch (e) { titles = {}; }
+		now.forEach(function (idx) {
+			if (before.indexOf(idx) === -1) {
+				PagaPress.announce((i18n.unlocked || '%s').replace('%s', titles[idx] || ''));
+				PagaPress.track('reward_unlocked', { tier: idx });
+			}
+		});
+	}
+
+	/* ---------- wiring ---------- */
+
+	function onClick(e) {
+		var t = e.target;
+		if (!t || !t.closest) { return; }
+		var bn = t.closest('[data-pagapress-buy-now]');
+		if (bn) { buyNow(bn, e); return; }
+		var opener = t.closest('.pagapress-open-cart, a[href$="#pagapress-cart"]');
+		if (opener && (!root || !root.contains(opener))) {
+			if (open()) { e.preventDefault(); }
+			return;
+		}
+		if (!root || !root.contains(t)) { return; }
+		if (t.closest('[data-pagapress-sc-close]')) { e.preventDefault(); close(); return; }
+		if (t.closest('[data-pagapress-sc-back]')) { e.preventDefault(); showCart(true); return; }
+		var co = t.closest('[data-pagapress-sc-checkout]');
+		if (co && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && drawerCheckout() && showCheckout()) { e.preventDefault(); return; }
+		var stepBtn = t.closest('.pagapress-sc__step');
+		if (stepBtn) { step(stepBtn); return; }
+		var rm = t.closest('.pagapress-sc__remove');
+		if (rm) { action('sc_remove', { cart_key: rm.getAttribute('data-key') }); return; }
+		var crm = t.closest('.pagapress-sc__coupon-remove');
+		if (crm) { action('sc_remove_coupon', { coupon: crm.getAttribute('data-coupon') }); return; }
+		var rec = t.closest('.pagapress-sc__rec-add');
+		if (rec) { addRecommendation(rec); }
+	}
+
+	function init() {
+		root = document.getElementById('pagapress-sc');
+		panel = root && root.querySelector('.pagapress-sc__panel');
+		var tEl = titleEl();
+		cartTitle = data.cartTitle || (tEl ? tEl.textContent : '');
+		if (drawerCheckout()) {
+			view = root.querySelector('.pagapress-sc__checkout-view');
+			window.addEventListener('message', onMessage);
+			var wrap = root.querySelector('[data-pagapress-sc-wrap]');
+			if (wrap) { wrap.addEventListener('focus', onWrapFocus); }
+		}
+		// Buy now on variable products: mirror Woo's own "choose an option first" state.
+		Array.prototype.forEach.call(document.querySelectorAll('.pagapress-buy-now--variable'), function (b) {
+			var vid = b.form && b.form.querySelector('input[name="variation_id"]');
+			if (b.form) { setBuyNowState(b.form, !!(vid && parseInt(vid.value, 10) > 0)); }
+		});
+
+		document.addEventListener('click', onClick);
+		document.addEventListener('keydown', function (e) {
+			if (isOpen && (e.key === 'Escape' || e.key === 'Esc')) { e.preventDefault(); close(); }
+		});
+		document.addEventListener('change', function (e) {
+			if (e.target.classList && e.target.classList.contains('pagapress-sc__qty-input')) { scheduleQty(e.target); }
+		});
+		document.addEventListener('submit', function (e) {
+			var form = e.target.closest && e.target.closest('.pagapress-sc__coupon');
+			if (!form) { return; }
+			e.preventDefault();
+			var input = form.querySelector('input[name="coupon"]');
+			if (input && input.value.trim()) { action('sc_apply_coupon', { coupon: input.value.trim() }); }
+		});
+		// The bumps module asks us to apply its fragments so focus is preserved inside the drawer.
+		document.addEventListener('pagapress:apply-fragments', function (e) {
+			if (!e.detail || !e.detail.fragments) { return; }
+			e.preventDefault();
+			applyFragments(e.detail.fragments);
+		});
+
+		if ($) {
+			$(document.body).on('added_to_cart', function (e, fragments, hash) {
+				if (selfAdd) { return; }
+				if (fragments && fragments[FRAG]) { applyFragments(fragments, hash); } else { fetchFragments(); }
+				if (data.autoOpen) { open(); }
+			});
+			$(document.body).on('removed_from_cart wc_fragments_loaded', function () { afterRender(); });
+			$(document.body).on('show_variation', 'form.variations_form', function (e, variation, purchasable) {
+				setBuyNowState(this, purchasable !== false && !!(variation && variation.is_purchasable !== false && variation.is_in_stock !== false));
+			});
+			$(document.body).on('hide_variation reset_data', 'form.variations_form', function () { setBuyNowState(this, false); });
+			$(document.body).on('updated_wc_div updated_cart_totals', PagaPress.debounce(fetchFragments, 300));
+		}
+		// Product blocks (All Products, Product Collection, Add to cart with options).
+		document.body.addEventListener('wc-blocks_added_to_cart', function () {
+			fetchFragments().then(function () { if (data.autoOpen) { open(); } });
+		});
+
+		// Cart/Checkout blocks: refresh our fragments (drawer + page bar) when the Store API cart changes.
+		var wp = window.wp;
+		if (wp && wp.data && typeof wp.data.subscribe === 'function' && (data.onCart || data.onCheckout)) {
+			var last = '';
+			var refresh = PagaPress.debounce(fetchFragments, 400);
+			wp.data.subscribe(function () {
+				var cart;
+				try { cart = wp.data.select('wc/store/cart').getCartData(); } catch (err) { return; }
+				if (!cart || !cart.totals) { return; }
+				var key = JSON.stringify([cart.items && cart.items.map(function (i) { return i.key + ':' + i.quantity; }), cart.totals.total_items, cart.totals.total_discount]);
+				if (last && key !== last && Date.now() > suppressStoreUntil) { refresh(); }
+				last = key;
+			});
+		}
+
+		// Badge sync for cached pages: use the cached fragments when the cart hash matches, otherwise refresh lazily.
+		var hash = cookie('woocommerce_cart_hash');
+		var cached = session(STORE);
+		if (!hash && !cookie('woocommerce_items_in_cart')) {
+			session(STORE, null);
+			Array.prototype.forEach.call(document.querySelectorAll('.pagapress-sc-count'), function (n) { n.textContent = '0'; n.hidden = true; n.setAttribute('data-count', '0'); });
+		} else if (cached && cached.hash === hash && cached.fragments['span.pagapress-sc-count']) {
+			Array.prototype.forEach.call(document.querySelectorAll('span.pagapress-sc-count'), function (n) { n.outerHTML = cached.fragments['span.pagapress-sc-count']; });
+		} else if (hash) {
+			(window.requestIdleCallback || function (fn) { return window.setTimeout(fn, 1500); })(function () { fetchFragments(); });
+		}
+
+		checkRewards();
+		if (data.openOnLoad) { open(); }
+	}
+
+	PagaPress.ready(init);
+	PagaPress.sidecart = { open: open, close: close, refresh: fetchFragments, openCheckout: showCheckout, showCart: function () { showCart(true); } };
+})(window, document);

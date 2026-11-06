@@ -1,0 +1,142 @@
+# Cart recovery (`recovery`)
+
+Cart abandonment recovery that lives entirely inside WordPress: capture on classic and block checkout, a reliable
+email (and optional SMS) sequence, unique coupons, an exact-cart recovery link and honest stats with a holdout
+control group. Block checkout support: **full**.
+
+Admin: **PagaPress → Cart recovery** (tabs *Carts*, *Sequence*, *Health*) and **PagaPress → Settings → Cart recovery**.
+
+## For store owners
+
+### How a cart moves
+`anonymous` (no email yet, only if enabled) → `active` (contact known) → `abandoned` (idle for N minutes, default 15)
+→ `recovered` (ordered after clicking a recovery link) / `converted` (ordered without a click) / `lost` (sequence
+finished + N days) / `unsubscribed`. Bot-shield hits get `blocked` and are never emailed. Anonymous and blocked
+carts are never counted in statistics.
+
+* **Capture**: every cart change is tracked server-side from WooCommerce cart hooks, so any add-to-cart button
+  (AJAX, page builders, ACF, custom code) works. The email is picked up while the shopper types it at checkout
+  (one debounced request, only when something changed), from the block checkout's Store API customer update, and
+  automatically for logged-in customers.
+* **Never emails after a purchase**: *any* order (pending, on-hold, processing, custom statuses…) for the same
+  session, customer or email closes the cart. Right before every message the live order table is checked again
+  (default: orders in the last 72 h), together with unsubscribes and consent. Block checkout drafts and
+  subscription renewals are ignored.
+* **Reliable sending**: one Action Scheduler job every 5 minutes (group `pagapress`) plus one daily cleanup job. 50
+  carts per batch, per-cart lock, each (cart, step, channel) can only be sent once. A failed message is retried
+  twice (after 15 and 60 minutes), then marked failed and the sequence stops. If the scheduler has not run for
+  30 minutes a notice explains how to add a server cron.
+* **Sequence**: up to 5 steps (default 1 h, 24 h, 72 h with a coupon on the last). Edit on the *Sequence* tab.
+  Each step: delay, subject, preheader, heading, HTML body, coupon toggle, optional SMS.
+  Merge tags: `{first_name} {cart_items} {cart_total} {recovery_link} {coupon_code} {coupon_expiry} {store_name}
+  {unsubscribe_link} {checkout_button}` and `{if_coupon}…{/if_coupon}` / `{if_no_coupon}…{/if_no_coupon}`.
+  Emails use your WooCommerce template, From name/address and tax display (incl./excl.), in the shopper's language.
+  Saving sorts enabled steps by delay.
+* **Coupons**: created only when a coupon step is actually sent; unique, single use, locked to the shopper's email,
+  expiring, optional minimum spend / free shipping / individual use. One coupon per email per N days (default 30);
+  carts that already use a coupon never get one. Applied automatically by the recovery link. Expired unused
+  recovery coupons are deleted daily.
+* **Recovery link**: restores the exact cart (variations, add-on data, coupons), prefills email/name/phone and opens
+  checkout with `utm_source=pagapress&utm_medium=email&utm_campaign=recovery&utm_content=step{n}`. Unavailable items are
+  skipped with a notice. Links expire (default 14 days). Optional passwordless login (off by default) only for the
+  cart owner's own customer account, never staff, first click only.
+* **Bot & spam shield** (always on): honeypot, minimum time on page, crawler user agents incl. Google
+  `Storebot-Google`, Google Merchant checkout addresses (`storebotmail.joonix.net`), disposable domains, syntax check,
+  optional MX check, per-IP rate limit, email/domain/country blocklists, inline "Did you mean …@gmail.com?" fix.
+* **Rules**: minimum cart total, exclude roles / products / categories, include-only categories.
+* **Holdout**: X % of eligible carts get no messages. The stats header shows the purchase rate of mailed carts vs
+  the holdout group ("incremental uplift"), shown once the holdout has at least 10 carts.
+* **Privacy**: consent modes *notice* (default), *checkbox* (nothing is stored until ticked) or *none*. Consent time,
+  source and a text-version hash are stored per cart. IPs are stored only as salted hashes. Data is deleted after
+  90 days (configurable). WordPress privacy export/erase is supported. On erase, only a keyed hash of the email
+  stays on the opt-out list, so the person is never emailed again. Every email has RFC 8058 one-click
+  `List-Unsubscribe` headers and an unsubscribe link that stops all channels. The suggested privacy-policy text
+  appears under Settings → Privacy.
+* **SMS (Twilio)**: requires the shopper's SMS consent checkbox. Max 1 SMS per cart, deferred out of quiet hours
+  (store timezone).
+* **Owner alert**: email when a cart above a threshold is abandoned.
+* **Health tab**: last capture / dispatcher run / send, queued, failed, skipped and suppressed counts, "Run the
+  dispatcher now", "Send a test email", SPF/DMARC lookup of the From domain, webhook signing secret.
+
+### Server cron (recommended on low-traffic sites)
+```
+*/5 * * * * wget -q -O - https://example.com/wp-cron.php?doing_wp_cron >/dev/null 2>&1
+# or
+*/5 * * * * cd /path/to/wordpress && wp action-scheduler run --group=pagapress --quiet
+```
+
+## For developers
+
+### Data
+| Table | Purpose |
+|---|---|
+| `{prefix}pagapress_carts` | One row per tracked cart (status machine, contents JSON, totals, consent, `next_step`/`next_send_gmt`, `holdout`, order attribution) |
+| `{prefix}pagapress_cart_messages` | Message log, UNIQUE (`cart_id`,`step`,`channel`). Status `scheduled/sent/failed/skipped/clicked/opened`. Per-message token hash. Step 0 / channel `link` = cart-level link used by webhooks |
+| `{prefix}pagapress_suppressions` | Opt-outs: keyed hash (+ readable value until erased), type `email/phone`, reason |
+
+Options (not autoloaded): `pagapress_rc_secret`, `pagapress_rc_last_run`, `pagapress_rc_last_send`, `pagapress_rc_last_capture`, `pagapress_rc_installed`.
+Order meta: `_pagapress_recovered_cart` (recovered cart id), `_pagapress_rc_cart` (matched cart id). Coupon meta: `_pagapress_recovery_coupon`.
+Events (`PagaPress\Events::track`): `email_captured`, `cart_abandoned`, `recovery_email_sent` (prop `channel`), `recovery_click`, `cart_recovered` (value = order total).
+
+### Endpoints
+* Front: `wc-ajax=pagapress_rc_capture` (nonce `pagapress-front`): `email, phone, first_name, last_name, consent, sms_consent, hp, t, source`. Returns `{stored, suggestion, retry}`.
+* Links: `/?pagapress_rc={token}&s={step}`, `/?pagapress_unsub={cart_id}.{signature}` (GET confirm page, POST one-click).
+* REST (`manage_woocommerce`): `GET pagapress/v1/recovery/carts?status=&search=&after=&before=&page=&per_page=`, `GET|DELETE pagapress/v1/recovery/carts/{id}`.
+
+### Webhooks
+POST JSON `{event, id, timestamp, site, data}` for `cart.abandoned` (includes `recovery_url`), `cart.recovered`,
+`cart.lost`, `message.sent` (includes `recovery_url`, `coupon_code`). Headers `X-PagaPress-Event`, `X-PagaPress-Timestamp`,
+`X-PagaPress-Signature: sha256=hex(HMAC-SHA256(secret, timestamp + "." + body))`. Sent non-blocking with a 3 s timeout.
+
+### Actions
+| Hook | Args |
+|---|---|
+| `pagapress_recovery_booted` | `Services $services` |
+| `pagapress_recovery_email_captured` | `array $cart` |
+| `pagapress_recovery_status_changed` | `int $cart_id, string $from, string $to, array $cart` |
+| `pagapress_recovery_cart_abandoned` | `array $cart, string $recovery_url` (first abandonment only) |
+| `pagapress_recovery_message_sent` | `array $cart, int $step, string $channel, string $recovery_url` |
+| `pagapress_recovery_link_clicked` | `array $cart, int $step` |
+| `pagapress_recovery_cart_restored` | `array $cart, string[] $skipped_items` |
+| `pagapress_recovery_cart_recovered` | `array $cart, WC_Order $order` |
+| `pagapress_recovery_cart_converted` | `array $cart, WC_Order $order` |
+| `pagapress_recovery_cart_lost` | `array $cart` |
+| `pagapress_recovery_unsubscribed` | `array $cart, string $reason` |
+| `pagapress_recovery_dispatched` | — (after every dispatcher run) |
+| `pagapress_recovery_sequence_saved` | `array $steps` |
+| `pagapress_recovery_webhook_sent` | `string $event, array $payload, string[] $urls` |
+
+### Filters
+| Hook | Value / args |
+|---|---|
+| `pagapress_recovery_before_send` | `bool $send, array $cart, int $step, string $channel, array $step_config`. Return false to cancel (logged as skipped `filtered`) |
+| `pagapress_recovery_channels` | `ChannelInterface[] $channels, Services $s`. Add channels (WhatsApp, push…) |
+| `pagapress_recovery_sms_provider` | `?SmsProviderInterface $provider, Services $s`. Swap Twilio for another gateway |
+| `pagapress_recovery_sms_body` / `pagapress_recovery_sms_max_per_cart` | SMS text / cap (default 1) |
+| `pagapress_recovery_steps` / `pagapress_recovery_step` | normalized steps / one step after translation (`$step, $locale`) |
+| `pagapress_recovery_locale` | `string $locale, array $cart`: locale used for sending (WPML/Polylang mapping) |
+| `pagapress_recovery_capture_locale` | locale stored at capture |
+| `pagapress_recovery_merge_tags` | `array $vars, array $cart` |
+| `pagapress_recovery_cart_items_html` | `string $html, array $cart, array $items` |
+| `pagapress_recovery_email_subject` / `pagapress_recovery_email_html` / `pagapress_recovery_email_headers` | email parts |
+| `pagapress_recovery_link` / `pagapress_recovery_redirect_url` | recovery URL / checkout redirect after restore |
+| `pagapress_recovery_restore_item_data` | cart item data passed to `add_to_cart()` on restore |
+| `pagapress_recovery_cart_item_data` | extra cart item data kept in the snapshot (must be JSON-safe) |
+| `pagapress_recovery_capture_data` | row data before insert/update (`$data, ?array $row, array $contact`) |
+| `pagapress_recovery_is_bot` | `bool $is_bot` from the user-agent check |
+| `pagapress_recovery_bot_shield_config` / `pagapress_recovery_disposable_domains` | shield config / extra disposable domains |
+| `pagapress_recovery_client_ip` | IP used for hashing + rate limiting |
+| `pagapress_recovery_ineligible_reason` | `string $reason ('' = eligible), array $cart` |
+| `pagapress_recovery_order_counts_as_conversion` | `bool, WC_Order` |
+| `pagapress_recovery_coupon` / `pagapress_recovery_coupon_block_reason` | `WC_Coupon` before save / reason to skip a coupon |
+| `pagapress_recovery_allow_login` | `bool, WP_User, array $cart` (passwordless login) |
+| `pagapress_recovery_webhook_urls` / `pagapress_recovery_webhook_payload` | targets / payload (`$payload, $event`) |
+| `pagapress_recovery_batch_size` / `pagapress_recovery_time_budget` | dispatcher batch (50) / seconds per run (45) |
+
+### Templates (theme-overridable under `yourtheme/pagapress/`)
+`recovery/popup.php` (capture dialog) and `recovery/unsubscribe.php` (standalone unsubscribe page).
+
+### Pure classes (unit-tested, no WordPress)
+`Status` (state machine), `Token` (token hashing, signatures), `Sequence` (normalization, `next_send`, holdout,
+quiet hours, retries), `MergeTags` (renderer, item table, button), `BotShield` (bot/spam/typo), `Rules` (eligibility).
+Tests: `tests/unit/Recovery*Test.php`.

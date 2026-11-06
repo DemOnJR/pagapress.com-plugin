@@ -1,0 +1,202 @@
+<?php
+/**
+ * All SQL for the `{prefix}pagapress_events` table.
+ *
+ * @package PagaPress
+ */
+
+namespace PagaPress\Modules\Analytics;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Repository {
+
+	/** Event names whose rows are unique per order (+ object). */
+	const ORDER_UNIQUE = array( 'order_placed', 'bump_revenue', 'upsell_revenue', 'cart_recovered' );
+
+	public static function table(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'pagapress_events';
+	}
+
+	/** CREATE TABLE for dbDelta (two spaces after PRIMARY KEY are required by dbDelta). */
+	public static function schema( string $prefix, string $collate ): string {
+		return "CREATE TABLE {$prefix}pagapress_events (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+event varchar(40) NOT NULL DEFAULT '',
+session varchar(64) NOT NULL DEFAULT '',
+order_id bigint(20) unsigned NOT NULL DEFAULT 0,
+object_id bigint(20) unsigned NOT NULL DEFAULT 0,
+value decimal(19,4) NOT NULL DEFAULT 0,
+meta longtext NULL,
+created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+PRIMARY KEY  (id),
+KEY event_created (event,created_at),
+KEY order_id (order_id),
+KEY session (session)
+) {$collate};";
+	}
+
+	/**
+	 * Insert a normalised row.
+	 *
+	 * @param string $event Event name.
+	 * @param array  $row   Output of EventSanitizer::normalize().
+	 * @param string $now   GMT datetime.
+	 */
+	public function insert( string $event, array $row, string $now ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom table pagapress_events; write path, nothing cached.
+		$ok = $wpdb->insert(
+			self::table(),
+			array(
+				'event'      => $event,
+				'session'    => $row['session'],
+				'order_id'   => $row['order_id'],
+				'object_id'  => $row['object_id'],
+				'value'      => $row['value'],
+				'meta'       => $row['meta'] ? wp_json_encode( $row['meta'] ) : null,
+				'created_at' => $now,
+			),
+			array( '%s', '%s', '%d', '%d', '%f', '%s', '%s' )
+		);
+		return false !== $ok;
+	}
+
+	/**
+	 * Whether a view event was already recorded for this session/object (and step) since $since.
+	 */
+	public function view_exists( string $event, string $session, int $object_id, string $discriminator, string $since ): bool {
+		global $wpdb;
+		$table = self::table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; de-duplication check must see rows written moments ago.
+		$metas = $wpdb->get_col( $wpdb->prepare( 'SELECT meta FROM %i WHERE session = %s AND event = %s AND object_id = %d AND created_at >= %s LIMIT 50', $table, $session, $event, $object_id, $since ) );
+		if ( ! $metas ) {
+			return false;
+		}
+		if ( '' === $discriminator ) {
+			return true;
+		}
+		foreach ( $metas as $meta ) {
+			$decoded = $meta ? json_decode( $meta, true ) : array();
+			if ( EventSanitizer::view_discriminator( is_array( $decoded ) ? $decoded : array() ) === $discriminator ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public function order_event_exists( string $event, int $order_id, int $object_id ): bool {
+		global $wpdb;
+		$table = self::table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; de-duplication check must see rows written moments ago.
+		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE order_id = %d AND event = %s AND object_id = %d LIMIT 1', $table, $order_id, $event, $object_id ) );
+	}
+
+	/**
+	 * Per-event counts and sums.
+	 *
+	 * @return array [event => ['count'=>int,'sum'=>float]]
+	 */
+	public function totals( string $from, string $to ): array {
+		global $wpdb;
+		$table = self::table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; admin report aggregate.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT event, COUNT(*) AS c, COALESCE(SUM(value),0) AS s FROM %i WHERE created_at BETWEEN %s AND %s GROUP BY event', $table, $from, $to ), ARRAY_A );
+		$out  = array();
+		foreach ( (array) $rows as $row ) {
+			$out[ $row['event'] ] = array(
+				'count' => (int) $row['c'],
+				'sum'   => (float) $row['s'],
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Funnel counts as distinct sessions per stage.
+	 *
+	 * @return array ['checkout_view'=>int,'shipping'=>int,'payment'=>int,'order_placed'=>int]
+	 */
+	public function funnel( string $from, string $to ): array {
+		global $wpdb;
+		$table = self::table();
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; admin report aggregate.
+		$views    = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT session) FROM %i WHERE event = 'checkout_view' AND session <> '' AND created_at BETWEEN %s AND %s", $table, $from, $to ) );
+		$shipping = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT session) FROM %i WHERE event = 'step_view' AND session <> '' AND meta LIKE %s AND created_at BETWEEN %s AND %s", $table, '%' . $wpdb->esc_like( '"step":"shipping"' ) . '%', $from, $to ) );
+		$payment  = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT session) FROM %i WHERE event = 'step_view' AND session <> '' AND meta LIKE %s AND created_at BETWEEN %s AND %s", $table, '%' . $wpdb->esc_like( '"step":"payment"' ) . '%', $from, $to ) );
+		$orders   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT session) FROM %i WHERE event = 'order_placed' AND session <> '' AND created_at BETWEEN %s AND %s", $table, $from, $to ) );
+		// phpcs:enable
+		return array(
+			'checkout_view' => $views,
+			'shipping'      => $shipping,
+			'payment'       => $payment,
+			'order_placed'  => $orders,
+		);
+	}
+
+	/**
+	 * Daily counts for the chart, grouped by local day.
+	 *
+	 * @param int $offset Site UTC offset in seconds.
+	 * @return array Rows ['day','event','count','sum'].
+	 */
+	public function daily( string $from, string $to, int $offset ): array {
+		global $wpdb;
+		$table = self::table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; admin report aggregate.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT DATE(DATE_ADD(created_at, INTERVAL %d SECOND)) AS day, event, COUNT(*) AS c, COALESCE(SUM(value),0) AS s FROM %i WHERE event IN ('checkout_view','order_placed') AND created_at BETWEEN %s AND %s GROUP BY day, event", $offset, $table, $from, $to ), ARRAY_A );
+		$out  = array();
+		foreach ( (array) $rows as $row ) {
+			$out[] = array(
+				'day'   => (string) $row['day'],
+				'event' => (string) $row['event'],
+				'count' => (int) $row['c'],
+				'sum'   => (float) $row['s'],
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Per-object totals for bump/upsell events.
+	 *
+	 * @return array Rows ['event','object_id','count','sum'].
+	 */
+	public function objects( string $from, string $to ): array {
+		global $wpdb;
+		$table = self::table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; admin report aggregate.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event, object_id, COUNT(*) AS c, COALESCE(SUM(value),0) AS s FROM %i WHERE event IN ('bump_view','bump_accept','bump_revenue','upsell_view','upsell_accept','upsell_revenue') AND object_id > 0 AND created_at BETWEEN %s AND %s GROUP BY event, object_id", $table, $from, $to ), ARRAY_A );
+		$out  = array();
+		foreach ( (array) $rows as $row ) {
+			$out[] = array(
+				'event'     => (string) $row['event'],
+				'object_id' => (int) $row['object_id'],
+				'count'     => (int) $row['c'],
+				'sum'       => (float) $row['s'],
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Delete rows older than $before in batches.
+	 *
+	 * @return int Rows deleted.
+	 */
+	public function purge( string $before, int $batch = 5000, int $max_batches = 20 ): int {
+		global $wpdb;
+		$table   = self::table();
+		$deleted = 0;
+		for ( $i = 0; $i < $max_batches; $i++ ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; batched retention purge.
+			$n = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s LIMIT %d', $table, $before, $batch ) );
+			$deleted += $n;
+			if ( $n < $batch ) {
+				break;
+			}
+		}
+		return $deleted;
+	}
+}

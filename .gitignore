@@ -1,0 +1,13 @@
+# Build output and release zips
+/build/
+*.zip
+# Local logs and tool output
+*.log
+.pcp*
+.taste-skill/
+.impeccable/
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

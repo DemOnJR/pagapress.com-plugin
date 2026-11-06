@@ -1,0 +1,12 @@
+/* PagaPress diagnostics admin page. */
+.pagapress-diagnostics .pagapress-diag-toc { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0; padding: 0; list-style: none; }
+.pagapress-diagnostics h2 { margin-top: 32px; }
+.pagapress-diagnostics .pagapress-diag-hints { margin: 0; padding: 0; list-style: none; max-width: 960px; }
+.pagapress-diagnostics .pagapress-diag-hint { background: #fff; border: 1px solid #dcdcde; border-left: 4px solid #72aee6; padding: 10px 14px; margin: 0 0 10px; }
+.pagapress-diagnostics .pagapress-diag-hint--warning { border-left-color: #dba617; }
+.pagapress-diagnostics .pagapress-diag-hint p { margin: 6px 0 0; }
+.pagapress-diagnostics .pagapress-diag-hooks code { font-size: 12px; word-break: break-all; }
+.pagapress-diagnostics .pagapress-diag-hooks tr.pagapress-diag-third td { background: #fcf9e8; }
+.pagapress-diagnostics .pagapress-diag-log { max-height: 420px; overflow: auto; background: #1d2327; color: #f0f0f1; padding: 12px; font-size: 12px; white-space: pre-wrap; }
+.pagapress-diagnostics .pagapress-diag-log:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
+.pagapress-diagnostics .pagapress-diag-copied { margin-left: 8px; color: #00703c; }

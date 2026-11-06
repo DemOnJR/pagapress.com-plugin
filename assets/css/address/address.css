@@ -1,0 +1,45 @@
+/* PagaPress address autocomplete popup (appended to <body>). Uses checkout skin tokens when present. */
+.pagapress-addr {
+	position: absolute;
+	z-index: var(--pagapress-z, 100000);
+	box-sizing: border-box;
+	max-width: calc(100vw - 16px);
+	background: var(--pagapress-bg, #fff);
+	color: var(--pagapress-text, #1b1f24);
+	border: 1px solid var(--pagapress-border, #7d8590);
+	border-radius: var(--pagapress-radius, 8px);
+	box-shadow: var(--pagapress-shadow, 0 8px 24px rgba(27, 31, 36, .12));
+	font-family: var(--pagapress-font, inherit);
+	overflow: hidden;
+}
+.pagapress-addr[hidden] { display: none; }
+.pagapress-addr__list { margin: 0; padding: 4px 0; list-style: none; max-height: 320px; overflow-y: auto; }
+.pagapress-addr__option {
+	display: block;
+	min-height: 44px;
+	box-sizing: border-box;
+	padding: 10px 12px;
+	margin: 0;
+	cursor: pointer;
+	line-height: 1.35;
+}
+.pagapress-addr__option:hover { background: var(--pagapress-surface, #f6f8fa); }
+.pagapress-addr__option[aria-selected="true"] {
+	background: var(--pagapress-primary, #0f62d6);
+	color: var(--pagapress-primary-contrast, #fff);
+	outline: 2px solid transparent; /* visible in forced-colors mode */
+}
+.pagapress-addr__main { font-weight: 600; }
+.pagapress-addr__secondary { color: var(--pagapress-muted, #57606a); }
+.pagapress-addr__option[aria-selected="true"] .pagapress-addr__secondary { color: inherit; }
+.pagapress-addr__attribution {
+	padding: 6px 12px;
+	border-top: 1px solid var(--pagapress-border, #d0d7de);
+	font-size: 12px;
+	color: var(--pagapress-muted, #57606a);
+	text-align: right;
+}
+.pagapress-addr__attribution a { color: var(--pagapress-link, var(--pagapress-primary, #0f62d6)); }
+@media (forced-colors: active) {
+	.pagapress-addr__option[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

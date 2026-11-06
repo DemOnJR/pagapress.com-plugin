@@ -1,0 +1,513 @@
+<?php
+/**
+ * WordPress-aware glue around the pure engine: settings + editor config, store timezone, live booked counts,
+ * public filters, shopper context (delivery / pickup / none), choice validation and labels.
+ *
+ * @package PagaPress
+ */
+
+namespace PagaPress\Modules\Delivery;
+
+use PagaPress\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Service {
+
+	const CONFIG_OPTION = 'pagapress_delivery_config';
+	const SESSION_KEY   = 'pagapress_delivery_choice';
+	const META_KEY      = '_pagapress_delivery';
+
+	/** @var array|null */
+	private static $config = null;
+
+	/** @var array */
+	private static $memo = array();
+
+	/* ------------------------------------------------------------------
+	 * Config
+	 * ---------------------------------------------------------------- */
+
+	public static function settings(): array {
+		return Settings::module( 'delivery' );
+	}
+
+	public static function config(): array {
+		if ( null === self::$config ) {
+			$raw          = get_option( self::CONFIG_OPTION, array() );
+			self::$config = Config::sanitize( is_array( $raw ) ? $raw : array() );
+		}
+		return self::$config;
+	}
+
+	public static function save_config( array $raw ): array {
+		$clean = Config::sanitize( $raw );
+		update_option( self::CONFIG_OPTION, $clean, false );
+		self::$config = $clean;
+		self::$memo   = array();
+		return $clean;
+	}
+
+	/** Enabled pickup locations. */
+	public static function locations(): array {
+		return array_values(
+			array_filter(
+				self::config()['locations'],
+				static function ( $l ) {
+					return ! empty( $l['enabled'] );
+				}
+			)
+		);
+	}
+
+	public static function location( string $id ): ?array {
+		return Config::find_by_id( self::locations(), $id );
+	}
+
+	/** @return string[] */
+	public static function pickup_methods(): array {
+		return array_values( array_map( 'strval', (array) apply_filters( 'pagapress_delivery_pickup_methods', Config::PICKUP_METHODS ) ) );
+	}
+
+	public static function tz(): \DateTimeZone {
+		return wp_timezone();
+	}
+
+	public static function now(): \DateTimeImmutable {
+		return new \DateTimeImmutable( 'now', self::tz() );
+	}
+
+	public static function today(): string {
+		return self::now()->format( 'Y-m-d' );
+	}
+
+	/* ------------------------------------------------------------------
+	 * Context
+	 * ---------------------------------------------------------------- */
+
+	/**
+	 * Build a context array.
+	 *
+	 * @param string $type        delivery|pickup|none.
+	 * @param string $rate        Shipping rate id.
+	 * @param string $location_id Pickup location.
+	 */
+	public static function ctx( string $type, string $rate = '', string $location_id = '' ): array {
+		return array(
+			'type'        => $type,
+			'rate'        => $rate,
+			'location_id' => 'pickup' === $type ? $location_id : '',
+		);
+	}
+
+	public static function context_for_rate( string $rate ): string {
+		return Config::context_for_rate( $rate, self::settings(), (bool) self::locations(), self::pickup_methods() );
+	}
+
+	/**
+	 * Context of the current cart / session. The pickup location comes from the shopper's choice, from WooCommerce's
+	 * block pickup location (matched by name) or is the only location.
+	 *
+	 * @param array|null $choice Choice to use instead of the session choice.
+	 */
+	public static function current_context( ?array $choice = null ): array {
+		if ( ! function_exists( 'WC' ) || ! WC()->cart || ! WC()->session ) {
+			return self::ctx( 'none' );
+		}
+		if ( ! WC()->cart->needs_shipping() ) {
+			return self::ctx( 'none' );
+		}
+		$chosen = (array) WC()->session->get( 'chosen_shipping_methods', array() );
+		$rate   = (string) ( reset( $chosen ) ?: '' );
+		return self::context_from_rate( $rate, $choice ?? self::session_choice() );
+	}
+
+	/** Context of an existing order (its first shipping line). */
+	public static function order_context( \WC_Order $order, array $choice ): array {
+		$rate = '';
+		foreach ( $order->get_shipping_methods() as $item ) {
+			$rate = $item->get_method_id() . ':' . $item->get_instance_id();
+			break;
+		}
+		return self::context_from_rate( $rate, $choice );
+	}
+
+	public static function context_from_rate( string $rate, array $choice ): array {
+		$type = self::context_for_rate( $rate );
+		if ( 'pickup' !== $type ) {
+			return self::ctx( $type, $rate );
+		}
+		$locations = self::locations();
+		$loc       = (string) ( $choice['location'] ?? '' );
+		if ( '' === $loc || ! self::location( $loc ) ) {
+			$loc = self::location_for_wc_pickup( $rate );
+		}
+		if ( '' === $loc && 1 === count( $locations ) ) {
+			$loc = $locations[0]['id'];
+		}
+		return self::ctx( 'pickup', $rate, $loc );
+	}
+
+	/** Map WooCommerce's block "pickup_location:N" rate to one of our locations by name. */
+	public static function location_for_wc_pickup( string $rate ): string {
+		if ( 0 !== strpos( $rate, 'pickup_location:' ) ) {
+			return '';
+		}
+		$index = (int) substr( $rate, strlen( 'pickup_location:' ) );
+		$wc    = get_option( 'pickup_location_pickup_locations', array() );
+		$name  = is_array( $wc ) && isset( $wc[ $index ]['name'] ) ? strtolower( trim( (string) $wc[ $index ]['name'] ) ) : '';
+		if ( '' === $name ) {
+			return '';
+		}
+		foreach ( self::locations() as $l ) {
+			if ( strtolower( trim( $l['name'] ) ) === $name ) {
+				return $l['id'];
+			}
+		}
+		return '';
+	}
+
+	/* ------------------------------------------------------------------
+	 * Engine access (filters applied here)
+	 * ---------------------------------------------------------------- */
+
+	public static function rules( array $ctx ): array {
+		$settings = self::settings();
+		if ( 'pickup' === $ctx['type'] ) {
+			$loc   = self::location( (string) $ctx['location_id'] );
+			$rules = $loc ? Config::pickup_rules( $settings, self::config(), $loc ) : array();
+		} else {
+			$rules = Config::delivery_rules( $settings, self::config() );
+		}
+		/**
+		 * Filter the engine rules for a context (lead time, cutoff, weekdays, holidays, slots, capacity…).
+		 *
+		 * @param array $rules Rules (see Config::normalize_rules()).
+		 * @param array $ctx   ['type','rate','location_id'].
+		 */
+		return Config::normalize_rules( (array) apply_filters( 'pagapress_delivery_rules', $rules, $ctx ) );
+	}
+
+	public static function engine( array $ctx ): Availability {
+		return new Availability(
+			self::rules( $ctx ),
+			self::tz(),
+			static function ( int $capacity, string $date, array $slot ) use ( $ctx ) {
+				/**
+				 * Filter the capacity (orders per slot per day, 0 = unlimited) of a slot on a date.
+				 *
+				 * @param int    $capacity Capacity.
+				 * @param string $date     Y-m-d.
+				 * @param array  $slot     Slot definition.
+				 * @param array  $ctx      Context.
+				 */
+				return (int) apply_filters( 'pagapress_delivery_capacity', $capacity, $date, $slot, $ctx );
+			}
+		);
+	}
+
+	/** Live booked counts for the whole window of a context. */
+	public static function booked( array $ctx, int $exclude_order = 0 ): array {
+		$rules = self::rules( $ctx );
+		$from  = self::today();
+		$to    = self::now()->setTime( 12, 0 )->modify( '+' . (int) $rules['max_days'] . ' days' )->format( 'Y-m-d' );
+		return Bookings::counts( 'pickup' === $ctx['type'] ? 'pickup' : 'delivery', (string) $ctx['location_id'], $from, $to, $exclude_order );
+	}
+
+	/**
+	 * Available dates (each with available slots) for a context, filtered.
+	 *
+	 * @param array $ctx           Context.
+	 * @param int   $exclude_order Order id to ignore in counts.
+	 * @param bool  $with_capacity False = rules only (no DB query).
+	 */
+	public static function available_dates( array $ctx, int $exclude_order = 0, bool $with_capacity = true ): array {
+		if ( 'none' === $ctx['type'] || ( 'pickup' === $ctx['type'] && '' === $ctx['location_id'] ) ) {
+			return array();
+		}
+		$key = md5( wp_json_encode( array( $ctx, $exclude_order, $with_capacity ) ) );
+		if ( isset( self::$memo[ $key ] ) ) {
+			return self::$memo[ $key ];
+		}
+		$booked = $with_capacity ? self::booked( $ctx, $exclude_order ) : array();
+		$dates  = self::engine( $ctx )->dates( self::now(), $booked );
+		foreach ( $dates as $i => $d ) {
+			/**
+			 * Filter the available slots of one date.
+			 *
+			 * @param array  $slots Slots (id, start, end, label, fee, capacity, booked, remaining).
+			 * @param string $date  Y-m-d.
+			 * @param array  $ctx   Context.
+			 */
+			$dates[ $i ]['slots'] = array_values( (array) apply_filters( 'pagapress_delivery_slots_for_date', $d['slots'], $d['date'], $ctx ) );
+		}
+		/**
+		 * Filter the list of available dates.
+		 *
+		 * @param array $dates Dates: [ ['date'=>'Y-m-d','weekday'=>1-7,'slots'=>[...],'remaining'=>?int], ... ].
+		 * @param array $ctx   Context.
+		 */
+		$dates               = array_values( (array) apply_filters( 'pagapress_delivery_available_dates', $dates, $ctx ) );
+		self::$memo[ $key ] = $dates;
+		return $dates;
+	}
+
+	public static function flush_memo(): void {
+		self::$memo = array();
+	}
+
+	/** Available slots for one date (filtered), [] when the date is not available. */
+	public static function slots_for_date( array $ctx, string $date, int $exclude_order = 0 ): array {
+		foreach ( self::available_dates( $ctx, $exclude_order ) as $d ) {
+			if ( $d['date'] === $date ) {
+				return $d['slots'];
+			}
+		}
+		return array();
+	}
+
+	public static function uses_slots( array $ctx ): bool {
+		return 'none' !== $ctx['type'] && self::engine( $ctx )->uses_slots();
+	}
+
+	/**
+	 * Validate a choice against live capacity.
+	 *
+	 * @param array $ctx           Context.
+	 * @param array $choice        ['date','slot','location'].
+	 * @param int   $exclude_order Order id to ignore in counts.
+	 * @return string '' when valid, else an error code.
+	 */
+	public static function validate( array $ctx, array $choice, int $exclude_order = 0 ): string {
+		if ( 'none' === $ctx['type'] ) {
+			return '';
+		}
+		$s    = self::settings();
+		$date = (string) ( $choice['date'] ?? '' );
+		$slot = (string) ( $choice['slot'] ?? '' );
+		if ( 'pickup' === $ctx['type'] && '' === $ctx['location_id'] ) {
+			return 'location_required';
+		}
+		if ( '' === $date ) {
+			if ( ! empty( $s['date_required'] ) ) {
+				return 'date_required';
+			}
+			return '' === $slot ? '' : 'date_required';
+		}
+		$engine = self::engine( $ctx );
+		$code   = $engine->check( $date, $slot, self::now(), self::booked( $ctx, $exclude_order ), ! empty( $s['slot_required'] ) );
+		if ( '' !== $code ) {
+			return $code;
+		}
+		// Respect the public filters: the choice must still be offered.
+		$offered = null;
+		foreach ( self::available_dates( $ctx, $exclude_order ) as $d ) {
+			if ( $d['date'] === $date ) {
+				$offered = $d;
+				break;
+			}
+		}
+		if ( null === $offered ) {
+			return 'date_unavailable';
+		}
+		if ( '' !== $slot && $engine->uses_slots() && ! in_array( $slot, array_column( $offered['slots'], 'id' ), true ) ) {
+			return 'slot_unavailable';
+		}
+		return '';
+	}
+
+	public static function error_message( string $code, array $ctx ): string {
+		$pickup = 'pickup' === $ctx['type'];
+		switch ( $code ) {
+			case 'location_required':
+				return __( 'Please choose a pickup location.', 'pagapress' );
+			case 'date_required':
+				return $pickup ? __( 'Please choose a pickup date.', 'pagapress' ) : __( 'Please choose a delivery date.', 'pagapress' );
+			case 'slot_required':
+				return $pickup ? __( 'Please choose a pickup time.', 'pagapress' ) : __( 'Please choose a delivery time slot.', 'pagapress' );
+			case 'slot_full':
+				return __( 'Sorry, the time slot you chose has just been fully booked. Please choose another time.', 'pagapress' );
+			case 'day_full':
+				return __( 'Sorry, the date you chose has just been fully booked. Please choose another date.', 'pagapress' );
+			case 'invalid_slot':
+			case 'slot_unavailable':
+				return __( 'The time slot you chose is no longer available. Please choose another time.', 'pagapress' );
+			case 'busy':
+				return __( 'Many orders are being placed right now. Please try again in a moment.', 'pagapress' );
+			default:
+				return $pickup ? __( 'The pickup date you chose is not available. Please choose another date.', 'pagapress' ) : __( 'The delivery date you chose is not available. Please choose another date.', 'pagapress' );
+		}
+	}
+
+	/* ------------------------------------------------------------------
+	 * Session choice
+	 * ---------------------------------------------------------------- */
+
+	public static function sanitize_choice( array $raw ): array {
+		$date = isset( $raw['date'] ) ? sanitize_text_field( (string) $raw['date'] ) : '';
+		return array(
+			'date'     => Config::is_date( $date ) ? $date : '',
+			'slot'     => isset( $raw['slot'] ) ? substr( sanitize_key( (string) $raw['slot'] ), 0, 40 ) : '',
+			'location' => isset( $raw['location'] ) ? substr( sanitize_key( (string) $raw['location'] ), 0, 40 ) : '',
+		);
+	}
+
+	public static function session_choice(): array {
+		if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+			return self::sanitize_choice( array() );
+		}
+		$c = WC()->session->get( self::SESSION_KEY, array() );
+		return self::sanitize_choice( is_array( $c ) ? $c : array() );
+	}
+
+	public static function set_session_choice( array $choice ): void {
+		if ( function_exists( 'WC' ) && WC()->session ) {
+			WC()->session->set( self::SESSION_KEY, self::sanitize_choice( $choice ) );
+		}
+	}
+
+	/* ------------------------------------------------------------------
+	 * Slots, fees, labels
+	 * ---------------------------------------------------------------- */
+
+	/** Slot definition from the context's rules. */
+	public static function slot_def( array $ctx, string $slot_id ): ?array {
+		if ( '' === $slot_id || 'none' === $ctx['type'] ) {
+			return null;
+		}
+		return Config::find_by_id( self::rules( $ctx )['slots'], $slot_id );
+	}
+
+	public static function fee_for( array $ctx, array $choice ): float {
+		if ( ! self::uses_slots( $ctx ) || '' === $choice['date'] ) {
+			return 0.0;
+		}
+		$slot = self::slot_def( $ctx, (string) $choice['slot'] );
+		/**
+		 * Filter the fee of the chosen slot.
+		 *
+		 * @param float      $fee    Fee (excl. tax when taxable).
+		 * @param array|null $slot   Slot.
+		 * @param array      $choice Choice.
+		 * @param array      $ctx    Context.
+		 */
+		return max( 0.0, (float) apply_filters( 'pagapress_delivery_slot_fee', $slot ? (float) $slot['fee'] : 0.0, $slot, $choice, $ctx ) );
+	}
+
+	public static function format_time( string $hm ): string {
+		$fmt = (string) get_option( 'time_format', 'H:i' );
+		$dt  = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i', '2000-01-01 ' . $hm, self::tz() );
+		return $dt ? wp_date( $fmt, $dt->getTimestamp(), self::tz() ) : $hm;
+	}
+
+	public static function slot_label( array $slot ): string {
+		return Config::slot_label( $slot, array( __CLASS__, 'format_time' ) );
+	}
+
+	/**
+	 * Localized date label.
+	 *
+	 * @param string $date  Y-m-d.
+	 * @param string $style 'long' (site date format with weekday), 'weekday', 'day' (e.g. "6 Nov"), 'site'.
+	 */
+	public static function format_date( string $date, string $style = 'long' ): string {
+		if ( ! Config::is_date( $date ) ) {
+			return '';
+		}
+		$ts = ( new \DateTimeImmutable( $date . ' 12:00', self::tz() ) )->getTimestamp();
+		switch ( $style ) {
+			case 'weekday':
+				$fmt = 'D';
+				break;
+			case 'day':
+				/* translators: short date format for the date chips (PHP date format), e.g. "j M". */
+				$fmt = _x( 'j M', 'delivery chip date format', 'pagapress' );
+				break;
+			case 'site':
+				$fmt = (string) get_option( 'date_format', 'Y-m-d' );
+				break;
+			default:
+				/* translators: long date format with weekday (PHP date format). */
+				$fmt = _x( 'l, F j, Y', 'delivery long date format', 'pagapress' );
+		}
+		return wp_date( $fmt, $ts, self::tz() );
+	}
+
+	/**
+	 * Order meta payload.
+	 *
+	 * @param array $ctx    Context.
+	 * @param array $choice Choice.
+	 */
+	public static function build_meta( array $ctx, array $choice ): array {
+		$slot = self::slot_def( $ctx, (string) $choice['slot'] );
+		$loc  = 'pickup' === $ctx['type'] ? self::location( (string) $ctx['location_id'] ) : null;
+		return array(
+			'type'             => 'pickup' === $ctx['type'] ? 'pickup' : 'delivery',
+			'date'             => (string) $choice['date'],
+			'slot_id'          => $slot ? $slot['id'] : '',
+			'slot_label'       => $slot ? self::slot_label( $slot ) : '',
+			'slot_start'       => $slot ? $slot['start'] : '',
+			'slot_end'         => $slot ? $slot['end'] : '',
+			'location_id'      => $loc ? $loc['id'] : '',
+			'location_label'   => $loc ? $loc['name'] : '',
+			'location_address' => $loc ? $loc['address'] : '',
+			'fee'              => self::fee_for( $ctx, $choice ),
+			'timezone'         => wp_timezone_string(),
+		);
+	}
+
+	/** Booking row data from order meta. */
+	public static function booking_from_meta( array $meta ): array {
+		return array(
+			'type'        => 'pickup' === ( $meta['type'] ?? '' ) ? 'pickup' : 'delivery',
+			'location_id' => (string) ( $meta['location_id'] ?? '' ),
+			'date'        => (string) ( $meta['date'] ?? '' ),
+			'slot_id'     => (string) ( $meta['slot_id'] ?? '' ),
+		);
+	}
+
+	/**
+	 * Display rows for an order: [ [label, value], ... ] (escaped later by the caller).
+	 *
+	 * @param array $meta _pagapress_delivery meta.
+	 */
+	public static function display_rows( array $meta ): array {
+		if ( empty( $meta['date'] ) && empty( $meta['location_id'] ) ) {
+			return array();
+		}
+		$pickup = 'pickup' === ( $meta['type'] ?? '' );
+		$rows   = array();
+		if ( $pickup && ! empty( $meta['location_label'] ) ) {
+			$value = (string) $meta['location_label'];
+			if ( ! empty( $meta['location_address'] ) ) {
+				$value .= "\n" . $meta['location_address'];
+			}
+			$rows[] = array( __( 'Pickup location', 'pagapress' ), $value );
+		}
+		if ( ! empty( $meta['date'] ) ) {
+			$rows[] = array( $pickup ? __( 'Pickup date', 'pagapress' ) : __( 'Delivery date', 'pagapress' ), self::format_date( (string) $meta['date'] ) );
+		}
+		// Only show a time when a slot was actually chosen (never "00:00").
+		if ( ! empty( $meta['slot_id'] ) && ! empty( $meta['slot_start'] ) ) {
+			$label  = Config::slot_label(
+				array(
+					'start' => $meta['slot_start'],
+					'end'   => $meta['slot_end'] ?? '',
+				),
+				array( __CLASS__, 'format_time' )
+			);
+			$custom = (string) ( $meta['slot_label'] ?? '' );
+			$rows[] = array( $pickup ? __( 'Pickup time', 'pagapress' ) : __( 'Delivery time', 'pagapress' ), ( '' !== $custom && $custom !== $label && false === strpos( $custom, $label ) ) ? $custom . ' (' . $label . ')' : $label );
+		}
+		return (array) apply_filters( 'pagapress_delivery_display_rows', $rows, $meta );
+	}
+
+	public static function order_meta( $order ): array {
+		if ( ! $order instanceof \WC_Order ) {
+			return array();
+		}
+		$meta = $order->get_meta( self::META_KEY );
+		return is_array( $meta ) ? $meta : array();
+	}
+}

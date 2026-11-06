@@ -1,0 +1,343 @@
+<?php
+/**
+ * Admin screen "PagaPress → Order bumps": list with stats + add/edit form with rules builder.
+ *
+ * @package PagaPress
+ */
+
+namespace PagaPress\Modules\Bumps;
+
+defined( 'ABSPATH' ) || exit;
+
+final class AdminPage {
+
+	const CAP  = 'manage_woocommerce';
+	const SLUG = 'pagapress-bumps';
+
+	public function hooks(): void {
+		add_action( 'admin_post_pagapress_bump_save', array( $this, 'save' ) );
+		add_action( 'admin_post_pagapress_bump_action', array( $this, 'row_action' ) );
+		add_action( 'pagapress_admin_enqueue', array( $this, 'enqueue' ) );
+	}
+
+	private function url( array $args = array() ): string {
+		return add_query_arg( array_merge( array( 'page' => self::SLUG ), $args ), admin_url( 'admin.php' ) );
+	}
+
+	public static function slot_labels(): array {
+		return array(
+			'before_payment'          => __( 'Before payment methods', 'pagapress' ),
+			'after_order_review'      => __( 'After order review', 'pagapress' ),
+			'before_customer_details' => __( 'Before customer details', 'pagapress' ),
+			'after_place_order'       => __( 'After "Place order" button', 'pagapress' ),
+			'side_cart'               => __( 'Side cart', 'pagapress' ),
+		);
+	}
+
+	public static function discount_labels(): array {
+		return array(
+			'none'        => __( 'No discount', 'pagapress' ),
+			'percent'     => __( 'Percentage off', 'pagapress' ),
+			'fixed'       => __( 'Fixed amount off', 'pagapress' ),
+			'fixed_price' => __( 'Fixed price', 'pagapress' ),
+		);
+	}
+
+	public static function condition_labels(): array {
+		return array(
+			'product_in_cart'        => __( 'Cart contains all of these products', 'pagapress' ),
+			'any_product_in_cart'    => __( 'Cart contains any of these products', 'pagapress' ),
+			'category_in_cart'       => __( 'Cart contains a product from category', 'pagapress' ),
+			'subtotal_gte'           => __( 'Cart subtotal is at least', 'pagapress' ),
+			'subtotal_lte'           => __( 'Cart subtotal is at most', 'pagapress' ),
+			'item_count_gte'         => __( 'Number of items is at least', 'pagapress' ),
+			'logged_in'              => __( 'Customer is logged in', 'pagapress' ),
+			'user_role'              => __( 'Customer has role', 'pagapress' ),
+			'billing_country_in'     => __( 'Billing country is one of', 'pagapress' ),
+			'billing_country_not_in' => __( 'Billing country is not one of', 'pagapress' ),
+			'coupon_applied'         => __( 'Coupon applied (empty = any coupon)', 'pagapress' ),
+		);
+	}
+
+	public function enqueue( $hook ): void {
+		if ( false === strpos( (string) $hook, self::SLUG ) ) {
+			return;
+		}
+		wp_enqueue_media();
+		wp_enqueue_script( 'wc-enhanced-select' );
+		wp_enqueue_style( 'woocommerce_admin_styles' );
+		wp_enqueue_style( 'pagapress-bumps-admin', PAGAPRESS_URL . 'assets/css/bumps/admin.css', array(), PAGAPRESS_VERSION );
+		wp_enqueue_script( 'pagapress-bumps-admin', PAGAPRESS_URL . 'assets/js/bumps/admin.js', array(), PAGAPRESS_VERSION, true );
+
+		$cats = array();
+		$terms = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false, 'number' => 500 ) );
+		if ( is_array( $terms ) ) {
+			foreach ( $terms as $term ) {
+				$cats[ $term->term_id ] = $term->name;
+			}
+		}
+		$roles = array();
+		foreach ( wp_roles()->get_names() as $key => $name ) {
+			$roles[ $key ] = translate_user_role( $name );
+		}
+		$kinds = array();
+		foreach ( RulesEngine::TYPES as $type => $kind ) {
+			$kinds[ $type ] = $kind;
+		}
+		wp_localize_script(
+			'pagapress-bumps-admin',
+			'pagapressBumpsAdmin',
+			array(
+				'types'      => self::condition_labels(),
+				'kinds'      => $kinds,
+				'categories' => $cats,
+				'roles'      => $roles,
+				'countries'  => function_exists( 'WC' ) ? WC()->countries->get_countries() : array(),
+				'i18n'       => array(
+					'or'           => __( 'OR', 'pagapress' ),
+					'and'          => __( 'AND', 'pagapress' ),
+					'addGroup'     => __( 'Add rule group (OR)', 'pagapress' ),
+					'addCondition' => __( 'Add condition (AND)', 'pagapress' ),
+					'remove'       => __( 'Remove', 'pagapress' ),
+					'removeGroup'  => __( 'Remove group', 'pagapress' ),
+					'group'        => __( 'Rule group', 'pagapress' ),
+					'condition'    => __( 'Condition', 'pagapress' ),
+					'value'        => __( 'Value', 'pagapress' ),
+					'ids'          => __( 'Product IDs, comma separated', 'pagapress' ),
+					'codes'        => __( 'Coupon codes, comma separated', 'pagapress' ),
+					'yes'          => __( 'Yes', 'pagapress' ),
+					'no'           => __( 'No (guest)', 'pagapress' ),
+					'empty'        => __( 'No rules: the bump is shown to everyone (subject to the options above).', 'pagapress' ),
+					'chooseImage'  => __( 'Choose image', 'pagapress' ),
+					'confirm'      => __( 'Delete this bump permanently?', 'pagapress' ),
+				),
+			)
+		);
+	}
+
+	public function render(): void {
+		if ( ! current_user_can( self::CAP ) ) {
+			return;
+		}
+		$action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		echo '<div class="wrap pagapress-admin pagapress-bumps-admin">';
+		if ( 'edit' === $action || 'new' === $action ) {
+			$id = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$this->render_form( 'edit' === $action ? Repository::get( $id ) : null );
+		} else {
+			$this->render_list();
+		}
+		echo '</div>';
+	}
+
+	private function notice(): void {
+		$msg = isset( $_GET['pagapress_msg'] ) ? sanitize_key( wp_unslash( $_GET['pagapress_msg'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$map = array(
+			'saved'   => __( 'Bump saved.', 'pagapress' ),
+			'deleted' => __( 'Bump deleted.', 'pagapress' ),
+			'updated' => __( 'Bump updated.', 'pagapress' ),
+			'error'   => __( 'The bump could not be saved. Please choose an offer product.', 'pagapress' ),
+		);
+		if ( isset( $map[ $msg ] ) ) {
+			printf( '<div class="notice notice-%s is-dismissible"><p>%s</p></div>', 'error' === $msg ? 'error' : 'success', esc_html( $map[ $msg ] ) );
+		}
+	}
+
+	private function render_list(): void {
+		$bumps = Repository::all();
+		$stats = Repository::stats( wp_list_pluck( $bumps, 'id' ) );
+		$slots = self::slot_labels();
+
+		echo '<h1 class="wp-heading-inline">' . esc_html__( 'Order bumps', 'pagapress' ) . '</h1> ';
+		echo '<a href="' . esc_url( $this->url( array( 'action' => 'new' ) ) ) . '" class="page-title-action">' . esc_html__( 'Add bump', 'pagapress' ) . '</a>';
+		echo '<hr class="wp-header-end" />';
+		$this->notice();
+		echo '<p class="description">' . esc_html__( 'Views, accepts and revenue are measured from real visits and orders (revenue = bump line totals of placed orders, excluding tax).', 'pagapress' ) . '</p>';
+
+		echo '<table class="widefat striped pagapress-bumps-table"><thead><tr>';
+		foreach ( array( __( 'Bump', 'pagapress' ), __( 'Offer', 'pagapress' ), __( 'Position', 'pagapress' ), __( 'Status', 'pagapress' ), __( 'Priority', 'pagapress' ), __( 'Views', 'pagapress' ), __( 'Accepts', 'pagapress' ), __( 'Conversion', 'pagapress' ), __( 'Orders', 'pagapress' ), __( 'Revenue', 'pagapress' ) ) as $col ) {
+			echo '<th scope="col">' . esc_html( $col ) . '</th>';
+		}
+		echo '</tr></thead><tbody>';
+		if ( ! $bumps ) {
+			echo '<tr><td colspan="10">' . esc_html__( 'No bumps yet. Add your first one-click offer.', 'pagapress' ) . '</td></tr>';
+		}
+		$now = time();
+		foreach ( $bumps as $bump ) {
+			$c       = $bump['config'];
+			$s       = $stats[ $bump['id'] ];
+			$product = $c['offer_id'] ? wc_get_product( $c['offer_id'] ) : null;
+			$edit    = $this->url( array( 'action' => 'edit', 'id' => $bump['id'] ) );
+			$toggle  = wp_nonce_url( add_query_arg( array( 'action' => 'pagapress_bump_action', 'do' => $c['active'] ? 'deactivate' : 'activate', 'id' => $bump['id'] ), admin_url( 'admin-post.php' ) ), 'pagapress_bump_action_' . $bump['id'] );
+			$delete  = wp_nonce_url( add_query_arg( array( 'action' => 'pagapress_bump_action', 'do' => 'delete', 'id' => $bump['id'] ), admin_url( 'admin-post.php' ) ), 'pagapress_bump_action_' . $bump['id'] );
+			if ( ! $c['active'] ) {
+				$status = __( 'Inactive', 'pagapress' );
+			} elseif ( ! BumpConfig::in_schedule( $c, $now ) ) {
+				$status = $c['start'] && $now < $c['start'] ? __( 'Scheduled', 'pagapress' ) : __( 'Ended', 'pagapress' );
+			} else {
+				$status = __( 'Active', 'pagapress' );
+			}
+			$title = $bump['title'] ? $bump['title'] : ( $c['headline'] ? $c['headline'] : __( '(no title)', 'pagapress' ) );
+
+			echo '<tr>';
+			echo '<td><strong><a href="' . esc_url( $edit ) . '">' . esc_html( $title ) . '</a></strong><div class="row-actions">';
+			echo '<span class="edit"><a href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit', 'pagapress' ) . '</a> | </span>';
+			echo '<span><a href="' . esc_url( $toggle ) . '">' . esc_html( $c['active'] ? __( 'Deactivate', 'pagapress' ) : __( 'Activate', 'pagapress' ) ) . '</a> | </span>';
+			echo '<span class="trash"><a href="' . esc_url( $delete ) . '" class="pagapress-confirm" data-confirm="' . esc_attr__( 'Delete this bump permanently?', 'pagapress' ) . '">' . esc_html__( 'Delete', 'pagapress' ) . '</a></span>';
+			echo '</div></td>';
+			echo '<td>' . ( $product ? esc_html( $product->get_name() ) . ' <span class="description">#' . (int) $product->get_id() . '</span>' : '<span class="description">' . esc_html__( 'Missing product', 'pagapress' ) . '</span>' ) . '</td>';
+			echo '<td>' . esc_html( $slots[ $c['slot'] ] ?? $c['slot'] ) . '</td>';
+			echo '<td>' . esc_html( $status ) . '</td>';
+			echo '<td>' . (int) $c['priority'] . '</td>';
+			echo '<td>' . esc_html( number_format_i18n( $s['views'] ) ) . '</td>';
+			echo '<td>' . esc_html( number_format_i18n( $s['accepts'] ) ) . '</td>';
+			echo '<td>' . esc_html( number_format_i18n( $s['rate'], 1 ) ) . '%</td>';
+			echo '<td>' . esc_html( number_format_i18n( $s['orders'] ) ) . '</td>';
+			echo '<td>' . wp_kses_post( wc_price( $s['revenue'] ) ) . '</td>';
+			echo '</tr>';
+		}
+		echo '</tbody></table>';
+	}
+
+	private function datetime_value( int $ts ): string {
+		return $ts ? get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $ts ), 'Y-m-d\TH:i' ) : '';
+	}
+
+	private function render_form( ?array $bump ): void {
+		$c     = $bump ? $bump['config'] : BumpConfig::defaults();
+		$id    = $bump ? (int) $bump['id'] : 0;
+		$title = $bump ? $bump['title'] : '';
+		$prod  = $c['offer_id'] ? wc_get_product( $c['offer_id'] ) : null;
+
+		echo '<h1>' . esc_html( $id ? __( 'Edit order bump', 'pagapress' ) : __( 'Add order bump', 'pagapress' ) ) . '</h1>';
+		echo '<p><a href="' . esc_url( $this->url() ) . '">&larr; ' . esc_html__( 'All bumps', 'pagapress' ) . '</a></p>';
+		$this->notice();
+
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="pagapress-bump-form">';
+		wp_nonce_field( 'pagapress_bump_save' );
+		echo '<input type="hidden" name="action" value="pagapress_bump_save" /><input type="hidden" name="id" value="' . (int) $id . '" />';
+		echo '<table class="form-table" role="presentation"><tbody>';
+
+		$this->row( 'pagapress-bump-title', __( 'Internal name', 'pagapress' ), '<input type="text" class="regular-text" id="pagapress-bump-title" name="title" value="' . esc_attr( $title ) . '" />' );
+
+		$select  = '<select class="wc-product-search" style="width:100%;max-width:420px" id="pagapress-bump-offer" name="offer_id" required data-allow_clear="true" data-placeholder="' . esc_attr__( 'Search for a product or variation…', 'pagapress' ) . '" data-action="woocommerce_json_search_products_and_variations" data-exclude_type="variable,grouped,external">';
+		$select .= $prod ? '<option value="' . (int) $prod->get_id() . '" selected>' . esc_html( wp_strip_all_tags( $prod->get_formatted_name() ) ) . '</option>' : '';
+		$select .= '</select>';
+		$this->row( 'pagapress-bump-offer', __( 'Offer product', 'pagapress' ), $select, __( 'A simple product or a specific variation (all attributes set).', 'pagapress' ) );
+
+		$dt = '<select id="pagapress-bump-dtype" name="discount_type">';
+		foreach ( self::discount_labels() as $k => $label ) {
+			$dt .= '<option value="' . esc_attr( $k ) . '" ' . selected( $c['discount_type'], $k, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		$dt .= '</select> <label class="screen-reader-text" for="pagapress-bump-dvalue">' . esc_html__( 'Discount value', 'pagapress' ) . '</label><input type="number" class="small-text" step="0.01" min="0" id="pagapress-bump-dvalue" name="discount_value" value="' . esc_attr( (string) $c['discount_value'] ) . '" />';
+		$this->row( 'pagapress-bump-dtype', __( 'Discount', 'pagapress' ), $dt, __( 'Percentage (0–100), amount off, or the final unit price. Never higher than the product price.', 'pagapress' ) );
+
+		$this->row( 'pagapress-bump-headline', __( 'Headline', 'pagapress' ), '<input type="text" class="regular-text" id="pagapress-bump-headline" name="headline" value="' . esc_attr( $c['headline'] ) . '" placeholder="' . esc_attr__( 'Defaults to the product name', 'pagapress' ) . '" />' );
+		$this->row( 'pagapress-bump-desc', __( 'Description', 'pagapress' ), '<textarea class="large-text" rows="4" id="pagapress-bump-desc" name="description">' . esc_textarea( $c['description'] ) . '</textarea>' );
+
+		$img  = '<input type="number" class="small-text" min="0" id="pagapress-bump-image" name="image_id" value="' . esc_attr( (string) $c['image_id'] ) . '" /> ';
+		$img .= '<button type="button" class="button pagapress-bump-media" data-target="pagapress-bump-image">' . esc_html__( 'Choose image', 'pagapress' ) . '</button> ';
+		$img .= '<span class="pagapress-bump-image-preview">' . ( $c['image_id'] ? wp_get_attachment_image( $c['image_id'], array( 48, 48 ) ) : '' ) . '</span>';
+		$this->row( 'pagapress-bump-image', __( 'Image', 'pagapress' ), $img, __( 'Attachment ID. Leave 0 to use the product image.', 'pagapress' ) );
+
+		$this->row( 'pagapress-bump-cblabel', __( 'Checkbox label', 'pagapress' ), '<input type="text" class="regular-text" id="pagapress-bump-cblabel" name="checkbox_label" value="' . esc_attr( $c['checkbox_label'] ) . '" placeholder="' . esc_attr__( 'Yes, add this to my order', 'pagapress' ) . '" />' );
+
+		$slot = '<select id="pagapress-bump-slot" name="slot">';
+		foreach ( self::slot_labels() as $k => $label ) {
+			$slot .= '<option value="' . esc_attr( $k ) . '" ' . selected( $c['slot'], $k, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		$slot .= '</select>';
+		$this->row( 'pagapress-bump-slot', __( 'Position', 'pagapress' ), $slot, __( 'On the Checkout block, all checkout positions are shown in the order summary area. "Side cart" needs the Side cart module.', 'pagapress' ) );
+
+		$this->row( 'pagapress-bump-priority', __( 'Priority', 'pagapress' ), '<input type="number" class="small-text" id="pagapress-bump-priority" name="priority" value="' . esc_attr( (string) $c['priority'] ) . '" />', __( 'Lower numbers are shown first.', 'pagapress' ) );
+		$this->row( 'pagapress-bump-active', __( 'Active', 'pagapress' ), '<input type="checkbox" id="pagapress-bump-active" name="active" value="1" ' . checked( $c['active'], true, false ) . ' />' );
+		$this->row( 'pagapress-bump-start', __( 'Start', 'pagapress' ), '<input type="datetime-local" id="pagapress-bump-start" name="start" value="' . esc_attr( $this->datetime_value( (int) $c['start'] ) ) . '" />', __( 'Optional, site time zone.', 'pagapress' ) );
+		$this->row( 'pagapress-bump-end', __( 'End', 'pagapress' ), '<input type="datetime-local" id="pagapress-bump-end" name="end" value="' . esc_attr( $this->datetime_value( (int) $c['end'] ) ) . '" />', __( 'Optional, site time zone.', 'pagapress' ) );
+		$this->row( 'pagapress-bump-exclude', __( 'Hide if already in cart', 'pagapress' ), '<input type="checkbox" id="pagapress-bump-exclude" name="exclude_in_cart" value="1" ' . checked( $c['exclude_in_cart'], true, false ) . ' />', __( 'Do not offer the product when the customer already has it in the cart.', 'pagapress' ) );
+		echo '</tbody></table>';
+
+		echo '<h2>' . esc_html__( 'Display rules', 'pagapress' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'The bump is shown when ANY group matches; inside a group ALL conditions must match. When the rules stop matching, an accepted bump is removed from the cart automatically.', 'pagapress' ) . '</p>';
+		echo '<div id="pagapress-bump-rules" class="pagapress-bump-rules"></div>';
+		echo '<p><label for="pagapress-bump-rules-json" class="pagapress-rules-json-label">' . esc_html__( 'Rules (JSON)', 'pagapress' ) . '</label><br />';
+		echo '<textarea class="large-text code" rows="6" id="pagapress-bump-rules-json" name="rules_json">' . esc_textarea( (string) wp_json_encode( $c['rules'] ) ) . '</textarea></p>';
+
+		submit_button( $id ? __( 'Update bump', 'pagapress' ) : __( 'Create bump', 'pagapress' ) );
+		echo '</form>';
+	}
+
+	private function row( string $id, string $label, string $control, string $help = '' ): void {
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label></th><td>';
+		echo $control; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
+		if ( $help ) {
+			echo '<p class="description">' . esc_html( $help ) . '</p>';
+		}
+		echo '</td></tr>';
+	}
+
+	/** Convert a datetime-local value in site time to a UTC timestamp. */
+	private function parse_datetime( string $value ): int {
+		$value = trim( $value );
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $value ) ) {
+			return 0;
+		}
+		$gmt = get_gmt_from_date( str_replace( 'T', ' ', $value ) . ':00' );
+		$ts  = strtotime( $gmt . ' UTC' );
+		return $ts ? (int) $ts : 0;
+	}
+
+	public function save(): void {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'pagapress' ) );
+		}
+		check_admin_referer( 'pagapress_bump_save' );
+		$post = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by BumpConfig::sanitize().
+		$id   = absint( $post['id'] ?? 0 );
+
+		$rules = json_decode( (string) ( $post['rules_json'] ?? '[]' ), true );
+		$raw   = array(
+			'offer_id'        => $post['offer_id'] ?? 0,
+			'discount_type'   => $post['discount_type'] ?? 'none',
+			'discount_value'  => $post['discount_value'] ?? 0,
+			'headline'        => $post['headline'] ?? '',
+			'description'     => $post['description'] ?? '',
+			'image_id'        => $post['image_id'] ?? 0,
+			'checkbox_label'  => $post['checkbox_label'] ?? '',
+			'slot'            => $post['slot'] ?? 'before_payment',
+			'priority'        => $post['priority'] ?? 10,
+			'active'          => ! empty( $post['active'] ),
+			'start'           => $this->parse_datetime( (string) ( $post['start'] ?? '' ) ),
+			'end'             => $this->parse_datetime( (string) ( $post['end'] ?? '' ) ),
+			'exclude_in_cart' => ! empty( $post['exclude_in_cart'] ),
+			'rules'           => is_array( $rules ) ? $rules : array(),
+		);
+		$config = (array) apply_filters( 'pagapress_bumps_sanitize_config', BumpConfig::sanitize( $raw ), $raw, $id );
+		if ( ! $config['offer_id'] || ! wc_get_product( $config['offer_id'] ) ) {
+			wp_safe_redirect( $this->url( array( 'action' => $id ? 'edit' : 'new', 'id' => $id, 'pagapress_msg' => 'error' ) ) );
+			exit;
+		}
+		$title = sanitize_text_field( (string) ( $post['title'] ?? '' ) );
+		$saved = Repository::save( $id, $title, $config );
+		do_action( 'pagapress_bumps_saved', $saved, $config );
+		wp_safe_redirect( $this->url( array( 'action' => 'edit', 'id' => $saved, 'pagapress_msg' => $saved ? 'saved' : 'error' ) ) );
+		exit;
+	}
+
+	public function row_action(): void {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'pagapress' ) );
+		}
+		$id = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0;
+		check_admin_referer( 'pagapress_bump_action_' . $id );
+		$do  = isset( $_GET['do'] ) ? sanitize_key( wp_unslash( $_GET['do'] ) ) : '';
+		$msg = 'updated';
+		if ( 'delete' === $do ) {
+			Repository::delete( $id );
+			$msg = 'deleted';
+		} elseif ( 'activate' === $do || 'deactivate' === $do ) {
+			Repository::set_active( $id, 'activate' === $do );
+		}
+		wp_safe_redirect( $this->url( array( 'pagapress_msg' => $msg ) ) );
+		exit;
+	}
+}

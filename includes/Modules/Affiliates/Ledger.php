@@ -1,0 +1,546 @@
+<?php
+/**
+ * Commission ledger: referral creation, hold period + hourly approval, refunds (line-level, idempotent per refund),
+ * voids, clawbacks, admin status changes and the daily rollup/retention job.
+ *
+ * @package PagaPress
+ */
+
+namespace PagaPress\Modules\Affiliates;
+
+use PagaPress\Events;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Ledger {
+
+	const APPROVE_HOOK = 'pagapress_affiliates_approve';
+	const DAILY_HOOK   = 'pagapress_affiliates_daily';
+	const ROLLED_OPT   = 'pagapress_aff_rolled_day';
+
+	/** @var Services */
+	private $s;
+
+	public function __construct( Services $s ) {
+		$this->s = $s;
+	}
+
+	public function hooks(): void {
+		add_action( 'woocommerce_payment_complete', array( $this, 'on_paid' ), 20 );
+		add_action( 'woocommerce_order_status_processing', array( $this, 'on_paid' ), 20 );
+		add_action( 'woocommerce_order_status_completed', array( $this, 'on_paid' ), 20 );
+		add_action( 'woocommerce_order_status_changed', array( $this, 'on_status_changed' ), 20, 3 );
+		add_action( 'woocommerce_create_refund', array( $this, 'on_create_refund' ), 20, 2 );
+		add_action( 'woocommerce_refund_created', array( $this, 'on_refund_created' ), 20, 2 );
+		add_action( 'woocommerce_order_refunded', array( $this, 'on_refund' ), 20, 2 );
+
+		add_action( self::APPROVE_HOOK, array( $this, 'approve_due' ) );
+		add_action( self::DAILY_HOOK, array( $this, 'daily' ) );
+		add_action( 'admin_init', array( $this, 'ensure_scheduled' ) );
+		add_action( 'action_scheduler_run_queue', array( $this, 'ensure_scheduled' ), 5 );
+		add_action( 'pagapress_activated', array( $this, 'ensure_scheduled' ) );
+	}
+
+	// ---- Scheduling -----------------------------------------------------------------------------------------
+
+	public function ensure_scheduled(): void {
+		if ( ! function_exists( 'as_schedule_recurring_action' ) || get_transient( 'pagapress_aff_sched_ok' ) ) {
+			return;
+		}
+		if ( ! as_has_scheduled_action( self::APPROVE_HOOK, array(), Services::GROUP ) ) {
+			as_schedule_recurring_action( time() + 300, HOUR_IN_SECONDS, self::APPROVE_HOOK, array(), Services::GROUP, true );
+		}
+		if ( ! as_has_scheduled_action( self::DAILY_HOOK, array(), Services::GROUP ) ) {
+			$first = strtotime( 'tomorrow 03:45 UTC' );
+			as_schedule_recurring_action( $first ? $first : time() + DAY_IN_SECONDS, DAY_IN_SECONDS, self::DAILY_HOOK, array(), Services::GROUP, true );
+		}
+		set_transient( 'pagapress_aff_sched_ok', 1, HOUR_IN_SECONDS );
+	}
+
+	// ---- Referral creation ----------------------------------------------------------------------------------
+
+	/**
+	 * Create (or, while still unpaid and untouched, recompute) the commission for an attributed order. Idempotent.
+	 *
+	 * @return int Referral id (0 when nothing was recorded).
+	 */
+	public function ensure_referral( \WC_Order $order, array $meta ): int {
+		$aff_id = (int) ( $meta['affiliate_id'] ?? 0 );
+		$aff    = $aff_id > 0 ? $this->s->repo()->affiliate( $aff_id ) : null;
+		if ( ! $aff ) {
+			return 0;
+		}
+		$repo     = $this->s->repo();
+		$order_id = (int) $order->get_id();
+
+		// Reassignment: retire an open commission of another affiliate on the same order.
+		$other = $repo->referral_by_order( $order_id, true );
+		if ( $other && (int) $other['affiliate_id'] !== $aff_id ) {
+			if ( ReferralStatus::is_open( $other['status'] ) && 0 === (int) $other['payout_id'] ) {
+				$this->void_referral( $other, __( 'Order reassigned to another affiliate', 'pagapress' ), ReferralStatus::ACTOR_ADMIN );
+			} else {
+				return (int) $other['id']; // Paid/locked commissions are never moved.
+			}
+		}
+
+		$existing = $repo->referral_for( $order_id, $aff_id );
+		if ( $existing ) {
+			$untouched = in_array( $existing['status'], array( ReferralStatus::PENDING, ReferralStatus::FLAGGED ), true ) && empty( $existing['hold_until'] ) && 0 === (int) $existing['payout_id'] && ! $repo->adjustments_for( (int) $existing['id'] );
+			if ( $untouched && ! $order->is_paid() ) {
+				$calc = $this->calculate( $order, $aff, 'renewal' === ( $meta['medium'] ?? '' ) );
+				$repo->update_referral(
+					(int) $existing['id'],
+					array(
+						'base_amount'     => $calc['base'],
+						'original_amount' => $calc['amount'],
+						'amount'          => $calc['amount'],
+						'order_total'     => (float) $order->get_total(),
+						'rule_snapshot'   => wp_json_encode( $calc['lines'] ),
+					)
+				);
+				$repo->replace_lines( (int) $existing['id'], $calc['lines'] );
+			}
+			return (int) $existing['id'];
+		}
+
+		$is_renewal = 'renewal' === ( $meta['medium'] ?? '' );
+		$calc       = $this->calculate( $order, $aff, $is_renewal );
+		$flags      = Fraud::flags( $meta['flags'] ?? array() );
+		$status     = $flags ? ReferralStatus::FLAGGED : ReferralStatus::PENDING;
+		$id         = $repo->insert_referral(
+			array(
+				'affiliate_id'    => $aff_id,
+				'order_id'        => $order_id,
+				'parent_order_id' => (int) ( $meta['parent_order_id'] ?? 0 ),
+				'visit_id'        => (int) ( $meta['visit_id'] ?? 0 ),
+				'medium'          => substr( (string) ( $meta['medium'] ?? 'link' ), 0, 20 ),
+				'coupon_code'     => substr( (string) ( $meta['coupon'] ?? '' ), 0, 100 ),
+				'base_amount'     => $calc['base'],
+				'original_amount' => $calc['amount'],
+				'amount'          => $calc['amount'],
+				'order_total'     => (float) $order->get_total(),
+				'currency'        => (string) $order->get_currency(),
+				'status'          => $status,
+				'flags'           => implode( ',', $flags ),
+				'rule_snapshot'   => wp_json_encode( $calc['lines'] ),
+			)
+		);
+		if ( $id <= 0 ) {
+			// Lost a race against a parallel hook (unique order+affiliate): return the winner.
+			$existing = $repo->referral_for( $order_id, $aff_id );
+			return $existing ? (int) $existing['id'] : 0;
+		}
+		$repo->replace_lines( $id, $calc['lines'] );
+		$repo->mark_visit_converted( (int) ( $meta['visit_id'] ?? 0 ), $order_id );
+
+		$order->add_order_note(
+			sprintf(
+				/* translators: 1: commission, 2: affiliate, 3: status */
+				__( 'Affiliate commission %1$s for %2$s recorded (%3$s).', 'pagapress' ),
+				wp_strip_all_tags( wc_price( $calc['amount'], array( 'currency' => $order->get_currency() ) ) ),
+				$this->s->affiliate_name( $aff ) . ' / ' . $aff['slug'],
+				ReferralStatus::labels()[ $status ]
+			)
+		);
+		Events::track(
+			'affiliate_conversion',
+			array(
+				'value'     => (float) $order->get_total(),
+				'order_id'  => $order_id,
+				'object_id' => $aff_id,
+				'medium'    => (string) ( $meta['medium'] ?? '' ),
+				'session'   => '',
+			)
+		);
+		do_action( 'pagapress_affiliates_referral_created', $id, $order, $aff, $calc );
+
+		if ( $order->is_paid() ) {
+			$this->on_paid( $order_id );
+		}
+		return $id;
+	}
+
+	/**
+	 * Commission for an order: one resolver line per product line (+ shipping lines when enabled).
+	 */
+	public function calculate( \WC_Order $order, array $aff, bool $is_renewal = false ): array {
+		$include_tax = (bool) $this->s->opt( 'include_tax', false );
+		$lines       = array();
+		$pids        = array();
+		$terms       = array();
+		foreach ( $order->get_items( 'line_item' ) as $item_id => $item ) {
+			if ( ! $item instanceof \WC_Order_Item_Product ) {
+				continue;
+			}
+			$parent = (int) $item->get_product_id();
+			$var    = (int) $item->get_variation_id();
+			$base   = (float) $item->get_total() + ( $include_tax ? (float) $item->get_total_tax() : 0.0 );
+			$cats   = array();
+			foreach ( (array) wc_get_product_cat_ids( $parent ) as $tid ) {
+				$cats[ (int) $tid ] = count( get_ancestors( (int) $tid, 'product_cat', 'taxonomy' ) );
+				$terms[]            = (int) $tid;
+			}
+			$pids[]  = $parent;
+			$pids[]  = $var;
+			$lines[] = array(
+				'item_id'      => (int) $item_id,
+				'product_id'   => $parent,
+				'variation_id' => $var,
+				'qty'          => (float) $item->get_quantity(),
+				'base'         => (float) apply_filters( 'pagapress_affiliates_line_base', $base, $item, $order ),
+				'categories'   => $cats,
+			);
+		}
+		if ( $this->s->opt( 'include_shipping', false ) ) {
+			foreach ( $order->get_items( 'shipping' ) as $item_id => $item ) {
+				$lines[] = array(
+					'item_id'    => (int) $item_id,
+					'product_id' => 0,
+					'qty'        => 1,
+					'base'       => (float) $item->get_total() + ( $include_tax ? (float) $item->get_total_tax() : 0.0 ),
+				);
+			}
+		}
+
+		$rules = $this->rules_for( $aff, $pids, $terms );
+		$rules = (array) apply_filters( 'pagapress_affiliates_commission_rules', $rules, $order, $aff );
+		$group = $this->s->repo()->group( (int) $aff['group_id'] );
+
+		$renewal_rule = null;
+		if ( $is_renewal && '' !== trim( (string) $this->s->opt( 'renewal_rate', '' ) ) && is_numeric( $this->s->opt( 'renewal_rate' ) ) ) {
+			$renewal_rule = array( 'rate_type' => (string) $this->s->opt( 'renewal_rate_type', 'percent' ), 'rate' => (float) $this->s->opt( 'renewal_rate' ) );
+		}
+		$resolver = new CommissionResolver(
+			$rules,
+			array(
+				'affiliate_id' => (int) $aff['id'],
+				'group_id'     => $group ? (int) $group['id'] : 0,
+				'is_renewal'   => $is_renewal,
+				'first_order'  => $this->is_first_order( $order ),
+				'renewal_rule' => $renewal_rule,
+				'tie_break'    => (string) $this->s->opt( 'category_tie_break', 'highest' ),
+				'decimals'     => $this->s->decimals(),
+			)
+		);
+		return (array) apply_filters( 'pagapress_affiliates_commission', $resolver->calculate( $lines ), $order, $aff );
+	}
+
+	/** All rules relevant for an affiliate: table rules + affiliate/group row rates + meta + global. */
+	public function rules_for( array $aff, array $product_ids, array $term_ids ): array {
+		$rules = $this->s->repo()->rules_for( (int) $aff['id'], (int) $aff['group_id'] );
+		if ( '' !== (string) $aff['rate_type'] && null !== $aff['rate'] && '' !== (string) $aff['rate'] ) {
+			$rules[] = array( 'id' => 'a:' . (int) $aff['id'], 'scope' => 'affiliate', 'affiliate_id' => (int) $aff['id'], 'rate_type' => (string) $aff['rate_type'], 'rate' => (float) $aff['rate'] );
+		}
+		$group = $this->s->repo()->group( (int) $aff['group_id'] );
+		if ( $group && null !== $group['rate'] && '' !== (string) $group['rate'] ) {
+			$rules[] = array( 'id' => 'g:' . (int) $group['id'], 'scope' => 'group', 'group_id' => (int) $group['id'], 'rate_type' => (string) $group['rate_type'], 'rate' => (float) $group['rate'] );
+		}
+		$rules   = array_merge( $rules, ProductFields::meta_rules( $product_ids, $term_ids ) );
+		$rules[] = array( 'id' => 'global', 'scope' => 'global', 'rate_type' => (string) $this->s->opt( 'rate_type', 'percent' ), 'rate' => (float) $this->s->opt( 'rate', 10 ), 'priority' => -1000 );
+		return $rules;
+	}
+
+	private function is_first_order( \WC_Order $order ): bool {
+		$uid = (int) $order->get_customer_id();
+		if ( $uid > 0 ) {
+			return (int) wc_get_customer_order_count( $uid ) <= 1;
+		}
+		return false;
+	}
+
+	// ---- Hold period ----------------------------------------------------------------------------------------
+
+	/** Order paid: start the hold clock (once). */
+	public function on_paid( $order_id ): void {
+		$order = wc_get_order( (int) $order_id );
+		if ( ! $order instanceof \WC_Order || $order instanceof \WC_Order_Refund ) {
+			return;
+		}
+		$ref = $this->s->repo()->referral_by_order( (int) $order->get_id(), true );
+		if ( ! $ref || ! empty( $ref['hold_until'] ) || ! in_array( $ref['status'], array( ReferralStatus::PENDING, ReferralStatus::FLAGGED ), true ) ) {
+			return;
+		}
+		$paid  = $order->get_date_paid() ? $order->get_date_paid()->getTimestamp() : time();
+		$days  = (int) $this->s->opt( 'hold_days', 30 );
+		$aff   = $this->s->repo()->affiliate( (int) $ref['affiliate_id'] );
+		$group = $aff ? $this->s->repo()->group( (int) $aff['group_id'] ) : null;
+		if ( $group && null !== $group['hold_days'] && '' !== (string) $group['hold_days'] ) {
+			$days = (int) $group['hold_days'];
+		}
+		$days  = (int) apply_filters( 'pagapress_affiliates_hold_days', $days, $ref, $order );
+		$until = ReferralStatus::hold_until( $paid, $days );
+		$this->s->repo()->update_referral( (int) $ref['id'], array( 'hold_until' => gmdate( 'Y-m-d H:i:s', $until ) ) );
+	}
+
+	/** Paid order statuses (an order that went back to on-hold/pending is not approved). */
+	private function paid_statuses(): array {
+		return (array) apply_filters( 'pagapress_affiliates_paid_statuses', array( 'processing', 'completed' ) );
+	}
+
+	/** Hourly job: approve pending commissions whose hold is over. */
+	public function approve_due( $now = null ): int {
+		$now   = is_numeric( $now ) ? (int) $now : time();
+		$rows  = $this->s->repo()->due_for_approval( gmdate( 'Y-m-d H:i:s', $now ) );
+		$count = 0;
+		foreach ( $rows as $ref ) {
+			$order = wc_get_order( (int) $ref['order_id'] );
+			$paid  = $order instanceof \WC_Order && in_array( $order->get_status(), $this->paid_statuses(), true );
+			$check = array(
+				'status'        => $ref['status'],
+				'flags'         => $ref['flags'],
+				'hold_until_ts' => strtotime( $ref['hold_until'] . ' UTC' ),
+			);
+			if ( ! ReferralStatus::auto_approvable( $check, $now, $paid ) ) {
+				continue;
+			}
+			if ( $this->s->repo()->cas_status( (int) $ref['id'], ReferralStatus::PENDING, ReferralStatus::APPROVED, array( 'approved_at' => gmdate( 'Y-m-d H:i:s', $now ) ) ) ) {
+				++$count;
+				do_action( 'pagapress_affiliates_referral_status_changed', (int) $ref['id'], ReferralStatus::PENDING, ReferralStatus::APPROVED, ReferralStatus::ACTOR_SYSTEM );
+				$this->s->emails()->commission_approved( $this->s->repo()->referral( (int) $ref['id'] ) );
+			}
+		}
+		return $count;
+	}
+
+	/**
+	 * Admin (or system) status change through the state machine.
+	 */
+	public function set_status( int $referral_id, string $to, string $actor = ReferralStatus::ACTOR_ADMIN ): bool {
+		$ref = $this->s->repo()->referral( $referral_id );
+		if ( ! $ref || ! ReferralStatus::can( $ref['status'], $to, $actor ) ) {
+			return false;
+		}
+		if ( in_array( $to, array( ReferralStatus::VOID, ReferralStatus::REJECTED ), true ) && (int) $ref['payout_id'] > 0 ) {
+			return false; // Locked in a payout batch: mark that payout failed first.
+		}
+		$extra = array();
+		if ( ReferralStatus::APPROVED === $to ) {
+			$extra['approved_at'] = gmdate( 'Y-m-d H:i:s' );
+		}
+		if ( ReferralStatus::FLAGGED === $to && '' === (string) $ref['flags'] ) {
+			$extra['flags'] = 'manual';
+		}
+		if ( ReferralStatus::PENDING === $to && ReferralStatus::FLAGGED === $ref['status'] ) {
+			$extra['flags'] = ''; // Unflag = reviewed; the hold period still applies.
+		}
+		if ( ! $this->s->repo()->cas_status( $referral_id, $ref['status'], $to, $extra ) ) {
+			return false;
+		}
+		do_action( 'pagapress_affiliates_referral_status_changed', $referral_id, $ref['status'], $to, $actor );
+		if ( ReferralStatus::APPROVED === $to ) {
+			$this->s->emails()->commission_approved( $this->s->repo()->referral( $referral_id ) );
+		}
+		return true;
+	}
+
+	// ---- Refunds / cancellations ----------------------------------------------------------------------------
+
+	public function on_create_refund( $refund, $args = array() ): void {
+		if ( $refund instanceof \WC_Order_Refund && $refund->get_id() > 0 ) {
+			$this->handle_refund( (int) $refund->get_parent_id(), (int) $refund->get_id() );
+		}
+	}
+
+	public function on_refund_created( $refund_id, $args = array() ): void {
+		$refund = wc_get_order( (int) $refund_id );
+		if ( $refund instanceof \WC_Order_Refund ) {
+			$this->handle_refund( (int) $refund->get_parent_id(), (int) $refund_id );
+		}
+	}
+
+	public function on_refund( $order_id, $refund_id ): void {
+		$this->handle_refund( (int) $order_id, (int) $refund_id );
+	}
+
+	/**
+	 * Proportional reversal for one WooCommerce refund (idempotent: unique refund id + referral id).
+	 */
+	public function handle_refund( int $order_id, int $refund_id ): void {
+		$repo  = $this->s->repo();
+		$ref   = $repo->referral_by_order( $order_id, true );
+		$order = wc_get_order( $order_id );
+		$refund = wc_get_order( $refund_id );
+		if ( ! $ref || ! $order instanceof \WC_Order || ! $refund instanceof \WC_Order_Refund || $repo->has_refund_adjustment( $refund_id, (int) $ref['id'] ) ) {
+			return;
+		}
+		$items = array();
+		foreach ( $refund->get_items( array( 'line_item', 'shipping', 'fee' ) ) as $item ) {
+			$orig = (int) $item->get_meta( '_refunded_item_id' );
+			if ( $orig > 0 ) {
+				$items[ $orig ] = array(
+					'qty'   => abs( (float) ( is_callable( array( $item, 'get_quantity' ) ) ? $item->get_quantity() : 0 ) ),
+					'total' => abs( (float) $item->get_total() ),
+				);
+			}
+		}
+		$lines = $this->math_lines( (int) $ref['id'] );
+		$math  = RefundMath::reversal(
+			$lines,
+			array(
+				'items'       => $items,
+				'amount'      => abs( (float) $refund->get_amount() ),
+				'order_total' => (float) $order->get_total(),
+				'remaining'   => (float) $order->get_remaining_refund_amount(),
+			),
+			$this->s->decimals()
+		);
+		$math = (array) apply_filters( 'pagapress_affiliates_refund_reversal', $math, $ref, $order, $refund );
+		if ( $math['total'] <= 0 && ! $math['full'] ) {
+			return;
+		}
+		$clawback = ReferralStatus::needs_clawback( $ref['status'] ) || (int) $ref['payout_id'] > 0;
+		$type     = $clawback ? 'clawback' : ( $math['full'] ? 'refund' : 'partial_refund' );
+		$adj_id   = $repo->insert_adjustment(
+			array(
+				'referral_id'  => (int) $ref['id'],
+				'affiliate_id' => (int) $ref['affiliate_id'],
+				'type'         => $type,
+				'amount'       => -1 * (float) $math['total'],
+				'currency'     => (string) $ref['currency'],
+				'wc_refund_id' => $refund_id,
+				/* translators: %d: refund id */
+				'note'         => sprintf( __( 'Refund #%d', 'pagapress' ), $refund_id ),
+			)
+		);
+		if ( $adj_id <= 0 ) {
+			return; // Already handled by a parallel hook.
+		}
+		$this->apply_line_reversals( (int) $ref['id'], $lines, $math['lines'] );
+		if ( ! $clawback ) {
+			$repo->update_referral( (int) $ref['id'], array( 'amount' => RefundMath::net( (float) $ref['amount'], array( -1 * (float) $math['total'] ), $this->s->decimals() ) ) );
+			if ( $math['full'] ) {
+				$repo->cas_status( (int) $ref['id'], $ref['status'], ReferralStatus::VOID );
+				do_action( 'pagapress_affiliates_referral_status_changed', (int) $ref['id'], $ref['status'], ReferralStatus::VOID, ReferralStatus::ACTOR_SYSTEM );
+			}
+		}
+		$order->add_order_note(
+			sprintf(
+				/* translators: 1: amount, 2: type */
+				__( 'Affiliate commission reduced by %1$s (%2$s).', 'pagapress' ),
+				wp_strip_all_tags( wc_price( $math['total'], array( 'currency' => $order->get_currency() ) ) ),
+				$type
+			)
+		);
+		do_action( 'pagapress_affiliates_adjustment_created', $adj_id, $ref, $type, -1 * (float) $math['total'] );
+	}
+
+	/** Cancelled / failed / refunded orders void open commissions; paid ones get a clawback of what is left. */
+	public function on_status_changed( $order_id, $from, $to ): void {
+		$ref = $this->s->repo()->referral_by_order( (int) $order_id, true );
+		if ( ! $ref ) {
+			return;
+		}
+		$target = ReferralStatus::on_order_status( $ref['status'], (string) $to );
+		if ( null === $target ) {
+			return;
+		}
+		if ( 'clawback' === $target || (int) $ref['payout_id'] > 0 ) {
+			$this->claw_back_remaining( $ref, sprintf( /* translators: %s: status */ __( 'Order %s', 'pagapress' ), (string) $to ) );
+			return;
+		}
+		$this->void_referral( $ref, sprintf( /* translators: %s: status */ __( 'Order %s', 'pagapress' ), (string) $to ), ReferralStatus::ACTOR_SYSTEM );
+	}
+
+	private function void_referral( array $ref, string $note, string $actor ): void {
+		$repo  = $this->s->repo();
+		$lines = $this->math_lines( (int) $ref['id'] );
+		$left  = RefundMath::reversal( $lines, array( 'remaining' => 0 ), $this->s->decimals() );
+		if ( ! $repo->cas_status( (int) $ref['id'], $ref['status'], ReferralStatus::VOID, array( 'amount' => '0' ) ) ) {
+			return;
+		}
+		if ( $left['total'] > 0 ) {
+			$repo->insert_adjustment(
+				array(
+					'referral_id'  => (int) $ref['id'],
+					'affiliate_id' => (int) $ref['affiliate_id'],
+					'type'         => 'refund',
+					'amount'       => -1 * (float) $left['total'],
+					'currency'     => (string) $ref['currency'],
+					'wc_refund_id' => null,
+					'note'         => substr( $note, 0, 255 ),
+				)
+			);
+			$this->apply_line_reversals( (int) $ref['id'], $lines, $left['lines'] );
+		}
+		do_action( 'pagapress_affiliates_referral_status_changed', (int) $ref['id'], $ref['status'], ReferralStatus::VOID, $actor );
+	}
+
+	private function claw_back_remaining( array $ref, string $note ): void {
+		$lines = $this->math_lines( (int) $ref['id'] );
+		$left  = RefundMath::reversal( $lines, array( 'remaining' => 0 ), $this->s->decimals() );
+		if ( $left['total'] <= 0 ) {
+			return;
+		}
+		$adj = $this->s->repo()->insert_adjustment(
+			array(
+				'referral_id'  => (int) $ref['id'],
+				'affiliate_id' => (int) $ref['affiliate_id'],
+				'type'         => 'clawback',
+				'amount'       => -1 * (float) $left['total'],
+				'currency'     => (string) $ref['currency'],
+				'wc_refund_id' => null,
+				'note'         => substr( $note, 0, 255 ),
+			)
+		);
+		if ( $adj > 0 ) {
+			$this->apply_line_reversals( (int) $ref['id'], $lines, $left['lines'] );
+			do_action( 'pagapress_affiliates_adjustment_created', $adj, $ref, 'clawback', -1 * (float) $left['total'] );
+		}
+	}
+
+	/** Referral lines in RefundMath shape, keyed by position; keeps the DB id. */
+	private function math_lines( int $referral_id ): array {
+		$out = array();
+		foreach ( $this->s->repo()->lines( $referral_id ) as $l ) {
+			$out[] = array(
+				'id'         => (int) $l['id'],
+				'item_id'    => (int) $l['order_item_id'],
+				'qty'        => (float) $l['qty'],
+				'base'       => (float) $l['base_amount'],
+				'commission' => (float) $l['commission_amount'],
+				'reversed'   => (float) $l['reversed_amount'],
+			);
+		}
+		return $out;
+	}
+
+	private function apply_line_reversals( int $referral_id, array $lines, array $by_item ): void {
+		foreach ( $lines as $l ) {
+			if ( isset( $by_item[ $l['item_id'] ] ) && $by_item[ $l['item_id'] ] > 0 ) {
+				$this->s->repo()->add_line_reversal( (int) $l['id'], (float) $by_item[ $l['item_id'] ] );
+			}
+		}
+	}
+
+	/** Manual adjustment (bonus / correction) from the admin. */
+	public function manual_adjustment( int $affiliate_id, float $amount, string $note ): int {
+		return $this->s->repo()->insert_adjustment(
+			array(
+				'referral_id'  => 0,
+				'affiliate_id' => $affiliate_id,
+				'type'         => $amount >= 0 ? 'bonus' : 'manual',
+				'amount'       => $amount,
+				'currency'     => $this->s->currency(),
+				'wc_refund_id' => null,
+				'note'         => substr( $note, 0, 255 ),
+			)
+		);
+	}
+
+	// ---- Daily rollup + retention ---------------------------------------------------------------------------
+
+	public function daily(): void {
+		$retention = max( 7, (int) $this->s->opt( 'retention_days', 90 ) );
+		$today     = gmdate( 'Y-m-d' );
+		$cutoff    = gmdate( 'Y-m-d', time() - $retention * DAY_IN_SECONDS );
+		$last      = (string) get_option( self::ROLLED_OPT, '' );
+		$from      = '' !== $last ? min( $last, gmdate( 'Y-m-d', time() - 2 * DAY_IN_SECONDS ) ) : $cutoff;
+		// Refunds can change older commissions: refresh commission totals for the last 120 days as well (cheap aggregate).
+		$from = min( $from, gmdate( 'Y-m-d', time() - 120 * DAY_IN_SECONDS ) );
+		$this->s->repo()->rollup( $from, $today, max( $cutoff, '' !== $last ? min( $last, gmdate( 'Y-m-d', time() - 2 * DAY_IN_SECONDS ) ) : $cutoff ) );
+		update_option( self::ROLLED_OPT, $today, false );
+		// Raw visits older than the retention window are now in stats_daily: delete them.
+		$this->s->repo()->prune_visits( $cutoff . ' 00:00:00' );
+		do_action( 'pagapress_affiliates_daily_done' );
+	}
+}

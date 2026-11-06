@@ -1,0 +1,121 @@
+/* PagaPress affiliates: registration form + My Account dashboard. Inherits theme / WooCommerce styles. */
+.pagapress-aff-sr {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+.pagapress-aff-hp {
+	position: absolute !important;
+	left: -9999px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+.pagapress-aff-form input[type="text"],
+.pagapress-aff-form input[type="email"],
+.pagapress-aff-form input[type="url"],
+.pagapress-aff-form textarea,
+.pagapress-aff-portal input[type="text"],
+.pagapress-aff-portal input[type="email"],
+.pagapress-aff-portal input[type="url"] {
+	width: 100%;
+	min-height: 44px;
+	box-sizing: border-box;
+}
+.pagapress-aff-form label,
+.pagapress-aff-portal label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: .25em;
+}
+.pagapress-aff-terms {
+	display: flex;
+	gap: .5em;
+	align-items: flex-start;
+}
+.pagapress-aff-terms input {
+	width: 22px;
+	height: 22px;
+	margin-top: .15em;
+	flex: 0 0 auto;
+}
+.pagapress-aff-terms label {
+	font-weight: 400;
+	display: inline;
+}
+.pagapress-aff-form .button,
+.pagapress-aff-portal .button {
+	min-height: 44px;
+	min-width: 44px;
+}
+.pagapress-aff-form :focus-visible,
+.pagapress-aff-portal :focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+.pagapress-aff-note,
+.pagapress-aff-form .description {
+	font-size: .9em;
+	opacity: .85;
+}
+.pagapress-aff-section {
+	margin: 0 0 2em;
+}
+.pagapress-aff-copy {
+	margin: 0 0 1em;
+}
+.pagapress-aff-copy__row {
+	display: flex;
+	gap: .5em;
+}
+.pagapress-aff-copy__row input {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.pagapress-aff-stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: 1em;
+	margin: 0;
+}
+.pagapress-aff-stat {
+	border: 1px solid rgba(0, 0, 0, .12);
+	border-radius: 6px;
+	padding: .75em 1em;
+}
+.pagapress-aff-stat dt {
+	font-size: .85em;
+	opacity: .8;
+}
+.pagapress-aff-stat dd {
+	margin: .25em 0 0;
+	font-size: 1.35em;
+	font-weight: 700;
+}
+.pagapress-aff-coupons code {
+	font-size: 1.05em;
+	padding: .1em .4em;
+}
+.pagapress-aff-table-wrap {
+	overflow-x: auto;
+}
+.pagapress-aff-error {
+	color: #b32d2e;
+	margin: .5em 0 0;
+}
+.pagapress-aff-error:empty {
+	display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.pagapress-aff-portal *,
+	.pagapress-aff-form * {
+		transition: none !important;
+		animation: none !important;
+	}
+}

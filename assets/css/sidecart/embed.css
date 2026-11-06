@@ -1,0 +1,12 @@
+/* PagaPress drawer checkout: minimal page shown inside the side-cart iframe (?pagapress_embed=1). */
+html { margin-top: 0 !important; }
+body.pagapress-embed { margin: 0; padding: 0; background: var(--pagapress-bg, #fff); }
+.pagapress-embed-main { padding: 16px; max-width: none; box-sizing: border-box; }
+.pagapress-embed .pagapress-embed-content > :first-child { margin-top: 0; }
+/* The checkout is narrow here: stack two-column layouts (classic form + Checkout block). */
+.pagapress-embed .col2-set .col-1, .pagapress-embed .col2-set .col-2 { float: none; width: 100%; }
+.pagapress-embed .wc-block-checkout, .pagapress-embed .wp-block-woocommerce-checkout { max-width: 100%; }
+.pagapress-embed .wc-block-components-sidebar-layout { flex-direction: column; }
+.pagapress-embed .wc-block-components-sidebar-layout .wc-block-components-main,
+.pagapress-embed .wc-block-components-sidebar-layout .wc-block-components-sidebar { width: 100%; padding: 0; }
+.pagapress-embed .pagapress-sc, .pagapress-embed .pagapress-sc-toggle { display: none !important; }

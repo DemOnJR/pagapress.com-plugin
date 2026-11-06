@@ -1,0 +1,63 @@
+<?php
+/**
+ * Convenience base class for modules.
+ *
+ * @package PagaPress
+ */
+
+namespace PagaPress\Modules;
+
+use PagaPress\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+abstract class AbstractModule implements ModuleInterface {
+
+	public function description(): string {
+		return '';
+	}
+
+	public function defaults(): array {
+		return array();
+	}
+
+	public function fields(): array {
+		return array();
+	}
+
+	public function tables( string $prefix, string $collate ): array {
+		return array();
+	}
+
+	public function boot(): void {}
+
+	public function admin_boot(): void {}
+
+	public function admin_pages(): array {
+		return array();
+	}
+
+	public function block_support(): string {
+		return 'full';
+	}
+
+	public function enabled_by_default(): bool {
+		return true;
+	}
+
+	/**
+	 * Read one of this module's options (merged with defaults).
+	 *
+	 * @param string $key     Option key.
+	 * @param mixed  $default Fallback when neither saved nor defaulted.
+	 * @return mixed
+	 */
+	protected function opt( string $key, $default = null ) {
+		return Settings::get( $this->id(), $key, $default );
+	}
+
+	/** Absolute path inside this plugin. */
+	protected function path( string $rel = '' ): string {
+		return PAGAPRESS_DIR . ltrim( $rel, '/' );
+	}
+}

@@ -1,0 +1,200 @@
+<?php
+/**
+ * Rule storage + compiled cache + usage table.
+ *
+ * - Source rules: option `pagapress_promotions_rules` (not autoloaded), edited on PagaPress → Promotions.
+ * - Compiled set: option `pagapress_promotions_compiled` (not autoloaded) + object cache + static memo, rebuilt on
+ *   every save, so evaluating a cart needs no query once warm.
+ * - Usage: table `{prefix}pagapress_promo_usage` (one row per order × rule) for the admin list (orders, discount, revenue).
+ *
+ * @package PagaPress
+ */
+
+namespace PagaPress\Modules\Promotions;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Repository {
+
+	const RULES    = 'pagapress_promotions_rules';
+	const COMPILED = 'pagapress_promotions_compiled';
+	const NEXT_ID  = 'pagapress_promotions_next_id';
+	const DB_OPT   = 'pagapress_promotions_db';
+	const DB_VER   = '1';
+	const CACHE    = 'pagapress_promotions';
+
+	/** @var array|null */
+	private static $compiled = null;
+
+	public static function table(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'pagapress_promo_usage';
+	}
+
+	public static function schema( string $prefix, string $collate ): array {
+		return array(
+			"CREATE TABLE {$prefix}pagapress_promo_usage (
+				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				rule_id bigint(20) unsigned NOT NULL,
+				order_id bigint(20) unsigned NOT NULL,
+				discount decimal(19,4) NOT NULL DEFAULT 0,
+				order_total decimal(19,4) NOT NULL DEFAULT 0,
+				currency varchar(3) NOT NULL DEFAULT '',
+				created_gmt datetime NOT NULL,
+				PRIMARY KEY  (id),
+				UNIQUE KEY order_rule (order_id,rule_id),
+				KEY rule_created (rule_id,created_gmt)
+			) {$collate};",
+		);
+	}
+
+	/** Create the table when the module was enabled after the DB version was recorded. */
+	public static function maybe_install(): void {
+		if ( self::DB_VER === get_option( self::DB_OPT ) ) {
+			return;
+		}
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		foreach ( self::schema( $wpdb->prefix, $wpdb->get_charset_collate() ) as $sql ) {
+			dbDelta( $sql );
+		}
+		update_option( self::DB_OPT, self::DB_VER, false );
+	}
+
+	/* ------------------------------------------------------------------ rules */
+
+	/** @return array<int,array> id => normalized rule */
+	public static function all(): array {
+		$raw = get_option( self::RULES, array() );
+		$out = array();
+		foreach ( is_array( $raw ) ? $raw : array() as $rule ) {
+			$rule = RuleSchema::normalize( $rule );
+			if ( $rule['id'] ) {
+				$out[ $rule['id'] ] = $rule;
+			}
+		}
+		ksort( $out );
+		return $out;
+	}
+
+	public static function get( int $id ): ?array {
+		$all = self::all();
+		return $all[ $id ] ?? null;
+	}
+
+	/** Save (insert when id is 0). Returns the saved rule. */
+	public static function save( array $rule ): array {
+		$rule = RuleSchema::normalize( $rule );
+		$all  = self::all();
+		if ( ! $rule['id'] || ! isset( $all[ $rule['id'] ] ) ) {
+			$next       = max( (int) get_option( self::NEXT_ID, 1 ), $all ? max( array_keys( $all ) ) + 1 : 1 );
+			$rule['id'] = $next;
+			update_option( self::NEXT_ID, $next + 1, false );
+		}
+		$all[ $rule['id'] ] = $rule;
+		self::store( $all );
+		return $rule;
+	}
+
+	public static function delete( int $id ): bool {
+		$all = self::all();
+		if ( ! isset( $all[ $id ] ) ) {
+			return false;
+		}
+		unset( $all[ $id ] );
+		self::store( $all );
+		return true;
+	}
+
+	private static function store( array $all ): void {
+		update_option( self::RULES, array_values( $all ), false );
+		self::recompile( $all );
+		do_action( 'pagapress_promotions_rules_saved', $all );
+	}
+
+	/** Rebuild the compiled set (also callable from the outside after importing rules). */
+	public static function recompile( ?array $all = null ): array {
+		$all      = null === $all ? self::all() : $all;
+		$compiled = RuleSchema::compile( (array) apply_filters( 'pagapress_promotions_rules', array_values( $all ) ) );
+		update_option( self::COMPILED, $compiled, false );
+		wp_cache_set( 'compiled', $compiled, self::CACHE );
+		self::$compiled = $compiled;
+		return $compiled;
+	}
+
+	/** Compiled active rules: static → object cache → option (one read per request at most). */
+	public static function compiled(): array {
+		if ( null !== self::$compiled ) {
+			return self::$compiled;
+		}
+		$c = wp_cache_get( 'compiled', self::CACHE );
+		if ( ! is_array( $c ) ) {
+			$c = get_option( self::COMPILED, null );
+			if ( ! is_array( $c ) || ! isset( $c['rules'] ) ) {
+				$c = self::recompile();
+			}
+			wp_cache_set( 'compiled', $c, self::CACHE );
+		}
+		self::$compiled = $c;
+		return $c;
+	}
+
+	public static function flush_memo(): void {
+		self::$compiled = null;
+	}
+
+	/* ------------------------------------------------------------------ usage */
+
+	/**
+	 * Record one order's promotions (idempotent: UNIQUE order_id + rule_id).
+	 *
+	 * @param array<int,float> $amounts rule id => discount.
+	 */
+	public static function record_usage( int $order_id, array $amounts, float $order_total, string $currency ): void {
+		global $wpdb;
+		$table = self::table();
+		foreach ( $amounts as $rule_id => $amount ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_usage; idempotent insert, stats cache flushed below.
+			$wpdb->query(
+				$wpdb->prepare(
+					'INSERT IGNORE INTO %i (rule_id, order_id, discount, order_total, currency, created_gmt) VALUES (%d, %d, %f, %f, %s, %s)',
+					$table,
+					(int) $rule_id,
+					$order_id,
+					(float) $amount,
+					$order_total,
+					substr( $currency, 0, 3 ),
+					gmdate( 'Y-m-d H:i:s' )
+				)
+			);
+		}
+		wp_cache_delete( 'stats', self::CACHE );
+	}
+
+	public static function forget_order( int $order_id ): void {
+		global $wpdb;
+		$wpdb->delete( self::table(), array( 'order_id' => $order_id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		wp_cache_delete( 'stats', self::CACHE );
+	}
+
+	/** @return array<int,array{orders:int, discount:float, revenue:float}> */
+	public static function stats(): array {
+		$cached = wp_cache_get( 'stats', self::CACHE );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+		global $wpdb;
+		$table = self::table();
+		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT rule_id, COUNT(*) AS orders, SUM(discount) AS discount, SUM(order_total) AS revenue FROM %i GROUP BY rule_id', $table ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_usage; result cached with wp_cache_set() below.
+		$out   = array();
+		foreach ( (array) $rows as $r ) {
+			$out[ (int) $r['rule_id'] ] = array(
+				'orders'   => (int) $r['orders'],
+				'discount' => (float) $r['discount'],
+				'revenue'  => (float) $r['revenue'],
+			);
+		}
+		wp_cache_set( 'stats', $out, self::CACHE, 300 );
+		return $out;
+	}
+}

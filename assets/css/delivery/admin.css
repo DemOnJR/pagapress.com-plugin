@@ -1,0 +1,20 @@
+/* PagaPress → Delivery admin (schedule + editor). */
+.pagapress-delivery-schedule-wrap { overflow-x: auto; margin-bottom: 24px; }
+.pagapress-delivery-schedule th, .pagapress-delivery-schedule td { white-space: nowrap; vertical-align: top; }
+.pagapress-delivery-schedule td.pagapress-delivery-full { background: #fcf0f1; }
+.pagapress-delivery-closed { color: #646970; font-weight: 400; }
+.pagapress-dl-row { margin: 0 0 12px; padding: 12px 16px; border: 1px solid #c3c4c7; border-radius: 4px; background: #fff; }
+.pagapress-dl-row legend { padding: 0 4px; font-weight: 600; }
+.pagapress-dl-location { background: #f6f7f7; }
+.pagapress-dl-grid { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; }
+.pagapress-dl-field { margin: 0 0 8px; display: flex; flex-direction: column; gap: 4px; }
+.pagapress-dl-field input[type="number"] { width: 100px; }
+.pagapress-dl-wide { flex: 1 1 260px; }
+.pagapress-dl-wide input, .pagapress-dl-wide textarea { width: 100%; }
+.pagapress-dl-weekdays { margin: 4px 0 8px; border: 0; padding: 0; }
+.pagapress-dl-weekdays legend { font-weight: 400; margin-bottom: 4px; }
+.pagapress-dl-day { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; min-height: 32px; }
+.pagapress-dl-hours { max-width: 480px; margin: 8px 0 12px; }
+.pagapress-dl-hours caption { text-align: left; font-weight: 600; padding: 4px 0; }
+.pagapress-dl-remove { min-height: 32px; }
+.pagapress-dl-status { display: inline-block; margin-left: 8px; }

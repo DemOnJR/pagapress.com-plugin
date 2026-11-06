@@ -1,0 +1,124 @@
+# Delivery & pickup scheduling (`delivery`)
+
+Delivery dates and time slots with capacity, lead times, a same-day cutoff, holidays and slot fees, plus local pickup scheduling (location + date + time). Replaces Iconic Delivery Slots, which has been retired, and Tyche's Order Delivery Date. It fixes the bugs users report about those plugins:
+* Slots are released on cancel, refund, fail or trash.
+* Everything uses the store timezone, and DST and month ends are handled.
+* Cutoffs are enforced on the server.
+* "00:00" is never shown when no slot is used.
+* The slot appears in emails.
+* Every label is translatable.
+
+Checkout block support: **partial**. The block shows select fields that the server validates. On the classic checkout you get the full picker.
+
+The module is off by default. Turn it on under **PagaPress → Settings → Modules**.
+
+## For store owners
+
+### Rules (PagaPress → Settings → Delivery & pickup scheduling)
+| Setting | Meaning |
+|---|---|
+| Ask for a delivery date / Date is required | Turns delivery dates on. "Required" also covers the pickup date. |
+| Offer time slots / Time slot is required | Slots come from the editor. If no slots are defined, the shopper only picks a date. |
+| Lead time + unit (hours / days) | Minimum time between ordering and delivery. Hours count elapsed hours, so they are correct across DST changes. Days are calendar days. |
+| Count lead days as delivery days only | "N business days". Disabled weekdays and holidays are skipped. An order placed on a non-delivery day counts from the next delivery day. |
+| Same-day cutoff | HH:MM. Orders placed after this time are treated as placed at 00:00 the next day, and the lead time then applies. |
+| Days ahead | Size of the booking window (0 = today only). |
+| Delivery days | Weekdays on which you deliver. |
+| Max deliveries per day | 0 = unlimited. Applies on top of the slot capacities. |
+| Close slots N minutes before they start | A slot that has already started is always hidden. |
+| Shipping methods that need a delivery date | All non-pickup methods, or only the selected method types or zone instances. |
+| Schedule local pickup | `local_pickup` (classic) and the block's `pickup_location` use the pickup locations below. |
+| Date picker | **Chips** (upcoming dates grouped by week) or the browser's native date field (min/max, slots are loaded per date). |
+| Position | After shipping methods / before payment (default), or after the address fields. |
+| Show remaining capacity / only at or below N | Shows "3 left" next to a slot. |
+| Slot fee label / taxable | Name and tax status of the fee line. |
+| Add date / time fields to the Checkout block | Uses WooCommerce's additional checkout fields (8.9+). |
+| Orders list column | Adds a "Delivery / pickup" column. Works with HPOS and legacy order storage. |
+
+### PagaPress → Delivery
+* **Schedule**: the next 14 days for delivery and for each pickup location. Each date and slot shows *booked / capacity* (∞ when unlimited), with links to the orders. Full cells are highlighted. Holidays and closed days are marked.
+* **Slots, locations & holidays**: a repeater editor.
+  * **Time slots**: start, end, capacity (orders per slot per day, 0 = unlimited), fee, an optional label, and weekdays (empty = every delivery day).
+  * **Pickup locations**: name, address, enabled flag, preparation time in hours, an optional cutoff, max pickups per day, opening hours per weekday, and the location's own slots. Slots outside opening hours are not offered.
+  * **Holidays**: a single date or a range, with an "Every year" option. Recurring ranges can wrap the year end, e.g. 24 Dec – 2 Jan.
+
+### What the shopper sees
+* **Classic checkout**: a fieldset with a legend, date "chips" grouped by "This week / Next week / Week of …", then the slot radios for the chosen date. Each slot shows its remaining capacity and fee.
+  * For pickup, the location radios come first.
+  * Changing the date announces the number of available slots through `aria-live`.
+  * Focus is kept when WooCommerce re-renders the checkout.
+  * Totals are refreshed only when the slot fee changes.
+* **Checkout block**: "Delivery (or pickup) date", "Time slot" and, when you have more than one location, "Pickup location" selects in *Additional order information*.
+  * With JavaScript, unavailable dates and full slots are disabled in the lists, a hint shows "3 left · +$5.00", and the slot fee is updated live.
+  * The location select only shows when pickup is chosen (WooCommerce 9.9+ conditional fields).
+  * A block pickup location whose name matches one of your locations is mapped automatically.
+* **Order**: the details appear on the thank-you page (classic and block themes), in My Account → View order, in customer and admin emails (HTML and plain text), on the admin order screen (with the booking state Reserved or Released) and in the orders list.
+
+## For developers
+
+### Storage
+* Option `pagapress_delivery_config` (not autoloaded): `{slots:[…], locations:[…], holidays:[…]}`. It is sanitized by `Config::sanitize()`, and slot ids are unique across all locations.
+* Order meta `_pagapress_delivery`: `{type: delivery|pickup, date: Y-m-d, slot_id, slot_label, slot_start, slot_end, location_id, location_label, location_address, fee, timezone}`.
+  * Dates are store-local `Y-m-d` plus a slot id, never a timestamp in the visitor's timezone.
+  * Slot fee items carry the meta `_pagapress_delivery_fee`.
+* Table `{prefix}pagapress_delivery_bookings` (`order_id` UNIQUE, `type`, `location_id`, `date`, `slot_id`, `status` reserved|released, `created`, `updated`). Index `capacity(type, location_id, date, status, slot_id)`.
+
+### Engine
+`PagaPress\Modules\Delivery\Availability` is pure, with no WordPress calls.
+
+Construct it with `new Availability( $rules, DateTimeZone $tz, ?callable $capacity_cb )`. Methods:
+* `dates( DateTimeImmutable $now, array $booked, int $limit = 0 )`
+* `slots( $date, $now, $booked, $include_unavailable = false )`
+* `check( $date, $slot_id, $now, $booked, $slot_required )` returns `''` or one of: `invalid_date`, `date_unavailable`, `day_full`, `slot_required`, `invalid_slot`, `slot_unavailable`, `slot_full`.
+* `earliest( $now )`
+* `is_holiday( $date, $holidays )`
+
+`$booked` is `[ 'Y-m-d|slot_id' => n ]`. The rules format is documented in `Config::normalize_rules()`. Tests are in `tests/unit/DeliveryAvailabilityTest.php` and cover:
+* the cutoff
+* DST spring-forward and fall-back
+* single, range and recurring holidays, including the year-end wrap
+* full slots and day capacity
+* business-day and calendar lead times across weekends
+* slots that have already started or fall inside the buffer
+* pickup hours
+* config sanitizing and method mapping
+
+### Capacity and race safety
+* **Classic checkout**:
+  1. `woocommerce_after_checkout_validation` validates against live counts.
+  2. `woocommerce_checkout_create_order` takes a MySQL `GET_LOCK` per date and location, re-counts, and throws if the slot filled in the meantime. WooCommerce shows that message as a checkout error.
+  3. `woocommerce_checkout_order_created` reserves the booking and releases the lock.
+* **Checkout block**:
+  1. `woocommerce_store_api_checkout_update_customer_from_request` syncs the posted choice to the session before totals are calculated, so the fee is correct.
+  2. `woocommerce_store_api_checkout_update_order_from_request` (POST only) takes the lock, re-checks, and throws a `RouteException`: 409 when the slot or day is full, 400 when the choice is missing or invalid.
+  3. `woocommerce_store_api_checkout_order_processed` reserves the booking.
+* **Releasing**: `woocommerce_order_status_changed` releases capacity on cancelled, refunded, failed or trash. When an order moves from one of those statuses back to an active status, it is re-reserved. This always succeeds; if the slot is now over capacity, an order note says so. Trashing an order (HPOS `woocommerce_trash_order` or legacy `wp_trash_post`) releases capacity; untrashing re-reserves it; deleting the order deletes the row. Each change adds an order note.
+* **Endpoint**: `wc-ajax=pagapress_delivery_slots` (front nonce), with POST `date`, `slot`, `location`. It returns `{type, location, usesSlots, dates:[{date,label}], slots:[{id,label,fee,fee_text,remaining,checked}], valid}`.
+* **Block JS**: `PagaPress.refreshCheckout({action:'delivery_select', date, slot, location})` is handled on `pagapress_store_api_update`.
+
+### Hooks
+| Hook | Type | Description |
+|---|---|---|
+| `pagapress_delivery_available_dates` | filter `( array $dates, array $ctx )` | Available dates (each with `slots`). `$ctx = ['type','rate','location_id']`. Validation respects it. |
+| `pagapress_delivery_slots_for_date` | filter `( array $slots, string $date, array $ctx )` | Available slots of one date. Validation respects it. |
+| `pagapress_delivery_capacity` | filter `( int $capacity, string $date, array $slot, array $ctx )` | Capacity of a slot on a date (0 = unlimited). |
+| `pagapress_delivery_booked` | action `( int $order_id, array $meta, WC_Order $order )` | A booking was reserved at checkout. |
+| `pagapress_delivery_rules` | filter `( array $rules, array $ctx )` | Engine rules: lead time, cutoff, weekdays, holidays, slots, day capacity, hours. |
+| `pagapress_delivery_slot_fee` | filter `( float $fee, ?array $slot, array $choice, array $ctx )` | Fee of the chosen slot. |
+| `pagapress_delivery_pickup_methods` | filter `( string[] $ids )` | Shipping method ids treated as pickup (default `local_pickup`, `pickup_location`). |
+| `pagapress_delivery_release_statuses` | filter `( string[] $statuses )` | Statuses that free capacity (default cancelled, refunded, failed, trash). |
+| `pagapress_delivery_classic_hook` | filter `( string $hook )` | Action used to print the classic picker. |
+| `pagapress_delivery_picker_vars` | filter `( array $vars, array $ctx )` | Template variables of `delivery/picker`. |
+| `pagapress_delivery_block_field_args` | filter `( array $args )` | Args passed to `woocommerce_register_additional_checkout_field()`. |
+| `pagapress_delivery_display_rows` | filter `( array $rows, array $meta )` | Label/value rows shown on order screens and in emails. |
+| `pagapress_delivery_config_saved` | action `( array $config )` | The slots, locations and holidays editor was saved. |
+
+Templates `delivery/picker` and `delivery/order-summary` can be overridden from `yourtheme/pagapress/delivery/`.
+
+### Known limitations
+* **Block checkout**:
+  * The fields are registered as optional because whether they are required depends on the shipping method. The server enforces "required" and shows a clear error, but the block labels the selects "(optional)".
+  * The date options are the union of every context's rule-based dates. The slot list is the union of all slots, with location slots prefixed by the location name when there are several locations. Without JavaScript, unavailable options stay in the lists and are rejected on the server.
+  * Disabling options in WooCommerce's React-controlled selects is a DOM enhancement, not something the block API supports.
+* The date and slot cannot be edited from the admin order screen yet, and orders created in the admin or through the REST API get no booking.
+* There is no per-postcode or per-zone slot rule, no product-based capacity and no Subscriptions renewal carry-over (see the roadmap in `r6`).

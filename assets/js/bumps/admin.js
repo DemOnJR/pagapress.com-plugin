@@ -1,0 +1,193 @@
+/**
+ * PagaPress order bumps admin: rules builder (writes JSON into #pagapress-bump-rules-json), media picker, delete confirm.
+ */
+(function (window, document) {
+	'use strict';
+
+	var cfg = window.pagapressBumpsAdmin || {};
+	var t = cfg.i18n || {};
+	var uid = 0;
+
+	function el(tag, attrs, children) {
+		var node = document.createElement(tag);
+		Object.keys(attrs || {}).forEach(function (k) {
+			if (k === 'text') { node.textContent = attrs[k]; }
+			else if (k === 'className') { node.className = attrs[k]; }
+			else { node.setAttribute(k, attrs[k]); }
+		});
+		(children || []).forEach(function (c) { if (c) { node.appendChild(c); } });
+		return node;
+	}
+
+	function options(select, map, selected, multiple) {
+		var sel = (Array.isArray(selected) ? selected : [selected]).map(String);
+		Object.keys(map || {}).forEach(function (key) {
+			var o = el('option', { value: key, text: map[key] });
+			if (sel.indexOf(String(key)) !== -1) { o.selected = true; }
+			select.appendChild(o);
+		});
+		if (multiple) { select.multiple = true; select.size = Math.min(6, Object.keys(map || {}).length || 1); }
+		return select;
+	}
+
+	function valueControl(kind, value, id) {
+		var input;
+		switch (kind) {
+			case 'number':
+				input = el('input', { type: 'number', step: '0.01', min: '0', id: id, className: 'small-text' });
+				input.value = value !== undefined && value !== null ? value : '';
+				return input;
+			case 'bool':
+				return options(el('select', { id: id }), { '1': t.yes, '0': t.no }, value === false || value === '0' ? '0' : '1');
+			case 'categories':
+				return options(el('select', { id: id }), cfg.categories, value || [], true);
+			case 'roles':
+				return options(el('select', { id: id }), cfg.roles, value || [], true);
+			case 'countries':
+				return options(el('select', { id: id }), cfg.countries, value || [], true);
+			case 'coupons':
+				input = el('input', { type: 'text', id: id, className: 'regular-text', placeholder: t.codes });
+				input.value = (value || []).join(', ');
+				return input;
+			default: // products
+				input = el('input', { type: 'text', id: id, className: 'regular-text', placeholder: t.ids });
+				input.value = (value || []).join(', ');
+				return input;
+		}
+	}
+
+	function readValue(kind, control) {
+		if (control.multiple) {
+			return Array.prototype.filter.call(control.options, function (o) { return o.selected; }).map(function (o) { return o.value; });
+		}
+		if (kind === 'number') { return control.value === '' ? null : Number(control.value); }
+		if (kind === 'bool') { return control.value === '1'; }
+		var list = control.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+		return kind === 'products' ? list.map(Number).filter(function (n) { return n > 0; }) : list;
+	}
+
+	function init() {
+		var root = document.getElementById('pagapress-bump-rules');
+		var json = document.getElementById('pagapress-bump-rules-json');
+		if (!root || !json) { return; }
+		var groups;
+		try { groups = JSON.parse(json.value || '[]'); } catch (e) { groups = []; }
+		if (!Array.isArray(groups)) { groups = []; }
+
+		// The builder replaces the raw JSON field (kept as a no-JS fallback).
+		json.hidden = true;
+		var jsonLabel = document.querySelector('.pagapress-rules-json-label');
+		if (jsonLabel) { jsonLabel.hidden = true; }
+
+		function sync() {
+			var out = [];
+			Array.prototype.forEach.call(root.querySelectorAll('.pagapress-rule-group'), function (g) {
+				var conds = [];
+				Array.prototype.forEach.call(g.querySelectorAll('.pagapress-rule-cond'), function (c) {
+					var type = c.querySelector('.pagapress-rule-type').value;
+					var kind = (cfg.kinds || {})[type];
+					var control = c.querySelector('.pagapress-rule-value');
+					var value = control ? readValue(kind, control) : null;
+					if (value !== null) { conds.push({ type: type, value: value }); }
+				});
+				if (conds.length) { out.push({ conditions: conds }); }
+			});
+			json.value = JSON.stringify(out);
+		}
+
+		function condRow(cond) {
+			var n = ++uid;
+			var typeSel = options(el('select', { className: 'pagapress-rule-type', id: 'pagapress-rule-type-' + n }), cfg.types, cond.type);
+			var wrap = el('div', { className: 'pagapress-rule-cond' }, [
+				el('label', { 'for': 'pagapress-rule-type-' + n, className: 'screen-reader-text', text: t.condition }),
+				typeSel
+			]);
+			var valueWrap = el('span', { className: 'pagapress-rule-value-wrap' });
+			function renderValue(value) {
+				valueWrap.innerHTML = '';
+				var kind = (cfg.kinds || {})[typeSel.value];
+				var control = valueControl(kind, value, 'pagapress-rule-value-' + n);
+				control.classList.add('pagapress-rule-value');
+				valueWrap.appendChild(el('label', { 'for': 'pagapress-rule-value-' + n, className: 'screen-reader-text', text: t.value }));
+				valueWrap.appendChild(control);
+			}
+			renderValue(cond.value);
+			typeSel.addEventListener('change', function () { renderValue(undefined); sync(); });
+			var remove = el('button', { type: 'button', className: 'button-link pagapress-rule-remove', text: t.remove });
+			remove.addEventListener('click', function () {
+				var group = wrap.closest('.pagapress-rule-group');
+				wrap.parentNode.removeChild(wrap);
+				if (group && !group.querySelector('.pagapress-rule-cond')) { group.parentNode.removeChild(group); }
+				refreshLabels();
+				sync();
+			});
+			wrap.appendChild(valueWrap);
+			wrap.appendChild(remove);
+			return wrap;
+		}
+
+		function groupBox(group) {
+			var list = el('div', { className: 'pagapress-rule-conds' });
+			(group.conditions && group.conditions.length ? group.conditions : [{ type: 'subtotal_gte', value: '' }]).forEach(function (c) {
+				list.appendChild(condRow(c));
+			});
+			var add = el('button', { type: 'button', className: 'button', text: t.addCondition });
+			add.addEventListener('click', function () { list.appendChild(condRow({ type: 'subtotal_gte' })); refreshLabels(); sync(); });
+			var box = el('fieldset', { className: 'pagapress-rule-group' }, [el('legend', { text: t.group }), list, add]);
+			return box;
+		}
+
+		function refreshLabels() {
+			var gs = root.querySelectorAll('.pagapress-rule-group');
+			Array.prototype.forEach.call(gs, function (g, i) {
+				g.querySelector('legend').textContent = (i > 0 ? t.or + ' · ' : '') + t.group + ' ' + (i + 1);
+				Array.prototype.forEach.call(g.querySelectorAll('.pagapress-rule-cond'), function (c, j) { c.setAttribute('data-and', j > 0 ? t.and : ''); });
+			});
+			empty.hidden = gs.length > 0;
+		}
+
+		var groupsWrap = el('div', { className: 'pagapress-rule-groups' });
+		var empty = el('p', { className: 'description', text: t.empty });
+		var addGroup = el('button', { type: 'button', className: 'button button-secondary', text: t.addGroup });
+		addGroup.addEventListener('click', function () { groupsWrap.appendChild(groupBox({})); refreshLabels(); sync(); });
+
+		groups.forEach(function (g) { groupsWrap.appendChild(groupBox(g)); });
+		root.appendChild(empty);
+		root.appendChild(groupsWrap);
+		root.appendChild(addGroup);
+		root.addEventListener('change', sync);
+		root.addEventListener('input', sync);
+		refreshLabels();
+
+		var form = root.closest('form');
+		if (form) { form.addEventListener('submit', sync); }
+	}
+
+	function initMedia() {
+		document.addEventListener('click', function (e) {
+			var btn = e.target.closest && e.target.closest('.pagapress-bump-media');
+			if (!btn || !window.wp || !window.wp.media) { return; }
+			e.preventDefault();
+			var frame = window.wp.media({ title: t.chooseImage, multiple: false, library: { type: 'image' } });
+			frame.on('select', function () {
+				var att = frame.state().get('selection').first().toJSON();
+				var input = document.getElementById(btn.getAttribute('data-target'));
+				if (input) { input.value = att.id; }
+				var preview = document.querySelector('.pagapress-bump-image-preview');
+				if (preview && att.sizes) {
+					var size = att.sizes.thumbnail || att.sizes.full;
+					preview.innerHTML = '';
+					preview.appendChild(el('img', { src: size.url, width: '48', height: '48', alt: '' }));
+				}
+			});
+			frame.open();
+		});
+		document.addEventListener('click', function (e) {
+			var link = e.target.closest && e.target.closest('.pagapress-confirm');
+			if (link && !window.confirm(link.getAttribute('data-confirm') || t.confirm)) { e.preventDefault(); }
+		});
+	}
+
+	if (document.readyState !== 'loading') { init(); initMedia(); }
+	else { document.addEventListener('DOMContentLoaded', function () { init(); initMedia(); }); }
+})(window, document);

@@ -1,0 +1,3 @@
+/* PagaPress conditional fields: beats jQuery .show() inline styles from Woo's address-i18n. */
+.woocommerce form .form-row.pagapress-cond-hidden,
+.form-row.pagapress-cond-hidden { display: none !important; }

@@ -1,0 +1,50 @@
+# Files and folders left out of the WordPress.org release zip (bin/build-zip.sh, `wp dist-archive`).
+# One pattern per line; a trailing slash means a directory.
+
+# Development, tests and build tooling
+dev/
+tests/
+bin/
+build/
+node_modules/
+vendor/bin/
+composer.json
+composer.lock
+package.json
+package-lock.json
+phpcs.xml
+phpcs.xml.dist
+phpunit.xml
+phpunit.xml.dist
+*.log
+
+# Developer documentation (the readme.txt is the user-facing doc)
+README.md
+SPEC.md
+docs/
+CHANGELOG.md
+
+# Dotfiles
+.distignore
+.git/
+.gitignore
+.gitattributes
+.github/
+.editorconfig
+.DS_Store
+Thumbs.db
+
+# AI-tool and editor files
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.claude/
+.cursor/
+.cursorrules
+.windsurf/
+.windsurfrules
+.aider*
+.continue/
+.copilot/
+.vscode/
+.idea/

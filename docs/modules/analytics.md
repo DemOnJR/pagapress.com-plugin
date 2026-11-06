@@ -1,0 +1,59 @@
+# Analytics (`analytics`)
+
+Honest checkout metrics measured from real orders, stored in your own database. Block support: full.
+
+## For merchants
+
+**PagaPress → Dashboard** (range 7 / 30 / 90 days, compared with the previous period of the same length):
+
+- KPI cards: checkout views, orders, checkout conversion rate, average order value, order bump revenue, upsell revenue, recovered revenue, abandoned carts.
+- Funnel: checkout viewed → shipping step → payment step → order placed (distinct sessions). Step stages only exist in the multi-step layout.
+- Daily chart (inline SVG, no library) with a "Show data table" fallback.
+- Top order bumps and upsells (views, accepts, accept rate, revenue).
+
+How numbers are measured:
+
+| Metric | Source |
+|---|---|
+| Checkout views | `checkout_view`, recorded server-side when a non-empty checkout renders, once per session per day (plus client events, de-duplicated). |
+| Orders / revenue / AOV | `order_placed` on `woocommerce_checkout_order_processed` and `woocommerce_store_api_checkout_order_processed`, value = order total, once per order (includes unpaid orders such as bank transfer). |
+| Bump revenue | `bump_revenue` per bump at order time, from line item meta `_pagapress_bump_id` (line total excl. tax). |
+| Upsell revenue | `upsell_revenue`, when a linked upsell order is paid. |
+| Recovered revenue | `cart_recovered` value (Recovery module). |
+| Abandoned carts | `cart_abandoned` count (Recovery module). |
+
+Days follow the site timezone.
+
+Settings: record browser events (default on), GA4 `dataLayer` pushes (default off), retention (default 365 days; a daily Action Scheduler job `pagapress_analytics_purge`, group `pagapress`, deletes older rows).
+
+**GA4**: when enabled, pushes `begin_checkout` (checkout load), `add_shipping_info` (shipping method change), `add_payment_info` (payment method change or at place order) and `purchase` (thank-you page, once per order, guarded by order meta `_pagapress_ga4_purchase`) with items, each preceded by `{ecommerce: null}`. Leave it off if another plugin (e.g. GTM4WP) already sends GA4 ecommerce events.
+
+**Privacy**: no PII is stored. Keys like email, name, phone, address, postcode, billing_* are dropped and any value that looks like an email is discarded. The Woo session id is stored only as a salted hash.
+
+## For developers
+
+Table `{prefix}pagapress_events`: `id, event varchar(40), session varchar(64), order_id, object_id, value decimal(19,4), meta longtext JSON, created_at datetime (GMT)`; indexes `(event, created_at)`, `order_id`, `session`.
+
+Any module records events with `PagaPress\Events::track( $event, $props )`; the module listens on `pagapress_track`. Props `order_id`, `value`, `object_id` (fallbacks `bump_id`, `upsell_id`, `offer_id`, `product_id`) become columns, other scalars go to `meta` (max 20 keys, 190 chars).
+
+Rules: events ending in `_view` are de-duplicated per session + object (+ `step`) per day and dropped when there is no session; `order_placed`, `bump_revenue`, `upsell_revenue`, `cart_recovered` are unique per order + object.
+
+Front: sets `pagapressFront.modules.analytics.enabled` (core JS then persists `PagaPress.track()` calls). DOM events `pagapress:*` are emitted by core JS; GA4 pushes are also emitted as `pagapress:ga4`.
+
+REST: `GET /wp-json/pagapress/v1/analytics/summary?days=7|30|90` (capability `manage_woocommerce`) returns `{days, range, currency, kpis, funnel, daily, top}`.
+
+Code: SQL in `Repository`, math (rates, AOV, deltas, ranges, series) in `Metrics` (unit-tested), `Chart` (SVG), `Ga4` (payload builders), `EventSanitizer` (PII rules).
+
+### Filters
+| Filter | Args | Purpose |
+|---|---|---|
+| `pagapress_analytics_event_props` | `array $props, string $event` | Change props before storing; return `false` to skip. |
+| `pagapress_analytics_order_unique_events` | `string[]` | Events unique per order. |
+| `pagapress_analytics_order_bumps` | `array<int,float> $bumps, WC_Order` | Bump id → revenue for an order. |
+| `pagapress_analytics_summary` | `array $summary, int $days` | Dashboard/REST data. |
+| `pagapress_analytics_top_limit` | `int` | Rows in the top table (default 10). |
+| `pagapress_analytics_ga4_checkout` | `array $payload` | `begin_checkout` payload (others are derived from it). |
+| `pagapress_analytics_ga4_purchase` | `array $payload, WC_Order` | `purchase` payload. |
+
+### Actions
+`pagapress_analytics_event_stored( $event, $row )`, `pagapress_analytics_dashboard_after( $summary )`, Action Scheduler `pagapress_analytics_purge`.

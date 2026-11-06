@@ -1,0 +1,405 @@
+<?php
+/**
+ * Analytics module: persists `pagapress_track` events, server-side order/checkout events, dashboard, GA4 dataLayer.
+ *
+ * @package PagaPress
+ */
+
+namespace PagaPress\Modules\Analytics;
+
+use PagaPress\Assets;
+use PagaPress\Context;
+use PagaPress\Events;
+use PagaPress\Modules\AbstractModule;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Module extends AbstractModule {
+
+	const PURGE_HOOK = 'pagapress_analytics_purge';
+	const GROUP      = 'pagapress';
+
+	/** @var Repository|null */
+	private $repo;
+
+	public function id(): string {
+		return 'analytics';
+	}
+
+	public function title(): string {
+		return __( 'Analytics', 'pagapress' );
+	}
+
+	public function description(): string {
+		return __( 'Honest checkout metrics from real orders: funnel, conversion rate, AOV, order bump, upsell and recovered revenue. Optional GA4 dataLayer events.', 'pagapress' );
+	}
+
+	public function defaults(): array {
+		return array(
+			'track_client_events' => true,
+			'ga4_datalayer'       => false,
+			'retention_days'      => 365,
+		);
+	}
+
+	public function fields(): array {
+		return array(
+			array(
+				'key'   => 'track_client_events',
+				'type'  => 'checkbox',
+				'label' => __( 'Record browser events', 'pagapress' ),
+				'help'  => __( 'Store step, bump and side-cart views sent by the browser. No personal data is stored; sessions are hashed.', 'pagapress' ),
+			),
+			array(
+				'key'   => 'ga4_datalayer',
+				'type'  => 'checkbox',
+				'label' => __( 'Push GA4 ecommerce events', 'pagapress' ),
+				'help'  => __( 'Pushes begin_checkout, add_shipping_info, add_payment_info and purchase to window.dataLayer (for Google Tag Manager). Leave off if another plugin (e.g. GTM4WP) already sends GA4 ecommerce events, to avoid duplicates.', 'pagapress' ),
+			),
+			array(
+				'key'   => 'retention_days',
+				'type'  => 'number',
+				'label' => __( 'Keep events for (days)', 'pagapress' ),
+				'min'   => 30,
+				'max'   => 3650,
+				'help'  => __( 'Older events are deleted daily by a background job.', 'pagapress' ),
+			),
+		);
+	}
+
+	public function tables( string $prefix, string $collate ): array {
+		return array( Repository::schema( $prefix, $collate ) );
+	}
+
+	public function block_support(): string {
+		return 'full';
+	}
+
+	private function repo(): Repository {
+		if ( null === $this->repo ) {
+			$this->repo = new Repository();
+		}
+		return $this->repo;
+	}
+
+	public function boot(): void {
+		add_action( 'pagapress_track', array( $this, 'persist' ), 10, 2 );
+		add_action( 'woocommerce_checkout_order_processed', array( $this, 'on_classic_order' ), 20, 3 );
+		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'on_block_order' ), 20, 1 );
+		add_action( 'template_redirect', array( $this, 'track_checkout_view' ), 99 );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue' ), 20 );
+		add_action( self::PURGE_HOOK, array( $this, 'purge' ) );
+		add_action( 'rest_api_init', array( $this, 'register_rest' ) );
+	}
+
+	public function admin_boot(): void {
+		add_action( 'pagapress_admin_dashboard', array( $this, 'render_dashboard' ) );
+		add_action( 'pagapress_admin_enqueue', array( $this, 'admin_enqueue' ) );
+		add_action( 'admin_init', array( $this, 'schedule_purge' ) );
+	}
+
+	/* ------------------------------------------------------------------ persistence */
+
+	/**
+	 * Persist an event (listener of `pagapress_track`).
+	 *
+	 * @param string $event Event name.
+	 * @param array  $props Props.
+	 */
+	public function persist( $event, $props = array() ): void {
+		$event = (string) $event;
+		if ( ! EventSanitizer::is_valid_event( $event ) ) {
+			return;
+		}
+		$props = is_array( $props ) ? $props : array();
+		/**
+		 * Filter event props before they are normalised and stored. Return false to skip storing.
+		 *
+		 * @param array|false $props Props.
+		 * @param string      $event Event name.
+		 */
+		$props = apply_filters( 'pagapress_analytics_event_props', $props, $event );
+		if ( false === $props ) {
+			return;
+		}
+		$row = EventSanitizer::normalize( (array) $props );
+		if ( '' !== $row['session'] ) {
+			// Privacy: never store the raw Woo session/customer id.
+			$row['session'] = substr( wp_hash( 'pagapress_session|' . $row['session'] ), 0, 32 );
+		}
+
+		$repo = $this->repo();
+		if ( EventSanitizer::is_view_event( $event ) ) {
+			if ( '' === $row['session'] ) {
+				return; // Views without a session are bots / cookie-less requests.
+			}
+			$since = Metrics::range( 1, time(), Report::offset() )['from'];
+			if ( $repo->view_exists( $event, $row['session'], $row['object_id'], EventSanitizer::view_discriminator( $row['meta'] ), $since ) ) {
+				return;
+			}
+		}
+		$unique = (array) apply_filters( 'pagapress_analytics_order_unique_events', Repository::ORDER_UNIQUE );
+		if ( $row['order_id'] > 0 && in_array( $event, $unique, true ) && $repo->order_event_exists( $event, $row['order_id'], $row['object_id'] ) ) {
+			return;
+		}
+		if ( $repo->insert( $event, $row, current_time( 'mysql', true ) ) ) {
+			do_action( 'pagapress_analytics_event_stored', $event, $row );
+		}
+	}
+
+	/** Server-side checkout_view (once per session per day, de-duplicated in persist()). */
+	public function track_checkout_view(): void {
+		if ( is_admin() || wp_doing_ajax() || 'checkout' !== Context::page_type() ) {
+			return;
+		}
+		$method  = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : 'get';
+		$purpose = isset( $_SERVER['HTTP_SEC_PURPOSE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_SEC_PURPOSE'] ) ) : ( isset( $_SERVER['HTTP_PURPOSE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_PURPOSE'] ) ) : '' );
+		if ( 'get' !== $method || false !== stripos( $purpose, 'prefetch' ) ) {
+			return;
+		}
+		if ( ! function_exists( 'WC' ) || ! WC()->cart || WC()->cart->is_empty() ) {
+			return;
+		}
+		Events::track(
+			'checkout_view',
+			array(
+				'block' => Context::is_block_checkout() ? 1 : 0,
+				'value' => (float) WC()->cart->get_total( 'edit' ),
+			)
+		);
+	}
+
+	/**
+	 * @param int            $order_id Order id.
+	 * @param array          $posted   Posted data.
+	 * @param \WC_Order|null $order    Order.
+	 */
+	public function on_classic_order( $order_id, $posted = array(), $order = null ): void {
+		$this->record_order( $order instanceof \WC_Order ? $order : wc_get_order( $order_id ) );
+	}
+
+	/** @param \WC_Order $order Order. */
+	public function on_block_order( $order ): void {
+		$this->record_order( $order instanceof \WC_Order ? $order : null );
+	}
+
+	/** @param \WC_Order|false|null $order Order. */
+	private function record_order( $order ): void {
+		if ( ! $order instanceof \WC_Order || $order->get_meta( '_pagapress_analytics_tracked' ) ) {
+			return;
+		}
+		$order->update_meta_data( '_pagapress_analytics_tracked', 1 );
+		$order->save_meta_data();
+
+		Events::track(
+			'order_placed',
+			array(
+				'order_id'       => $order->get_id(),
+				'value'          => (float) $order->get_total(),
+				'payment_method' => $order->get_payment_method(),
+				'layout'         => (string) $order->get_meta( '_pagapress_checkout_layout' ),
+				'via'            => $order->get_created_via(),
+				'recovered'      => $order->get_meta( '_pagapress_recovered_cart' ) ? 1 : 0,
+			)
+		);
+
+		foreach ( $this->order_bumps( $order ) as $bump_id => $value ) {
+			Events::track(
+				'bump_revenue',
+				array(
+					'order_id'  => $order->get_id(),
+					'object_id' => (int) $bump_id,
+					'value'     => (float) $value,
+				)
+			);
+		}
+	}
+
+	/**
+	 * Revenue per bump id for an order, from order attribution meta.
+	 *
+	 * Reads line item meta `_pagapress_bump_id` (preferred: exact line total excl. tax), else the order meta
+	 * `_pagapress_bumps` (Bumps shape ['items'=>[[bump_id, revenue]]], a list of ids, or arrays with id/value).
+	 *
+	 * @param \WC_Order $order Order.
+	 * @return array<int,float> bump id => revenue.
+	 */
+	private function order_bumps( \WC_Order $order ): array {
+		$bumps = array();
+		foreach ( $order->get_items() as $item ) {
+			$id = (int) $item->get_meta( '_pagapress_bump_id' );
+			if ( $id <= 0 ) {
+				$id = (int) $item->get_meta( '_pagapress_bump' );
+			}
+			if ( $id > 0 ) {
+				// Excluding tax, same basis as the Bumps module's own revenue stats.
+				$bumps[ $id ] = ( $bumps[ $id ] ?? 0.0 ) + (float) $item->get_total();
+			}
+		}
+		if ( ! $bumps ) {
+			$meta = $order->get_meta( '_pagapress_bumps' );
+			if ( is_array( $meta ) && isset( $meta['items'] ) && is_array( $meta['items'] ) ) {
+				$meta = $meta['items']; // Bumps module shape: ['ids'=>[], 'items'=>[[bump_id, product_id, qty, revenue]], 'revenue'].
+			}
+			foreach ( is_array( $meta ) ? $meta : array() as $key => $entry ) {
+				$value = 0.0;
+				if ( is_array( $entry ) ) {
+					$id    = absint( $entry['bump_id'] ?? ( $entry['id'] ?? $key ) );
+					$value = (float) ( $entry['revenue'] ?? ( $entry['value'] ?? ( $entry['total'] ?? 0 ) ) );
+				} else {
+					$id = absint( $entry );
+				}
+				if ( $id > 0 ) {
+					$bumps[ $id ] = ( $bumps[ $id ] ?? 0.0 ) + $value;
+				}
+			}
+		}
+		return (array) apply_filters( 'pagapress_analytics_order_bumps', $bumps, $order );
+	}
+
+	/* ------------------------------------------------------------------ front assets / GA4 */
+
+	public function enqueue(): void {
+		Assets::add_front_data( 'analytics', array( 'enabled' => (bool) $this->opt( 'track_client_events' ) ) );
+
+		if ( ! $this->opt( 'ga4_datalayer' ) ) {
+			return;
+		}
+		$page = Context::page_type();
+		$data = array( 'ga4' => true );
+		if ( 'checkout' === $page ) {
+			$data['checkout'] = $this->ga4_checkout();
+		} elseif ( 'thankyou' === $page ) {
+			$purchase = $this->ga4_purchase();
+			if ( ! $purchase ) {
+				return;
+			}
+			$data['purchase'] = $purchase;
+		} else {
+			return;
+		}
+		Assets::add_front_data( 'analytics', $data );
+		Assets::script( 'pagapress-analytics', 'js/analytics/analytics.js' );
+	}
+
+	private function product_line( \WC_Product $product, float $unit_price, int $qty ): array {
+		$parent_id = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
+		$terms     = get_the_terms( $parent_id, 'product_cat' );
+		return array(
+			'id'       => $product->get_id(),
+			'sku'      => $product->get_sku(),
+			'name'     => $product->get_name(),
+			'price'    => $unit_price,
+			'qty'      => $qty,
+			'category' => is_array( $terms ) && $terms ? $terms[0]->name : '',
+			'variant'  => $product->is_type( 'variation' ) ? wc_get_formatted_variation( $product, true, false, false ) : '',
+		);
+	}
+
+	private function ga4_checkout(): array {
+		$lines = array();
+		if ( function_exists( 'WC' ) && WC()->cart ) {
+			foreach ( WC()->cart->get_cart() as $item ) {
+				if ( empty( $item['data'] ) || ! $item['data'] instanceof \WC_Product ) {
+					continue;
+				}
+				$qty     = max( 1, (int) $item['quantity'] );
+				$lines[] = $this->product_line( $item['data'], (float) $item['line_subtotal'] / $qty, $qty );
+			}
+		}
+		$coupons = function_exists( 'WC' ) && WC()->cart ? implode( ',', WC()->cart->get_applied_coupons() ) : '';
+		$payload = Ga4::event( 'begin_checkout', get_woocommerce_currency(), $lines, array( 'coupon' => $coupons ) );
+		return (array) apply_filters( 'pagapress_analytics_ga4_checkout', $payload );
+	}
+
+	/** Purchase payload, once per order (guarded by order meta `_pagapress_ga4_purchase`). */
+	private function ga4_purchase(): ?array {
+		$order_id = absint( get_query_var( 'order-received' ) );
+		$key      = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only; the order key itself is the access token, checked with hash_equals() below.
+		$order    = $order_id ? wc_get_order( $order_id ) : false;
+		if ( ! $order instanceof \WC_Order || ! $key || ! hash_equals( $order->get_order_key(), (string) $key ) ) {
+			return null;
+		}
+		if ( $order->has_status( array( 'failed', 'cancelled', 'refunded' ) ) || $order->get_meta( '_pagapress_ga4_purchase' ) ) {
+			return null;
+		}
+		$lines = array();
+		foreach ( $order->get_items() as $item ) {
+			/** @var \WC_Order_Item_Product $item */
+			$product = $item->get_product();
+			if ( ! $product ) {
+				continue;
+			}
+			$qty     = max( 1, (int) $item->get_quantity() );
+			$lines[] = $this->product_line( $product, (float) $item->get_subtotal() / $qty, $qty );
+		}
+		$payload = Ga4::purchase(
+			array(
+				'id'       => $order->get_order_number(),
+				'currency' => $order->get_currency(),
+				'total'    => (float) $order->get_total(),
+				'tax'      => (float) $order->get_total_tax(),
+				'shipping' => (float) $order->get_shipping_total(),
+				'coupon'   => implode( ',', $order->get_coupon_codes() ),
+				'lines'    => $lines,
+			)
+		);
+		$order->update_meta_data( '_pagapress_ga4_purchase', time() );
+		$order->save_meta_data();
+		return (array) apply_filters( 'pagapress_analytics_ga4_purchase', $payload, $order );
+	}
+
+	/* ------------------------------------------------------------------ admin */
+
+	public function render_dashboard(): void {
+		( new Dashboard( new Report( $this->repo() ) ) )->render();
+	}
+
+	public function admin_enqueue( $hook ): void {
+		if ( 'toplevel_page_pagapress' === $hook ) {
+			wp_enqueue_style( 'pagapress-analytics-admin', Assets::url( 'css/analytics/dashboard.css' ), array( 'pagapress-admin' ), Assets::version( 'css/analytics/dashboard.css' ) );
+		}
+	}
+
+	public function register_rest(): void {
+		register_rest_route(
+			'pagapress/v1',
+			'/analytics/summary',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => static function () {
+					return current_user_can( 'manage_woocommerce' );
+				},
+				'args'                => array(
+					'days' => array(
+						'type'              => 'integer',
+						'default'           => 30,
+						'enum'              => Metrics::RANGES,
+						'sanitize_callback' => 'absint',
+					),
+				),
+				'callback'            => function ( \WP_REST_Request $request ) {
+					return rest_ensure_response( ( new Report( $this->repo() ) )->summary( (int) $request->get_param( 'days' ) ) );
+				},
+			)
+		);
+	}
+
+	/* ------------------------------------------------------------------ retention */
+
+	public function schedule_purge(): void {
+		if ( ! function_exists( 'as_has_scheduled_action' ) || get_transient( 'pagapress_analytics_purge_checked' ) ) {
+			return;
+		}
+		set_transient( 'pagapress_analytics_purge_checked', 1, DAY_IN_SECONDS );
+		if ( ! as_has_scheduled_action( self::PURGE_HOOK, array(), self::GROUP ) ) {
+			as_schedule_recurring_action( time() + HOUR_IN_SECONDS, DAY_IN_SECONDS, self::PURGE_HOOK, array(), self::GROUP );
+		}
+	}
+
+	public function purge(): void {
+		$days   = max( 30, (int) $this->opt( 'retention_days', 365 ) );
+		$before = gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS );
+		$this->repo()->purge( $before );
+	}
+}

@@ -1,0 +1,497 @@
+/*
+ * PagaPress checkout skins + layouts.
+ * Tokens (--pagapress-*) are set per skin by an inline rule on body.pagapress-page (see Skins.php).
+ * Everything is scoped to .pagapress-page so nothing leaks into the rest of the site.
+ */
+
+/* ---------- Base / container ---------- */
+.pagapress-page.pagapress-shell {
+	margin: 0;
+	background: var(--pagapress-bg);
+	color: var(--pagapress-text);
+	font-family: var(--pagapress-font);
+}
+.pagapress-page .woocommerce,
+.pagapress-page .wp-block-woocommerce-checkout,
+.pagapress-page .wc-block-checkout {
+	color: var(--pagapress-text);
+	font-family: var(--pagapress-font);
+}
+.pagapress-page:not(.pagapress-shell) .woocommerce:has(form.pagapress-form),
+.pagapress-page:not(.pagapress-shell) .wp-block-woocommerce-checkout {
+	background: var(--pagapress-bg);
+	border-radius: var(--pagapress-radius);
+}
+.pagapress-page .woocommerce a:not(.button),
+.pagapress-page .wp-block-woocommerce-checkout a:not(.wc-block-components-button),
+.pagapress-shell-page a {
+	color: var(--pagapress-link, var(--pagapress-primary));
+}
+
+/* ---------- Form controls (classic) ---------- */
+.pagapress-page form.checkout .form-row label,
+.pagapress-page form.woocommerce-checkout .form-row label {
+	color: var(--pagapress-text);
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+.pagapress-page form.checkout .input-text,
+.pagapress-page form.checkout select,
+.pagapress-page form.checkout textarea,
+.pagapress-page .pagapress-coupon__input,
+.pagapress-page #order_review .input-text {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 12px;
+	border: 1px solid var(--pagapress-border);
+	border-radius: var(--pagapress-radius);
+	background: var(--pagapress-bg);
+	color: var(--pagapress-text);
+	font: inherit;
+	line-height: 1.4;
+}
+.pagapress-page form.checkout textarea { min-height: 96px; }
+.pagapress-page form.checkout .input-text::placeholder { color: var(--pagapress-muted); opacity: 1; }
+.pagapress-page form.checkout .select2-container .select2-selection--single {
+	min-height: 44px;
+	border: 1px solid var(--pagapress-border);
+	border-radius: var(--pagapress-radius);
+	background: var(--pagapress-bg);
+	display: flex;
+	align-items: center;
+}
+.pagapress-page form.checkout .select2-container .select2-selection__rendered { color: var(--pagapress-text); line-height: 1.4; }
+.pagapress-page form.checkout .select2-container .select2-selection__arrow { height: 42px; }
+
+.pagapress-page form.checkout .input-text:focus-visible,
+.pagapress-page form.checkout select:focus-visible,
+.pagapress-page form.checkout textarea:focus-visible,
+.pagapress-page .pagapress-coupon__input:focus-visible,
+.pagapress-page form.checkout .select2-container--focus .select2-selection {
+	outline: 2px solid var(--pagapress-primary);
+	outline-offset: 1px;
+	box-shadow: var(--pagapress-focus);
+}
+
+.pagapress-page form.checkout input[type="checkbox"],
+.pagapress-page form.checkout input[type="radio"] {
+	width: 20px; height: 20px;
+	accent-color: var(--pagapress-primary);
+	vertical-align: middle;
+}
+
+/* Buttons */
+.pagapress-page #place_order,
+.pagapress-page form.checkout .button,
+.pagapress-page .woocommerce-form-coupon .button,
+.pagapress-page .woocommerce-form-login .button {
+	min-height: 48px;
+	padding: 12px 20px;
+	border: 1px solid transparent;
+	border-radius: var(--pagapress-radius);
+	background: var(--pagapress-primary);
+	color: var(--pagapress-primary-contrast);
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+.pagapress-page #place_order { width: 100%; font-size: 1.05em; }
+.pagapress-page #place_order:hover,
+.pagapress-page form.checkout .button:hover { filter: brightness(0.94); }
+.pagapress-page #place_order:focus-visible,
+.pagapress-page form.checkout .button:focus-visible,
+.pagapress-page .pagapress-btn:focus-visible {
+	outline: 2px solid var(--pagapress-text);
+	outline-offset: 2px;
+	box-shadow: var(--pagapress-focus);
+}
+
+/* Review table + payment box */
+.pagapress-page .woocommerce-checkout-review-order-table {
+	width: 100%;
+	border-collapse: collapse;
+	color: var(--pagapress-text);
+}
+.pagapress-page .woocommerce-checkout-review-order-table th,
+.pagapress-page .woocommerce-checkout-review-order-table td {
+	padding: 10px 0;
+	border: 0;
+	border-bottom: 1px solid color-mix(in srgb, var(--pagapress-border) 45%, transparent);
+	background: transparent;
+}
+.pagapress-page .woocommerce-checkout-review-order-table .order-total th,
+.pagapress-page .woocommerce-checkout-review-order-table .order-total td { font-size: 1.15em; border-bottom: 0; }
+.pagapress-page #payment {
+	background: var(--pagapress-surface);
+	border-radius: var(--pagapress-radius);
+	color: var(--pagapress-text);
+}
+.pagapress-page #payment ul.payment_methods { border-bottom-color: var(--pagapress-border); }
+.pagapress-page #payment div.payment_box {
+	background: var(--pagapress-bg);
+	color: var(--pagapress-text);
+	border: 1px solid var(--pagapress-border);
+	border-radius: var(--pagapress-radius);
+}
+.pagapress-page #payment div.payment_box::before { display: none; }
+.pagapress-page .woocommerce-privacy-policy-text,
+.pagapress-page .woocommerce-terms-and-conditions-wrapper { color: var(--pagapress-muted); }
+
+/* ---------- Layout: one-page / multi-step (our template) ---------- */
+.pagapress-form { display: block; }
+.pagapress-form::after { content: ""; display: table; clear: both; }
+.pagapress-form .col2-set,
+.pagapress-form .col2-set .col-1,
+.pagapress-form .col2-set .col-2 {
+	float: none;
+	width: 100%;
+	max-width: none;
+	margin: 0;
+}
+.pagapress-form .col2-set .col-2 { margin-top: var(--pagapress-gap); }
+.pagapress-form .col2-set::before,
+.pagapress-form .col2-set::after { display: none; }
+.pagapress-form__summary {
+	margin-top: calc(var(--pagapress-gap) * 1.5);
+	padding: var(--pagapress-gap);
+	background: var(--pagapress-surface);
+	border-radius: var(--pagapress-radius);
+	box-shadow: var(--pagapress-shadow);
+}
+.pagapress-form #order_review_heading { margin-top: 0; }
+
+@media (min-width: 900px) {
+	.pagapress-form {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+		gap: calc(var(--pagapress-gap) * 2);
+		align-items: start;
+	}
+	.pagapress-form > .woocommerce-NoticeGroup,
+	.pagapress-form > .woocommerce-error,
+	.pagapress-form > .woocommerce-message,
+	.pagapress-form > .woocommerce-info { grid-column: 1 / -1; }
+	.pagapress-form__summary { margin-top: 0; }
+	.pagapress-form--sticky .pagapress-form__summary.is-sticky { position: sticky; top: 24px; }
+	.admin-bar .pagapress-form--sticky .pagapress-form__summary.is-sticky { top: 56px; }
+	.pagapress-summary-toggle { display: none !important; }
+}
+
+/* Mobile collapsible summary */
+.pagapress-summary-toggle {
+	display: flex;
+	width: 100%;
+	min-height: 48px;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 10px 12px;
+	margin: 0 0 var(--pagapress-gap);
+	border: 1px solid var(--pagapress-border);
+	border-radius: var(--pagapress-radius);
+	background: var(--pagapress-bg);
+	color: var(--pagapress-link, var(--pagapress-primary));
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+.pagapress-summary-toggle::after { content: "\25BE"; margin-left: 4px; }
+.pagapress-summary-toggle[aria-expanded="true"]::after { content: "\25B4"; }
+.pagapress-summary-toggle__label { flex: 1; text-align: left; }
+.pagapress-summary-toggle__total { color: var(--pagapress-text); font-weight: 700; }
+.pagapress-summary-toggle[hidden] { display: none; }
+@media (max-width: 899.98px) {
+	.pagapress-summary-collapsed #order_review_heading,
+	.pagapress-summary-collapsed .woocommerce-checkout-review-order-table { display: none; }
+}
+
+/* ---------- Multi-step ---------- */
+.pagapress-stepper[hidden],
+.pagapress-step-nav[hidden] { display: none; }
+.pagapress-stepper { margin: 0 0 calc(var(--pagapress-gap) * 1.5); }
+.pagapress-stepper__list {
+	display: flex;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: none;
+}
+.pagapress-stepper__item { flex: 1; margin: 0; }
+.pagapress-stepper__btn {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 44px;
+	padding: 8px 10px;
+	border: 0;
+	border-bottom: 3px solid var(--pagapress-border);
+	background: transparent;
+	color: var(--pagapress-muted);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.pagapress-stepper__num {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 28px;
+	height: 28px;
+	border-radius: 50%;
+	border: 2px solid currentColor;
+	font-weight: 700;
+	font-size: 0.9em;
+}
+.pagapress-stepper__btn[aria-current="step"] { color: var(--pagapress-text); border-bottom-color: var(--pagapress-primary); font-weight: 700; }
+.pagapress-stepper__btn[aria-current="step"] .pagapress-stepper__num { background: var(--pagapress-primary); border-color: var(--pagapress-primary); color: var(--pagapress-primary-contrast); }
+.pagapress-stepper__item.is-done .pagapress-stepper__btn { color: var(--pagapress-text); border-bottom-color: var(--pagapress-success); }
+.pagapress-stepper__item.is-done .pagapress-stepper__num { background: var(--pagapress-success); border-color: var(--pagapress-success); color: var(--pagapress-bg); }
+.pagapress-stepper__btn:focus-visible { outline: 2px solid var(--pagapress-primary); outline-offset: 2px; }
+@media (max-width: 520px) {
+	.pagapress-stepper__label { font-size: 0.85em; }
+}
+
+.pagapress-step-title { margin: 0 0 var(--pagapress-gap); font-size: 1.35em; }
+.pagapress-step-title:focus { outline: none; }
+.pagapress-step-title:focus-visible { outline: 2px solid var(--pagapress-primary); outline-offset: 4px; }
+.pagapress-step-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	justify-content: space-between;
+	margin-top: calc(var(--pagapress-gap) * 1.25);
+}
+.pagapress-step-nav .pagapress-step-next { margin-left: auto; min-height: 48px; }
+
+/* Panels are only hidden once JS took over (progressive enhancement). */
+.pagapress-steps-on [data-pagapress-panel] { display: none; }
+.pagapress-steps-on[data-pagapress-step="information"] [data-pagapress-panel="information"],
+.pagapress-steps-on[data-pagapress-step="shipping"] [data-pagapress-panel="shipping"],
+.pagapress-steps-on[data-pagapress-step="payment"] [data-pagapress-panel="payment"] { display: block; }
+.pagapress-steps-on:not([data-pagapress-step="payment"]) #payment { display: none; }
+.pagapress-steps-on .col2-set .col-2 { margin-top: 0; }
+
+.pagapress-recap__list {
+	margin: 0 0 var(--pagapress-gap);
+	border: 1px solid var(--pagapress-border);
+	border-radius: var(--pagapress-radius);
+}
+.pagapress-recap__row {
+	display: grid;
+	grid-template-columns: minmax(90px, 30%) 1fr auto;
+	gap: 12px;
+	align-items: start;
+	padding: 12px;
+}
+.pagapress-recap__row + .pagapress-recap__row { border-top: 1px solid color-mix(in srgb, var(--pagapress-border) 45%, transparent); }
+.pagapress-recap__row dt { color: var(--pagapress-muted); margin: 0; }
+.pagapress-recap__row dd { margin: 0; overflow-wrap: anywhere; }
+.pagapress-recap__change {
+	min-height: 44px; min-width: 44px;
+	padding: 0 6px;
+	border: 0;
+	background: none;
+	color: var(--pagapress-link, var(--pagapress-primary));
+	text-decoration: underline;
+	font: inherit;
+	cursor: pointer;
+}
+.pagapress-recap__hint { color: var(--pagapress-muted); }
+
+/* ---------- Inline validation ---------- */
+.pagapress-inline-validation form.checkout .woocommerce-invalid .input-text,
+.pagapress-inline-validation form.checkout .woocommerce-invalid select,
+.pagapress-inline-validation form.checkout .woocommerce-invalid .select2-selection {
+	border-color: var(--pagapress-danger);
+	border-width: 2px;
+}
+.pagapress-inline-validation form.checkout .woocommerce-validated .input-text,
+.pagapress-inline-validation form.checkout .woocommerce-validated select {
+	border-color: var(--pagapress-success);
+}
+.pagapress-page form.checkout .woocommerce-invalid label { color: var(--pagapress-danger); }
+.pagapress-page .checkout-inline-error-message {
+	margin: 4px 0 0;
+	color: var(--pagapress-danger);
+	font-size: 0.9em;
+	font-weight: 600;
+}
+.pagapress-page .checkout-inline-error-message::before { content: "\26A0\FE0E  "; }
+
+/* ---------- Coupon ---------- */
+.pagapress-coupon-inline .woocommerce-form-coupon-toggle,
+.pagapress-coupon-inline form.checkout_coupon { display: none !important; }
+.pagapress-coupon { margin: var(--pagapress-gap) 0; }
+.pagapress-coupon__toggle {
+	min-height: 44px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--pagapress-link, var(--pagapress-primary));
+	font: inherit;
+	font-weight: 600;
+	text-decoration: underline;
+	cursor: pointer;
+}
+.pagapress-coupon__toggle::after { content: " +"; }
+.pagapress-coupon__toggle[aria-expanded="true"]::after { content: " \2212"; }
+.pagapress-coupon__label { display: block; margin: 4px 0; font-weight: 600; }
+.pagapress-coupon__row { display: flex; gap: 8px; }
+.pagapress-coupon__row .pagapress-coupon__input { flex: 1; }
+.pagapress-coupon__msg:empty { display: none; }
+.pagapress-coupon__msg { margin-top: 8px; }
+.pagapress-coupon__msg.is-error { color: var(--pagapress-danger); }
+.pagapress-coupon__msg.is-success { color: var(--pagapress-success); }
+.pagapress-coupon__msg ul { margin: 0; padding: 0; list-style: none; }
+
+/* ---------- Express ---------- */
+.pagapress-express { margin: 0 0 calc(var(--pagapress-gap) * 1.5); text-align: center; }
+.pagapress-express__title { font-size: 1em; margin: 0 0 12px; color: var(--pagapress-muted); font-weight: 600; }
+.pagapress-express__or {
+	display: flex; align-items: center; gap: 12px;
+	margin: var(--pagapress-gap) 0 0;
+	color: var(--pagapress-muted);
+}
+.pagapress-express__or::before,
+.pagapress-express__or::after { content: ""; flex: 1; border-top: 1px solid var(--pagapress-border); }
+
+/* ---------- Trust ---------- */
+.pagapress-trust { margin-top: var(--pagapress-gap); color: var(--pagapress-muted); font-size: 0.92em; }
+.pagapress-trust__badges {
+	display: flex; flex-wrap: wrap; gap: 8px 16px;
+	margin: 0; padding: 0; list-style: none;
+	justify-content: center;
+}
+.pagapress-trust__badge { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.pagapress-trust__badge svg { color: var(--pagapress-success); flex: 0 0 auto; }
+.pagapress-trust__guarantee { margin-top: 10px; text-align: center; }
+.pagapress-trust__guarantee > :last-child { margin-bottom: 0; }
+.pagapress-block-trust { max-width: 1200px; margin: 0 auto var(--pagapress-gap); padding: 0 16px; }
+
+/* ---------- Focus shell ---------- */
+.pagapress-skip-link {
+	position: absolute; left: 8px; top: -60px; z-index: var(--pagapress-z);
+	padding: 10px 14px;
+	background: var(--pagapress-primary); color: var(--pagapress-primary-contrast) !important;
+	border-radius: var(--pagapress-radius);
+}
+.pagapress-skip-link:focus { top: 8px; }
+.pagapress-shell-page { min-height: 100vh; display: flex; flex-direction: column; }
+.pagapress-shell-header { border-bottom: 1px solid color-mix(in srgb, var(--pagapress-border) 50%, transparent); background: var(--pagapress-bg); }
+.pagapress-shell-header__inner,
+.pagapress-shell-footer__inner,
+.pagapress-shell-main {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 1200px;
+	margin: 0 auto;
+	padding-left: 16px;
+	padding-right: 16px;
+}
+.pagapress-shell-header__inner {
+	display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+	min-height: 72px;
+}
+.pagapress-shell-header__brand { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--pagapress-text) !important; }
+.pagapress-shell-header__logo { display: block; max-height: 48px; width: auto; }
+.pagapress-shell-header__name { font-size: 1.3em; font-weight: 800; }
+.pagapress-shell-header__secure { display: inline-flex; align-items: center; gap: 6px; color: var(--pagapress-muted); font-size: 0.92em; }
+.pagapress-shell-header__secure svg { color: var(--pagapress-success); }
+.pagapress-shell-header__back { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; gap: 6px; }
+.pagapress-shell-main { flex: 1; padding-top: 24px; padding-bottom: 48px; }
+.pagapress-shell-main:focus { outline: none; }
+.pagapress-shell-title { font-size: 1.6em; margin: 0 0 20px; color: var(--pagapress-text); }
+.pagapress-shell-content > .wp-block-woocommerce-checkout,
+.pagapress-shell-content > .woocommerce { max-width: none; }
+.pagapress-shell-footer {
+	border-top: 1px solid color-mix(in srgb, var(--pagapress-border) 50%, transparent);
+	color: var(--pagapress-muted);
+	font-size: 0.9em;
+	padding: 20px 0;
+}
+.pagapress-shell-footer__links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 8px; padding: 0; list-style: none; }
+.pagapress-shell-footer__links a { display: inline-flex; min-height: 44px; align-items: center; }
+.pagapress-shell-footer__copy { margin: 0; }
+
+/* ---------- Block checkout (skin only) ---------- */
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-components-text-input input,
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-components-textarea,
+.pagapress-page .wp-block-woocommerce-checkout .wc-blocks-components-select__select,
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-components-combobox .components-form-token-field__input {
+	border-color: var(--pagapress-border);
+	border-radius: var(--pagapress-radius);
+	background-color: var(--pagapress-bg);
+	color: var(--pagapress-text);
+}
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-components-text-input label,
+.pagapress-page .wp-block-woocommerce-checkout .wc-blocks-components-select__label { color: var(--pagapress-muted); }
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-components-button:not(.is-link),
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-components-checkout-place-order-button {
+	background: var(--pagapress-primary);
+	color: var(--pagapress-primary-contrast);
+	border-radius: var(--pagapress-radius);
+	min-height: 48px;
+}
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-components-button:not(.is-link):focus-visible {
+	outline: 2px solid var(--pagapress-text);
+	outline-offset: 2px;
+	box-shadow: var(--pagapress-focus);
+}
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-components-sidebar,
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-checkout__sidebar {
+	background: var(--pagapress-surface);
+	border-radius: var(--pagapress-radius);
+	padding: var(--pagapress-gap);
+}
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-components-radio-control__input:checked,
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-components-checkbox__input:checked {
+	accent-color: var(--pagapress-primary);
+}
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-components-validation-error { color: var(--pagapress-danger); }
+
+/*
+ * Woo/theme notices (coupon toggle, login toggle, errors) use the skin's surface + text tokens, so every
+ * skin keeps AA contrast (text/surface is a contrast-tested pair; see tests/unit/CheckoutSkinsTest.php).
+ */
+/* Classic themes: .woocommerce-info/message/error. Block themes: .wc-block-components-notice-banner.
+ * body + :not(.button) specificity beats both Woo's .is-info/.is-error colours and our generic link rule. */
+body.pagapress-page .woocommerce-info,
+body.pagapress-page .woocommerce-message,
+body.pagapress-page .woocommerce-error,
+body.pagapress-page .wc-block-components-notice-banner,
+body.pagapress-page .wc-block-components-notice-banner.is-info,
+body.pagapress-page .wc-block-components-notice-banner.is-success,
+body.pagapress-page .wc-block-components-notice-banner.is-error {
+	background: var(--pagapress-surface);
+	color: var(--pagapress-text);
+	border-color: var(--pagapress-border);
+}
+body.pagapress-page .woocommerce .woocommerce-info a:not(.button),
+body.pagapress-page .woocommerce .woocommerce-message a:not(.button),
+body.pagapress-page .woocommerce .woocommerce-error a:not(.button),
+body.pagapress-page .woocommerce .wc-block-components-notice-banner a:not(.button),
+body.pagapress-page .wc-block-components-notice-banner a:not(.button) {
+	color: var(--pagapress-text);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+body.pagapress-page .wc-block-components-notice-banner > svg { fill: var(--pagapress-text); background: transparent; }
+body.pagapress-page .woocommerce-error,
+body.pagapress-page .wc-block-components-notice-banner.is-error { border-left: 4px solid var(--pagapress-danger); }
+
+/* Dark skin: keep Woo's default white backgrounds from bleeding through. */
+.pagapress-skin-dark .woocommerce form .form-row .input-text,
+.pagapress-skin-dark .woocommerce form .form-row select,
+.pagapress-skin-dark .select2-dropdown { background: var(--pagapress-bg); color: var(--pagapress-text); }
+.pagapress-skin-dark .select2-results__option { color: var(--pagapress-text); }
+
+@media (prefers-reduced-motion: reduce) {
+	.pagapress-form__summary, .pagapress-stepper__btn, .pagapress-summary-toggle { transition: none !important; }
+}
+@media (forced-colors: active) {
+	.pagapress-stepper__btn[aria-current="step"] { border-bottom-color: Highlight; }
+	.pagapress-page #place_order { border: 2px solid ButtonText; }
+}

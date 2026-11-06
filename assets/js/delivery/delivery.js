@@ -1,0 +1,314 @@
+/**
+ * PagaPress delivery & pickup picker.
+ *
+ * Classic checkout: shows the slots of the chosen date, keeps focus across Woo's update_order_review fragment
+ * re-render, refreshes totals only when the slot fee changes, native date input fallback (fetches slots).
+ * Checkout block: progressive enhancement of WooCommerce's additional-field selects. Disables unavailable
+ * dates / full slots, shows "3 left" + fee, and syncs the choice to the session (slot fee) via extensionCartUpdate.
+ * The server always re-validates capacity when the order is placed.
+ */
+(function (window, document) {
+	'use strict';
+
+	var K = window.PagaPress;
+	if (!K) { return; }
+	var data = K.data('delivery');
+	var i18n = data.i18n || {};
+
+	function sprintf(str) {
+		var args = Array.prototype.slice.call(arguments, 1);
+		var i = 0;
+		return String(str || '').replace(/%(\d+\$)?([sd])/g, function (m, pos) {
+			var idx = pos ? parseInt(pos, 10) - 1 : i++;
+			return args[idx] !== undefined ? String(args[idx]) : '';
+		});
+	}
+
+	function el(tag, cls, text) {
+		var n = document.createElement(tag);
+		if (cls) { n.className = cls; }
+		if (text !== undefined && text !== null) { n.textContent = text; }
+		return n;
+	}
+
+	/* ------------------------------------------------------------------
+	 * Classic checkout
+	 * ---------------------------------------------------------------- */
+
+	function initClassic() {
+		var $ = window.jQuery;
+		var lastFocus = null;
+
+		function root() { return document.querySelector('.pagapress-delivery'); }
+
+		function checkedFee(r) {
+			var input = r.querySelector('input[name="pagapress_delivery_slot"]:checked:not(:disabled)');
+			return input ? parseFloat(input.getAttribute('data-fee') || '0') || 0 : 0;
+		}
+
+		function appliedFee(r) {
+			if (r.getAttribute('data-applied-fee') === null) {
+				r.setAttribute('data-applied-fee', String(checkedFee(r)));
+			}
+			return parseFloat(r.getAttribute('data-applied-fee')) || 0;
+		}
+
+		function refresh(r, focusId) {
+			lastFocus = focusId || (document.activeElement && document.activeElement.id) || null;
+			if (r) { r.setAttribute('aria-busy', 'true'); }
+			K.refreshCheckout();
+		}
+
+		function maybeRefresh(r, focusId) {
+			var fee = checkedFee(r);
+			if (Math.abs(fee - appliedFee(r)) > 0.0001) {
+				r.setAttribute('data-applied-fee', String(fee));
+				refresh(r, focusId);
+			}
+		}
+
+		function showSlots(r, date, announce) {
+			var groups = r.querySelectorAll('.pagapress-delivery__slots[data-date]');
+			var active = null;
+			Array.prototype.forEach.call(groups, function (fs) {
+				var on = fs.getAttribute('data-date') === date;
+				fs.hidden = !on;
+				fs.disabled = !on;
+				if (on) { active = fs; }
+			});
+			var hint = r.querySelector('[data-pagapress-slot-hint]');
+			if (hint) { hint.hidden = !!date; }
+			if (!announce || !date) { return; }
+			var input = r.querySelector('input[name="pagapress_delivery_date"][value="' + date + '"]');
+			var long = (input && input.getAttribute('data-long')) || date;
+			var count = active ? active.querySelectorAll('input[name="pagapress_delivery_slot"]:not([value=""])').length : 0;
+			if (active) {
+				K.announce(count ? sprintf(i18n.slotsFor, count, long) : sprintf(i18n.noSlots, long));
+			}
+		}
+
+		function renderNativeSlots(r, res) {
+			var box = r.querySelector('[data-pagapress-native-slots]');
+			if (!box) { return; }
+			box.textContent = '';
+			if (!res || !res.valid) { return; }
+			var fs = el('fieldset', 'pagapress-delivery__group pagapress-delivery__slots');
+			fs.setAttribute('data-date', res.date);
+			fs.appendChild(el('legend', 'pagapress-delivery__legend', i18n.chooseSlot));
+			if (!res.slots.length) {
+				fs.appendChild(el('p', 'pagapress-delivery__empty', sprintf(i18n.noSlots, res.date)));
+			}
+			var wrap = el('div', 'pagapress-delivery__options');
+			res.slots.forEach(function (s) {
+				var id = 'pagapress-delivery-slot-' + res.date + '-' + s.id;
+				var label = el('label', 'pagapress-delivery__option pagapress-delivery__slot');
+				label.setAttribute('for', id);
+				var input = el('input');
+				input.type = 'radio';
+				input.name = 'pagapress_delivery_slot';
+				input.id = id;
+				input.value = s.id;
+				input.setAttribute('data-fee', String(s.fee || 0));
+				input.checked = !!s.checked;
+				label.appendChild(input);
+				label.appendChild(el('span', 'pagapress-delivery__slot-label', s.label));
+				if (s.remaining || s.fee_text) {
+					var meta = el('span', 'pagapress-delivery__slot-meta');
+					if (s.remaining) { meta.appendChild(el('span', 'pagapress-delivery__left', s.remaining)); }
+					if (s.fee_text) { meta.appendChild(el('span', 'pagapress-delivery__fee', s.fee_text)); }
+					label.appendChild(meta);
+				}
+				wrap.appendChild(label);
+			});
+			fs.appendChild(wrap);
+			box.appendChild(fs);
+			K.announce(res.slots.length ? sprintf(i18n.slotsFor, res.slots.length, res.date) : sprintf(i18n.noSlots, res.date));
+		}
+
+		function nativeDate(r, input) {
+			var msg = document.getElementById('pagapress-delivery-date-msg');
+			var allowed = [];
+			try { allowed = JSON.parse(input.getAttribute('data-dates') || '[]'); } catch (e) { allowed = []; }
+			var value = input.value;
+			if (value && allowed.indexOf(value) === -1) {
+				input.setAttribute('aria-invalid', 'true');
+				if (msg) { msg.textContent = i18n.unavailable; }
+				K.announce(i18n.unavailable, true);
+				renderNativeSlots(r, null);
+				maybeRefresh(r);
+				return;
+			}
+			input.removeAttribute('aria-invalid');
+			if (msg) { msg.textContent = ''; }
+			if (!value || !r.querySelector('[data-pagapress-native-slots]')) { maybeRefresh(r); return; }
+			var loc = r.querySelector('input[name="pagapress_delivery_location"]:checked');
+			K.announce(i18n.loading);
+			K.post('delivery_slots', { date: value, location: loc ? loc.value : '' })
+				.then(function (res) { renderNativeSlots(r, res); maybeRefresh(r, input.id); })
+				.catch(function (err) { K.announce((err && err.message) || '', true); });
+		}
+
+		document.addEventListener('change', function (e) {
+			var t = e.target;
+			var r = t && t.closest ? t.closest('.pagapress-delivery') : null;
+			if (!r) { return; }
+			if (t.name === 'pagapress_delivery_location') {
+				refresh(r, t.id); // Other location = other dates: let Woo re-render the fragment.
+			} else if (t.name === 'pagapress_delivery_date') {
+				if (t.type === 'date') {
+					nativeDate(r, t);
+				} else {
+					showSlots(r, t.value, true);
+					maybeRefresh(r, t.id);
+				}
+			} else if (t.name === 'pagapress_delivery_slot') {
+				maybeRefresh(r, t.id);
+			}
+		});
+
+		if ($) {
+			$(document.body).on('update_checkout', function () {
+				var a = document.activeElement;
+				if (a && a.id && a.closest && a.closest('.pagapress-delivery')) { lastFocus = a.id; }
+			});
+			$(document.body).on('updated_checkout', function () {
+				var r = root();
+				if (r) {
+					r.removeAttribute('aria-busy');
+					r.setAttribute('data-applied-fee', String(checkedFee(r)));
+				}
+				if (lastFocus) {
+					var f = document.getElementById(lastFocus);
+					if (f && typeof f.focus === 'function') { f.focus(); }
+					lastFocus = null;
+				}
+			});
+			// A capacity error from the server: bring the picker into view for keyboard / SR users.
+			$(document.body).on('checkout_error', function () {
+				var err = document.querySelector('.woocommerce-error [data-id="pagapress-delivery"], .woocommerce-error li[data-id="pagapress-delivery"]');
+				var r = root();
+				if (err && r) { r.scrollIntoView({ block: 'center' }); }
+			});
+		}
+
+		K.ready(function () {
+			var r = root();
+			if (r) { appliedFee(r); }
+		});
+	}
+
+	/* ------------------------------------------------------------------
+	 * Checkout block
+	 * ---------------------------------------------------------------- */
+
+	function initBlock() {
+		var f = data.fields || {};
+		var state = { dates: null, slots: null, key: '' };
+		var pending = null;
+
+		function sel(fieldId) {
+			if (!fieldId) { return null; }
+			var dashed = fieldId.replace('/', '-');
+			return document.querySelector('select[id$="' + fieldId + '"], select[id$="' + dashed + '"], select[name="' + fieldId + '"]');
+		}
+
+		function hint(select) {
+			var wrap = select.closest('.wc-block-components-select-input, .wc-block-components-select, .wc-block-components-form-row') || select.parentNode;
+			var id = select.id + '-pagapress-hint';
+			var h = document.getElementById(id);
+			if (!h) {
+				h = el('p', 'pagapress-delivery-hint');
+				h.id = id;
+				h.setAttribute('aria-live', 'polite');
+				wrap.parentNode.insertBefore(h, wrap.nextSibling);
+				var by = select.getAttribute('aria-describedby');
+				select.setAttribute('aria-describedby', (by ? by + ' ' : '') + id);
+			}
+			return h;
+		}
+
+		function apply() {
+			var d = sel(f.date), s = sel(f.slot);
+			if (d && state.dates) {
+				Array.prototype.forEach.call(d.options, function (o) {
+					o.disabled = !!o.value && state.dates.indexOf(o.value) === -1;
+				});
+				var dh = hint(d);
+				dh.textContent = d.value && state.dates.indexOf(d.value) === -1 ? i18n.unavailable : '';
+			}
+			if (s && state.slots) {
+				var byId = {};
+				state.slots.forEach(function (x) { byId[x.id] = x; });
+				Array.prototype.forEach.call(s.options, function (o) {
+					o.disabled = !!o.value && !byId[o.value];
+				});
+				var sh = hint(s);
+				var cur = s.value ? byId[s.value] : null;
+				if (s.value && !cur) {
+					sh.textContent = i18n.full;
+				} else if (cur) {
+					sh.textContent = [cur.remaining, cur.fee_text].filter(Boolean).join(' · ');
+				} else {
+					sh.textContent = '';
+				}
+			}
+		}
+
+		function load(announce) {
+			var d = sel(f.date), s = sel(f.slot), l = sel(f.location);
+			if (!d) { return; }
+			var payload = { date: d.value || '', slot: s ? s.value : '', location: l ? l.value : '' };
+			var key = JSON.stringify(payload);
+			if (pending) { return; }
+			pending = K.post('delivery_slots', payload).then(function (res) {
+				pending = null;
+				state.dates = (res.dates || []).map(function (x) { return x.date; });
+				state.slots = payload.date ? (res.slots || []) : null;
+				state.key = key;
+				apply();
+				if (announce && payload.date && s) {
+					K.announce(state.slots && state.slots.length ? sprintf(i18n.slotsFor, state.slots.length, d.options[d.selectedIndex] ? d.options[d.selectedIndex].text : payload.date) : sprintf(i18n.noSlots, payload.date));
+				}
+			}).catch(function () { pending = null; });
+		}
+
+		function sync() {
+			var d = sel(f.date), s = sel(f.slot), l = sel(f.location);
+			K.refreshCheckout({ action: 'delivery_select', date: d ? d.value : '', slot: s ? s.value : '', location: l ? l.value : '' });
+		}
+
+		document.addEventListener('change', function (e) {
+			var t = e.target;
+			if (!t || t.tagName !== 'SELECT') { return; }
+			if (t === sel(f.date) || t === sel(f.location)) {
+				load(true);
+				sync();
+			} else if (t === sel(f.slot)) {
+				apply();
+				sync();
+			}
+		}, true);
+
+		// Shipping method / location may have changed elsewhere: refresh availability when the shopper reaches our fields.
+		document.addEventListener('focusin', function (e) {
+			var t = e.target;
+			if (t && t.tagName === 'SELECT' && (t === sel(f.date) || t === sel(f.slot))) { load(false); }
+		});
+
+		var t = null;
+		var obs = new MutationObserver(function () {
+			window.clearTimeout(t);
+			t = window.setTimeout(function () {
+				if (!sel(f.date)) { return; }
+				if (state.dates === null) { load(false); } else { apply(); }
+			}, 150);
+		});
+		K.ready(function () {
+			var target = document.querySelector('.wp-block-woocommerce-checkout') || document.body;
+			obs.observe(target, { childList: true, subtree: true });
+			if (sel(f.date)) { load(false); }
+		});
+	}
+
+	if (data.mode === 'block') { initBlock(); } else { initClassic(); }
+})(window, document);

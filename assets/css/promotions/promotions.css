@@ -1,0 +1,71 @@
+/* PagaPress promotions: savings rows, volume table, badges, countdown, popup. Uses the core --pagapress-* tokens. */
+
+.pagapress-promo-saved th,
+.pagapress-promo-saved td,
+.pagapress-promo-saved dt,
+.pagapress-promo-saved dd,
+.wc-block-components-totals-item.pagapress-promo-saved { color: var(--pagapress-success); }
+.wc-block-components-totals-item.pagapress-promo-saved { padding-top: 8px; }
+
+.pagapress-promo-trace details { font-size: 0.85em; }
+.pagapress-promo-trace ul { margin: 0.5em 0 0 1.2em; }
+
+.pagapress-promo-tiers { margin: var(--pagapress-gap) 0; }
+.pagapress-promo-tiers__title { font-size: 1em; margin: 0 0 8px; }
+.pagapress-promo-tiers__table { width: 100%; border-collapse: collapse; }
+.pagapress-promo-tiers__table th,
+.pagapress-promo-tiers__table td { padding: 8px 10px; border: 1px solid var(--pagapress-border); text-align: left; }
+.pagapress-promo-tiers__table thead th { background: var(--pagapress-surface); }
+.pagapress-promo-tiers__save { margin-left: 8px; color: var(--pagapress-success); font-weight: 600; }
+.pagapress-promo-tiers__note { font-size: 0.85em; color: var(--pagapress-muted); }
+
+.pagapress-promo-badge { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.pagapress-promo-badge__text {
+	display: inline-block; padding: 3px 10px; border-radius: 999px;
+	background: var(--pagapress-danger); color: #fff; font-size: 0.8em; font-weight: 700; line-height: 1.5;
+}
+.pagapress-promo-countdown { font-size: 0.85em; color: var(--pagapress-text); font-variant-numeric: tabular-nums; }
+.pagapress-promo-countdown.is-ended { color: var(--pagapress-muted); }
+
+.pagapress-promo-popup { position: fixed; inset: 0; z-index: var(--pagapress-z); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pagapress-promo-popup[hidden] { display: none; }
+.pagapress-promo-popup__overlay { position: absolute; inset: 0; background: rgba(27, 31, 36, 0.55); }
+.pagapress-promo-popup__dialog {
+	position: relative; width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto;
+	background: var(--pagapress-bg); color: var(--pagapress-text); border-radius: var(--pagapress-radius);
+	box-shadow: var(--pagapress-shadow); padding: 28px 24px 24px; font-family: var(--pagapress-font);
+}
+.pagapress-promo-popup__dialog:focus { outline: none; }
+.pagapress-promo-popup__close {
+	position: absolute; top: 6px; right: 6px; width: 44px; height: 44px;
+	display: inline-flex; align-items: center; justify-content: center;
+	background: transparent; border: 0; color: var(--pagapress-muted); cursor: pointer; border-radius: var(--pagapress-radius);
+}
+.pagapress-promo-popup__close:focus-visible { outline: 2px solid var(--pagapress-primary); outline-offset: 2px; }
+.pagapress-promo-popup__title { margin: 0 32px 8px 0; font-size: 1.3em; }
+.pagapress-promo-popup__form { display: grid; gap: 10px; }
+.pagapress-promo-popup__form label { font-weight: 600; }
+.pagapress-promo-popup__form input[type="email"] {
+	min-height: 44px; padding: 8px 12px; border: 1px solid var(--pagapress-border); border-radius: var(--pagapress-radius); font: inherit;
+}
+.pagapress-promo-popup__form input[type="email"]:focus-visible { outline: 2px solid var(--pagapress-primary); outline-offset: 1px; }
+.pagapress-promo-popup__form input[aria-invalid="true"] { border-color: var(--pagapress-danger); }
+.pagapress-promo-popup__hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.pagapress-promo-popup__consent { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
+.pagapress-promo-popup__consent input { width: 20px; height: 20px; margin-top: 2px; }
+.pagapress-promo-popup__consent label { font-weight: 400; }
+.pagapress-promo-popup__notice { font-size: 0.85em; color: var(--pagapress-muted); margin: 0; }
+.pagapress-promo-popup__error { color: var(--pagapress-danger); margin: 0; min-height: 1em; }
+.pagapress-promo-popup__error:empty { min-height: 0; }
+.pagapress-promo-popup__code { display: inline-block; font-size: 1.2em; padding: 6px 12px; background: var(--pagapress-surface); border: 1px dashed var(--pagapress-border); border-radius: var(--pagapress-radius); }
+html.pagapress-promo-popup-open { overflow: hidden; }
+
+.pagapress-promo-toast {
+	position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: var(--pagapress-z);
+	display: flex; align-items: center; gap: 8px; width: min(520px, calc(100vw - 32px));
+	padding: 8px 8px 8px 16px; border-radius: var(--pagapress-radius); box-shadow: var(--pagapress-shadow);
+	background: var(--pagapress-bg); color: var(--pagapress-text); border-left: 4px solid var(--pagapress-success);
+}
+.pagapress-promo-toast--error { border-left-color: var(--pagapress-danger); }
+.pagapress-promo-toast p { margin: 0; flex: 1; }
+.pagapress-promo-toast__close { min-width: 44px; min-height: 44px; background: transparent; border: 0; font-size: 22px; cursor: pointer; color: var(--pagapress-muted); }

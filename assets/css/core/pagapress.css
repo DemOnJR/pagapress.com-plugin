@@ -1,0 +1,65 @@
+/* PagaPress core: design tokens + shared utilities. Skins (checkout module) override the tokens. */
+:root {
+	--pagapress-primary: #1f6feb;
+	--pagapress-primary-contrast: #ffffff;
+	--pagapress-text: #1b1f24;
+	--pagapress-muted: #57606a;
+	--pagapress-bg: #ffffff;
+	--pagapress-surface: #f6f8fa;
+	--pagapress-border: #d0d7de;
+	--pagapress-success: #1a7f37;
+	--pagapress-danger: #cf222e;
+	--pagapress-radius: 8px;
+	--pagapress-gap: 16px;
+	--pagapress-font: inherit;
+	--pagapress-shadow: 0 8px 24px rgba(27, 31, 36, 0.12);
+	--pagapress-focus: 0 0 0 3px rgba(31, 111, 235, 0.45);
+	--pagapress-z: 100000;
+}
+
+.pagapress-sr-only {
+	position: absolute !important;
+	width: 1px; height: 1px;
+	padding: 0; margin: -1px;
+	overflow: hidden; clip: rect(0, 0, 0, 0);
+	white-space: nowrap; border: 0;
+}
+
+.pagapress-btn {
+	display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+	min-height: 44px; /* WCAG 2.2 target size */
+	padding: 10px 18px;
+	border: 1px solid transparent; border-radius: var(--pagapress-radius);
+	background: var(--pagapress-primary); color: var(--pagapress-primary-contrast);
+	font: inherit; font-weight: 600; line-height: 1.2;
+	cursor: pointer; text-decoration: none;
+}
+.pagapress-btn:hover { filter: brightness(0.95); }
+.pagapress-btn--ghost { background: transparent; color: var(--pagapress-text); border-color: var(--pagapress-border); }
+.pagapress-btn[disabled], .pagapress-btn[aria-busy="true"] { opacity: 0.6; cursor: progress; }
+
+.pagapress-btn:focus-visible,
+.pagapress-focusable:focus-visible,
+[class^="pagapress-"] a:focus-visible,
+[class^="pagapress-"] button:focus-visible,
+[class^="pagapress-"] input:focus-visible,
+[class^="pagapress-"] select:focus-visible {
+	outline: 2px solid var(--pagapress-primary);
+	outline-offset: 2px;
+	box-shadow: var(--pagapress-focus);
+}
+
+.pagapress-notice { padding: 12px 14px; border-radius: var(--pagapress-radius); background: var(--pagapress-surface); border: 1px solid var(--pagapress-border); color: var(--pagapress-text); }
+.pagapress-notice--success { border-color: var(--pagapress-success); }
+.pagapress-notice--error { border-color: var(--pagapress-danger); }
+
+.pagapress-spinner {
+	width: 18px; height: 18px; border-radius: 50%;
+	border: 2px solid currentColor; border-right-color: transparent;
+	animation: pagapress-spin 0.7s linear infinite; display: inline-block;
+}
+@keyframes pagapress-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+	[class^="pagapress-"], [class^="pagapress-"] * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}

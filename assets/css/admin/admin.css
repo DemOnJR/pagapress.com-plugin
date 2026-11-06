@@ -1,0 +1,10 @@
+.pagapress-admin .pagapress-section { margin-top: 28px; padding-top: 12px; border-top: 1px solid #dcdcde; }
+.pagapress-admin .pagapress-modules td:first-child { width: 70px; text-align: center; }
+.pagapress-admin .pagapress-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; }
+.pagapress-admin .pagapress-card { background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 14px 16px; }
+.pagapress-admin .pagapress-card .pagapress-card__label { color: #50575e; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+.pagapress-admin .pagapress-card .pagapress-card__value { font-size: 24px; font-weight: 600; margin-top: 4px; }
+.pagapress-admin .pagapress-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; background: #f0f0f1; }
+.pagapress-admin .pagapress-badge--abandoned { background: #fcf0e1; color: #8a4b00; }
+.pagapress-admin .pagapress-badge--recovered, .pagapress-admin .pagapress-badge--converted { background: #e7f5ea; color: #116329; }
+.pagapress-admin .pagapress-badge--lost, .pagapress-admin .pagapress-badge--unsubscribed { background: #fbeaea; color: #8a1f1f; }

@@ -1,0 +1,847 @@
+<?php
+/**
+ * Order bumps module.
+ *
+ * A bump is a normal cart item carrying `pagapress_bump_id` cart item data; its price is adjusted in
+ * `woocommerce_before_calculate_totals` (priority 20). Classic checkout: rendered on standard checkout hooks and
+ * toggled via wc-ajax=pagapress_bump_toggle. Checkout block: rendered in the order summary area and toggled via the
+ * Store API update callback (`pagapress_store_api_update`, action `bump_toggle`).
+ *
+ * @package PagaPress
+ */
+
+namespace PagaPress\Modules\Bumps;
+
+use PagaPress\Ajax;
+use PagaPress\Assets;
+use PagaPress\Context;
+use PagaPress\Events;
+use PagaPress\Modules\AbstractModule;
+use PagaPress\Settings;
+use PagaPress\Templates;
+
+defined( 'ABSPATH' ) || exit;
+
+class Module extends AbstractModule {
+
+	const CART_KEY = 'pagapress_bump_id';
+
+	/** @var Selector|null */
+	private $selector = null;
+
+	/** @var bool Re-entrancy guard for auto-removal. */
+	private $syncing = false;
+
+	/** @var array spl_object_id => base price before our discount. */
+	private $base_prices = array();
+
+	/** @var array|null Request cache of bump records (with product availability). */
+	private $records = null;
+
+	public function id(): string {
+		return 'bumps';
+	}
+
+	public function title(): string {
+		return __( 'Order bumps', 'pagapress' );
+	}
+
+	public function description(): string {
+		return __( 'One-click add-on offers on the checkout and in the side cart, with rules, scheduling and honest revenue attribution.', 'pagapress' );
+	}
+
+	public function defaults(): array {
+		return array(
+			'max_per_slot'  => 2,
+			'offer_label'   => __( 'Special offer', 'pagapress' ),
+			'lock_quantity' => true,
+			'auto_remove'   => true,
+		);
+	}
+
+	public function fields(): array {
+		return array(
+			array(
+				'key'   => 'manage',
+				'type'  => 'heading',
+				'label' => __( 'Order bumps', 'pagapress' ),
+				'help'  => sprintf(
+					/* translators: %s: admin URL */
+					__( 'Create and edit bumps on the <a href="%s">Order bumps</a> screen.', 'pagapress' ),
+					function_exists( 'admin_url' ) ? esc_url( admin_url( 'admin.php?page=pagapress-bumps' ) ) : '#'
+				),
+			),
+			array(
+				'key'   => 'max_per_slot',
+				'type'  => 'number',
+				'label' => __( 'Max bumps shown per position', 'pagapress' ),
+				'min'   => 1,
+				'max'   => 10,
+				'help'  => __( 'On the Checkout block all checkout positions share the order summary area and this limit.', 'pagapress' ),
+			),
+			array(
+				'key'   => 'offer_label',
+				'type'  => 'text',
+				'label' => __( 'Line item label', 'pagapress' ),
+				'help'  => __( 'Shown under the product name of an accepted bump in the cart, checkout and side cart.', 'pagapress' ),
+			),
+			array(
+				'key'   => 'lock_quantity',
+				'type'  => 'checkbox',
+				'label' => __( 'Lock bump quantity to 1', 'pagapress' ),
+			),
+			array(
+				'key'   => 'auto_remove',
+				'type'  => 'checkbox',
+				'label' => __( 'Remove a bump automatically when its rules stop matching', 'pagapress' ),
+			),
+		);
+	}
+
+	public function block_support(): string {
+		return 'full';
+	}
+
+	public function admin_pages(): array {
+		return array(
+			array(
+				'slug'  => 'pagapress-bumps',
+				'title' => __( 'Order bumps', 'pagapress' ),
+				'render' => array( new AdminPage(), 'render' ),
+			),
+		);
+	}
+
+	public function admin_boot(): void {
+		add_action( 'init', array( Repository::class, 'register_post_type' ) );
+		( new AdminPage() )->hooks();
+	}
+
+	public function boot(): void {
+		add_action( 'init', array( Repository::class, 'register_post_type' ) );
+
+		// Cart behaviour (front, wc-ajax, Store API).
+		add_action( 'woocommerce_before_calculate_totals', array( $this, 'before_calculate_totals' ), 20 );
+		add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'cart_loaded' ), 20 );
+		add_filter( 'woocommerce_get_item_data', array( $this, 'item_data' ), 10, 2 );
+		add_filter( 'woocommerce_cart_item_quantity', array( $this, 'cart_item_quantity' ), 20, 3 );
+		add_filter( 'woocommerce_store_api_product_quantity_editable', array( $this, 'store_api_qty_editable' ), 10, 3 );
+		add_filter( 'pagapress_sidecart_item_qty_locked', array( $this, 'sidecart_qty_locked' ), 10, 2 );
+
+		// Endpoints.
+		Ajax::front( 'bump_toggle', array( $this, 'ajax_toggle' ) );
+		Ajax::front( 'bump_render', array( $this, 'ajax_render' ) );
+		Ajax::front( 'bump_view', array( $this, 'ajax_view' ) );
+		add_action( 'pagapress_store_api_update', array( $this, 'store_api_update' ), 10, 2 );
+
+		// Rendering.
+		foreach ( BumpConfig::CLASSIC_SLOTS as $slot => $hook ) {
+			add_action(
+				$hook,
+				function () use ( $slot ) {
+					echo $this->render_slot( $slot ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- template escapes.
+				},
+				15
+			);
+		}
+		add_filter( 'woocommerce_update_order_review_fragments', array( $this, 'checkout_fragments' ) );
+		add_filter( 'render_block_woocommerce/checkout-order-summary-block', array( $this, 'render_block_summary' ), 10, 2 );
+		add_filter( 'pagapress_bumps_for_slot', array( $this, 'filter_for_slot' ), 10, 3 );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue' ), 20 );
+
+		// Tracking + attribution.
+		add_action( 'pagapress_track', array( $this, 'on_track' ), 10, 2 );
+		add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'order_line_item' ), 10, 3 );
+		add_action( 'woocommerce_checkout_order_processed', array( $this, 'order_processed_classic' ), 10, 3 );
+		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'attribute_order' ) );
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Data                                                                 */
+	/* ------------------------------------------------------------------ */
+
+	private function selector(): Selector {
+		if ( ! $this->selector ) {
+			$this->selector = new Selector( new RulesEngine() );
+		}
+		return $this->selector;
+	}
+
+	/**
+	 * Bump records for the Selector: config + offer ids + availability + in-cart state.
+	 *
+	 * @param bool $fresh Ignore request cache (after cart changes).
+	 * @return array
+	 */
+	public function records( bool $fresh = false ): array {
+		if ( null !== $this->records && ! $fresh ) {
+			return $this->records;
+		}
+		$in_cart = $this->bump_ids_in_cart();
+		$out     = array();
+		foreach ( Repository::active() as $bump ) {
+			$product = wc_get_product( (int) $bump['config']['offer_id'] );
+			$out[]   = array(
+				'id'        => $bump['id'],
+				'title'     => $bump['title'],
+				'config'    => $bump['config'],
+				'product'   => $product,
+				'offer_ids' => $product ? array_filter( array( $product->get_id(), $product->get_parent_id() ) ) : array(),
+				'available' => $this->offer_available( $product ),
+				'in_cart'   => in_array( $bump['id'], $in_cart, true ),
+			);
+		}
+		$this->records = (array) apply_filters( 'pagapress_bumps_records', $out );
+		return $this->records;
+	}
+
+	/**
+	 * Only simple-like products or fully specified variations can be one-click offers.
+	 *
+	 * @param \WC_Product|false|null $product Product.
+	 */
+	private function offer_available( $product ): bool {
+		if ( ! $product || ! $product->is_purchasable() || ! $product->is_in_stock() ) {
+			return false;
+		}
+		if ( $product->is_type( 'variable' ) || $product->is_type( 'grouped' ) || $product->is_type( 'external' ) ) {
+			return false;
+		}
+		if ( $product->is_type( 'variation' ) ) {
+			foreach ( wc_get_product_variation_attributes( $product->get_id() ) as $value ) {
+				if ( '' === (string) $value ) {
+					return false; // "Any …" attribute: cannot be added without a choice.
+				}
+			}
+		}
+		return (bool) apply_filters( 'pagapress_bumps_offer_available', true, $product );
+	}
+
+	/** @return int[] */
+	private function bump_ids_in_cart(): array {
+		$ids = array();
+		if ( function_exists( 'WC' ) && WC()->cart ) {
+			foreach ( WC()->cart->get_cart() as $item ) {
+				if ( ! empty( $item[ self::CART_KEY ] ) ) {
+					$ids[] = (int) $item[ self::CART_KEY ];
+				}
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * Build the rules context from the cart (bump and gift lines excluded).
+	 *
+	 * @param \WC_Cart|null $cart Cart.
+	 */
+	public function context( $cart = null ): array {
+		$cart     = $cart ? $cart : ( function_exists( 'WC' ) ? WC()->cart : null );
+		$products = array();
+		$cats     = array();
+		$subtotal = 0.0;
+		$count    = 0;
+		if ( $cart ) {
+			foreach ( $cart->get_cart() as $item ) {
+				if ( ! empty( $item[ self::CART_KEY ] ) || ! empty( $item['pagapress_gift'] ) || empty( $item['data'] ) ) {
+					continue;
+				}
+				/** @var \WC_Product $product */
+				$product    = $item['data'];
+				$qty        = (int) $item['quantity'];
+				$products[] = (int) $item['product_id'];
+				if ( ! empty( $item['variation_id'] ) ) {
+					$products[] = (int) $item['variation_id'];
+				}
+				$parent_id = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
+				foreach ( wc_get_product_cat_ids( $parent_id ) as $cat_id ) {
+					$cats[] = (int) $cat_id;
+					foreach ( get_ancestors( (int) $cat_id, 'product_cat', 'taxonomy' ) as $ancestor ) {
+						$cats[] = (int) $ancestor;
+					}
+				}
+				$subtotal += (float) wc_get_price_to_display( $product, array( 'qty' => $qty ) );
+				$count    += $qty;
+			}
+		}
+		$user     = function_exists( 'wp_get_current_user' ) ? wp_get_current_user() : null;
+		$customer = function_exists( 'WC' ) ? WC()->customer : null;
+		$context  = array(
+			'product_ids'  => $products,
+			'category_ids' => $cats,
+			'subtotal'     => $subtotal,
+			'item_count'   => $count,
+			'logged_in'    => is_user_logged_in(),
+			'roles'        => $user ? (array) $user->roles : array(),
+			'country'      => $customer ? (string) $customer->get_billing_country() : '',
+			'coupons'      => $cart ? (array) $cart->get_applied_coupons() : array(),
+		);
+		return RulesEngine::normalize_context( (array) apply_filters( 'pagapress_bumps_context', $context, $cart ) );
+	}
+
+	private function now(): int {
+		return time();
+	}
+
+	private function find_record( int $id ): ?array {
+		foreach ( $this->records() as $record ) {
+			if ( $record['id'] === $id ) {
+				return $record;
+			}
+		}
+		return null;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Cart: pricing, auto-remove, labels                                   */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Price adjustment + auto-removal. Priority 20 so plugins changing prices earlier (currency, roles) are respected.
+	 *
+	 * @param \WC_Cart $cart Cart.
+	 */
+	public function before_calculate_totals( $cart ): void {
+		if ( ! $cart || ( is_admin() && ! wp_doing_ajax() ) ) {
+			return;
+		}
+		$this->sync( $cart );
+		$this->apply_prices( $cart );
+	}
+
+	/** @param \WC_Cart $cart Cart. */
+	public function cart_loaded( $cart ): void {
+		if ( ! $cart ) {
+			return;
+		}
+		$this->apply_prices( $cart ); // So mini-carts show the bump price even before totals are calculated.
+	}
+
+	/**
+	 * Remove bumps whose rules/schedule/stock no longer allow them. Guarded against re-entrancy: removing an item
+	 * triggers calculate_totals() again, which calls us again; the nested call skips this part.
+	 *
+	 * @param \WC_Cart $cart Cart.
+	 */
+	private function sync( $cart ): void {
+		if ( $this->syncing || ! $this->opt( 'auto_remove' ) ) {
+			return;
+		}
+		$bump_items = array();
+		foreach ( $cart->get_cart() as $key => $item ) {
+			if ( ! empty( $item[ self::CART_KEY ] ) ) {
+				$bump_items[ $key ] = (int) $item[ self::CART_KEY ];
+			}
+		}
+		if ( ! $bump_items ) {
+			return;
+		}
+		$this->syncing = true;
+		$context       = $this->context( $cart );
+		$records       = $this->records( true );
+		foreach ( $bump_items as $key => $bump_id ) {
+			$record = null;
+			foreach ( $records as $r ) {
+				if ( $r['id'] === $bump_id ) {
+					$record = $r;
+				}
+			}
+			$keep = $record && $this->selector()->eligible( $record, $context, $this->now() );
+			$keep = (bool) apply_filters( 'pagapress_bumps_keep_in_cart', $keep, $bump_id, $cart->get_cart_item( $key ), $context );
+			if ( ! $keep ) {
+				$cart->remove_cart_item( $key );
+				Events::track(
+					'bump_remove',
+					array(
+						'bump_id'   => $bump_id,
+						'object_id' => $bump_id,
+						'reason'    => 'rules',
+					)
+				);
+				do_action( 'pagapress_bumps_auto_removed', $bump_id, $key );
+			}
+		}
+		$this->records = null;
+		$this->syncing = false;
+	}
+
+	/** @param \WC_Cart $cart Cart. */
+	private function apply_prices( $cart ): void {
+		$lock = (bool) $this->opt( 'lock_quantity' );
+		foreach ( $cart->get_cart() as $key => $item ) {
+			if ( empty( $item[ self::CART_KEY ] ) || empty( $item['data'] ) || ! is_object( $item['data'] ) ) {
+				continue;
+			}
+			$bump = Repository::get( (int) $item[ self::CART_KEY ] );
+			if ( ! $bump ) {
+				continue;
+			}
+			if ( $lock && 1 !== (int) $item['quantity'] ) {
+				$cart->cart_contents[ $key ]['quantity'] = 1;
+			}
+			/** @var \WC_Product $product */
+			$product = $item['data'];
+			$oid     = spl_object_id( $product );
+			if ( ! isset( $this->base_prices[ $oid ] ) ) {
+				$this->base_prices[ $oid ] = (float) $product->get_price( 'edit' );
+			}
+			$base  = $this->base_prices[ $oid ];
+			$price = Pricing::price( $base, $bump['config']['discount_type'], (float) $bump['config']['discount_value'] );
+			$price = (float) apply_filters( 'pagapress_bumps_item_price', $price, $item, $bump['config'], $base );
+			$product->set_price( $price );
+		}
+	}
+
+	/**
+	 * "Special offer" label (classic cart/checkout/mini-cart and Store API item_data).
+	 *
+	 * @param array $data Item data.
+	 * @param array $item Cart item.
+	 */
+	public function item_data( $data, $item ) {
+		if ( empty( $item[ self::CART_KEY ] ) ) {
+			return $data;
+		}
+		$bump   = Repository::get( (int) $item[ self::CART_KEY ] );
+		$saving = '';
+		if ( $bump && ! empty( $item['data'] ) ) {
+			$oid  = spl_object_id( $item['data'] );
+			$base = $this->base_prices[ $oid ] ?? (float) $item['data']->get_regular_price();
+			$save = Pricing::saving( (float) $base, $bump['config']['discount_type'], (float) $bump['config']['discount_value'] );
+			if ( $save > 0 ) {
+				/* translators: %s: amount saved */
+				$saving = sprintf( __( 'You save %s', 'pagapress' ), wp_strip_all_tags( wc_price( wc_get_price_to_display( $item['data'], array( 'price' => $save ) ) ) ) );
+			}
+		}
+		$data   = is_array( $data ) ? $data : array();
+		$data[] = array(
+			'key'     => (string) $this->opt( 'offer_label' ),
+			'value'   => $saving ? $saving : __( 'Added from offer', 'pagapress' ),
+			'display' => '',
+		);
+		return $data;
+	}
+
+	/**
+	 * Classic cart: show a fixed quantity for bumps when locked.
+	 *
+	 * @param string $html Quantity html.
+	 * @param string $key  Cart item key.
+	 * @param array  $item Cart item.
+	 */
+	public function cart_item_quantity( $html, $key, $item = array() ) {
+		if ( ! empty( $item[ self::CART_KEY ] ) && $this->opt( 'lock_quantity' ) ) {
+			return sprintf( '1 <input type="hidden" name="cart[%s][qty]" value="1" />', esc_attr( $key ) );
+		}
+		return $html;
+	}
+
+	/**
+	 * Store API: quantity not editable for locked bumps.
+	 *
+	 * @param bool        $editable Editable.
+	 * @param \WC_Product $product  Product.
+	 * @param array       $item     Cart item.
+	 */
+	public function store_api_qty_editable( $editable, $product = null, $item = array() ) {
+		if ( is_array( $item ) && ! empty( $item[ self::CART_KEY ] ) && $this->opt( 'lock_quantity' ) ) {
+			return false;
+		}
+		return $editable;
+	}
+
+	/**
+	 * @param bool  $locked Locked.
+	 * @param array $item   Cart item.
+	 */
+	public function sidecart_qty_locked( $locked, $item ) {
+		return ( is_array( $item ) && ! empty( $item[ self::CART_KEY ] ) && $this->opt( 'lock_quantity' ) ) ? true : $locked;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Toggle                                                               */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Add or remove a bump from the cart.
+	 *
+	 * @param int    $bump_id Bump id.
+	 * @param bool   $add     Add (true) or remove.
+	 * @param string $source  checkout|block|side_cart.
+	 * @return array{ok:bool,in_cart:bool,message:string}
+	 */
+	public function toggle( int $bump_id, bool $add, string $source = 'checkout' ): array {
+		$cart   = WC()->cart;
+		$record = $this->find_record( $bump_id );
+		if ( ! $cart || ! $bump_id ) {
+			return array( 'ok' => false, 'in_cart' => false, 'message' => __( 'This offer is no longer available.', 'pagapress' ) );
+		}
+		$name = $record && $record['product'] ? $record['product']->get_name() : __( 'Offer', 'pagapress' );
+
+		if ( ! $add ) {
+			// Removal works even if the bump was deactivated meanwhile.
+			$removed = false;
+			foreach ( $cart->get_cart() as $key => $item ) {
+				if ( isset( $item[ self::CART_KEY ] ) && (int) $item[ self::CART_KEY ] === $bump_id ) {
+					if ( ! empty( $item['data'] ) ) {
+						$name = $item['data']->get_name();
+					}
+					$cart->remove_cart_item( $key );
+					$removed = true;
+				}
+			}
+			if ( $removed ) {
+				Events::track( 'bump_remove', array( 'bump_id' => $bump_id, 'object_id' => $bump_id, 'reason' => 'customer', 'source' => $source ) );
+				do_action( 'pagapress_bumps_removed', $bump_id, $source );
+			}
+			$this->records = null;
+			/* translators: %s: product name */
+			return array( 'ok' => true, 'in_cart' => false, 'message' => sprintf( __( '%s removed from your order.', 'pagapress' ), $name ) );
+		}
+
+		if ( ! $record ) {
+			return array( 'ok' => false, 'in_cart' => false, 'message' => __( 'This offer is no longer available.', 'pagapress' ) );
+		}
+		if ( $record['in_cart'] ) {
+			/* translators: %s: product name */
+			return array( 'ok' => true, 'in_cart' => true, 'message' => sprintf( __( '%s added to your order.', 'pagapress' ), $name ) );
+		}
+		if ( ! $this->selector()->eligible( $record, $this->context( $cart ), $this->now() ) ) {
+			return array( 'ok' => false, 'in_cart' => false, 'message' => __( 'This offer is no longer available.', 'pagapress' ) );
+		}
+
+		/** @var \WC_Product $product */
+		$product      = $record['product'];
+		$product_id   = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
+		$variation_id = $product->is_type( 'variation' ) ? $product->get_id() : 0;
+		$variation    = $variation_id ? wc_get_product_variation_attributes( $variation_id ) : array();
+		$item_data    = (array) apply_filters( 'pagapress_bumps_cart_item_data', array( self::CART_KEY => $bump_id ), $bump_id, $record );
+
+		// Respect other plugins' add-to-cart validation (P1).
+		$valid = apply_filters( 'woocommerce_add_to_cart_validation', true, $product_id, 1, $variation_id, $variation, $item_data );
+		$key   = $valid ? $cart->add_to_cart( $product_id, 1, $variation_id, $variation, $item_data ) : false;
+		$this->records = null;
+		if ( ! $key ) {
+			$notices = function_exists( 'wc_get_notices' ) ? wc_get_notices( 'error' ) : array();
+			$msg     = $notices ? wp_strip_all_tags( is_array( $notices[0] ) ? $notices[0]['notice'] : (string) $notices[0] ) : __( 'This offer could not be added.', 'pagapress' );
+			if ( $notices && function_exists( 'wc_clear_notices' ) ) {
+				wc_clear_notices();
+			}
+			return array( 'ok' => false, 'in_cart' => false, 'message' => $msg );
+		}
+
+		$price = Pricing::price( (float) wc_get_price_to_display( $product ), $record['config']['discount_type'], (float) $record['config']['discount_value'] );
+		Events::track( 'bump_accept', array( 'bump_id' => $bump_id, 'object_id' => $bump_id, 'value' => $price, 'source' => $source ) );
+		do_action( 'pagapress_bumps_accepted', $bump_id, $key, $source );
+		/* translators: %s: product name */
+		return array( 'ok' => true, 'in_cart' => true, 'message' => sprintf( __( '%s added to your order.', 'pagapress' ), $name ) );
+	}
+
+	/** Classic: wc-ajax=pagapress_bump_toggle (bump_id, add, source, fragments). */
+	public function ajax_toggle(): void {
+		Ajax::verify();
+		$bump_id = isset( $_POST['bump_id'] ) ? absint( wp_unslash( $_POST['bump_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_toggle() via Ajax::verify().
+		$add     = isset( $_POST['add'] ) && in_array( sanitize_key( wp_unslash( $_POST['add'] ) ), array( '1', 'true', 'yes' ), true ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_toggle() via Ajax::verify().
+		$source  = isset( $_POST['source'] ) ? sanitize_key( wp_unslash( $_POST['source'] ) ) : 'checkout'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_toggle() via Ajax::verify().
+		$result  = $this->toggle( $bump_id, $add, $source );
+		WC()->cart->calculate_totals();
+		$payload = array(
+			'in_cart'   => $result['in_cart'],
+			'message'   => $result['message'],
+			'cart_hash' => WC()->cart->get_cart_hash(),
+		);
+		if ( ! empty( $_POST['fragments'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_toggle() via Ajax::verify().
+			$payload['fragments'] = self::cart_fragments();
+		}
+		if ( $result['ok'] ) {
+			wp_send_json_success( $payload );
+		}
+		wp_send_json_error( $payload, 409 );
+	}
+
+	/** wc-ajax=pagapress_bump_render (slot) → fresh HTML for one slot (block checkout re-hydration). */
+	public function ajax_render(): void {
+		Ajax::verify();
+		$slot = isset( $_POST['slot'] ) ? sanitize_key( wp_unslash( $_POST['slot'] ) ) : BumpConfig::BLOCK; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_render() via Ajax::verify().
+		if ( BumpConfig::BLOCK !== $slot && ! in_array( $slot, BumpConfig::slots(), true ) ) {
+			wp_send_json_error( array( 'message' => 'bad slot' ), 400 );
+		}
+		wp_send_json_success( array( 'html' => $this->render_slot( $slot ) ) );
+	}
+
+	/** wc-ajax=pagapress_bump_view: view counting when the analytics module is not active. */
+	public function ajax_view(): void {
+		Ajax::verify();
+		$ids = isset( $_POST['bump_ids'] ) ? array_map( 'absint', explode( ',', sanitize_text_field( wp_unslash( $_POST['bump_ids'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_view() via Ajax::verify().
+		foreach ( array_slice( array_unique( array_filter( $ids ) ), 0, 10 ) as $id ) {
+			if ( Repository::exists( $id ) ) {
+				Events::track( 'bump_view', array( 'bump_id' => $id, 'object_id' => $id ) );
+			}
+		}
+		wp_send_json_success();
+	}
+
+	/**
+	 * Checkout block: PagaPress.refreshCheckout({action:'bump_toggle', bump_id, add}).
+	 *
+	 * @param string $action Action.
+	 * @param array  $data   Data.
+	 */
+	public function store_api_update( $action, $data ): void {
+		if ( 'bump_toggle' !== $action ) {
+			return;
+		}
+		$data = is_array( $data ) ? $data : array();
+		$add  = isset( $data['add'] ) && filter_var( $data['add'], FILTER_VALIDATE_BOOLEAN );
+		$this->toggle( absint( $data['bump_id'] ?? 0 ), $add, 'block' );
+	}
+
+	/** Woo fragments (same shape as wc-ajax=get_refreshed_fragments) so mini-carts and the side cart stay in sync. */
+	public static function cart_fragments(): array {
+		ob_start();
+		woocommerce_mini_cart();
+		$mini = (string) ob_get_clean();
+		return (array) apply_filters( 'woocommerce_add_to_cart_fragments', array( 'div.widget_shopping_cart_content' => '<div class="widget_shopping_cart_content">' . $mini . '</div>' ) );
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Rendering                                                            */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Render a slot (wrapper always present so fragments can replace it).
+	 *
+	 * @param string $slot Slot id or 'block'.
+	 */
+	public function render_slot( string $slot ): string {
+		$limit = (int) apply_filters( 'pagapress_bumps_max_per_slot', (int) $this->opt( 'max_per_slot', 2 ), $slot );
+		$bumps = $this->selector()->select( $this->records(), $slot, $this->context(), $this->now(), $limit );
+		$bumps = (array) apply_filters( 'pagapress_bumps_selected', $bumps, $slot );
+		$cards = array();
+		foreach ( $bumps as $bump ) {
+			$cards[] = $this->card_vars( $bump, $slot );
+		}
+		return Templates::render(
+			'bumps/slot',
+			array(
+				'slot'  => $slot,
+				'cards' => $cards,
+			),
+			false
+		);
+	}
+
+	/**
+	 * @param array  $bump Bump record.
+	 * @param string $slot Slot.
+	 */
+	private function card_vars( array $bump, string $slot ): array {
+		/** @var \WC_Product $product */
+		$product  = $bump['product'];
+		$config   = $bump['config'];
+		$base_raw = (float) $product->get_price();
+		$bump_raw = Pricing::price( $base_raw, $config['discount_type'], (float) $config['discount_value'] );
+		$base     = (float) wc_get_price_to_display( $product, array( 'price' => $base_raw ) );
+		$price    = (float) wc_get_price_to_display( $product, array( 'price' => $bump_raw ) );
+		$image_id = $config['image_id'] ? (int) $config['image_id'] : (int) $product->get_image_id();
+		if ( ! $image_id && $product->get_parent_id() ) {
+			$parent   = wc_get_product( $product->get_parent_id() );
+			$image_id = $parent ? (int) $parent->get_image_id() : 0;
+		}
+		return array(
+			'id'          => (int) $bump['id'],
+			'slot'        => $slot,
+			'input_id'    => 'pagapress-bump-' . (int) $bump['id'] . '-' . $slot,
+			'checked'     => ! empty( $bump['in_cart'] ),
+			'headline'    => $config['headline'] ? $config['headline'] : $product->get_name(),
+			'description' => $config['description'],
+			'label'       => $config['checkbox_label'] ? $config['checkbox_label'] : __( 'Yes, add this to my order', 'pagapress' ),
+			'image'       => $image_id ? wp_get_attachment_image( $image_id, 'woocommerce_gallery_thumbnail', false, array( 'alt' => '', 'class' => 'pagapress-bump__img', 'loading' => 'lazy' ) ) : '',
+			'name'        => $product->get_name(),
+			'price'       => $price,
+			'base'        => $base,
+			'price_html'  => wc_price( $price ),
+			'base_html'   => $base > $price ? wc_price( $base ) : '',
+			'product'     => $product,
+			'config'      => $config,
+		);
+	}
+
+	/**
+	 * `pagapress_bumps_for_slot` filter: lets other modules (side cart) render a slot.
+	 *
+	 * @param string $html Existing HTML.
+	 * @param string $slot Slot id.
+	 * @param array  $args Unused, for future use.
+	 */
+	public function filter_for_slot( $html, $slot = '', $args = array() ) {
+		$slot = sanitize_key( (string) $slot );
+		if ( BumpConfig::BLOCK !== $slot && ! in_array( $slot, BumpConfig::slots(), true ) ) {
+			return $html;
+		}
+		if ( ! Repository::slots_index() ) {
+			return $html; // No active bumps at all: skip queries.
+		}
+		return (string) $html . $this->render_slot( $slot );
+	}
+
+	/**
+	 * Classic checkout: refresh slots that live outside Woo's order-review fragments.
+	 *
+	 * @param array $fragments Fragments.
+	 */
+	public function checkout_fragments( $fragments ) {
+		$fragments = is_array( $fragments ) ? $fragments : array();
+		foreach ( array( 'before_customer_details', 'after_order_review' ) as $slot ) {
+			$fragments[ '.pagapress-bump-slot[data-slot="' . $slot . '"]' ] = $this->render_slot( $slot );
+		}
+		return $fragments;
+	}
+
+	/**
+	 * Checkout block: render the bump slot alongside the order summary. React owns the block DOM, so the markup is
+	 * also passed to JS (pagapressFront.modules.bumps.blockHtml), which mounts it into the rendered summary.
+	 *
+	 * @param string $content Block HTML.
+	 * @param array  $block   Parsed block.
+	 */
+	public function render_block_summary( $content, $block = array() ) {
+		if ( ! Context::is_checkout_form() ) {
+			return $content;
+		}
+		$html = $this->render_slot( BumpConfig::BLOCK );
+		Assets::add_front_data( 'bumps', array( 'blockHtml' => $html ) );
+		return $content . '<div class="pagapress-bumps-block-source" hidden>' . $html . '</div>';
+	}
+
+	public function enqueue(): void {
+		$slots     = Repository::slots_index();
+		$page      = Context::page_type();
+		$checkout  = 'checkout' === $page && array_diff( $slots, array( BumpConfig::SIDE_CART ) );
+		$side_cart = in_array( BumpConfig::SIDE_CART, $slots, true ) && Settings::module_enabled( 'sidecart' );
+		if ( ! $checkout && ! $side_cart ) {
+			return;
+		}
+		Assets::style( 'pagapress-bumps', 'css/bumps/bumps.css' );
+		Assets::script( 'pagapress-bumps', 'js/bumps/bumps.js' );
+		Assets::add_front_data(
+			'bumps',
+			array(
+				'isBlockCheckout' => 'checkout' === $page && Context::is_block_checkout(),
+				'onCheckout'      => 'checkout' === $page,
+				'blockTargets'    => array_values( (array) apply_filters( 'pagapress_bumps_block_targets', array( '.wp-block-woocommerce-checkout-order-summary-block', '.wc-block-components-checkout-order-summary__content', '.wc-block-checkout__sidebar' ) ) ),
+				'i18n'            => array(
+					'added'   => __( 'Offer added to your order.', 'pagapress' ),
+					'removed' => __( 'Offer removed from your order.', 'pagapress' ),
+					'error'   => __( 'Sorry, this offer could not be updated.', 'pagapress' ),
+				),
+			)
+		);
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Tracking + attribution                                               */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Post-meta counters (used when analytics is absent; analytics may override via `pagapress_bumps_stats`).
+	 *
+	 * @param string $event Event.
+	 * @param array  $props Props.
+	 */
+	public function on_track( $event, $props ): void {
+		$id = isset( $props['bump_id'] ) ? absint( $props['bump_id'] ) : 0;
+		if ( ! $id ) {
+			return;
+		}
+		switch ( $event ) {
+			case 'bump_view':
+				// De-duplicate per visitor session.
+				$session = function_exists( 'WC' ) && WC()->session ? WC()->session : null;
+				$seen    = $session ? (array) $session->get( 'pagapress_bumps_viewed', array() ) : array();
+				if ( in_array( $id, $seen, true ) ) {
+					return;
+				}
+				if ( $session ) {
+					$seen[] = $id;
+					$session->set( 'pagapress_bumps_viewed', array_slice( $seen, -50 ) );
+				}
+				Repository::increment( $id, Repository::META_VIEWS );
+				break;
+			case 'bump_accept':
+				Repository::increment( $id, Repository::META_ACCEPTS );
+				break;
+			case 'bump_remove':
+				Repository::increment( $id, Repository::META_REMOVES );
+				break;
+		}
+	}
+
+	/**
+	 * Mark the order line (fires for classic and Store API checkouts).
+	 *
+	 * @param \WC_Order_Item_Product $item   Line item.
+	 * @param string                 $key    Cart item key.
+	 * @param array                  $values Cart item.
+	 */
+	public function order_line_item( $item, $key, $values ): void {
+		if ( ! empty( $values[ self::CART_KEY ] ) && is_object( $item ) ) {
+			$item->add_meta_data( '_pagapress_bump_id', (int) $values[ self::CART_KEY ], true );
+		}
+	}
+
+	/**
+	 * @param int        $order_id Order id.
+	 * @param array      $posted   Posted data.
+	 * @param \WC_Order  $order    Order.
+	 */
+	public function order_processed_classic( $order_id, $posted = array(), $order = null ): void {
+		$this->attribute_order( $order ? $order : wc_get_order( $order_id ) );
+	}
+
+	/**
+	 * Store `_pagapress_bumps` = ['ids'=>[], 'items'=>[[bump_id, product_id, qty, revenue]], 'revenue'=>float]. Idempotent.
+	 *
+	 * @param \WC_Order|int $order Order.
+	 */
+	public function attribute_order( $order ): void {
+		$order = is_numeric( $order ) ? wc_get_order( (int) $order ) : $order;
+		if ( ! $order || ! is_a( $order, 'WC_Order' ) || $order->get_meta( '_pagapress_bumps' ) ) {
+			return;
+		}
+		$data = array(
+			'ids'     => array(),
+			'items'   => array(),
+			'revenue' => 0.0,
+		);
+		foreach ( $order->get_items() as $item ) {
+			$bump_id = (int) $item->get_meta( '_pagapress_bump_id' );
+			if ( ! $bump_id ) {
+				continue;
+			}
+			$revenue         = (float) $item->get_total();
+			$data['ids'][]   = $bump_id;
+			$data['items'][] = array(
+				'bump_id'    => $bump_id,
+				'product_id' => (int) ( $item->get_variation_id() ? $item->get_variation_id() : $item->get_product_id() ),
+				'qty'        => (int) $item->get_quantity(),
+				'revenue'    => $revenue,
+			);
+			$data['revenue'] += $revenue;
+		}
+		if ( ! $data['ids'] ) {
+			return;
+		}
+		$data['ids']     = array_values( array_unique( $data['ids'] ) );
+		$data['revenue'] = round( $data['revenue'], wc_get_price_decimals() );
+		$order->update_meta_data( '_pagapress_bumps', $data );
+		$order->save();
+		foreach ( $data['items'] as $row ) {
+			Repository::increment( $row['bump_id'], Repository::META_REVENUE, $row['revenue'] );
+		}
+		foreach ( $data['ids'] as $id ) {
+			Repository::increment( $id, Repository::META_ORDERS );
+		}
+		do_action( 'pagapress_bumps_order_attributed', $order, $data );
+	}
+}

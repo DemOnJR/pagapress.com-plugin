@@ -1,0 +1,13 @@
+.pagapress-aff-admin .pagapress-aff-inline { display: inline-block; margin: 0 4px 4px 0; }
+.pagapress-aff-admin .pagapress-aff-actions { white-space: nowrap; }
+.pagapress-aff-admin .pagapress-aff-filters { margin: 12px 0; }
+.pagapress-aff-admin .pagapress-aff-filters label { margin-left: 6px; }
+.pagapress-aff-admin .pagapress-aff-subrow td { background: #fafafa; font-size: 12px; }
+.pagapress-aff-admin .pagapress-aff-pager { margin-top: 10px; }
+.pagapress-aff-admin .search-box { float: right; margin: 6px 0; }
+.pagapress-aff-admin table.pagapress-aff-table { clear: both; margin-top: 8px; }
+.pagapress-badge.pagapress-aff-badge--pending { background: #fcf0e1; color: #7a4100; }
+.pagapress-badge.pagapress-aff-badge--flagged { background: #fbeaea; color: #8a1f1f; font-weight: 600; }
+.pagapress-badge.pagapress-aff-badge--approved, .pagapress-badge.pagapress-aff-badge--active { background: #e7f5ea; color: #116329; }
+.pagapress-badge.pagapress-aff-badge--paid { background: #e5f0fa; color: #0a4b78; }
+.pagapress-badge.pagapress-aff-badge--void, .pagapress-badge.pagapress-aff-badge--rejected, .pagapress-badge.pagapress-aff-badge--suspended { background: #f0f0f1; color: #50575e; }

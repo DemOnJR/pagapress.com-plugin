@@ -1,0 +1,35 @@
+/* PagaPress field editor (admin). */
+.pagapress-fe__tabs { margin-bottom: 0; }
+.pagapress-fe__tabs .nav-tab { cursor: pointer; font: inherit; font-weight: 600; }
+.pagapress-fe__panel { background: #fff; border: 1px solid #c3c4c7; border-top: 0; padding: 12px; }
+.pagapress-fe__list { margin: 0; padding: 0; list-style: none; }
+.pagapress-fe__item { margin: 0 0 8px; border: 1px solid #c3c4c7; border-radius: 4px; background: #fff; }
+.pagapress-fe__item.is-hidden { background: #f6f7f7; }
+.pagapress-fe__item.is-hidden .pagapress-fe__label { text-decoration: line-through; color: #50575e; }
+.pagapress-fe__item.is-dragging { opacity: .55; outline: 2px dashed #2271b1; }
+.pagapress-fe__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; }
+.pagapress-fe__handle {
+	cursor: grab; border: 0; background: none; font-size: 18px; line-height: 1;
+	min-width: 32px; min-height: 32px; color: #50575e;
+}
+.pagapress-fe__handle:active { cursor: grabbing; }
+.pagapress-fe__main { flex: 1 1 260px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pagapress-fe__label { min-width: 200px; flex: 1 1 200px; }
+.pagapress-fe__badges { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pagapress-fe__badge { display: inline-block; padding: 1px 8px; border-radius: 10px; background: #f0f0f1; color: #1d2327; font-size: 12px; }
+.pagapress-fe__badge--custom { background: #e7f0f9; color: #0a4b78; }
+.pagapress-fe__badge--plugin { background: #fcf0e3; color: #6e3f00; }
+.pagapress-fe__check { white-space: nowrap; }
+.pagapress-fe__moves { display: inline-flex; gap: 4px; }
+.pagapress-fe__move { min-width: 36px; }
+.pagapress-fe__details { border-top: 1px solid #dcdcde; padding: 8px 12px 12px 52px; }
+.pagapress-fe__flags label { display: inline-block; margin-right: 16px; }
+.pagapress-fe__conditions { margin: 12px 0 0; padding: 8px 12px; border: 1px solid #dcdcde; }
+.pagapress-fe__conditions legend { font-weight: 600; padding: 0 4px; }
+.pagapress-fe__rules { margin: 8px 0; padding: 0; list-style: none; }
+.pagapress-fe__rule { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.pagapress-fe__rule-slot { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pagapress-fe__add { margin-top: 12px; padding: 8px 12px; border: 1px dashed #8c8f94; }
+.pagapress-fe__add legend { font-weight: 600; padding: 0 4px; }
+.pagapress-fe button:focus-visible, .pagapress-fe input:focus-visible, .pagapress-fe select:focus-visible { outline: 2px solid #2271b1; outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .pagapress-fe * { transition: none !important; } }
