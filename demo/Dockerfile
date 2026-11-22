@@ -1,7 +1,7 @@
 # demo.pagapress.com: the public WordPress Playground demo (demo/README.md). Build context: the repository root.
 # Built on the VPS by the infra repo's apps/pagapress/deploy.sh demo, which pushes it to the in-cluster registry.
 # Stage 1 builds the release zip with bin/build-zip.sh itself; stage 2 serves it with the blueprint and the demo files.
-FROM alpine:3.22 AS zip
+FROM alpine:3.24 AS zip
 RUN apk add --no-cache bash tar zip
 WORKDIR /src
 COPY . .
