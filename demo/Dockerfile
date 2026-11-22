@@ -7,7 +7,7 @@ WORKDIR /src
 COPY . .
 RUN bash bin/build-zip.sh && cp build/pagapress-*.zip /pagapress.zip
 
-FROM nginxinc/nginx-unprivileged:1.29.8-alpine
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine
 ENV NGINX_ENTRYPOINT_QUIET_LOGS=1
 COPY demo/nginx.conf /etc/nginx/conf.d/default.conf
 COPY demo/index.html demo/demo.css demo/blueprint.json /usr/share/nginx/html/
