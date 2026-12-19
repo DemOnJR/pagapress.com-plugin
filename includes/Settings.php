@@ -90,13 +90,21 @@ final class Settings {
 	 * @param array $raw    Raw input (e.g. $_POST[module]).
 	 * @return array
 	 */
-	public static function sanitize( array $schema, array $raw ): array {
+	public static function sanitize( array $schema, array $raw, array $defaults = array(), array $current = array() ): array {
 		$out = array();
 		foreach ( $schema as $field ) {
 			if ( empty( $field['key'] ) || 'heading' === ( $field['type'] ?? '' ) ) {
 				continue;
 			}
-			$key         = $field['key'];
+			$key = $field['key'];
+			if ( ! array_key_exists( 'default', $field ) && array_key_exists( $key, $defaults ) ) {
+				$field['default'] = $defaults[ $key ];
+			}
+			if ( 'secret' === ( $field['type'] ?? '' ) && ( ! isset( $raw[ $key ] ) || '' === trim( (string) ( is_scalar( $raw[ $key ] ) ? $raw[ $key ] : '' ) ) ) ) {
+				// Secret fields are never printed back, so an empty submission means "keep the saved value".
+				$out[ $key ] = isset( $current[ $key ] ) && is_scalar( $current[ $key ] ) ? (string) $current[ $key ] : '';
+				continue;
+			}
 			$out[ $key ] = self::sanitize_field( $field, $raw[ $key ] ?? null );
 		}
 		return $out;
@@ -115,7 +123,8 @@ final class Settings {
 			case 'checkbox':
 				return ! empty( $value ) && 'no' !== $value;
 			case 'number':
-				$num = is_numeric( $value ) ? $value + 0 : ( $field['default'] ?? 0 );
+				// An emptied or invalid number falls back to the module default, not 0.
+				$num = is_numeric( $value ) ? $value + 0 : ( is_numeric( $field['default'] ?? null ) ? $field['default'] + 0 : 0 );
 				if ( isset( $field['min'] ) && $num < $field['min'] ) {
 					$num = $field['min'];
 				}
@@ -126,7 +135,12 @@ final class Settings {
 			case 'select':
 				$options = array_map( 'strval', array_keys( $field['options'] ?? array() ) );
 				$value   = is_scalar( $value ) ? (string) $value : '';
-				return in_array( $value, $options, true ) ? $value : ( $options[0] ?? '' );
+				if ( in_array( $value, $options, true ) ) {
+					return $value;
+				}
+				// Unknown value: keep the module default when it is a valid option, else the first option.
+				$default = isset( $field['default'] ) && is_scalar( $field['default'] ) ? (string) $field['default'] : '';
+				return in_array( $default, $options, true ) ? $default : ( $options[0] ?? '' );
 			case 'multiselect':
 			case 'roles':
 				$options = array_map( 'strval', array_keys( $field['options'] ?? array() ) );
@@ -152,6 +166,8 @@ final class Settings {
 			case 'code':
 				// CSS only; strip tags so it cannot break out of <style>.
 				return is_string( $value ) ? wp_strip_all_tags( wp_unslash( $value ) ) : '';
+			case 'secret':
+				return is_scalar( $value ) ? trim( sanitize_text_field( wp_unslash( (string) $value ) ) ) : '';
 			case 'json':
 				if ( is_array( $value ) ) {
 					return $value;

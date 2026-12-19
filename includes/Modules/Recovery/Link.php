@@ -141,6 +141,17 @@ final class Link {
 	}
 
 	/**
+	 * Quantity for a restored line. A line already in the cart (a second click on the same link, or the shopper
+	 * re-added it) is raised to the saved quantity, never doubled.
+	 *
+	 * @param float|null $existing Quantity of the same line in the current cart, null when not there.
+	 * @param float      $saved    Quantity in the abandoned cart.
+	 */
+	public static function merged_quantity( ?float $existing, float $saved ): float {
+		return null === $existing ? $saved : max( $existing, $saved );
+	}
+
+	/**
 	 * Restore the exact cart into the current session. Returns names of items that could not be restored.
 	 *
 	 * @param array      $cart    Hydrated cart.
@@ -153,7 +164,7 @@ final class Link {
 		$skipped            = array();
 
 		try {
-			$wc_cart->empty_cart();
+			// Merge into the shopper's current cart instead of emptying it: items added since stay.
 			foreach ( (array) $cart['cart_contents'] as $item ) {
 				$product_id   = (int) ( $item['product_id'] ?? 0 );
 				$variation_id = (int) ( $item['variation_id'] ?? 0 );
@@ -167,9 +178,20 @@ final class Link {
 				if ( $product->managing_stock() && ! $product->backorders_allowed() ) {
 					$qty = min( $qty, max( 1, (float) $product->get_stock_quantity() ) );
 				}
-				$data = (array) apply_filters( 'pagapress_recovery_restore_item_data', (array) ( $item['data'] ?? array() ), $item, $cart );
+				$data      = (array) apply_filters( 'pagapress_recovery_restore_item_data', (array) ( $item['data'] ?? array() ), $item, $cart );
+				$variation = (array) ( $item['variation'] ?? array() );
+				$line      = $wc_cart->find_product_in_cart( $wc_cart->generate_cart_id( $product_id, $variation_id, $variation, $data ) );
+				$existing  = $line ? (float) ( $wc_cart->get_cart_item( $line )['quantity'] ?? 0 ) : null;
+				$target    = self::merged_quantity( $existing, $qty );
 				try {
-					$key = $wc_cart->add_to_cart( $product_id, $qty, $variation_id, (array) ( $item['variation'] ?? array() ), $data );
+					if ( null === $existing ) {
+						$key = $wc_cart->add_to_cart( $product_id, $qty, $variation_id, $variation, $data );
+					} else {
+						$key = $line;
+						if ( $target !== $existing ) {
+							$wc_cart->set_quantity( $line, $target, false );
+						}
+					}
 				} catch ( \Throwable $e ) {
 					$key = false;
 				}

@@ -122,8 +122,9 @@ final class Page {
 		$from = isset( $_GET['from'] ) ? sanitize_text_field( wp_unslash( $_GET['from'] ) ) : '';
 		$to   = isset( $_GET['to'] ) ? sanitize_text_field( wp_unslash( $_GET['to'] ) ) : '';
 		// phpcs:enable
-		$from = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $from ) ? $from : gmdate( 'Y-m-d', Services::now() - 29 * DAY_IN_SECONDS );
-		$to   = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $to ) ? $to : gmdate( 'Y-m-d' );
+		// Site-timezone days, the same days the merchant sees on orders and in Analytics.
+		$from = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $from ) ? $from : wp_date( 'Y-m-d', Services::now() - 29 * DAY_IN_SECONDS );
+		$to   = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $to ) ? $to : wp_date( 'Y-m-d' );
 		return array( $from, $to );
 	}
 
@@ -136,10 +137,10 @@ final class Page {
 		$cards = array(
 			array( __( 'Abandoned carts', 'pagapress' ), number_format_i18n( $st['abandoned'] ), '' ),
 			array( __( 'Recovered orders', 'pagapress' ), number_format_i18n( $st['recovered'] ), '' ),
-			array( __( 'Recovery rate', 'pagapress' ), $pct( $st['rate'] ), __( 'Recovered ÷ abandoned carts that were mailed', 'pagapress' ) ),
+			array( __( 'Recovery rate', 'pagapress' ), $pct( $st['rate'] ), sprintf( /* translators: %s: count */ __( 'Recovered ÷ %s carts that were emailed', 'pagapress' ), number_format_i18n( $st['emailed'] ) ) ),
 			array( __( 'Recovered revenue', 'pagapress' ), wp_strip_all_tags( wc_price( $st['revenue'] ) ), __( 'Orders placed after a recovery-link click', 'pagapress' ) ),
 			array( __( 'Revenue per email', 'pagapress' ), wp_strip_all_tags( wc_price( $st['revenue_per_email'] ) ), sprintf( /* translators: %s: count */ __( '%s emails sent', 'pagapress' ), number_format_i18n( $st['emails_sent'] ) ) ),
-			array( __( 'Discount cost', 'pagapress' ), wp_strip_all_tags( wc_price( $st['discount_cost'] ) ), __( 'Recovery coupons used', 'pagapress' ) ),
+			array( __( 'Discount cost', 'pagapress' ), wp_strip_all_tags( wc_price( $st['discount_cost'] ) ), __( 'Recovery coupons used in orders from these carts', 'pagapress' ) ),
 			array(
 				__( 'Incremental uplift', 'pagapress' ),
 				null === $st['uplift'] ? '—' : ( $st['uplift'] >= 0 ? '+' : '' ) . number_format_i18n( 100 * $st['uplift'], 1 ) . ' ' . __( 'pts', 'pagapress' ),
@@ -156,7 +157,7 @@ final class Page {
 			echo '<input type="hidden" name="status" value="' . esc_attr( $status ) . '" />';
 		}
 		submit_button( __( 'Apply', 'pagapress' ), 'secondary', '', false );
-		echo ' <span class="description">' . esc_html__( 'Stats and list are filtered by this date range (UTC).', 'pagapress' ) . '</span></form>';
+		echo ' <span class="description">' . esc_html__( 'Site time. Stats count carts by the day they were abandoned; the list shows carts created in this range.', 'pagapress' ) . '</span></form>';
 
 		echo '<ul class="pagapress-rc-cards" aria-label="' . esc_attr__( 'Recovery statistics', 'pagapress' ) . '">';
 		foreach ( $cards as $c ) {
@@ -494,6 +495,32 @@ final class Page {
 		exit;
 	}
 
+	/**
+	 * The list view a shopper-cart action came from (status view, search, dates, sorting, page), read from the
+	 * referring URL, so that after an action the merchant lands on the same filtered page.
+	 *
+	 * @param string $url Referring URL.
+	 * @return array<string, string>
+	 */
+	public static function list_state_from_url( string $url ): array {
+		$query = (string) wp_parse_url( $url, PHP_URL_QUERY );
+		if ( '' === $query ) {
+			return array();
+		}
+		parse_str( $query, $q );
+		if ( ( $q['page'] ?? '' ) !== self::SLUG ) {
+			return array();
+		}
+		$keep = array();
+		foreach ( array( 'tab', 'status', 's', 'from', 'to', 'orderby', 'order', 'paged' ) as $k ) {
+			if ( isset( $q[ $k ] ) && is_scalar( $q[ $k ] ) && '' !== (string) $q[ $k ] ) {
+				$v          = (string) $q[ $k ];
+				$keep[ $k ] = 's' === $k ? sanitize_text_field( $v ) : preg_replace( '/[^A-Za-z0-9_\-]/', '', $v );
+			}
+		}
+		return array_filter( $keep, 'strlen' );
+	}
+
 	public function handle_action(): void {
 		$id = isset( $_GET['cart'] ) ? absint( $_GET['cart'] ) : 0;
 		if ( ! current_user_can( self::CAP ) ) {
@@ -501,7 +528,7 @@ final class Page {
 		}
 		check_admin_referer( 'pagapress_rc_action_' . $id );
 		$do   = isset( $_GET['do'] ) ? sanitize_key( wp_unslash( $_GET['do'] ) ) : '';
-		$back = isset( $_GET['back'] ) && 'detail' === $_GET['back'] && 'delete' !== $do ? array( 'cart' => $id ) : array();
+		$back = isset( $_GET['back'] ) && 'detail' === $_GET['back'] && 'delete' !== $do ? array( 'cart' => $id ) : self::list_state_from_url( (string) wp_get_referer() );
 		if ( 'export' === $do ) {
 			$this->export( array( $id ) );
 		}
@@ -525,7 +552,7 @@ final class Page {
 		if ( 'export' === $do ) {
 			$this->export( $ids );
 		}
-		$this->back( $this->apply( $do, $ids ) );
+		$this->back( $this->apply( $do, $ids ), 'success', self::list_state_from_url( (string) wp_get_referer() ) );
 	}
 
 	/** Apply an action to carts; returns a notice. */
@@ -637,25 +664,20 @@ final class Page {
 				'sms_body'  => sanitize_textarea_field( (string) ( $in['sms_body'] ?? '' ) ),
 			);
 		}
-		// Keep steps ordered by delay so "next" always means "later".
-		$enabled = array_values( array_filter( $steps, static function ( $s ) { return $s['enabled']; } ) );
-		usort(
-			$enabled,
-			static function ( $a, $b ) {
-				return Sequence::to_minutes( $a['delay'], $a['unit'] ) <=> Sequence::to_minutes( $b['delay'], $b['unit'] );
-			}
-		);
-		$disabled = array_values( array_filter( $steps, static function ( $s ) { return ! $s['enabled']; } ) );
-		$steps    = array_merge( $enabled, $disabled );
-		$errors   = array();
-		foreach ( $enabled as $i => $s ) {
-			if ( '' === trim( $s['subject'] ) ) {
+		// Steps keep their slot (carts mid-sequence point at a slot number); broken steps are switched off, not sent.
+		$checked = Sequence::check( $steps );
+		$steps   = $checked['steps'];
+		$errors  = array();
+		foreach ( $checked['issues'] as $issue ) {
+			if ( 'no_subject' === $issue['code'] ) {
 				/* translators: %d: step */
-				$errors[] = sprintf( __( 'Step %d has no subject.', 'pagapress' ), $i + 1 );
-			}
-			if ( false === strpos( $s['body'], '{recovery_link}' ) && false === strpos( $s['body'], '{checkout_button}' ) ) {
+				$errors[] = sprintf( __( 'Step %d has no subject, so it was switched off.', 'pagapress' ), $issue['step'] );
+			} elseif ( 'no_link' === $issue['code'] ) {
 				/* translators: %d: step */
-				$errors[] = sprintf( __( 'Step %d has no {recovery_link} or {checkout_button}.', 'pagapress' ), $i + 1 );
+				$errors[] = sprintf( __( 'Step %d has no {recovery_link} or {checkout_button}, so it was switched off.', 'pagapress' ), $issue['step'] );
+			} elseif ( 'earlier_than_previous' === $issue['code'] ) {
+				/* translators: 1: step, 2: previous step */
+				$errors[] = sprintf( __( 'Step %1$d is set to go out earlier than step %2$d. Emails always go out in step order, so it will be sent after step %2$d.', 'pagapress' ), $issue['step'], $issue['previous'] );
 			}
 		}
 		Settings::update_module( 'recovery', array( 'sequence' => $steps ) );

@@ -82,6 +82,16 @@ function wp_hash( $data, $scheme = 'auth' ) { return hash_hmac( 'md5', (string) 
 function current_time( $type = 'mysql', $gmt = 0 ) { return 'timestamp' === $type || 'U' === $type ? time() : gmdate( 'Y-m-d H:i:s' ); }
 function wc_price( $amount, $args = array() ) { return '$' . number_format( (float) $amount, 2 ); }
 function get_bloginfo( $k = '' ) { return 'Test Store'; }
+function wp_parse_url( $url, $component = -1 ) { return parse_url( (string) $url, $component ); }
+function admin_url( $path = '' ) { return 'http://example.test/wp-admin/' . ltrim( (string) $path, '/' ); }
+function add_query_arg( $args, $url ) {
+	$parts = explode( '?', (string) $url, 2 );
+	$q     = array();
+	if ( isset( $parts[1] ) ) {
+		parse_str( $parts[1], $q );
+	}
+	return $parts[0] . '?' . http_build_query( array_merge( $q, (array) $args ) );
+}
 
 // ---- Assertions ----
 abstract class PagaPress_TestCase {

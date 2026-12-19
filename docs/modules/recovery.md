@@ -31,12 +31,15 @@ carts are never counted in statistics.
   Merge tags: `{first_name} {cart_items} {cart_total} {recovery_link} {coupon_code} {coupon_expiry} {store_name}
   {unsubscribe_link} {checkout_button}` and `{if_coupon}…{/if_coupon}` / `{if_no_coupon}…{/if_no_coupon}`.
   Emails use your WooCommerce template, From name/address and tax display (incl./excl.), in the shopper's language.
-  Saving sorts enabled steps by delay.
+  Steps keep their slot when you save, so carts already in the sequence get the next email they were waiting for.
+  A step with no subject or no `{recovery_link}` / `{checkout_button}` is switched off on save (its text is kept).
+  Emails always go out in step order; a step set earlier than the one before it is sent after it, with a warning.
 * **Coupons**: created only when a coupon step is actually sent; unique, single use, locked to the shopper's email,
   expiring, optional minimum spend / free shipping / individual use. One coupon per email per N days (default 30);
   carts that already use a coupon never get one. Applied automatically by the recovery link. Expired unused
   recovery coupons are deleted daily.
-* **Recovery link**: restores the exact cart (variations, add-on data, coupons), prefills email/name/phone and opens
+* **Recovery link**: restores the exact cart (variations, add-on data, coupons) into the shopper's current cart
+  without removing what is already there (a line already in the cart is raised to the saved quantity, never doubled), prefills email/name/phone and opens
   checkout with `utm_source=pagapress&utm_medium=email&utm_campaign=recovery&utm_content=step{n}`. Unavailable items are
   skipped with a notice. Links expire (default 14 days). Optional passwordless login (off by default) only for the
   cart owner's own customer account, never staff, first click only.
@@ -44,8 +47,10 @@ carts are never counted in statistics.
   `Storebot-Google`, Google Merchant checkout addresses (`storebotmail.joonix.net`), disposable domains, syntax check,
   optional MX check, per-IP rate limit, email/domain/country blocklists, inline "Did you mean …@gmail.com?" fix.
 * **Rules**: minimum cart total, exclude roles / products / categories, include-only categories.
-* **Holdout**: X % of eligible carts get no messages. The stats header shows the purchase rate of mailed carts vs
-  the holdout group ("incremental uplift"), shown once the holdout has at least 10 carts.
+* **Holdout**: X % of eligible carts get no messages. The stats header compares the purchase rate of eligible carts
+  outside the holdout with the holdout group ("incremental uplift"), shown once the holdout has at least 10 carts.
+  Ineligible carts (no email, below the minimum, excluded) are in neither group. The recovery rate is recovered carts
+  divided by carts that were actually emailed. All figures count the carts abandoned in the chosen range, in site time.
 * **Privacy**: consent modes *notice* (default), *checkbox* (nothing is stored until ticked) or *none*. Consent time,
   source and a text-version hash are stored per cart. IPs are stored only as salted hashes. Data is deleted after
   90 days (configurable). WordPress privacy export/erase is supported. On erase, only a keyed hash of the email

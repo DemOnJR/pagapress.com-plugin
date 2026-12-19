@@ -187,6 +187,49 @@ final class Sequence {
 		return $end_local - $offset_seconds;
 	}
 
+	/**
+	 * Check a sequence before it is saved. Steps keep their slot: a cart's `next_step` points at a slot,
+	 * so re-sorting or compacting slots on save would make carts mid-sequence skip or repeat an email.
+	 * An enabled step that could not work (no subject, or no recovery link) is switched off, its text kept.
+	 *
+	 * @param array $steps List of raw steps in slot order (index 0 = step 1).
+	 * @return array{steps: array, issues: array<int, array{code: string, step: int}>}
+	 */
+	public static function check( array $steps ): array {
+		$steps  = array_values( $steps );
+		$issues = array();
+		$prev   = -1;
+		$prev_n = 0;
+		foreach ( $steps as $i => $s ) {
+			if ( empty( $s['enabled'] ) ) {
+				continue;
+			}
+			$n = $i + 1;
+			if ( '' === trim( (string) ( $s['subject'] ?? '' ) ) ) {
+				$issues[]                 = array( 'code' => 'no_subject', 'step' => $n );
+				$steps[ $i ]['enabled'] = false;
+			}
+			$body = (string) ( $s['body'] ?? '' );
+			if ( false === strpos( $body, '{recovery_link}' ) && false === strpos( $body, '{checkout_button}' ) ) {
+				$issues[]                 = array( 'code' => 'no_link', 'step' => $n );
+				$steps[ $i ]['enabled'] = false;
+			}
+			if ( empty( $steps[ $i ]['enabled'] ) ) {
+				continue;
+			}
+			$minutes = self::to_minutes( (int) ( $s['delay'] ?? 0 ), (string) ( $s['unit'] ?? 'minutes' ) );
+			if ( $minutes < $prev ) {
+				$issues[] = array( 'code' => 'earlier_than_previous', 'step' => $n, 'previous' => $prev_n );
+			}
+			$prev   = max( $prev, $minutes );
+			$prev_n = $n;
+		}
+		return array(
+			'steps'  => $steps,
+			'issues' => $issues,
+		);
+	}
+
 	/** Lost after the sequence is over: last scheduled point + $lost_days. */
 	public static function lost_at( array $steps, int $abandoned_ts, int $lost_days ): int {
 		$last = 0;

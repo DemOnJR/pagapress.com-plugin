@@ -70,7 +70,7 @@ final class Fields {
 				echo '<textarea class="large-text' . ( 'code' === $type ? ' code' : '' ) . '" rows="' . (int) $rows . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"' . $describedby . $placeholder . '>' . esc_textarea( (string) $value ) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				break;
 			case 'json':
-				echo '<textarea class="large-text code" rows="8" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"' . $describedby . '>' . esc_textarea( wp_json_encode( $value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<textarea class="large-text code" data-pagapress-json="1" rows="8" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"' . $describedby . '>' . esc_textarea( wp_json_encode( $value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				break;
 			case 'select':
 				echo '<select id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"' . $describedby . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -102,6 +102,11 @@ final class Fields {
 				$max = isset( $field['max'] ) ? ' max="' . esc_attr( (string) $field['max'] ) . '"' : '';
 				$stp = isset( $field['step'] ) ? ' step="' . esc_attr( (string) $field['step'] ) . '"' : '';
 				echo '<input type="number" class="small-text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '"' . $min . $max . $stp . $describedby . ' />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				break;
+			case 'secret':
+				// Write-only: the saved value is never printed back into the page. Blank keeps it.
+				$has = is_scalar( $value ) && '' !== (string) $value;
+				echo '<input type="password" class="regular-text" autocomplete="new-password" spellcheck="false" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value=""' . $describedby . ' placeholder="' . esc_attr( $has ? __( 'Saved. Leave blank to keep it.', 'pagapress' ) : __( 'Not set', 'pagapress' ) ) . '" />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				break;
 			case 'email':
 			case 'url':

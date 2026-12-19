@@ -528,6 +528,9 @@ final class AdminPage {
 
 	private function tab_settings(): void {
 		$module = $this->s->module;
+		if ( isset( $_GET['saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'pagapress' ) . '</p></div>';
+		}
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="pagapress-settings-form">';
 		wp_nonce_field( 'pagapress_save_settings' );
 		echo '<input type="hidden" name="action" value="pagapress_save_settings" /><input type="hidden" name="tab" value="' . esc_attr( Module::ID ) . '" />';
