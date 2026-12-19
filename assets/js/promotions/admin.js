@@ -180,8 +180,11 @@
 		}
 		var table = h('table', { 'class': 'widefat striped kp-table' });
 		var head = h('tr');
-		['Promotion', 'Type / phase', 'Status', 'Schedule', 'Priority', 'Stacking', 'Orders', 'Discount given', 'Revenue', ''].forEach(function (c) {
-			head.appendChild(h('th', { scope: 'col', text: c }));
+		// "Order totals" is the full value of orders that used the promotion, not money the promotion added:
+		// it is labelled so it is never read as (or compared with) the added revenue of bumps and offers.
+		var TIPS = { 'Order totals': 'Total value of the orders that used this promotion. This is not extra revenue caused by the discount.' };
+		['Promotion', 'Type / phase', 'Status', 'Schedule', 'Priority', 'Stacking', 'Orders', 'Discount given', 'Order totals', ''].forEach(function (c) {
+			head.appendChild(h('th', TIPS[c] ? { scope: 'col', text: c, title: TIPS[c] } : { scope: 'col', text: c }));
 		});
 		table.appendChild(h('thead', {}, head));
 		var body = h('tbody');

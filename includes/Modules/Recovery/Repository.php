@@ -344,13 +344,14 @@ final class Repository {
 			$args[]  = $like;
 			$args[]  = $like;
 		}
+		// Dates are site-timezone days, converted to GMT bounds the same way as the stats.
 		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $q['from'] ) ) {
 			$where[] = 'created_gmt >= %s';
-			$args[]  = $q['from'] . ' 00:00:00';
+			$args[]  = Stats::day_bounds_gmt( (string) $q['from'], (string) $q['from'], Stats::site_tz() )[0];
 		}
 		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $q['to'] ) ) {
 			$where[] = 'created_gmt <= %s';
-			$args[]  = $q['to'] . ' 23:59:59';
+			$args[]  = Stats::day_bounds_gmt( (string) $q['to'], (string) $q['to'], Stats::site_tz() )[1];
 		}
 		$orderby = in_array( $q['orderby'], array( 'id', 'email', 'total', 'status', 'last_activity_gmt', 'created_gmt', 'next_send_gmt', 'abandoned_at_gmt' ), true ) ? $q['orderby'] : 'last_activity_gmt';
 		$order   = 'ASC' === strtoupper( (string) $q['order'] ) ? 'ASC' : 'DESC';

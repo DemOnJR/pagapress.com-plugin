@@ -213,8 +213,26 @@ final class Repository {
 		if ( ! self::exists( $id ) ) {
 			return;
 		}
-		$current = (float) get_post_meta( $id, $key, true );
-		update_post_meta( $id, $key, (string) round( $current + $by, 6 ) );
+		// One atomic UPDATE so two shoppers accepting at the same moment both count (read-then-write lost one).
+		global $wpdb;
+		$updated = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic counter; post meta cache is cleared below.
+			$wpdb->prepare(
+				"UPDATE {$wpdb->postmeta} SET meta_value = ROUND(CAST(meta_value AS DECIMAL(20,6)) + %f, 6) WHERE post_id = %d AND meta_key = %s",
+				$by,
+				$id,
+				$key
+			)
+		);
+		if ( ! $updated && ! metadata_exists( 'post', $id, $key ) ) {
+			add_post_meta( $id, $key, (string) round( $by, 6 ), true ) || self::increment_existing( $id, $key, $by );
+		}
+		wp_cache_delete( $id, 'post_meta' );
+	}
+
+	/** add_post_meta() lost a race to another first increment: add on top of it. */
+	private static function increment_existing( int $id, string $key, float $by ): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_value = ROUND(CAST(meta_value AS DECIMAL(20,6)) + %f, 6) WHERE post_id = %d AND meta_key = %s", $by, $id, $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic counter.
 	}
 
 	/**

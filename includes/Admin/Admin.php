@@ -89,7 +89,8 @@ final class Admin {
 
 	private static function current_tab(): string {
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'modules'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		return ( 'modules' === $tab || self::$plugin->module( $tab ) ) ? $tab : 'modules';
+		// A disabled module's tab is not reachable by URL (its settings are kept, just not editable while it is off).
+		return ( 'modules' === $tab || ( self::$plugin->module( $tab ) && Settings::module_enabled( $tab ) ) ) ? $tab : 'modules';
 	}
 
 	public static function render_settings(): void {
@@ -180,16 +181,43 @@ final class Admin {
 				Settings::set_module_enabled( $id, isset( $_POST['modules'][ $id ] ) );
 			}
 			\PagaPress\Install::create_tables();
-		} elseif ( self::$plugin->module( $tab ) ) {
+		} elseif ( self::$plugin->module( $tab ) && Settings::module_enabled( $tab ) ) {
 			$module = self::$plugin->module( $tab );
 			$raw    = isset( $_POST[ $tab ] ) && is_array( $_POST[ $tab ] ) ? $_POST[ $tab ] : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Sanitized per field by Settings::sanitize() below, which wp_unslash()es each value itself.
-			$values = Settings::sanitize( $module->fields(), $raw );
+			$values = Settings::sanitize( $module->fields(), $raw, $module->defaults(), Settings::module( $tab ) );
 			$values = (array) apply_filters( 'pagapress_sanitize_settings_' . $tab, $values, $raw );
 			Settings::update_module( $tab, $values );
 			do_action( 'pagapress_settings_saved_' . $tab, $values );
 		}
 
-		wp_safe_redirect( add_query_arg( array( 'page' => 'pagapress-settings', 'tab' => $tab, 'saved' => 1 ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect( self::return_url( (string) wp_get_referer(), $tab ) );
 		exit;
+	}
+
+	/**
+	 * Where to go after saving settings: back to the PagaPress screen the form was on (e.g. the Affiliates
+	 * page's Settings tab), else the Settings screen's tab.
+	 *
+	 * @param string $referer Referring URL.
+	 * @param string $tab     Settings tab saved.
+	 */
+	public static function return_url( string $referer, string $tab ): string {
+		$fallback = add_query_arg( array( 'page' => 'pagapress-settings', 'tab' => $tab, 'saved' => 1 ), admin_url( 'admin.php' ) );
+		$query    = (string) wp_parse_url( $referer, PHP_URL_QUERY );
+		$path     = (string) wp_parse_url( $referer, PHP_URL_PATH );
+		if ( '' === $query || '' === $path || '/admin.php' !== substr( $path, -10 ) ) {
+			return $fallback;
+		}
+		parse_str( $query, $q );
+		$page = isset( $q['page'] ) && is_string( $q['page'] ) ? $q['page'] : '';
+		if ( 0 !== strpos( $page, 'pagapress' ) || 'pagapress-settings' === $page ) {
+			return $fallback;
+		}
+		$keep = array( 'page' => sanitize_key( $page ) );
+		if ( isset( $q['tab'] ) && is_string( $q['tab'] ) ) {
+			$keep['tab'] = sanitize_key( $q['tab'] );
+		}
+		$keep['saved'] = 1;
+		return add_query_arg( $keep, admin_url( 'admin.php' ) );
 	}
 }

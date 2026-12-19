@@ -202,7 +202,7 @@ final class Module extends AbstractModule {
 			array( 'type' => 'heading', 'label' => __( 'SMS (Twilio)', 'pagapress' ), 'help' => __( 'Optional. Shoppers must tick an SMS consent checkbox. Max one SMS per cart, never during quiet hours (store timezone). Enable SMS per step in the sequence editor.', 'pagapress' ) ),
 			array( 'key' => 'sms_enabled', 'type' => 'checkbox', 'label' => __( 'Enable SMS reminders', 'pagapress' ), 'default' => false ),
 			array( 'key' => 'twilio_sid', 'type' => 'text', 'label' => __( 'Twilio Account SID', 'pagapress' ), 'default' => '' ),
-			array( 'key' => 'twilio_token', 'type' => 'text', 'label' => __( 'Twilio Auth token', 'pagapress' ), 'default' => '' ),
+			array( 'key' => 'twilio_token', 'type' => 'secret', 'label' => __( 'Twilio Auth token', 'pagapress' ), 'default' => '' ),
 			array( 'key' => 'twilio_from', 'type' => 'text', 'label' => __( 'From number / Messaging Service SID', 'pagapress' ), 'placeholder' => '+15550100000', 'default' => '' ),
 			array( 'key' => 'sms_consent_text', 'type' => 'text', 'label' => __( 'SMS consent checkbox label', 'pagapress' ), 'default' => $d['sms_consent_text'] ),
 			array( 'key' => 'sms_quiet_start', 'type' => 'number', 'label' => __( 'Quiet hours start (0-23)', 'pagapress' ), 'min' => 0, 'max' => 23, 'default' => 21 ),

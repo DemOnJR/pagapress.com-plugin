@@ -124,9 +124,8 @@ final class Conversion {
 				'order_total'   => $total,
 				'next_send_gmt' => null,
 			);
-			if ( Status::RECOVERED === $target ) {
-				$data['discount_cost'] = $this->recovery_discount( $order );
-			}
+			// A recovery coupon can be used without a click (code typed in), so record the cost on converted carts too.
+			$data['discount_cost'] = $this->recovery_discount( $order );
 			if ( ! $repo->transition( $cart, $target, $data ) ) {
 				continue;
 			}

@@ -45,7 +45,7 @@ Autoload: `PagaPress\Foo\Bar` → `includes/Foo/Bar.php`.
 ## 2. Core contracts (all modules MUST use these)
 - **Module** implements `PagaPress\Modules\ModuleInterface` (extend `AbstractModule`):
   `id()`, `title()`, `description()`, `defaults(): array`, `fields(): array` (settings schema), `tables(string $prefix, string $collate): array` (CREATE TABLE SQL for dbDelta), `boot(): void` (only called when enabled and not bypassed for front-end), `admin_boot(): void` (always in admin when enabled), `admin_pages(): array` (`[['slug'=>..,'title'=>..,'render'=>callable]]`), `block_support(): string` ('full'|'partial'|'none').
-- **Settings schema field**: `['key','type','label','help'?,'options'?,'min'?,'max'?,'placeholder'?,'section'?]`; types: `text,textarea,html,checkbox,select,multiselect,number,color,email,url,code,products,categories,roles,json`. Sanitized centrally by `Settings::sanitize_field()`.
+- **Settings schema field**: `['key','type','label','help'?,'options'?,'min'?,'max'?,'placeholder'?,'section'?]`; types: `text,secret,textarea,html,checkbox,select,multiselect,number,color,email,url,code,products,categories,roles,json` (`secret` is write-only: never printed back, blank keeps the saved value). Sanitized centrally by `Settings::sanitize_field()`.
 - Read options: `$this->opt('key')` (merged with defaults). Global: `PagaPress\Settings::get($module, $key)`.
 - **Front AJAX**: `PagaPress\Ajax::front('bump_toggle', [$this,'ajax_toggle'])` → URL from JS `pagapressFront.ajax.replace('%%endpoint%%','pagapress_bump_toggle')`; nonce field `nonce`, action `pagapress-front` (`Ajax::verify()`); reply with `wp_send_json_success/error`.
 - **Admin AJAX/REST**: REST namespace `pagapress/v1`, permission `current_user_can('manage_woocommerce')`.
