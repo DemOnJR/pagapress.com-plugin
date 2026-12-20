@@ -74,6 +74,10 @@ final class Overview {
 		self::render_revenue( $enabled );
 		self::render_checklist( $enabled );
 		self::render_tools( $pages, $enabled );
+
+		echo '<p class="pagapress-support">' . esc_html__( 'PagaPress is free and open source, with every feature included.', 'pagapress' )
+			. ' <a href="https://pagapress.com/docs/" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Documentation', 'pagapress' ) . '</a> · '
+			. '<a href="' . esc_url( PAGAPRESS_SUPPORT_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Support / Donate', 'pagapress' ) . '</a></p>';
 	}
 
 	/**

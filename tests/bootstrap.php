@@ -8,6 +8,7 @@ define( 'ABSPATH', __DIR__ . '/' );
 define( 'PAGAPRESS_DIR', dirname( __DIR__ ) . '/' );
 define( 'PAGAPRESS_URL', 'http://example.test/wp-content/plugins/pagapress/' );
 define( 'PAGAPRESS_VERSION', 'test' );
+define( 'PAGAPRESS_SUPPORT_URL', 'https://example.test/support' );
 define( 'PAGAPRESS_FILE', PAGAPRESS_DIR . 'pagapress.php' );
 
 spl_autoload_register(

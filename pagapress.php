@@ -3,7 +3,7 @@
  * Plugin Name:       PagaPress – Checkout, Cart Recovery & Order Bumps for WooCommerce
  * Plugin URI:        https://pagapress.com/
  * Description:       All-in-one, compatibility-first WooCommerce checkout: modern skins, one-page/multi-step layouts, field editor, keyless address autocomplete, order bumps, side cart with rewards, post-purchase offers, cart abandonment recovery and honest analytics.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            PagaPress
@@ -21,7 +21,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PAGAPRESS_VERSION', '1.1.0' );
+define( 'PAGAPRESS_VERSION', '1.2.0' );
+define( 'PAGAPRESS_SUPPORT_URL', 'https://github.com/sponsors/DemOnJR' );
 define( 'PAGAPRESS_FILE', __FILE__ );
 define( 'PAGAPRESS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PAGAPRESS_URL', plugin_dir_url( __FILE__ ) );

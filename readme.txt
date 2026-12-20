@@ -1,14 +1,15 @@
 === PagaPress – Checkout, Cart Recovery & Order Bumps for WooCommerce ===
 Contributors: CHANGE-ME
+Donate link: https://github.com/sponsors/DemOnJR
 Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-All-in-one WooCommerce checkout: one-page or multi-step, side cart, order bumps, cart recovery, promotions, delivery slots. No licence, all free.
+All-in-one WooCommerce checkout: one-page or multi-step, side cart, order bumps, cart recovery, promotions, delivery slots. Free and open source, with no paid version.
 
 == Description ==
 
@@ -110,6 +111,15 @@ Used only if you add webhook URLs in **Cart recovery**. Your server sends cart e
 
 == Changelog ==
 
+= 1.2.0 =
+* New: PagaPress is free and open source with no paid version. A "Support" link on the Plugins screen and the Overview page leads to the project's donation page.
+* New: Checkout protection module. It limits repeated payment attempts, locks out card-testing bots and can require a checkout token.
+* New: grouped admin menu with a page per tool, an Overview page with alerts, and statistics for every tool (order bumps, after-purchase offers, promotions, cart recovery, affiliates).
+* New: ready-made templates and a live preview for order bumps, recovery emails and promotions.
+* New: custom checkout fields follow their display rules, order, placeholder and default value on the Checkout block (WooCommerce 9.9+).
+* New: orders paid with Apple Pay, Google Pay and other express buttons are no longer blocked by required custom fields. The buyer is asked for the answers on the confirmation page.
+* Fixed: 12 bugs found in the December 2026 review.
+
 = 1.1.0 =
 * New: Delivery and pickup slots module with capacity, cutoffs, holidays and slot fees.
 * New: Promotions module (buy X get Y, quantity tiers, cart discounts, free shipping, gifts, promo links, exit-intent coupon). Discounts are tax-correct, and the side-cart reward discount is now a coupon line instead of a negative fee.
@@ -123,6 +133,9 @@ Used only if you add webhook URLs in **Cart recovery**. Your server sends cart e
 * First release: checkout designs and layouts, field editor, address autocomplete, order bumps, side cart, post-purchase offers, cart recovery, analytics and diagnostics.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Adds checkout protection, a reorganised admin with statistics per tool, and display rules on the Checkout block.
 
 = 1.1.0 =
 Adds delivery slots, promotions and affiliates (the new modules are off or rule-free until you configure them). Database tables are created automatically.

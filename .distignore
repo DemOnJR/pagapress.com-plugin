@@ -49,3 +49,11 @@ GEMINI.md
 .copilot/
 .vscode/
 .idea/
+
+# Repository files
+.github/
+CONTRIBUTING.md
+SECURITY.md
+CODE_OF_CONDUCT.md
+SPEC.md
+renovate.json

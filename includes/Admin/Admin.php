@@ -42,6 +42,18 @@ final class Admin {
 		add_filter( 'submenu_file', array( __CLASS__, 'submenu_file' ), 10, 2 );
 		add_action( 'current_screen', array( __CLASS__, 'hidden_page_title' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( PAGAPRESS_FILE ), array( __CLASS__, 'action_links' ) );
+		add_filter( 'plugin_row_meta', array( __CLASS__, 'row_meta' ), 10, 2 );
+	}
+
+	/** Docs and the donation page, beside the plugin's version on the Plugins screen. */
+	public static function row_meta( $links, $file ) {
+		if ( plugin_basename( PAGAPRESS_FILE ) !== $file ) {
+			return $links;
+		}
+		$links   = (array) $links;
+		$links[] = '<a href="https://pagapress.com/docs/" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Documentation', 'pagapress' ) . '</a>';
+		$links[] = '<a href="' . esc_url( PAGAPRESS_SUPPORT_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Support / Donate', 'pagapress' ) . '</a>';
+		return $links;
 	}
 
 	public static function action_links( array $links ): array {

@@ -1,7 +1,7 @@
 # PagaPress — Spec & Architecture
 
 All-in-one WooCommerce checkout suite built to fix what users complain about in CheckoutWC and the
-cart-abandonment plugins (see `../checkoutwc-research/research/00-SYNTHESIS.md` and `r5-cart-abandonment.md`).
+cart-abandonment plugins (from research notes kept outside this repository).
 
 Slug `pagapress` · text domain `pagapress` · PHP namespace `PagaPress\` · prefix `pagapress_` · PHP 7.4+ · WP 6.3+ · WC 8.2+ · GPL-2.0+.
 
