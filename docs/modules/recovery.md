@@ -51,6 +51,10 @@ carts are never counted in statistics.
   outside the holdout with the holdout group ("incremental uplift"), shown once the holdout has at least 10 carts.
   Ineligible carts (no email, below the minimum, excluded) are in neither group. The recovery rate is recovered carts
   divided by carts that were actually emailed. All figures count the carts abandoned in the chosen range, in site time.
+* **Overview tab**: those figures for the last 7, 30 or 90 days with the change against the period before, then
+  results per email (sent, clicked, recovered, revenue; a recovered order counts for the last email clicked), the
+  most abandoned products, and why carts were not emailed (cart rules, holdout, emails skipped when due). The
+  **Carts** tab is the list with filters, search and bulk actions.
 * **Privacy**: consent modes *notice* (default), *checkbox* (nothing is stored until ticked) or *none*. Consent time,
   source and a text-version hash are stored per cart. IPs are stored only as salted hashes. Data is deleted after
   90 days (configurable). WordPress privacy export/erase is supported. On erase, only a keyed hash of the email

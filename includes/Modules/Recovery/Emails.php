@@ -232,7 +232,7 @@ final class Emails {
 		) . '</p>';
 		$body   .= '<p>' . esc_html__( 'Email:', 'pagapress' ) . ' ' . esc_html( (string) $cart['email'] ) . ( $cart['phone'] ? ' &middot; ' . esc_html__( 'Phone:', 'pagapress' ) . ' ' . esc_html( (string) $cart['phone'] ) : '' ) . '</p>';
 		$body   .= $this->items_html( $cart );
-		$body   .= '<p><a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&cart=' . (int) $cart['id'] ) ) . '">' . esc_html__( 'View cart in PagaPress', 'pagapress' ) . '</a></p>';
+		$body   .= '<p><a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=carts&cart=' . (int) $cart['id'] ) ) . '">' . esc_html__( 'View cart in PagaPress', 'pagapress' ) . '</a></p>';
 		$html    = WC()->mailer()->wrap_message( __( 'High-value cart abandoned', 'pagapress' ), $body );
 		$this->deliver( $to, $subject, $html );
 	}

@@ -127,7 +127,7 @@ final class CartsTable extends \WP_List_Table {
 	}
 
 	protected function column_email( $item ): string {
-		$detail = admin_url( 'admin.php?page=pagapress-recovery&cart=' . (int) $item['id'] );
+		$detail = admin_url( 'admin.php?page=pagapress-recovery&tab=carts&cart=' . (int) $item['id'] );
 		$who    = '' !== $item['email'] ? $item['email'] : ( '' !== $item['phone'] ? $item['phone'] : __( '(anonymous)', 'pagapress' ) );
 		$name   = trim( $item['first_name'] . ' ' . $item['last_name'] );
 		$out    = '<strong><a class="row-title" href="' . esc_url( $detail ) . '">' . esc_html( $who ) . '</a></strong>';
@@ -145,7 +145,7 @@ final class CartsTable extends \WP_List_Table {
 			return '<a href="' . esc_url( $url ) . '"' . ( $class ? ' class="' . esc_attr( $class ) . '"' : '' ) . '>' . esc_html( $label ) . '</a>';
 		};
 		$a = array(
-			'view' => '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&cart=' . $id ) ) . '">' . esc_html__( 'View', 'pagapress' ) . '</a>',
+			'view' => '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=carts&cart=' . $id ) ) . '">' . esc_html__( 'View', 'pagapress' ) . '</a>',
 		);
 		if ( in_array( $item['status'], array( Status::ACTIVE, Status::ABANDONED ), true ) && '' !== $item['email'] ) {
 			$a['send_now'] = $link( 'send_now', __( 'Send next now', 'pagapress' ) );

@@ -78,7 +78,8 @@ final class Hub {
 				'title'       => __( 'Offers', 'pagapress' ),
 				'description' => __( 'What you offer shoppers on top of their cart: order bumps and after-purchase offers.', 'pagapress' ),
 				'tabs'        => array(
-					self::tab( 'bumps', __( 'Order bumps', 'pagapress' ), 'pagapress-bumps', array(), 'screen', array( 'bumps' ) ),
+					self::tab( 'all', __( 'All offers', 'pagapress' ), 'pagapress-bumps', array(), 'core', array( 'bumps', 'upsells' ) ),
+					self::tab( 'bumps', __( 'Order bumps', 'pagapress' ), 'pagapress-bumps', array( 'tab' => 'bumps' ), 'screen', array( 'bumps' ) ),
 					self::tab( 'upsells', __( 'After-purchase offers', 'pagapress' ), 'pagapress-upsells', array(), 'screen', array( 'upsells' ) ),
 					self::tab( 'content', __( 'Thank-you content', 'pagapress' ), 'pagapress-upsells', array( 'tab' => 'content' ), 'screen', array( 'upsells' ) ),
 					self::tab( 'settings', __( 'Settings', 'pagapress' ), 'pagapress-bumps', array( 'tab' => 'settings' ), 'settings', array( 'bumps', 'upsells' ) ),
@@ -102,7 +103,8 @@ final class Hub {
 				'title'       => __( 'Cart recovery', 'pagapress' ),
 				'description' => __( 'Emails shoppers who leave a cart, stops the moment they buy, and shows what it brought back.', 'pagapress' ),
 				'tabs'        => array(
-					self::tab( 'carts', __( 'Carts', 'pagapress' ), 'pagapress-recovery', array(), 'screen', array( 'recovery' ) ),
+					self::tab( 'overview', __( 'Overview', 'pagapress' ), 'pagapress-recovery', array(), 'screen', array( 'recovery' ) ),
+					self::tab( 'carts', __( 'Carts', 'pagapress' ), 'pagapress-recovery', array( 'tab' => 'carts' ), 'screen', array( 'recovery' ) ),
 					self::tab( 'sequence', __( 'Emails', 'pagapress' ), 'pagapress-recovery', array( 'tab' => 'sequence' ), 'screen', array( 'recovery' ) ),
 					self::tab( 'health', __( 'Health', 'pagapress' ), 'pagapress-recovery', array( 'tab' => 'health' ), 'screen', array( 'recovery' ) ),
 					self::tab( 'settings', __( 'Settings', 'pagapress' ), 'pagapress-recovery', array( 'tab' => 'settings' ), 'settings', array( 'recovery' ) ),
@@ -175,8 +177,8 @@ final class Hub {
 	}
 
 	/**
-	 * Pages and tabs available with the given modules switched on. A screen tab needs all its modules, a settings tab
-	 * any of them; a page without tabs left is dropped. Core tabs (no modules) are always there.
+	 * Pages and tabs available with the modules switched on. A screen tab needs all its modules; settings and core
+	 * tabs need any of them (core tabs without modules are always there). A page without tabs left is dropped.
 	 *
 	 * @param string[] $enabled Enabled module ids.
 	 */
@@ -186,9 +188,10 @@ final class Hub {
 			$tabs = array();
 			foreach ( $page['tabs'] as $tab ) {
 				$have = array_intersect( $tab['modules'], $enabled );
-				$ok   = ! $tab['modules'] || ( 'settings' === $tab['kind'] ? (bool) $have : count( $have ) === count( $tab['modules'] ) );
+				$any  = 'screen' !== $tab['kind'];
+				$ok   = ! $tab['modules'] || ( $any ? (bool) $have : count( $have ) === count( $tab['modules'] ) );
 				if ( $ok ) {
-					$tab['modules'] = 'settings' === $tab['kind'] ? array_values( $have ) : $tab['modules'];
+					$tab['modules'] = $any ? array_values( $have ) : $tab['modules'];
 					$tabs[]         = $tab;
 				}
 			}

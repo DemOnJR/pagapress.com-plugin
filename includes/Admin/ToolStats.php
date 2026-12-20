@@ -53,6 +53,23 @@ final class ToolStats {
 		);
 	}
 
+	/**
+	 * The same range as local calendar dates (Y-m-d, inclusive), for tools that filter by site day.
+	 *
+	 * @return array{from:string,to:string,prev_from:string,prev_to:string}
+	 */
+	public static function local_dates( int $days, int $now, int $offset = 0 ): array {
+		$days  = max( 1, $days );
+		$local = $now + $offset;
+		$today = $local - ( ( $local % self::DAY ) + self::DAY ) % self::DAY;
+		return array(
+			'from'      => gmdate( 'Y-m-d', $today - ( $days - 1 ) * self::DAY ),
+			'to'        => gmdate( 'Y-m-d', $today ),
+			'prev_from' => gmdate( 'Y-m-d', $today - ( 2 * $days - 1 ) * self::DAY ),
+			'prev_to'   => gmdate( 'Y-m-d', $today - $days * self::DAY ),
+		);
+	}
+
 	/** Percentage, null when there is nothing to divide by. */
 	public static function rate( float $num, float $den ): ?float {
 		return $den > 0 ? round( $num / $den * 100, 1 ) : null;
@@ -80,7 +97,7 @@ final class ToolStats {
 	 */
 	public static function revenue_by_tool( array $totals, array $enabled ): array {
 		$defs = array(
-			array( 'bumps', 'bumps', __( 'Order bumps', 'pagapress' ), 'bump_revenue', 'added', 'pagapress-bumps', array() ),
+			array( 'bumps', 'bumps', __( 'Order bumps', 'pagapress' ), 'bump_revenue', 'added', 'pagapress-bumps', array( 'tab' => 'bumps' ) ),
 			array( 'upsells', 'upsells', __( 'After-purchase offers', 'pagapress' ), 'upsell_revenue', 'added', 'pagapress-upsells', array() ),
 			array( 'recovery', 'recovery', __( 'Recovered carts', 'pagapress' ), 'cart_recovered', 'added', 'pagapress-recovery', array() ),
 			array( 'next_coupon', 'upsells', __( 'Next-order coupons (orders that used one)', 'pagapress' ), 'next_coupon_redeemed', 'influenced', 'pagapress-bumps', array( 'tab' => 'settings' ) ),

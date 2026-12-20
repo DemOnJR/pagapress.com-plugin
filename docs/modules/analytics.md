@@ -63,11 +63,13 @@ Code: SQL in `Repository`, math (rates, AOV, deltas, ranges, series) in `Metrics
 The events recorded here also feed each tool's own page, with one rule everywhere (`PagaPress\Admin\ToolStats`):
 the last 7, 30 or 90 local days (today included, `?days=`), compared with the period of the same length just before.
 
+- **Offers → All offers** (the Offers page's first tab): every order bump and after-purchase offer in one list with the same columns (shown, accepted, accept rate, orders, revenue added), sorted by revenue, plus a short guide to which kind of offer fits which goal.
 - **Offers → Order bumps**: views, accepts, accept rate, bump revenue (cards and per-bump columns).
 - **Offers → After-purchase offers**: offers shown, accepted, accept rate, paid revenue (cards and per-offer columns), and next-order coupons issued, used, use rate and the totals of orders that used one.
-- **Discounts**: orders with a discount, share of all orders, discount given, average discount.
+- **Discounts**: orders with a discount, discount given, average discount and order totals, and the same figures per promotion in the list. These come from the promotions' own usage table, so they work with Reports off too; an order that used two promotions counts once in the cards.
+- **Cart recovery → Overview**: abandoned carts, recovered orders, recovery rate, recovered revenue, revenue per email, discount cost and holdout uplift, all for the carts abandoned in the range (from the recovery tables, so Reports is not needed). Below: each email's sent, clicked and recovered figures (a recovered order counts for the last email clicked), the most abandoned products, and why carts were not emailed (cart rules, holdout, and emails skipped on send).
 - **Overview**: what each tool did in the last 30 days. *Added* rows (bump lines, paid after-purchase orders, recovered orders) add up to "Added by PagaPress"; *Influenced* rows (whole orders with a next-order coupon or an affiliate referral) overlap and are not added; *Cost* is discounts given.
 
-With Reports off there are no dated events: the bump list shows its all-time counters and the other pages say how to turn Reports on.
+With Reports off there are no dated events: the bump list shows its all-time counters, All offers shows the list without figures, and the offer pages say how to turn Reports on.
 
 The Overview's "Needs your attention" list comes from `pagapress_overview_alerts`: cart recovery (scheduler not running, every email switched off, failed sends in the last 7 days, no valid From address), Diagnostics (safe mode, warning-level conflicts), order bumps and after-purchase offers whose product cannot be sold, and tools that only work with the classic checkout while the page uses the Checkout block.
