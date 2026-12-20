@@ -130,19 +130,52 @@ final class Shell {
 	/**
 	 * A row of number cards.
 	 *
-	 * @param array $cards List of [label, value, note?].
+	 * @param array  $cards List of [label, value, note?, delta?]: delta is the % change against the previous period
+	 *                      (null = no previous data); leave it out for cards without a comparison.
+	 * @param string $label Accessible name of the group.
+	 * @param int    $days  Range length, for "vs previous N days".
 	 */
-	public static function cards( array $cards, string $label = '' ): void {
+	public static function cards( array $cards, string $label = '', int $days = 0 ): void {
 		echo '<div class="pagapress-cards" role="list"' . ( $label ? ' aria-label="' . esc_attr( $label ) . '"' : '' ) . '>';
 		foreach ( $cards as $c ) {
 			echo '<div class="pagapress-card" role="listitem"><div class="pagapress-card__label">' . esc_html( (string) $c[0] ) . '</div>';
 			echo '<div class="pagapress-card__value">' . esc_html( (string) $c[1] ) . '</div>';
+			if ( array_key_exists( 3, $c ) && $days ) {
+				$d = $c[3];
+				if ( null === $d ) {
+					/* translators: %d: number of days */
+					$text  = sprintf( __( 'no data for the previous %d days', 'pagapress' ), $days );
+					$class = '';
+				} else {
+					/* translators: 1: signed percentage, 2: number of days */
+					$text  = sprintf( __( '%1$s vs previous %2$d days', 'pagapress' ), ( $d > 0 ? '+' : '' ) . number_format_i18n( $d, 1 ) . '%', $days );
+					$class = $d > 0 ? ' is-up' : ( $d < 0 ? ' is-down' : '' );
+				}
+				echo '<div class="pagapress-card__delta' . esc_attr( $class ) . '">' . esc_html( $text ) . '</div>';
+			}
 			if ( ! empty( $c[2] ) ) {
 				echo '<div class="pagapress-card__note">' . esc_html( (string) $c[2] ) . '</div>';
 			}
 			echo '</div>';
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * Last 7 / 30 / 90 days switch, keeping the page and tab.
+	 *
+	 * @param int   $days Current range.
+	 * @param array $keep Query args to keep (page, tab).
+	 */
+	public static function range_picker( int $days, array $keep ): void {
+		echo '<div class="pagapress-range" role="group" aria-label="' . esc_attr__( 'Date range', 'pagapress' ) . '">';
+		foreach ( ToolStats::RANGES as $d ) {
+			$url = add_query_arg( array_merge( $keep, array( 'days' => $d ) ), admin_url( 'admin.php' ) );
+			/* translators: %d: number of days */
+			$text = sprintf( __( 'Last %d days', 'pagapress' ), $d );
+			echo '<a class="button' . ( $d === $days ? ' button-primary' : '' ) . '" href="' . esc_url( $url ) . '"' . ( $d === $days ? ' aria-current="true"' : '' ) . '>' . esc_html( $text ) . '</a> ';
+		}
+		echo '<span class="description">' . esc_html__( 'Site time, today included.', 'pagapress' ) . '</span></div>';
 	}
 
 	/** An empty state: what this is for, and the one thing to do next. */

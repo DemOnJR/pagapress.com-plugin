@@ -176,6 +176,57 @@ final class OfferAdmin {
 	}
 
 	/** Page `pagapress-upsells`: tabs "Post-purchase offers" and "Thank-you content". */
+	/**
+	 * Range switch and cards (offers, then next-order coupons). Returns per-offer figures for the range, or null
+	 * without Reports.
+	 */
+	private static function render_stats(): ?array {
+		$ts = \PagaPress\Admin\ToolStats::class;
+		if ( ! $ts::available() ) {
+			echo '<p class="description">' . esc_html__( 'Turn on Reports (PagaPress → Modules) to see how often each offer is shown, accepted and paid.', 'pagapress' ) . '</p>';
+			return null;
+		}
+		$days   = $ts::days( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display filter.
+		$events = array( 'upsell_view', 'upsell_accept', 'upsell_revenue', 'next_coupon_issued', 'next_coupon_redeemed' );
+		$p      = $ts::period( $events, $days );
+		$c      = $p['cur'];
+		$v      = $p['prev'];
+		\PagaPress\Admin\Shell::range_picker( $days, array( 'page' => 'pagapress-upsells' ) );
+		$card = static function ( string $label, string $event, string $field = 'count', string $note = '' ) use ( $ts, $c, $v ) {
+			$cur = $ts::get( $c, $event, $field );
+			return $ts::card( $label, 'sum' === $field ? $ts::money( $cur ) : number_format_i18n( $cur ), $cur, $ts::get( $v, $event, $field ), $note );
+		};
+		$rate_c = $ts::rate( $ts::get( $c, 'upsell_accept' ), $ts::get( $c, 'upsell_view' ) );
+		$rate_p = $ts::rate( $ts::get( $v, 'upsell_accept' ), $ts::get( $v, 'upsell_view' ) );
+		echo '<h2>' . esc_html__( 'After-purchase offers', 'pagapress' ) . '</h2>';
+		\PagaPress\Admin\Shell::cards(
+			array(
+				$card( __( 'Offers shown', 'pagapress' ), 'upsell_view' ),
+				$card( __( 'Accepted', 'pagapress' ), 'upsell_accept' ),
+				$ts::card( __( 'Accept rate', 'pagapress' ), $ts::pct( $rate_c ), (float) $rate_c, (float) $rate_p, __( 'Accepted ÷ shown', 'pagapress' ) ),
+				$card( __( 'Paid revenue', 'pagapress' ), 'upsell_revenue', 'sum', __( 'Linked orders that were paid', 'pagapress' ) ),
+			),
+			__( 'After-purchase offer results', 'pagapress' ),
+			$days
+		);
+		echo '<h2>' . esc_html__( 'Next-order coupons', 'pagapress' ) . '</h2>';
+		$red_c = $ts::rate( $ts::get( $c, 'next_coupon_redeemed' ), $ts::get( $c, 'next_coupon_issued' ) );
+		$red_p = $ts::rate( $ts::get( $v, 'next_coupon_redeemed' ), $ts::get( $v, 'next_coupon_issued' ) );
+		\PagaPress\Admin\Shell::cards(
+			array(
+				$card( __( 'Coupons issued', 'pagapress' ), 'next_coupon_issued' ),
+				$card( __( 'Coupons used', 'pagapress' ), 'next_coupon_redeemed' ),
+				$ts::card( __( 'Use rate', 'pagapress' ), $ts::pct( $red_c ), (float) $red_c, (float) $red_p, __( 'Used ÷ issued in the same period', 'pagapress' ) ),
+				$card( __( 'Orders with a coupon', 'pagapress' ), 'next_coupon_redeemed', 'sum', __( 'Totals of the orders that used one', 'pagapress' ) ),
+			),
+			__( 'Next-order coupon results', 'pagapress' ),
+			$days
+		);
+		/* translators: %d: number of days */
+		echo '<h2>' . esc_html( sprintf( __( 'Offers (figures for the last %d days)', 'pagapress' ), $days ) ) . '</h2>';
+		return $ts::by_object( array( 'upsell_view', 'upsell_accept', 'upsell_revenue' ), $p['range']['from'], $p['range']['to'] );
+	}
+
 	public static function render_list(): void {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
@@ -190,6 +241,7 @@ final class OfferAdmin {
 			return;
 		}
 		echo '<p>' . esc_html__( 'One offer is shown on the thank-you page of paid, processing or on-hold orders. Accepting creates a new linked order for the offered product and sends the customer to its payment page: it works with every gateway, and gateways with saved cards make it one click. It is not a charge without confirmation.', 'pagapress' ) . '</p>';
+		$by = self::render_stats();
 		$query = new \WP_Query(
 			array(
 				'post_type'      => Offers::CPT,
@@ -207,7 +259,8 @@ final class OfferAdmin {
 			'fixed'   => '-%s',
 			'price'   => '= %s',
 		);
-		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Offer', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Product', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Discount', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Priority', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Status', 'pagapress' ) . '</th></tr></thead><tbody>';
+		$cols = null === $by ? '' : '<th scope="col">' . esc_html__( 'Shown', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Accepted', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Accept rate', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Paid revenue', 'pagapress' ) . '</th>';
+		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Offer', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Product', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Discount', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Priority', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Status', 'pagapress' ) . '</th>' . $cols . '</tr></thead><tbody>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped parts.
 		foreach ( $query->posts as $post ) {
 			$offer   = Offers::get( $post->ID );
 			$product = $offer['product_id'] ? wc_get_product( $offer['product_id'] ) : null;
@@ -217,7 +270,15 @@ final class OfferAdmin {
 			echo '<td>' . ( $product ? esc_html( wp_strip_all_tags( $product->get_formatted_name() ) ) : '—' ) . ( $product && ! $valid ? ' <span class="pagapress-badge pagapress-badge--lost">' . esc_html__( 'not offerable', 'pagapress' ) . '</span>' : '' ) . '</td>';
 			echo '<td>' . esc_html( sprintf( $types[ $offer['discount_type'] ], $amount ) ) . '</td>';
 			echo '<td>' . esc_html( (string) $offer['priority'] ) . '</td>';
-			echo '<td>' . esc_html( get_post_status_object( $post->post_status ) ? get_post_status_object( $post->post_status )->label : $post->post_status ) . '</td></tr>';
+			echo '<td>' . esc_html( get_post_status_object( $post->post_status ) ? get_post_status_object( $post->post_status )->label : $post->post_status ) . '</td>';
+			if ( null !== $by ) {
+				$shown    = (int) ( $by['upsell_view'][ $post->ID ]['count'] ?? 0 );
+				$accepted = (int) ( $by['upsell_accept'][ $post->ID ]['count'] ?? 0 );
+				echo '<td>' . esc_html( number_format_i18n( $shown ) ) . '</td><td>' . esc_html( number_format_i18n( $accepted ) ) . '</td>';
+				echo '<td>' . esc_html( \PagaPress\Admin\ToolStats::pct( \PagaPress\Admin\ToolStats::rate( $accepted, $shown ) ) ) . '</td>';
+				echo '<td>' . esc_html( \PagaPress\Admin\ToolStats::money( (float) ( $by['upsell_revenue'][ $post->ID ]['sum'] ?? 0 ) ) ) . '</td>';
+			}
+			echo '</tr>';
 		}
 		echo '</tbody></table></div>';
 	}

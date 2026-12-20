@@ -149,6 +149,12 @@ final class AdminPage {
 		$slots = self::slot_labels();
 
 		$this->notice();
+		$dated = \PagaPress\Admin\ToolStats::available();
+		if ( $dated ) {
+			$stats = $this->dated_stats( $stats );
+		} else {
+			\PagaPress\Admin\ToolStats::unavailable_note();
+		}
 		echo '<p class="description">' . esc_html__( 'Views, accepts and revenue are measured from real visits and orders (revenue = bump line totals of placed orders, excluding tax).', 'pagapress' ) . '</p>';
 
 		echo '<table class="widefat striped pagapress-bumps-table"><thead><tr>';
@@ -194,6 +200,48 @@ final class AdminPage {
 			echo '</tr>';
 		}
 		echo '</tbody></table>';
+	}
+
+	/**
+	 * Range switch and cards for all bumps, then per-bump figures for the range in place of the all-time counters.
+	 *
+	 * @param array $stats All-time stats by bump id (keys kept, values replaced).
+	 */
+	private function dated_stats( array $stats ): array {
+		$ts     = \PagaPress\Admin\ToolStats::class;
+		$days   = $ts::days( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display filter.
+		$events = array( 'bump_view', 'bump_accept', 'bump_revenue' );
+		$p      = $ts::period( $events, $days );
+		$c      = $p['cur'];
+		$v      = $p['prev'];
+		\PagaPress\Admin\Shell::range_picker( $days, array( 'page' => 'pagapress-bumps' ) );
+		$rate_c = $ts::rate( $ts::get( $c, 'bump_accept' ), $ts::get( $c, 'bump_view' ) );
+		$rate_p = $ts::rate( $ts::get( $v, 'bump_accept' ), $ts::get( $v, 'bump_view' ) );
+		\PagaPress\Admin\Shell::cards(
+			array(
+				$ts::card( __( 'Bump views', 'pagapress' ), number_format_i18n( $ts::get( $c, 'bump_view' ) ), $ts::get( $c, 'bump_view' ), $ts::get( $v, 'bump_view' ) ),
+				$ts::card( __( 'Accepts', 'pagapress' ), number_format_i18n( $ts::get( $c, 'bump_accept' ) ), $ts::get( $c, 'bump_accept' ), $ts::get( $v, 'bump_accept' ) ),
+				$ts::card( __( 'Accept rate', 'pagapress' ), $ts::pct( $rate_c ), (float) $rate_c, (float) $rate_p, __( 'Accepts ÷ views', 'pagapress' ) ),
+				$ts::card( __( 'Bump revenue', 'pagapress' ), $ts::money( $ts::get( $c, 'bump_revenue', 'sum' ) ), $ts::get( $c, 'bump_revenue', 'sum' ), $ts::get( $v, 'bump_revenue', 'sum' ), __( 'Bump lines of placed orders, excluding tax', 'pagapress' ) ),
+			),
+			__( 'Order bump results', 'pagapress' ),
+			$days
+		);
+		$by = $ts::by_object( $events, $p['range']['from'], $p['range']['to'] );
+		foreach ( array_keys( $stats ) as $id ) {
+			$views        = (int) ( $by['bump_view'][ $id ]['count'] ?? 0 );
+			$accepts      = (int) ( $by['bump_accept'][ $id ]['count'] ?? 0 );
+			$stats[ $id ] = array(
+				'views'   => $views,
+				'accepts' => $accepts,
+				'rate'    => (float) $ts::rate( $accepts, $views ),
+				'orders'  => (int) ( $by['bump_revenue'][ $id ]['count'] ?? 0 ),
+				'revenue' => (float) ( $by['bump_revenue'][ $id ]['sum'] ?? 0 ),
+			);
+		}
+		/* translators: %d: number of days */
+		echo '<h2 class="pagapress-list-title">' . esc_html( sprintf( __( 'Bumps (figures for the last %d days)', 'pagapress' ), $days ) ) . '</h2>';
+		return $stats;
 	}
 
 	private function datetime_value( int $ts ): string {

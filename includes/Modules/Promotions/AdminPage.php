@@ -74,9 +74,43 @@ final class AdminPage {
 		// Header, tabs and the "Add promotion" button (#pagapress-promo-new) come from the shared admin shell.
 		echo '<div class="pagapress-promo-admin">';
 		echo '<p class="description">' . esc_html__( 'Automatic discounts, evaluated in this order: item price → quantity tiers → buy X get Y → cart discount → shipping → gifts. Lower priority numbers run first inside a phase. When several item rules match a line, the best price for the customer wins. Caps and the margin floor apply last.', 'pagapress' ) . '</p>';
+		$this->render_stats();
 		echo '<div id="pagapress-promo-notice" role="status" aria-live="polite"></div>';
 		echo '<div id="pagapress-promo-app"><p>' . esc_html__( 'Loading…', 'pagapress' ) . '</p></div>';
 		echo '<noscript><p>' . esc_html__( 'The promotions editor needs JavaScript.', 'pagapress' ) . '</p></noscript>';
 		echo '</div>';
+	}
+
+	/** Range switch and cards: how many orders got a discount and what it cost. */
+	private function render_stats(): void {
+		$ts = \PagaPress\Admin\ToolStats::class;
+		if ( ! $ts::available() ) {
+			echo '<p class="description">' . esc_html__( 'Turn on Reports (PagaPress → Modules) to see how many orders got a discount and what it cost, by date range.', 'pagapress' ) . '</p>';
+			return;
+		}
+		$days = $ts::days( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display filter.
+		$p    = $ts::period( array( 'promo_applied', 'order_placed' ), $days );
+		$c    = $p['cur'];
+		$v    = $p['prev'];
+		\PagaPress\Admin\Shell::range_picker( $days, array( 'page' => self::SLUG ) );
+		$orders_c = $ts::get( $c, 'promo_applied', 'orders' );
+		$orders_v = $ts::get( $v, 'promo_applied', 'orders' );
+		$cost_c   = $ts::get( $c, 'promo_applied', 'sum' );
+		$cost_v   = $ts::get( $v, 'promo_applied', 'sum' );
+		$share_c  = $ts::rate( $orders_c, $ts::get( $c, 'order_placed' ) );
+		$share_v  = $ts::rate( $orders_v, $ts::get( $v, 'order_placed' ) );
+		$avg_c    = $orders_c > 0 ? $cost_c / $orders_c : 0.0;
+		$avg_v    = $orders_v > 0 ? $cost_v / $orders_v : 0.0;
+		\PagaPress\Admin\Shell::cards(
+			array(
+				$ts::card( __( 'Orders with a discount', 'pagapress' ), number_format_i18n( $orders_c ), $orders_c, $orders_v ),
+				$ts::card( __( 'Share of orders', 'pagapress' ), $ts::pct( $share_c ), (float) $share_c, (float) $share_v, __( 'Of all orders placed', 'pagapress' ) ),
+				$ts::card( __( 'Discount given', 'pagapress' ), $ts::money( $cost_c ), $cost_c, $cost_v, __( 'What these promotions cost you', 'pagapress' ) ),
+				$ts::card( __( 'Average discount', 'pagapress' ), $ts::money( $avg_c ), $avg_c, $avg_v, __( 'Per order with a discount', 'pagapress' ) ),
+			),
+			__( 'Discount results', 'pagapress' ),
+			$days
+		);
+		echo '<p class="description">' . esc_html__( 'The list below shows all-time usage per promotion.', 'pagapress' ) . '</p>';
 	}
 }

@@ -70,13 +70,43 @@ final class Overview {
 			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Turn on Reports to see conversion and the revenue each tool adds here.', 'pagapress' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-modules' ) ) . '">' . esc_html__( 'Open Modules', 'pagapress' ) . '</a></p></div>';
 		}
 
-		self::render_alerts();
+		self::render_alerts( $enabled );
+		self::render_revenue( $enabled );
 		self::render_checklist( $enabled );
 		self::render_tools( $pages, $enabled );
 	}
 
-	private static function render_alerts(): void {
-		$alerts = (array) apply_filters( 'pagapress_overview_alerts', array() );
+	/**
+	 * Alerts PagaPress raises itself: tools switched on that cannot work with the checkout in use.
+	 *
+	 * @param array    $support  Module id => block support ('full'|'partial'|'none').
+	 * @param array    $titles   Module id => title.
+	 * @param string[] $enabled  Enabled module ids.
+	 * @param bool     $block    Whether the checkout page uses the Checkout block.
+	 */
+	public static function core_alerts( array $support, array $titles, array $enabled, bool $block ): array {
+		$out = array();
+		if ( ! $block ) {
+			return $out;
+		}
+		foreach ( $enabled as $id ) {
+			if ( 'none' === ( $support[ $id ] ?? '' ) ) {
+				/* translators: %s: tool name */
+				$out[] = array( 'warning', sprintf( __( '%s only works with the classic checkout, and your checkout page uses the Checkout block, so shoppers do not see it.', 'pagapress' ), $titles[ $id ] ?? $id ), admin_url( 'admin.php?page=pagapress-modules' ) );
+			}
+		}
+		return $out;
+	}
+
+	private static function render_alerts( array $enabled ): void {
+		$support = array();
+		$titles  = array();
+		foreach ( \PagaPress\Plugin::instance()->modules() as $id => $module ) {
+			$support[ $id ] = $module->block_support();
+			$titles[ $id ]  = $module->title();
+		}
+		$alerts = self::core_alerts( $support, $titles, $enabled, \PagaPress\Context::is_block_checkout() );
+		$alerts = (array) apply_filters( 'pagapress_overview_alerts', $alerts );
 		if ( ! $alerts ) {
 			return;
 		}
@@ -90,6 +120,36 @@ final class Overview {
 			echo '</p></div>';
 		}
 		echo '</section>';
+	}
+
+	/** What each tool brought in over the last 30 days, from Reports. */
+	private static function render_revenue( array $enabled ): void {
+		if ( ! ToolStats::available() ) {
+			return;
+		}
+		$events = array( 'bump_revenue', 'upsell_revenue', 'cart_recovered', 'next_coupon_redeemed', 'affiliate_conversion', 'promo_applied' );
+		$p      = ToolStats::period( $events, 30 );
+		$rows   = ToolStats::revenue_by_tool( $p['cur'], $enabled );
+		if ( ! $rows ) {
+			return;
+		}
+		$kinds = array(
+			'added'      => __( 'Added', 'pagapress' ),
+			'influenced' => __( 'Influenced', 'pagapress' ),
+			'cost'       => __( 'Cost', 'pagapress' ),
+		);
+		$added = 0.0;
+		echo '<section class="pagapress-shell__section" aria-labelledby="pagapress-by-tool"><h2 id="pagapress-by-tool">' . esc_html__( 'What each tool did, last 30 days', 'pagapress' ) . '</h2>';
+		echo '<table class="widefat striped pagapress-revenue-table"><thead><tr><th scope="col">' . esc_html__( 'Tool', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Type', 'pagapress' ) . '</th><th scope="col" class="num">' . esc_html__( 'Orders', 'pagapress' ) . '</th><th scope="col" class="num">' . esc_html__( 'Amount', 'pagapress' ) . '</th></tr></thead><tbody>';
+		foreach ( $rows as $r ) {
+			if ( 'added' === $r['kind'] ) {
+				$added += $r['value'];
+			}
+			$url = add_query_arg( array_merge( array( 'page' => $r['page'] ), $r['args'] ), admin_url( 'admin.php' ) );
+			echo '<tr><th scope="row"><a href="' . esc_url( $url ) . '">' . esc_html( $r['label'] ) . '</a></th><td>' . esc_html( $kinds[ $r['kind'] ] ) . '</td><td class="num">' . esc_html( number_format_i18n( $r['orders'] ) ) . '</td><td class="num">' . esc_html( ( 'cost' === $r['kind'] && $r['value'] > 0 ? '−' : '' ) . ToolStats::money( $r['value'] ) ) . '</td></tr>';
+		}
+		echo '</tbody><tfoot><tr><th scope="row" colspan="3">' . esc_html__( 'Added by PagaPress', 'pagapress' ) . '</th><th class="num">' . esc_html( ToolStats::money( $added ) ) . '</th></tr></tfoot></table>';
+		echo '<p class="description">' . esc_html__( 'Added: revenue that exists because of the tool (bump lines, paid after-purchase orders, recovered orders). Influenced: whole orders where the tool played a part, so they overlap with other rows and are not added up. Cost: discounts you gave.', 'pagapress' ) . '</p></section>';
 	}
 
 	private static function render_checklist( array $enabled ): void {

@@ -322,6 +322,23 @@ final class Module extends AbstractModule {
 		add_action( 'init', array( Offers::class, 'register' ) );
 		OfferAdmin::init();
 		ThankYouContent::admin_init();
+		add_filter( 'pagapress_overview_alerts', array( $this, 'overview_alerts' ) );
+	}
+
+	/** Published offers whose product cannot be offered: they are skipped. */
+	public function overview_alerts( $alerts ): array {
+		$alerts = (array) $alerts;
+		$broken = 0;
+		foreach ( Offers::published() as $offer ) {
+			if ( ! Offers::product( $offer ) ) {
+				++$broken;
+			}
+		}
+		if ( $broken ) {
+			/* translators: %d: number of offers */
+			$alerts[] = array( 'warning', sprintf( _n( '%d published after-purchase offer has a product that cannot be offered, so it is skipped.', '%d published after-purchase offers have a product that cannot be offered, so they are skipped.', $broken, 'pagapress' ), $broken ), admin_url( 'admin.php?page=pagapress-upsells' ) );
+		}
+		return $alerts;
 	}
 
 	public function admin_pages(): array {

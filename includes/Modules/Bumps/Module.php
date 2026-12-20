@@ -115,6 +115,28 @@ class Module extends AbstractModule {
 	public function admin_boot(): void {
 		add_action( 'init', array( Repository::class, 'register_post_type' ) );
 		( new AdminPage() )->hooks();
+		add_filter( 'pagapress_overview_alerts', array( $this, 'overview_alerts' ) );
+	}
+
+	/** Active bumps whose offered product is gone or cannot be bought: shoppers never see them. */
+	public function overview_alerts( $alerts ): array {
+		$alerts = (array) $alerts;
+		$broken = 0;
+		foreach ( Repository::all() as $bump ) {
+			$c = $bump['config'];
+			if ( empty( $c['active'] ) ) {
+				continue;
+			}
+			$product = ! empty( $c['offer_id'] ) ? wc_get_product( $c['offer_id'] ) : null;
+			if ( ! $product || ! $product->is_purchasable() ) {
+				++$broken;
+			}
+		}
+		if ( $broken ) {
+			/* translators: %d: number of bumps */
+			$alerts[] = array( 'warning', sprintf( _n( '%d active order bump offers a product that is missing or cannot be bought, so it is never shown.', '%d active order bumps offer a product that is missing or cannot be bought, so they are never shown.', $broken, 'pagapress' ), $broken ), admin_url( 'admin.php?page=pagapress-bumps' ) );
+		}
+		return $alerts;
 	}
 
 	public function boot(): void {
