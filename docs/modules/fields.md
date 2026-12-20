@@ -88,3 +88,17 @@ Detection: the request names its wallet in `express_payment_type` or `payment_re
 |---|---|---|---|
 | `pagapress_fields_express_type` | filter | `string $type, array $params` | Mark a request as express pay (return a non-empty type) or not (`''`). |
 | `pagapress_fields_completed` | action | `WC_Order $order, string[] $left` | The customer answered fields after an express payment. |
+
+## Display rules on the Checkout block
+
+From WooCommerce 9.9, a custom field's display rules also run on the Checkout block. `BlockSchema` (pure, unit-tested) turns them into the JSON Schema WooCommerce evaluates for `hidden` and `required`, in the browser and again on the server. A required field with rules is required only while it is shown.
+
+| Rule | On the block |
+|---|---|
+| Country in / not in | Same as classic (billing or shipping country). |
+| Cart contains product | Same as classic. |
+| Subtotal at least / below | Compares the **order total** (after discounts, with shipping and tax): it is the only amount WooCommerce exposes to the rules. |
+| Field equals / not equals / empty / not empty | Works for WooCommerce's address fields, the payment method, the order note and other PagaPress custom fields. "Equals" matches the value as typed, lower case, upper case or capitalised. |
+| Cart contains category | Not possible (WooCommerce exposes product ids, not categories). The field stays visible and optional on the block, and the editor names it. |
+
+Also carried to the block: the order of fields (by position in the editor), a dropdown's placeholder and a field's default value. Still classic-only by WooCommerce's design: field width, radio buttons (shown as a dropdown), text areas (shown as a one-line field) and edits to WooCommerce's own fields.

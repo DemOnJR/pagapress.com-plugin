@@ -4,6 +4,7 @@
  * on submit it serializes the editor into JSON (pagapress_fields_json), sanitized server-side.
  *
  * @var bool  $saved   Show the saved notice.
+ * @var string[] $block_unsupported Labels of custom fields whose display rules do not run on the Checkout block.
  * @var array $express {labels: string[] required custom fields, mode: 'collect'|'strict'}.
  *
  * @package PagaPress
@@ -38,7 +39,13 @@ defined( 'ABSPATH' ) || exit;
 		<div class="notice notice-info inline"><p>
 			<?php
 			if ( function_exists( 'woocommerce_register_additional_checkout_field' ) ) {
-				esc_html_e( 'Your checkout page uses the Checkout block. Edits to existing fields, ordering, widths and conditional rules only apply to the classic checkout. Custom fields are added to the block through WooCommerce\'s additional checkout fields API (billing fields appear in the Contact section, shipping fields in the address forms, order fields in Additional information).', 'pagapress' );
+				esc_html_e( 'Your checkout page uses the Checkout block. Edits to WooCommerce\'s own fields and field widths only apply to the classic checkout. Your custom fields are added to the block (billing fields appear in the Contact section, shipping fields in the address forms, order fields in Additional information), in the order set here and with their display rules. On the block, a subtotal rule compares the order total with shipping and tax, radio buttons show as a dropdown and a text area as a one-line field.', 'pagapress' );
+				if ( ! empty( $block_unsupported ) ) {
+					echo ' <strong>';
+					/* translators: %s: list of field labels */
+					echo esc_html( sprintf( __( 'Rules that cannot run on the block (the field stays visible and optional there): %s.', 'pagapress' ), implode( ', ', $block_unsupported ) ) );
+					echo '</strong>';
+				}
 			} else {
 				esc_html_e( 'Your checkout page uses the Checkout block. This editor only applies to the classic [woocommerce_checkout] checkout. Update WooCommerce to 8.9 or later to add custom fields to the block.', 'pagapress' );
 			}

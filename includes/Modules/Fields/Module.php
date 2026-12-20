@@ -70,7 +70,7 @@ class Module extends AbstractModule {
 			array( 'key' => 'show_email', 'type' => 'checkbox', 'label' => __( 'Show custom field values in order emails', 'pagapress' ) ),
 			array( 'key' => 'show_thankyou', 'type' => 'checkbox', 'label' => __( 'Show custom field values on the thank-you / order details page', 'pagapress' ) ),
 			array( 'key' => 'apply_account', 'type' => 'checkbox', 'label' => __( 'Also apply billing/shipping changes to My Account address forms', 'pagapress' ) ),
-			array( 'key' => 'block_register', 'type' => 'checkbox', 'label' => __( 'Register custom fields on the Checkout block', 'pagapress' ), 'help' => __( 'Uses WooCommerce\'s additional checkout fields API (WooCommerce 8.9+). Conditional rules, width and reordering are not supported there; values are stored and shown by WooCommerce itself.', 'pagapress' ) ),
+			array( 'key' => 'block_register', 'type' => 'checkbox', 'label' => __( 'Register custom fields on the Checkout block', 'pagapress' ), 'help' => __( 'Uses WooCommerce\'s additional checkout fields API (WooCommerce 8.9+). Display rules follow there from WooCommerce 9.9, except rules on cart categories. Width is not supported, and values are stored and shown by WooCommerce itself.', 'pagapress' ) ),
 			array(
 				'key'     => 'express_mode',
 				'type'    => 'select',
@@ -841,7 +841,16 @@ class Module extends AbstractModule {
 			return;
 		}
 		$has_date = class_exists( '\Automattic\WooCommerce\Blocks\Domain\Services\CheckoutFieldTypes\DateFieldType' );
-		foreach ( $this->custom_entries() as $key => $e ) {
+		$entries  = $this->custom_entries();
+		// WooCommerce shows fields of a location in the order they are registered: follow the editor's order.
+		uasort(
+			$entries,
+			static function ( $a, $b ) {
+				return (int) ( $a['priority'] ?? 0 ) <=> (int) ( $b['priority'] ?? 0 );
+			}
+		);
+		$ctx = $this->block_schema_context();
+		foreach ( $entries as $key => $e ) {
 			if ( isset( $e['block'] ) && ! $e['block'] ) {
 				continue;
 			}
@@ -865,14 +874,25 @@ class Module extends AbstractModule {
 				'label'    => (string) ( $e['label'] ?? $key ),
 				'location' => $location,
 				'type'     => $btype,
-				// Conditional fields cannot be required on the block (rules are classic-only).
-				// An express button cannot fill fields in either: the answer is asked for after payment.
+				// An express button cannot fill fields in: the answer is asked for after payment.
 				'required' => ! empty( $e['required'] ) && empty( $e['conditions'] ) && ! $this->express_collect(),
 			);
+			// Display rules: WooCommerce hides the field, and requires it only while shown, from a schema it checks
+			// in the browser and on the server. Rules it cannot express leave the field visible and optional.
+			$rules = ! empty( $e['conditions'] ) && $ctx ? BlockSchema::options( $e['conditions'], ! empty( $e['required'] ), $ctx ) : null;
+			if ( $rules ) {
+				$args['hidden'] = $rules['hidden'];
+				if ( ! $this->express_collect() ) {
+					$args['required'] = $rules['required'];
+				}
+			}
 			if ( 'select' === $btype ) {
 				$args['options'] = array_values( (array) ( $e['options'] ?? array() ) );
 				if ( ! $args['options'] ) {
 					continue;
+				}
+				if ( '' !== (string) ( $e['placeholder'] ?? '' ) ) {
+					$args['placeholder'] = (string) $e['placeholder'];
 				}
 			}
 			if ( 'text' === $btype ) {
@@ -906,6 +926,15 @@ class Module extends AbstractModule {
 			 * @param array $entry PagaPress field entry.
 			 */
 			$args = (array) apply_filters( 'pagapress_fields_block_field_args', $args, $e );
+			if ( isset( $e['default'] ) && '' !== (string) $e['default'] && isset( $args['id'] ) ) {
+				$default = 'checkbox' === $btype ? in_array( strtolower( (string) $e['default'] ), array( '1', 'yes', 'on', 'true' ), true ) : (string) $e['default'];
+				add_filter(
+					'woocommerce_get_default_value_for_' . $args['id'],
+					static function ( $value ) use ( $default ) {
+						return null === $value || '' === $value ? $default : $value;
+					}
+				);
+			}
 			try {
 				woocommerce_register_additional_checkout_field( $args );
 			} catch ( \Throwable $ex ) {
@@ -914,6 +943,39 @@ class Module extends AbstractModule {
 				}
 			}
 		}
+	}
+
+	/**
+	 * What the rule translator needs, or an empty array when this WooCommerce cannot take rule schemas
+	 * (conditional `hidden` / `required` arrived in WooCommerce 9.9).
+	 */
+	private function block_schema_context(): array {
+		if ( ! defined( 'WC_VERSION' ) || version_compare( WC_VERSION, '9.9', '<' ) ) {
+			return array();
+		}
+		return BlockSchema::context( $this->custom_entries(), function_exists( 'wc_get_price_decimals' ) ? (int) wc_get_price_decimals() : 2, self::BLOCK_NS );
+	}
+
+	/** Labels of custom fields whose display rules do not run on the Checkout block. */
+	public function block_unsupported_rules(): array {
+		$ctx     = $this->block_schema_context();
+		$entries = array_filter(
+			$this->custom_entries(),
+			static function ( $e ) {
+				return ! isset( $e['block'] ) || $e['block'];
+			}
+		);
+		if ( ! $ctx ) {
+			// Old WooCommerce: no rule runs on the block.
+			$out = array();
+			foreach ( $entries as $key => $e ) {
+				if ( ! empty( $e['conditions'] ) ) {
+					$out[] = '' !== (string) ( $e['label'] ?? '' ) ? (string) $e['label'] : (string) $key;
+				}
+			}
+			return $out;
+		}
+		return BlockSchema::unsupported( $entries, $ctx );
 	}
 
 	/* ------------------------------------------------------------------
@@ -1078,6 +1140,7 @@ class Module extends AbstractModule {
 			'fields/admin-page',
 			array(
 				'saved'   => isset( $_GET['saved'] ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				'block_unsupported' => $this->block_unsupported_rules(),
 				'express' => array(
 					'labels' => Express::required_labels( $this->custom_entries() ),
 					'mode'   => (string) $this->opt( 'express_mode', Express::MODE_COLLECT ),
