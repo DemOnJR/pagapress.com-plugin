@@ -84,6 +84,7 @@ final class Module extends AbstractModule {
 	public function admin_boot(): void {
 		add_action( 'pagapress_admin_enqueue', array( $this, 'admin_enqueue' ) );
 		add_action( 'admin_notices', array( $this, 'safe_mode_notice' ) );
+		add_filter( 'pagapress_overview_alerts', array( $this, 'overview_alerts' ) );
 	}
 
 	public function admin_pages(): array {
@@ -157,6 +158,22 @@ final class Module extends AbstractModule {
 				'failed' => __( 'Copy failed. Select the text and press Ctrl+C.', 'pagapress' ),
 			)
 		);
+	}
+
+	/** Safe mode and known conflicts, for the Overview. */
+	public function overview_alerts( $alerts ): array {
+		$alerts = (array) $alerts;
+		$url    = admin_url( 'admin.php?page=pagapress-diagnostics' );
+		if ( $this->opt( 'safe_mode' ) ) {
+			$alerts[] = array( 'error', __( 'Safe mode is on: every PagaPress feature is off for shoppers, who get the stock WooCommerce checkout.', 'pagapress' ), \PagaPress\Admin\Admin::settings_url( 'diagnostics' ) );
+		}
+		foreach ( AdminPage::detected_conflicts() as $rule ) {
+			if ( 'warning' === ( $rule['severity'] ?? '' ) ) {
+				/* translators: %s: conflict title */
+				$alerts[] = array( 'warning', sprintf( __( 'Possible conflict: %s', 'pagapress' ), $rule['title'] ), $url . '#pagapress-diag-conflicts' );
+			}
+		}
+		return $alerts;
 	}
 
 	public function safe_mode_notice(): void {

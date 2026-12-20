@@ -479,6 +479,13 @@ final class Repository {
 		return Services::ts( (string) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(sent_gmt) FROM %i WHERE cart_id = %d', $this->messages_table(), $cart_id ) ) );
 	}
 
+	/** Messages that failed since a GMT time. */
+	public function failed_since( string $since_gmt ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_cart_messages; admin overview, must be live.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE status = 'failed' AND COALESCE(scheduled_gmt, created_gmt) >= %s", $this->messages_table(), $since_gmt ) );
+	}
+
 	public function message_status_counts(): array {
 		global $wpdb;
 		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS n FROM %i GROUP BY status', $this->messages_table() ), ARRAY_A );

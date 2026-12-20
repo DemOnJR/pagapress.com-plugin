@@ -232,6 +232,28 @@ final class Module extends AbstractModule {
 
 	public function admin_boot(): void {
 		$this->services()->admin_boot();
+		add_filter( 'pagapress_overview_alerts', array( $this, 'overview_alerts' ) );
+	}
+
+	/** Recovery problems for the Overview. */
+	public function overview_alerts( $alerts ): array {
+		$s    = $this->services();
+		$base = admin_url( 'admin.php?page=pagapress-recovery' );
+		return array_merge(
+			(array) $alerts,
+			Admin\Alerts::build(
+				array(
+					'stale'         => $s->dispatcher()->is_stale(),
+					'enabled_steps' => Sequence::enabled_count( $s->steps() ),
+					'failed_7d'     => $s->repo()->failed_since( gmdate( 'Y-m-d H:i:s', Services::now() - 7 * DAY_IN_SECONDS ) ),
+					'from'          => (string) get_option( 'woocommerce_email_from_address', get_option( 'admin_email' ) ),
+				),
+				array(
+					'health'   => add_query_arg( 'tab', 'health', $base ),
+					'sequence' => add_query_arg( 'tab', 'sequence', $base ),
+				)
+			)
+		);
 	}
 
 	public function admin_pages(): array {

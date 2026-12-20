@@ -54,3 +54,12 @@
 .pagapress-switch[type="checkbox"]:checked::before { content: ""; transform: translateX(16px); }
 .pagapress-switch[type="checkbox"]:focus { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2271b1; outline: 2px solid transparent; }
 @media (prefers-reduced-motion: reduce) { .pagapress-switch[type="checkbox"], .pagapress-switch[type="checkbox"]::before { transition: none; } }
+
+/* ---- Tool stats ---- */
+.pagapress-range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+.pagapress-admin .pagapress-card__delta { font-size: 12px; margin-top: 4px; color: #50575e; }
+.pagapress-admin .pagapress-card__delta.is-up { color: #00702a; }
+.pagapress-admin .pagapress-card__delta.is-down { color: #b32d2e; }
+.pagapress-revenue-table { max-width: 760px; }
+.pagapress-revenue-table td.num, .pagapress-revenue-table th.num { text-align: right; }
+.pagapress-revenue-table tfoot th { font-weight: 600; }

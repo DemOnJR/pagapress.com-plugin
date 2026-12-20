@@ -53,9 +53,9 @@ final class AdminPage {
 		echo '<a class="button" href="' . esc_url( \PagaPress\Admin\Admin::settings_url( 'diagnostics' ) ) . '">' . esc_html__( 'Safe mode & diagnostics settings', 'pagapress' ) . '</a></p>';
 	}
 
-	private static function conflicts(): void {
-		echo '<h2 id="pagapress-diag-conflicts">' . esc_html__( 'Conflict hints', 'pagapress' ) . '</h2>';
-		$server   = array();
+	/** Known conflicts with this site's plugins and settings. */
+	public static function detected_conflicts(): array {
+		$server = array();
 		foreach ( array( 'HTTP_CF_RAY', 'HTTP_CF_CONNECTING_IP' ) as $key ) {
 			if ( isset( $_SERVER[ $key ] ) ) {
 				$server[ $key ] = sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) );
@@ -71,7 +71,12 @@ final class AdminPage {
 				'server'    => $server,
 			)
 		);
-		$found = $detector->detect( ConflictRules::all() );
+		return $detector->detect( ConflictRules::all() );
+	}
+
+	private static function conflicts(): void {
+		echo '<h2 id="pagapress-diag-conflicts">' . esc_html__( 'Conflict hints', 'pagapress' ) . '</h2>';
+		$found = self::detected_conflicts();
 		if ( ! $found ) {
 			echo '<p>' . esc_html__( 'No known conflicts detected.', 'pagapress' ) . '</p>';
 		} else {
