@@ -3,7 +3,8 @@
  * Admin: Checkout field editor screen. The editor UI is built by assets/js/fields/admin.js;
  * on submit it serializes the editor into JSON (pagapress_fields_json), sanitized server-side.
  *
- * @var bool $saved Show the saved notice.
+ * @var bool  $saved   Show the saved notice.
+ * @var array $express {labels: string[] required custom fields, mode: 'collect'|'strict'}.
  *
  * @package PagaPress
  */
@@ -14,6 +15,23 @@ defined( 'ABSPATH' ) || exit;
 
 	<?php if ( $saved ) : ?>
 		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Fields saved.', 'pagapress' ); ?></p></div>
+	<?php endif; ?>
+
+	<?php if ( ! empty( $express['labels'] ) ) : ?>
+		<div class="notice notice-<?php echo 'strict' === $express['mode'] ? 'warning' : 'info'; ?> inline pagapress-fields-express"><p>
+			<strong><?php esc_html_e( 'Express pay and required fields', 'pagapress' ); ?></strong><br />
+			<?php
+			/* translators: %s: list of field labels */
+			echo esc_html( sprintf( __( 'Apple Pay, Google Pay and other express buttons pay from their own sheet and cannot show these required fields: %s.', 'pagapress' ), implode( ', ', $express['labels'] ) ) );
+			echo ' ';
+			if ( 'strict' === $express['mode'] ) {
+				esc_html_e( 'You chose to keep them required, so an express payment fails when they are empty.', 'pagapress' );
+			} else {
+				esc_html_e( 'PagaPress lets those orders through, asks the customer for the answers on the order confirmation page and flags the order until they answer.', 'pagapress' );
+			}
+			?>
+			<a href="<?php echo esc_url( admin_url( 'admin.php?page=pagapress-fields&tab=settings' ) ); ?>"><?php esc_html_e( 'Change this in Settings', 'pagapress' ); ?></a>
+		</p></div>
 	<?php endif; ?>
 
 	<?php if ( \PagaPress\Context::is_block_checkout() ) : ?>

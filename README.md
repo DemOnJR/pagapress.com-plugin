@@ -31,7 +31,7 @@ Research sources: `../checkoutwc-research/research/00-SYNTHESIS.md` (CheckoutWC)
 | Affiliate visits tracked but no commission (cache, Store API); refunds not reversed; add-on creep (r8) | `affiliates` module, free: server-side attribution through cache and the Checkout block, and affiliate coupons. A 7-level commission resolver, hold periods and line-level refund reversal with clawback. Fraud flags, payout batches (CSV and store credit), and an affiliate dashboard in My Account. |
 
 ## Modules
-`checkout` · `fields` · `address` · `bumps` · `sidecart` · `upsells` · `recovery` · `analytics` · `diagnostics` · `delivery` (opt-in) · `promotions` · `affiliates` (opt-in). Each can be switched on or off under **PagaPress → Settings → Modules**. Docs for each module are in `docs/modules/`; the architecture and roadmap are in `SPEC.md`. Research: `../checkoutwc-research/research/` r1–r8.
+`checkout` · `fields` · `address` · `bumps` · `sidecart` · `upsells` · `recovery` · `analytics` · `diagnostics` · `guard` · `delivery` (opt-in) · `promotions` · `affiliates` (opt-in). Each can be switched on or off under **PagaPress → Settings → Modules**. Docs for each module are in `docs/modules/`; the architecture and roadmap are in `SPEC.md`. Research: `../checkoutwc-research/research/` r1–r8.
 
 ## Verification status (2026-11-06, v1.1.0, WooCommerce 11.2.2, PHP 8.3)
 - **v1.1 suite:** 252 unit tests pass across 26 files, lint is clean, and the debug log stays empty.

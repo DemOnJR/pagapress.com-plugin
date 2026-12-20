@@ -46,6 +46,7 @@ final class Plugin {
 			Modules\Promotions\Module::class,
 			Modules\Affiliates\Module::class,
 			Modules\Recovery\Module::class,
+			Modules\Guard\Module::class,
 			Modules\Analytics\Module::class,
 			Modules\Diagnostics\Module::class,
 		);
