@@ -3,7 +3,7 @@
 You are building one or more modules of **PagaPress**, a WooCommerce plugin at `D:\Desktop\Wordpress\pagapress\`.
 
 1. Read first: `SPEC.md` (principles P1–P10 and contracts are binding), every file in `includes/` (Plugin, Settings, Install, Templates, Context, Ajax, Events, Assets, Modules/ModuleInterface + AbstractModule, Admin/Admin + Fields), `assets/js/core/pagapress.js`, `assets/css/core/pagapress.css`, `tests/bootstrap.php`, `tests/unit/SettingsTest.php`.
-   Background on WHY (user complaints you are fixing): `D:\Desktop\Wordpress\checkoutwc-research\research\00-SYNTHESIS.md`.
+   Background on WHY (user complaints you are fixing): the project's research notes (kept outside this repository).
 2. **Write only inside your own paths**: `includes/Modules/<YourModule>/`, `assets/js/<id>/`, `assets/css/<id>/`, `templates/<id>/`, `tests/unit/<YourModule>*Test.php`, and `docs/modules/<id>.md` (user + developer doc for your module, list every hook you expose). Never edit core files or other modules. If you need a core change, describe it precisely in your final report instead (the lead will apply it). Never touch `D:\Desktop\Wordpress\translate-plugin\`.
 3. Each module = class `PagaPress\Modules\<Folder>\Module` extending `PagaPress\Modules\AbstractModule` (file `includes/Modules/<Folder>/Module.php`); it is already listed in `Plugin::module_classes()`. Put pure logic (rules, calculations, formatting, parsing) in separate classes with **no WordPress calls** (or only ones stubbed in tests/bootstrap.php — you may NOT edit bootstrap; inject dependencies instead) and cover them with unit tests in `tests/unit/`.
 4. Quality bar — production WordPress code:
