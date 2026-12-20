@@ -19,6 +19,6 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$pagapress_label = '' !== trim( $label ) ? $label : __( 'Buy now', 'pagapress' );
+$pagapress_label = '' !== trim( $label ) ? $label : __( 'Buy now', 'paga' );
 ?>
 <button type="submit" name="add-to-cart" value="<?php echo esc_attr( (string) $product->get_id() ); ?>" formaction="<?php echo esc_url( $action ); ?>" formmethod="post" class="pagapress-buy-now button alt wp-element-button<?php echo $product->is_type( 'variable' ) ? ' pagapress-buy-now--variable' : ''; ?>" data-pagapress-buy-now="<?php echo $drawer ? 'drawer' : 'page'; ?>"><?php echo esc_html( $pagapress_label ); ?></button>

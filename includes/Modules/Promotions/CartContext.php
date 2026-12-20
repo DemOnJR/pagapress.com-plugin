@@ -134,7 +134,7 @@ final class CartContext {
 	/** Memo key for one evaluation. */
 	public function signature(): string {
 		return md5(
-			(string) json_encode(
+			(string) wp_json_encode(
 				array(
 					$this->lines,
 					$this->subtotal,

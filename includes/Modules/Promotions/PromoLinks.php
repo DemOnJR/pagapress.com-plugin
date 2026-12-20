@@ -99,7 +99,7 @@ final class PromoLinks {
 			'ok'      => false,
 			'type'    => '',
 			'code'    => $promo,
-			'message' => __( 'Sorry, this promotion link is not valid or has expired.', 'pagapress' ),
+			'message' => __( 'Sorry, this promotion link is not valid or has expired.', 'paga' ),
 		);
 		if ( '' !== $promo && in_array( $promo, $codes, true ) ) {
 			$stored = (array) WC()->session->get( CartBridge::S_CODES, array() );
@@ -129,7 +129,7 @@ final class PromoLinks {
 					$pending[] = $coupon;
 					WC()->session->set( self::S_PENDING, array_values( array_unique( $pending ) ) );
 					/* translators: %s: coupon code */
-					$out['message'] = sprintf( __( 'Coupon “%s” will be applied as soon as you add something to your cart.', 'pagapress' ), wc_strtoupper( $coupon ) );
+					$out['message'] = sprintf( __( 'Coupon “%s” will be applied as soon as you add something to your cart.', 'paga' ), wc_strtoupper( $coupon ) );
 				}
 			}
 		}

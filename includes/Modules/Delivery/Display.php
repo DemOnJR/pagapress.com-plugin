@@ -109,8 +109,8 @@ final class Display {
 		$booking = Bookings::get( (int) $order->get_id() );
 		if ( $booking ) {
 			$rows[] = array(
-				__( 'Capacity', 'pagapress' ),
-				Bookings::RESERVED === $booking['status'] ? __( 'Reserved', 'pagapress' ) : __( 'Released', 'pagapress' ),
+				__( 'Capacity', 'paga' ),
+				Bookings::RESERVED === $booking['status'] ? __( 'Reserved', 'paga' ) : __( 'Released', 'paga' ),
 			);
 		}
 		Templates::render(
@@ -125,7 +125,7 @@ final class Display {
 	}
 
 	private static function heading( array $meta ): string {
-		return 'pickup' === ( $meta['type'] ?? '' ) ? __( 'Pickup', 'pagapress' ) : __( 'Delivery', 'pagapress' );
+		return 'pickup' === ( $meta['type'] ?? '' ) ? __( 'Pickup', 'paga' ) : __( 'Delivery', 'paga' );
 	}
 
 	/* ------------------------------------------------------------------
@@ -141,11 +141,11 @@ final class Display {
 		foreach ( $columns as $key => $label ) {
 			$out[ $key ] = $label;
 			if ( 'order_status' === $key ) {
-				$out[ self::COLUMN ] = __( 'Delivery / pickup', 'pagapress' );
+				$out[ self::COLUMN ] = __( 'Delivery / pickup', 'paga' );
 			}
 		}
 		if ( ! isset( $out[ self::COLUMN ] ) ) {
-			$out[ self::COLUMN ] = __( 'Delivery / pickup', 'pagapress' );
+			$out[ self::COLUMN ] = __( 'Delivery / pickup', 'paga' );
 		}
 		return $out;
 	}
@@ -179,8 +179,8 @@ final class Display {
 			);
 		}
 		if ( 'pickup' === ( $meta['type'] ?? '' ) ) {
-			/* translators: %s: pickup location name. */
-			$parts[] = sprintf( __( 'Pickup: %s', 'pagapress' ), (string) ( $meta['location_label'] ?? '' ) );
+			/* translators: %s: location name. */
+			$parts[] = sprintf( __( 'Pickup: %s', 'paga' ), (string) ( $meta['location_label'] ?? '' ) );
 		}
 		echo esc_html( implode( ' · ', array_filter( $parts ) ) );
 	}

@@ -65,7 +65,7 @@ final class Link {
 			return;
 		}
 		if ( 'test' === $token ) {
-			wc_add_notice( __( 'This is a test recovery link: a real email restores the shopper\'s exact cart here.', 'pagapress' ), 'notice' );
+			wc_add_notice( __( 'This is a test recovery link: a real email restores the shopper\'s exact cart here.', 'paga' ), 'notice' );
 			$this->redirect( wc_get_checkout_url() );
 		}
 		if ( BotShield::is_bot_ua( Services::user_agent() ) ) {
@@ -73,7 +73,7 @@ final class Link {
 			$this->redirect( wc_get_cart_url() );
 		}
 		if ( ! Token::is_well_formed( $token ) ) {
-			$this->fail( __( 'This cart link is not valid.', 'pagapress' ) );
+			$this->fail( __( 'This cart link is not valid.', 'paga' ) );
 		}
 
 		$repo    = $this->s->repo();
@@ -89,14 +89,14 @@ final class Link {
 			$expires = $cart ? Services::ts( $cart['token_expires_gmt'] ) : 0;
 		}
 		if ( ! $cart || Status::BLOCKED === $cart['status'] ) {
-			$this->fail( __( 'This cart link is not valid.', 'pagapress' ) );
+			$this->fail( __( 'This cart link is not valid.', 'paga' ) );
 		}
 		if ( in_array( $cart['status'], array( Status::CONVERTED, Status::RECOVERED ), true ) ) {
-			wc_add_notice( __( 'Good news: you already completed this order. Thank you!', 'pagapress' ), 'success' );
+			wc_add_notice( __( 'Good news: you already completed this order. Thank you!', 'paga' ), 'success' );
 			$this->redirect( wc_get_page_permalink( 'shop' ) );
 		}
 		if ( Token::is_expired( $expires, Services::now() ) ) {
-			$this->fail( __( 'This cart link has expired. Your items may still be available in the shop.', 'pagapress' ) );
+			$this->fail( __( 'This cart link has expired. Your items may still be available in the shop.', 'paga' ) );
 		}
 
 		$step = $message ? (int) $message['step'] : 0;
@@ -237,7 +237,7 @@ final class Link {
 
 		if ( $skipped ) {
 			/* translators: %s: product names */
-			wc_add_notice( sprintf( __( 'Some items are no longer available and were not restored: %s', 'pagapress' ), implode( ', ', array_map( 'wp_strip_all_tags', $skipped ) ) ), 'notice' );
+			wc_add_notice( sprintf( __( 'Some items are no longer available and were not restored: %s', 'paga' ), implode( ', ', array_map( 'wp_strip_all_tags', $skipped ) ) ), 'notice' );
 		}
 
 		// Point the session at this cart row and pause the clock while the shopper is back.

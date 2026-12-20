@@ -521,15 +521,15 @@ final class Dispatcher {
 		}
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		$id     = $screen ? (string) $screen->id : '';
-		if ( false === strpos( $id, 'pagapress' ) && false === strpos( $id, 'woocommerce' ) && 'dashboard' !== $id ) {
-			return; // No nags outside our own and WooCommerce screens.
+		if ( false === strpos( $id, 'pagapress' ) ) {
+			return; // Only on the plugin's own screens: the Overview alerts list it too.
 		}
-		echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'PagaPress cart recovery: the background scheduler has not run for more than 30 minutes.', 'pagapress' ) . '</strong> ';
-		echo esc_html__( 'Recovery emails are queued but not sent. WP-Cron is probably disabled (DISABLE_WP_CRON) or your site gets too little traffic to trigger it.', 'pagapress' ) . '</p>';
-		echo '<p>' . esc_html__( 'Add a real server cron job that runs every 5 minutes, for example:', 'pagapress' ) . '</p>';
+		echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'Paga cart recovery: the background scheduler has not run for more than 30 minutes.', 'paga' ) . '</strong> ';
+		echo esc_html__( 'Recovery emails are queued but not sent. WP-Cron is probably disabled (DISABLE_WP_CRON) or your site gets too little traffic to trigger it.', 'paga' ) . '</p>';
+		echo '<p>' . esc_html__( 'Add a real server cron job that runs every 5 minutes, for example:', 'paga' ) . '</p>';
 		echo '<p><code>*/5 * * * * wget -q -O - ' . esc_html( site_url( 'wp-cron.php?doing_wp_cron' ) ) . ' &gt;/dev/null 2&gt;&amp;1</code></p>';
-		echo '<p>' . esc_html__( 'or with WP-CLI:', 'pagapress' ) . ' <code>*/5 * * * * cd ' . esc_html( untrailingslashit( ABSPATH ) ) . ' &amp;&amp; wp action-scheduler run --group=pagapress --quiet</code> ';
-		echo '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=health' ) ) . '">' . esc_html__( 'Open the health panel', 'pagapress' ) . '</a></p></div>';
+		echo '<p>' . esc_html__( 'or with WP-CLI:', 'paga' ) . ' <code>*/5 * * * * cd ' . esc_html( untrailingslashit( ABSPATH ) ) . ' &amp;&amp; wp action-scheduler run --group=pagapress --quiet</code> ';
+		echo '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=health' ) ) . '">' . esc_html__( 'Open the health panel', 'paga' ) . '</a></p></div>';
 	}
 
 	// --------------------------------------------------------------- Helpers.

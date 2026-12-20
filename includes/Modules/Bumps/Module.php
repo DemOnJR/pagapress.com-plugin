@@ -43,17 +43,17 @@ class Module extends AbstractModule {
 	}
 
 	public function title(): string {
-		return __( 'Order bumps', 'pagapress' );
+		return __( 'Order bumps', 'paga' );
 	}
 
 	public function description(): string {
-		return __( 'One-click add-on offers on the checkout and in the side cart, with rules, scheduling and honest revenue attribution.', 'pagapress' );
+		return __( 'One-click add-on offers on the checkout and in the side cart, with rules, scheduling and honest revenue attribution.', 'paga' );
 	}
 
 	public function defaults(): array {
 		return array(
 			'max_per_slot'  => 2,
-			'offer_label'   => __( 'Special offer', 'pagapress' ),
+			'offer_label'   => __( 'Special offer', 'paga' ),
 			'lock_quantity' => true,
 			'auto_remove'   => true,
 		);
@@ -64,36 +64,36 @@ class Module extends AbstractModule {
 			array(
 				'key'   => 'manage',
 				'type'  => 'heading',
-				'label' => __( 'Order bumps', 'pagapress' ),
+				'label' => __( 'Order bumps', 'paga' ),
 				'help'  => sprintf(
 					/* translators: %s: admin URL */
-					__( 'Create and edit bumps on the <a href="%s">Order bumps</a> screen.', 'pagapress' ),
+					__( 'Create and edit bumps on the <a href="%s">Order bumps</a> screen.', 'paga' ),
 					function_exists( 'admin_url' ) ? esc_url( admin_url( 'admin.php?page=pagapress-bumps&tab=bumps' ) ) : '#'
 				),
 			),
 			array(
 				'key'   => 'max_per_slot',
 				'type'  => 'number',
-				'label' => __( 'Max bumps shown per position', 'pagapress' ),
+				'label' => __( 'Max bumps shown per position', 'paga' ),
 				'min'   => 1,
 				'max'   => 10,
-				'help'  => __( 'On the Checkout block all checkout positions share the order summary area and this limit.', 'pagapress' ),
+				'help'  => __( 'On the Checkout block all checkout positions share the order summary area and this limit.', 'paga' ),
 			),
 			array(
 				'key'   => 'offer_label',
 				'type'  => 'text',
-				'label' => __( 'Line item label', 'pagapress' ),
-				'help'  => __( 'Shown under the product name of an accepted bump in the cart, checkout and side cart.', 'pagapress' ),
+				'label' => __( 'Line item label', 'paga' ),
+				'help'  => __( 'Shown under the product name of an accepted bump in the cart, checkout and side cart.', 'paga' ),
 			),
 			array(
 				'key'   => 'lock_quantity',
 				'type'  => 'checkbox',
-				'label' => __( 'Lock bump quantity to 1', 'pagapress' ),
+				'label' => __( 'Lock bump quantity to 1', 'paga' ),
 			),
 			array(
 				'key'   => 'auto_remove',
 				'type'  => 'checkbox',
-				'label' => __( 'Remove a bump automatically when its rules stop matching', 'pagapress' ),
+				'label' => __( 'Remove a bump automatically when its rules stop matching', 'paga' ),
 			),
 		);
 	}
@@ -106,7 +106,7 @@ class Module extends AbstractModule {
 		return array(
 			array(
 				'slug'  => 'pagapress-bumps',
-				'title' => __( 'Order bumps', 'pagapress' ),
+				'title' => __( 'Order bumps', 'paga' ),
 				'render' => array( new AdminPage(), 'render' ),
 			),
 		);
@@ -134,7 +134,7 @@ class Module extends AbstractModule {
 		}
 		if ( $broken ) {
 			/* translators: %d: number of bumps */
-			$alerts[] = array( 'warning', sprintf( _n( '%d active order bump offers a product that is missing or cannot be bought, so it is never shown.', '%d active order bumps offer a product that is missing or cannot be bought, so they are never shown.', $broken, 'pagapress' ), $broken ), admin_url( 'admin.php?page=pagapress-bumps&tab=bumps' ) );
+			$alerts[] = array( 'warning', sprintf( _n( '%d active order bump offers a product that is missing or cannot be bought, so it is never shown.', '%d active order bumps offer a product that is missing or cannot be bought, so they are never shown.', $broken, 'paga' ), $broken ), admin_url( 'admin.php?page=pagapress-bumps&tab=bumps' ) );
 		}
 		return $alerts;
 	}
@@ -432,13 +432,13 @@ class Module extends AbstractModule {
 			$save = Pricing::saving( (float) $base, $bump['config']['discount_type'], (float) $bump['config']['discount_value'] );
 			if ( $save > 0 ) {
 				/* translators: %s: amount saved */
-				$saving = sprintf( __( 'You save %s', 'pagapress' ), wp_strip_all_tags( wc_price( wc_get_price_to_display( $item['data'], array( 'price' => $save ) ) ) ) );
+				$saving = sprintf( __( 'You save %s', 'paga' ), wp_strip_all_tags( wc_price( wc_get_price_to_display( $item['data'], array( 'price' => $save ) ) ) ) );
 			}
 		}
 		$data   = is_array( $data ) ? $data : array();
 		$data[] = array(
 			'key'     => (string) $this->opt( 'offer_label' ),
-			'value'   => $saving ? $saving : __( 'Added from offer', 'pagapress' ),
+			'value'   => $saving ? $saving : __( 'Added from offer', 'paga' ),
 			'display' => '',
 		);
 		return $data;
@@ -496,9 +496,9 @@ class Module extends AbstractModule {
 		$cart   = WC()->cart;
 		$record = $this->find_record( $bump_id );
 		if ( ! $cart || ! $bump_id ) {
-			return array( 'ok' => false, 'in_cart' => false, 'message' => __( 'This offer is no longer available.', 'pagapress' ) );
+			return array( 'ok' => false, 'in_cart' => false, 'message' => __( 'This offer is no longer available.', 'paga' ) );
 		}
-		$name = $record && $record['product'] ? $record['product']->get_name() : __( 'Offer', 'pagapress' );
+		$name = $record && $record['product'] ? $record['product']->get_name() : __( 'Offer', 'paga' );
 
 		if ( ! $add ) {
 			// Removal works even if the bump was deactivated meanwhile.
@@ -518,18 +518,18 @@ class Module extends AbstractModule {
 			}
 			$this->records = null;
 			/* translators: %s: product name */
-			return array( 'ok' => true, 'in_cart' => false, 'message' => sprintf( __( '%s removed from your order.', 'pagapress' ), $name ) );
+			return array( 'ok' => true, 'in_cart' => false, 'message' => sprintf( __( '%s removed from your order.', 'paga' ), $name ) );
 		}
 
 		if ( ! $record ) {
-			return array( 'ok' => false, 'in_cart' => false, 'message' => __( 'This offer is no longer available.', 'pagapress' ) );
+			return array( 'ok' => false, 'in_cart' => false, 'message' => __( 'This offer is no longer available.', 'paga' ) );
 		}
 		if ( $record['in_cart'] ) {
 			/* translators: %s: product name */
-			return array( 'ok' => true, 'in_cart' => true, 'message' => sprintf( __( '%s added to your order.', 'pagapress' ), $name ) );
+			return array( 'ok' => true, 'in_cart' => true, 'message' => sprintf( __( '%s added to your order.', 'paga' ), $name ) );
 		}
 		if ( ! $this->selector()->eligible( $record, $this->context( $cart ), $this->now() ) ) {
-			return array( 'ok' => false, 'in_cart' => false, 'message' => __( 'This offer is no longer available.', 'pagapress' ) );
+			return array( 'ok' => false, 'in_cart' => false, 'message' => __( 'This offer is no longer available.', 'paga' ) );
 		}
 
 		/** @var \WC_Product $product */
@@ -540,12 +540,12 @@ class Module extends AbstractModule {
 		$item_data    = (array) apply_filters( 'pagapress_bumps_cart_item_data', array( self::CART_KEY => $bump_id ), $bump_id, $record );
 
 		// Respect other plugins' add-to-cart validation (P1).
-		$valid = apply_filters( 'woocommerce_add_to_cart_validation', true, $product_id, 1, $variation_id, $variation, $item_data );
+		$valid = apply_filters( 'woocommerce_add_to_cart_validation', true, $product_id, 1, $variation_id, $variation, $item_data ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
 		$key   = $valid ? $cart->add_to_cart( $product_id, 1, $variation_id, $variation, $item_data ) : false;
 		$this->records = null;
 		if ( ! $key ) {
 			$notices = function_exists( 'wc_get_notices' ) ? wc_get_notices( 'error' ) : array();
-			$msg     = $notices ? wp_strip_all_tags( is_array( $notices[0] ) ? $notices[0]['notice'] : (string) $notices[0] ) : __( 'This offer could not be added.', 'pagapress' );
+			$msg     = $notices ? wp_strip_all_tags( is_array( $notices[0] ) ? $notices[0]['notice'] : (string) $notices[0] ) : __( 'This offer could not be added.', 'paga' );
 			if ( $notices && function_exists( 'wc_clear_notices' ) ) {
 				wc_clear_notices();
 			}
@@ -556,7 +556,7 @@ class Module extends AbstractModule {
 		Events::track( 'bump_accept', array( 'bump_id' => $bump_id, 'object_id' => $bump_id, 'value' => $price, 'source' => $source ) );
 		do_action( 'pagapress_bumps_accepted', $bump_id, $key, $source );
 		/* translators: %s: product name */
-		return array( 'ok' => true, 'in_cart' => true, 'message' => sprintf( __( '%s added to your order.', 'pagapress' ), $name ) );
+		return array( 'ok' => true, 'in_cart' => true, 'message' => sprintf( __( '%s added to your order.', 'paga' ), $name ) );
 	}
 
 	/** Classic: wc-ajax=pagapress_bump_toggle (bump_id, add, source, fragments). */
@@ -623,7 +623,7 @@ class Module extends AbstractModule {
 		ob_start();
 		woocommerce_mini_cart();
 		$mini = (string) ob_get_clean();
-		return (array) apply_filters( 'woocommerce_add_to_cart_fragments', array( 'div.widget_shopping_cart_content' => '<div class="widget_shopping_cart_content">' . $mini . '</div>' ) );
+		return (array) apply_filters( 'woocommerce_add_to_cart_fragments', array( 'div.widget_shopping_cart_content' => '<div class="widget_shopping_cart_content">' . $mini . '</div>' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -677,7 +677,7 @@ class Module extends AbstractModule {
 			'checked'     => ! empty( $bump['in_cart'] ),
 			'headline'    => $config['headline'] ? $config['headline'] : $product->get_name(),
 			'description' => $config['description'],
-			'label'       => $config['checkbox_label'] ? $config['checkbox_label'] : __( 'Yes, add this to my order', 'pagapress' ),
+			'label'       => $config['checkbox_label'] ? $config['checkbox_label'] : __( 'Yes, add this to my order', 'paga' ),
 			'image'       => $image_id ? wp_get_attachment_image( $image_id, 'woocommerce_gallery_thumbnail', false, array( 'alt' => '', 'class' => 'pagapress-bump__img', 'loading' => 'lazy' ) ) : '',
 			'name'        => $product->get_name(),
 			'price'       => $price,
@@ -753,9 +753,9 @@ class Module extends AbstractModule {
 				'onCheckout'      => 'checkout' === $page,
 				'blockTargets'    => array_values( (array) apply_filters( 'pagapress_bumps_block_targets', array( '.wp-block-woocommerce-checkout-order-summary-block', '.wc-block-components-checkout-order-summary__content', '.wc-block-checkout__sidebar' ) ) ),
 				'i18n'            => array(
-					'added'   => __( 'Offer added to your order.', 'pagapress' ),
-					'removed' => __( 'Offer removed from your order.', 'pagapress' ),
-					'error'   => __( 'Sorry, this offer could not be updated.', 'pagapress' ),
+					'added'   => __( 'Offer added to your order.', 'paga' ),
+					'removed' => __( 'Offer removed from your order.', 'paga' ),
+					'error'   => __( 'Sorry, this offer could not be updated.', 'paga' ),
 				),
 			)
 		);

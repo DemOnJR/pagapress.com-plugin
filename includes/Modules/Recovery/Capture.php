@@ -686,10 +686,10 @@ final class Capture {
 			),
 			'i18n'       => array(
 				/* translators: %s: suggested e-mail address */
-				'didYouMean' => __( 'Did you mean %s?', 'pagapress' ),
-				'useIt'      => __( 'Use suggested address', 'pagapress' ),
-				'saved'      => __( 'Your cart is saved.', 'pagapress' ),
-				'invalid'    => __( 'Please enter a valid email address.', 'pagapress' ),
+				'didYouMean' => __( 'Did you mean %s?', 'paga' ),
+				'useIt'      => __( 'Use suggested address', 'paga' ),
+				'saved'      => __( 'Your cart is saved.', 'paga' ),
+				'invalid'    => __( 'Please enter a valid email address.', 'paga' ),
 			),
 		);
 	}

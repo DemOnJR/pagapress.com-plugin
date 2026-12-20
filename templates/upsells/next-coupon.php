@@ -23,10 +23,10 @@ $pagapress_uid = 'pagapress-nc-' . substr( md5( $code ), 0, 8 );
 	<h2 class="pagapress-ty__title" id="<?php echo esc_attr( $pagapress_uid ); ?>-title"><?php echo esc_html( $heading ); ?></h2>
 	<p class="pagapress-next-coupon__offer"><?php echo esc_html( $offer ); ?></p>
 	<div class="pagapress-next-coupon__row">
-		<span class="pagapress-next-coupon__label" id="<?php echo esc_attr( $pagapress_uid ); ?>-label"><?php esc_html_e( 'Your code', 'pagapress' ); ?></span>
+		<span class="pagapress-next-coupon__label" id="<?php echo esc_attr( $pagapress_uid ); ?>-label"><?php esc_html_e( 'Your code', 'paga' ); ?></span>
 		<code class="pagapress-next-coupon__code" id="<?php echo esc_attr( $pagapress_uid ); ?>-code"><?php echo esc_html( $code ); ?></code>
 		<button type="button" class="pagapress-btn pagapress-btn--ghost pagapress-next-coupon__copy" data-pagapress-copy="<?php echo esc_attr( $code ); ?>" aria-describedby="<?php echo esc_attr( $pagapress_uid ); ?>-code" hidden>
-			<?php esc_html_e( 'Copy code', 'pagapress' ); ?>
+			<?php esc_html_e( 'Copy code', 'paga' ); ?>
 		</button>
 		<span class="pagapress-next-coupon__status" role="status" aria-live="polite"></span>
 	</div>

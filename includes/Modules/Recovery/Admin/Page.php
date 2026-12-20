@@ -53,15 +53,15 @@ final class Page {
 			'pagapress-recovery-admin',
 			'pagapressRecoveryAdmin',
 			array(
-				'confirmDelete' => __( 'Delete the selected cart data permanently?', 'pagapress' ),
-				'inserted'      => __( 'Merge tag inserted.', 'pagapress' ),
+				'confirmDelete' => __( 'Delete the selected cart data permanently?', 'paga' ),
+				'inserted'      => __( 'Merge tag inserted.', 'paga' ),
 				'ajax'          => admin_url( 'admin-ajax.php' ),
 				'previewNonce'  => wp_create_nonce( 'pagapress_rc_preview' ),
 				'templates'     => Sequence::templates(),
-				'replace'       => __( 'Replace this email\'s subject, heading and text with the template?', 'pagapress' ),
-				'previewFailed' => __( 'The preview could not be loaded.', 'pagapress' ),
-				'previewLoading' => __( 'Updating preview…', 'pagapress' ),
-				'noSubject'     => __( '(no subject)', 'pagapress' ),
+				'replace'       => __( 'Replace this email\'s subject, heading and text with the template?', 'paga' ),
+				'previewFailed' => __( 'The preview could not be loaded.', 'paga' ),
+				'previewLoading' => __( 'Updating preview…', 'paga' ),
+				'noSubject'     => __( '(no subject)', 'paga' ),
 			)
 		);
 	}
@@ -134,36 +134,36 @@ final class Page {
 		Shell::range_picker( $days, array( 'page' => self::SLUG ) );
 		Shell::cards(
 			array(
-				ToolStats::card( __( 'Abandoned carts', 'pagapress' ), number_format_i18n( $st['abandoned'] ), $st['abandoned'], $pv['abandoned'] ),
-				ToolStats::card( __( 'Recovered orders', 'pagapress' ), number_format_i18n( $st['recovered'] ), $st['recovered'], $pv['recovered'] ),
+				ToolStats::card( __( 'Abandoned carts', 'paga' ), number_format_i18n( $st['abandoned'] ), $st['abandoned'], $pv['abandoned'] ),
+				ToolStats::card( __( 'Recovered orders', 'paga' ), number_format_i18n( $st['recovered'] ), $st['recovered'], $pv['recovered'] ),
 				/* translators: %s: count */
-				ToolStats::card( __( 'Recovery rate', 'pagapress' ), $pct( $st['rate'] ), $st['rate'], $pv['rate'], sprintf( __( 'Recovered ÷ %s carts that were emailed', 'pagapress' ), number_format_i18n( $st['emailed'] ) ) ),
-				ToolStats::card( __( 'Recovered revenue', 'pagapress' ), ToolStats::money( $st['revenue'] ), $st['revenue'], $pv['revenue'], __( 'Orders placed after a recovery-link click', 'pagapress' ) ),
+				ToolStats::card( __( 'Recovery rate', 'paga' ), $pct( $st['rate'] ), $st['rate'], $pv['rate'], sprintf( /* translators: %s: count */ __( 'Recovered ÷ %s carts that were emailed', 'paga' ), number_format_i18n( $st['emailed'] ) ) ),
+				ToolStats::card( __( 'Recovered revenue', 'paga' ), ToolStats::money( $st['revenue'] ), $st['revenue'], $pv['revenue'], __( 'Orders placed after a recovery-link click', 'paga' ) ),
 				/* translators: %s: count */
-				ToolStats::card( __( 'Revenue per email', 'pagapress' ), ToolStats::money( $st['revenue_per_email'] ), $st['revenue_per_email'], $pv['revenue_per_email'], sprintf( __( '%s emails sent', 'pagapress' ), number_format_i18n( $st['emails_sent'] ) ) ),
-				ToolStats::card( __( 'Discount cost', 'pagapress' ), ToolStats::money( $st['discount_cost'] ), $st['discount_cost'], $pv['discount_cost'], __( 'Recovery coupons used in orders from these carts', 'pagapress' ) ),
+				ToolStats::card( __( 'Revenue per email', 'paga' ), ToolStats::money( $st['revenue_per_email'] ), $st['revenue_per_email'], $pv['revenue_per_email'], sprintf( /* translators: %s: count */ __( '%s emails sent', 'paga' ), number_format_i18n( $st['emails_sent'] ) ) ),
+				ToolStats::card( __( 'Discount cost', 'paga' ), ToolStats::money( $st['discount_cost'] ), $st['discount_cost'], $pv['discount_cost'], __( 'Recovery coupons used in orders from these carts', 'paga' ) ),
 				array(
-					__( 'Incremental uplift', 'pagapress' ),
-					null === $st['uplift'] ? '—' : ( $st['uplift'] >= 0 ? '+' : '' ) . number_format_i18n( 100 * $st['uplift'], 1 ) . ' ' . __( 'pts', 'pagapress' ),
+					__( 'Incremental uplift', 'paga' ),
+					null === $st['uplift'] ? '—' : ( $st['uplift'] >= 0 ? '+' : '' ) . number_format_i18n( 100 * $st['uplift'], 1 ) . ' ' . __( 'pts', 'paga' ),
 					null === $st['uplift']
-						? __( 'Set a holdout group (Settings tab, "Who gets reminders") to measure true uplift.', 'pagapress' )
+						? __( 'Set a holdout group (Settings tab, "Who gets reminders") to measure true uplift.', 'paga' )
 						/* translators: 1: mailed purchase rate, 2: holdout purchase rate */
-						: sprintf( __( 'Mailed %1$s vs holdout %2$s bought', 'pagapress' ), $pct( $st['treatment_rate'] ), $pct( $st['holdout_rate'] ) ),
+						: sprintf( /* translators: 1: mailed purchase rate, 2: holdout purchase rate */ __( 'Mailed %1$s vs holdout %2$s bought', 'paga' ), $pct( $st['treatment_rate'] ), $pct( $st['holdout_rate'] ) ),
 				),
 			),
-			__( 'Recovery statistics', 'pagapress' ),
+			__( 'Recovery statistics', 'paga' ),
 			$days
 		);
-		echo '<p class="description">' . esc_html__( 'Every figure belongs to the carts abandoned in the range (site time), so rates and revenue per email compare like with like.', 'pagapress' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Every figure belongs to the carts abandoned in the range (site time), so rates and revenue per email compare like with like.', 'paga' ) . '</p>';
 
 		// Per email.
 		list( $msg_rows, $rec_rows ) = $stats->step_rows( $d['from'], $d['to'] );
 		$rows = Stats::steps_table( $msg_rows, $rec_rows, $this->s->steps() );
-		echo '<h2>' . esc_html__( 'Each email', 'pagapress' ) . '</h2>';
+		echo '<h2>' . esc_html__( 'Each email', 'paga' ) . '</h2>';
 		if ( ! $rows ) {
-			echo '<p>' . esc_html__( 'No emails are switched on.', 'pagapress' ) . ' <a href="' . esc_url( $this->url( array( 'tab' => 'sequence' ) ) ) . '">' . esc_html__( 'Set up the emails', 'pagapress' ) . '</a></p>';
+			echo '<p>' . esc_html__( 'No emails are switched on.', 'paga' ) . ' <a href="' . esc_url( $this->url( array( 'tab' => 'sequence' ) ) ) . '">' . esc_html__( 'Set up the emails', 'paga' ) . '</a></p>';
 		} else {
-			$cols = array( __( 'Email', 'pagapress' ), __( 'Sent', 'pagapress' ), __( 'Clicked', 'pagapress' ), __( 'Click rate', 'pagapress' ), __( 'Recovered', 'pagapress' ), __( 'Recovered ÷ sent', 'pagapress' ), __( 'Revenue', 'pagapress' ), __( 'Failed', 'pagapress' ) );
+			$cols = array( __( 'Email', 'paga' ), __( 'Sent', 'paga' ), __( 'Clicked', 'paga' ), __( 'Click rate', 'paga' ), __( 'Recovered', 'paga' ), __( 'Recovered ÷ sent', 'paga' ), __( 'Revenue', 'paga' ), __( 'Failed', 'paga' ) );
 			echo '<table class="widefat striped pagapress-rc-steps"><thead><tr>';
 			foreach ( $cols as $c ) {
 				echo '<th scope="col">' . esc_html( $c ) . '</th>';
@@ -171,24 +171,24 @@ final class Page {
 			echo '</tr></thead><tbody>';
 			foreach ( $rows as $r ) {
 				/* translators: %d: email number */
-				$name = sprintf( __( 'Email %d', 'pagapress' ), $r['step'] );
-				echo '<tr><th scope="row"><a href="' . esc_url( $this->url( array( 'tab' => 'sequence' ) ) . '#pagapress-rc-step-' . $r['step'] ) . '">' . esc_html( $name ) . '</a>' . ( $r['enabled'] ? '' : ' <span class="pagapress-badge">' . esc_html__( 'off', 'pagapress' ) . '</span>' ) . ( '' !== $r['subject'] ? '<br /><span class="description">' . esc_html( $r['subject'] ) . '</span>' : '' ) . '</th>';
+				$name = sprintf( __( 'Email %d', 'paga' ), $r['step'] );
+				echo '<tr><th scope="row"><a href="' . esc_url( $this->url( array( 'tab' => 'sequence' ) ) . '#pagapress-rc-step-' . $r['step'] ) . '">' . esc_html( $name ) . '</a>' . ( $r['enabled'] ? '' : ' <span class="pagapress-badge">' . esc_html__( 'off', 'paga' ) . '</span>' ) . ( '' !== $r['subject'] ? '<br /><span class="description">' . esc_html( $r['subject'] ) . '</span>' : '' ) . '</th>';
 				echo '<td>' . esc_html( number_format_i18n( $r['sent'] ) ) . '</td><td>' . esc_html( number_format_i18n( $r['clicks'] ) ) . '</td><td>' . esc_html( ToolStats::pct( $r['click_rate'] ) ) . '</td>';
 				echo '<td>' . esc_html( number_format_i18n( $r['recovered'] ) ) . '</td><td>' . esc_html( ToolStats::pct( $r['recovery_rate'] ) ) . '</td><td>' . esc_html( ToolStats::money( $r['revenue'] ) ) . '</td><td>' . esc_html( number_format_i18n( $r['failed'] ) ) . '</td></tr>';
 			}
 			echo '</tbody></table>';
-			echo '<p class="description">' . esc_html__( 'A recovered order counts for the last email whose link the shopper clicked.', 'pagapress' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'A recovered order counts for the last email whose link the shopper clicked.', 'paga' ) . '</p>';
 		}
 
 		$carts = $stats->cart_rows( $d['from'], $d['to'] );
 
 		// Products.
 		$products = Stats::top_products( $carts, 5 );
-		echo '<h2>' . esc_html__( 'Most abandoned products', 'pagapress' ) . '</h2>';
+		echo '<h2>' . esc_html__( 'Most abandoned products', 'paga' ) . '</h2>';
 		if ( ! $products ) {
-			echo '<p>' . esc_html__( 'No abandoned carts in this range.', 'pagapress' ) . '</p>';
+			echo '<p>' . esc_html__( 'No abandoned carts in this range.', 'paga' ) . '</p>';
 		} else {
-			echo '<table class="widefat striped pagapress-rc-products"><thead><tr><th scope="col">' . esc_html__( 'Product', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Carts', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Quantity', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Value left in carts', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Recovered', 'pagapress' ) . '</th></tr></thead><tbody>';
+			echo '<table class="widefat striped pagapress-rc-products"><thead><tr><th scope="col">' . esc_html__( 'Product', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Carts', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Quantity', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Value left in carts', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Recovered', 'paga' ) . '</th></tr></thead><tbody>';
 			foreach ( $products as $p ) {
 				$link = get_edit_post_link( $p['product_id'] );
 				echo '<tr><th scope="row">' . ( $link ? '<a href="' . esc_url( $link ) . '">' . esc_html( $p['name'] ) . '</a>' : esc_html( $p['name'] ) ) . '</th><td>' . esc_html( number_format_i18n( $p['carts'] ) ) . '</td><td>' . esc_html( wc_stock_amount( $p['quantity'] ) ) . '</td><td>' . esc_html( ToolStats::money( $p['value'] ) ) . '</td><td>' . esc_html( number_format_i18n( $p['recovered'] ) ) . '</td></tr>';
@@ -200,20 +200,20 @@ final class Page {
 		$ineligible = array_values( array_filter( array_column( $carts, 'ineligible' ), 'strlen' ) );
 		$holdout    = count( array_filter( array_column( $carts, 'holdout' ) ) );
 		$reasons    = Stats::reasons( $ineligible, $holdout, $stats->skipped_rows( $d['from'], $d['to'] ) );
-		echo '<h2>' . esc_html__( 'Why carts were not emailed', 'pagapress' ) . '</h2>';
+		echo '<h2>' . esc_html__( 'Why carts were not emailed', 'paga' ) . '</h2>';
 		if ( ! $reasons ) {
-			echo '<p>' . esc_html__( 'Every abandoned cart in this range was eligible for its emails.', 'pagapress' ) . '</p>';
+			echo '<p>' . esc_html__( 'Every abandoned cart in this range was eligible for its emails.', 'paga' ) . '</p>';
 		} else {
 			$kinds = array(
-				'cart'  => __( 'Whole cart', 'pagapress' ),
-				'email' => __( 'One email', 'pagapress' ),
+				'cart'  => __( 'Whole cart', 'paga' ),
+				'email' => __( 'One email', 'paga' ),
 			);
-			echo '<table class="widefat striped pagapress-rc-reasons"><thead><tr><th scope="col">' . esc_html__( 'Reason', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Skipped', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Count', 'pagapress' ) . '</th></tr></thead><tbody>';
+			echo '<table class="widefat striped pagapress-rc-reasons"><thead><tr><th scope="col">' . esc_html__( 'Reason', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Skipped', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Count', 'paga' ) . '</th></tr></thead><tbody>';
 			foreach ( $reasons as $r ) {
 				echo '<tr><th scope="row">' . esc_html( $r['label'] ) . '</th><td>' . esc_html( $kinds[ $r['kind'] ] ) . '</td><td>' . esc_html( number_format_i18n( $r['count'] ) ) . '</td></tr>';
 			}
 			echo '</tbody></table>';
-			echo '<p class="description">' . esc_html__( 'Rules for who gets reminders are on the Settings tab.', 'pagapress' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'Rules for who gets reminders are on the Settings tab.', 'paga' ) . '</p>';
 		}
 	}
 
@@ -228,7 +228,7 @@ final class Page {
 				echo '<input type="hidden" name="' . esc_attr( $keep ) . '" value="' . esc_attr( sanitize_text_field( wp_unslash( $_GET[ $keep ] ) ) ) . '" />'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			}
 		}
-		$table->search_box( __( 'Search email or phone', 'pagapress' ), 'pagapress-rc-search' );
+		$table->search_box( __( 'Search email or phone', 'paga' ), 'pagapress-rc-search' );
 		echo '</form>';
 		echo '<form method="post" action="' . esc_url( $this->url( array( 'tab' => 'carts' ) ) ) . '">';
 		echo '<input type="hidden" name="pagapress_rc_bulk" value="1" />';
@@ -238,9 +238,9 @@ final class Page {
 
 	private function render_detail( int $id ): void {
 		$cart = $this->s->repo()->find( $id );
-		echo '<p><a href="' . esc_url( $this->url( array( 'tab' => 'carts' ) ) ) . '">&larr; ' . esc_html__( 'All carts', 'pagapress' ) . '</a></p>';
+		echo '<p><a href="' . esc_url( $this->url( array( 'tab' => 'carts' ) ) ) . '">&larr; ' . esc_html__( 'All carts', 'paga' ) . '</a></p>';
 		if ( ! $cart ) {
-			echo '<div class="notice notice-error"><p>' . esc_html__( 'Cart not found.', 'pagapress' ) . '</p></div>';
+			echo '<div class="notice notice-error"><p>' . esc_html__( 'Cart not found.', 'paga' ) . '</p></div>';
 			return;
 		}
 		$labels = Status::labels();
@@ -249,17 +249,17 @@ final class Page {
 			return '<a class="button' . ( $primary ? ' button-primary' : '' ) . ( 'delete' === $do ? ' pagapress-confirm button-link-delete' : '' ) . '" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a> ';
 		};
 		/* translators: %d: cart id */
-		echo '<h2>' . esc_html( sprintf( __( 'Cart #%d', 'pagapress' ), $id ) ) . ' <span class="pagapress-rc-status pagapress-rc-status--' . esc_attr( $cart['status'] ) . '">' . esc_html( $labels[ $cart['status'] ] ?? $cart['status'] ) . '</span></h2>';
+		echo '<h2>' . esc_html( sprintf( __( 'Cart #%d', 'paga' ), $id ) ) . ' <span class="pagapress-rc-status pagapress-rc-status--' . esc_attr( $cart['status'] ) . '">' . esc_html( $labels[ $cart['status'] ] ?? $cart['status'] ) . '</span></h2>';
 
 		echo '<p class="pagapress-rc-actions">';
 		if ( in_array( $cart['status'], array( Status::ACTIVE, Status::ABANDONED ), true ) && '' !== $cart['email'] ) {
-			echo $action( 'send_now', __( 'Send next message now', 'pagapress' ), true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo $action( 'send_now', __( 'Send next message now', 'paga' ), true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		if ( Status::ABANDONED === $cart['status'] ) {
-			echo $cart['paused'] ? $action( 'resume', __( 'Resume', 'pagapress' ) ) : $action( 'pause', __( 'Pause', 'pagapress' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo $action( 'cancel', __( 'Cancel remaining messages', 'pagapress' ) ) . $action( 'mark_lost', __( 'Mark lost', 'pagapress' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo $cart['paused'] ? $action( 'resume', __( 'Resume', 'paga' ) ) : $action( 'pause', __( 'Pause', 'paga' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo $action( 'cancel', __( 'Cancel remaining messages', 'paga' ) ) . $action( 'mark_lost', __( 'Mark lost', 'paga' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
-		echo $action( 'export', __( 'Export CSV', 'pagapress' ) ) . $action( 'delete', __( 'Delete', 'pagapress' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo $action( 'export', __( 'Export CSV', 'paga' ) ) . $action( 'delete', __( 'Delete', 'paga' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '</p>';
 
 		$order_html = '—';
@@ -268,37 +268,37 @@ final class Page {
 		}
 		$next = Status::ABANDONED === $cart['status'] && $cart['next_send_gmt']
 			/* translators: 1: step, 2: time */
-			? sprintf( __( 'Step %1$d at %2$s', 'pagapress' ), (int) $cart['next_step'], self::human_time( (string) $cart['next_send_gmt'] ) )
+			? sprintf( /* translators: 1: step, 2: time */ __( 'Step %1$d at %2$s', 'paga' ), (int) $cart['next_step'], self::human_time( (string) $cart['next_send_gmt'] ) )
 			: '—';
 		$utm = array();
 		foreach ( (array) $cart['utm'] as $k => $v ) {
 			$utm[] = $k . '=' . $v;
 		}
 		$rows = array(
-			__( 'Email', 'pagapress' )          => esc_html( $cart['email'] ?: '—' ),
-			__( 'Phone', 'pagapress' )          => esc_html( $cart['phone'] ?: '—' ),
-			__( 'Name', 'pagapress' )           => esc_html( trim( $cart['first_name'] . ' ' . $cart['last_name'] ) ?: '—' ),
-			__( 'Customer', 'pagapress' )       => $cart['user_id'] ? '<a href="' . esc_url( get_edit_user_link( (int) $cart['user_id'] ) ) . '">#' . (int) $cart['user_id'] . '</a>' : esc_html__( 'Guest', 'pagapress' ),
-			__( 'Cart total', 'pagapress' )     => wp_kses_post( wc_price( (float) $cart['total'], array( 'currency' => (string) $cart['currency'] ) ) ),
-			__( 'Language', 'pagapress' )       => esc_html( $cart['locale'] ?: '—' ),
-			__( 'Country', 'pagapress' )        => esc_html( $cart['country'] ?: '—' ),
-			__( 'Created', 'pagapress' )        => esc_html( self::human_time( (string) $cart['created_gmt'] ) ),
-			__( 'Last activity', 'pagapress' )  => esc_html( self::human_time( (string) $cart['last_activity_gmt'] ) ),
-			__( 'Abandoned', 'pagapress' )      => esc_html( self::human_time( (string) $cart['abandoned_at_gmt'] ) ),
-			__( 'Next message', 'pagapress' )   => esc_html( $next ) . ( $cart['paused'] ? ' <em>' . esc_html__( '(paused)', 'pagapress' ) . '</em>' : '' ),
-			__( 'Group', 'pagapress' )          => $cart['holdout'] ? esc_html__( 'Holdout (control group, no messages)', 'pagapress' ) : esc_html__( 'Treatment', 'pagapress' ),
-			__( 'Eligibility', 'pagapress' )    => ! empty( $cart['meta']['ineligible'] ) ? esc_html( Rules::label( (string) $cart['meta']['ineligible'] ) ) : esc_html__( 'Eligible', 'pagapress' ),
-			__( 'Order', 'pagapress' )          => $order_html,
-			__( 'Consent', 'pagapress' )        => esc_html( $cart['consent_source'] ? $cart['consent_source'] . ' · ' . self::human_time( (string) $cart['consent_gmt'] ) . ' · ' . __( 'text version', 'pagapress' ) . ' ' . $cart['consent_hash'] : '—' ),
-			__( 'SMS consent', 'pagapress' )    => esc_html( $cart['sms_consent_gmt'] ? self::human_time( (string) $cart['sms_consent_gmt'] ) : '—' ),
-			__( 'UTM', 'pagapress' )            => esc_html( $utm ? implode( ' · ', $utm ) : '—' ),
-			__( 'Browser', 'pagapress' )        => esc_html( $cart['user_agent'] ?: '—' ),
+			__( 'Email', 'paga' )          => esc_html( $cart['email'] ?: '—' ),
+			__( 'Phone', 'paga' )          => esc_html( $cart['phone'] ?: '—' ),
+			__( 'Name', 'paga' )           => esc_html( trim( $cart['first_name'] . ' ' . $cart['last_name'] ) ?: '—' ),
+			__( 'Customer', 'paga' )       => $cart['user_id'] ? '<a href="' . esc_url( get_edit_user_link( (int) $cart['user_id'] ) ) . '">#' . (int) $cart['user_id'] . '</a>' : esc_html__( 'Guest', 'paga' ),
+			__( 'Cart total', 'paga' )     => wp_kses_post( wc_price( (float) $cart['total'], array( 'currency' => (string) $cart['currency'] ) ) ),
+			__( 'Language', 'paga' )       => esc_html( $cart['locale'] ?: '—' ),
+			__( 'Country', 'paga' )        => esc_html( $cart['country'] ?: '—' ),
+			__( 'Created', 'paga' )        => esc_html( self::human_time( (string) $cart['created_gmt'] ) ),
+			__( 'Last activity', 'paga' )  => esc_html( self::human_time( (string) $cart['last_activity_gmt'] ) ),
+			__( 'Abandoned', 'paga' )      => esc_html( self::human_time( (string) $cart['abandoned_at_gmt'] ) ),
+			__( 'Next message', 'paga' )   => esc_html( $next ) . ( $cart['paused'] ? ' <em>' . esc_html__( '(paused)', 'paga' ) . '</em>' : '' ),
+			__( 'Group', 'paga' )          => $cart['holdout'] ? esc_html__( 'Holdout (control group, no messages)', 'paga' ) : esc_html__( 'Treatment', 'paga' ),
+			__( 'Eligibility', 'paga' )    => ! empty( $cart['meta']['ineligible'] ) ? esc_html( Rules::label( (string) $cart['meta']['ineligible'] ) ) : esc_html__( 'Eligible', 'paga' ),
+			__( 'Order', 'paga' )          => $order_html,
+			__( 'Consent', 'paga' )        => esc_html( $cart['consent_source'] ? $cart['consent_source'] . ' · ' . self::human_time( (string) $cart['consent_gmt'] ) . ' · ' . __( 'text version', 'paga' ) . ' ' . $cart['consent_hash'] : '—' ),
+			__( 'SMS consent', 'paga' )    => esc_html( $cart['sms_consent_gmt'] ? self::human_time( (string) $cart['sms_consent_gmt'] ) : '—' ),
+			__( 'UTM', 'paga' )            => esc_html( $utm ? implode( ' · ', $utm ) : '—' ),
+			__( 'Browser', 'paga' )        => esc_html( $cart['user_agent'] ?: '—' ),
 		);
 		if ( ! empty( $cart['meta']['blocked_reason'] ) ) {
-			$rows[ __( 'Blocked because', 'pagapress' ) ] = esc_html( (string) $cart['meta']['blocked_reason'] );
+			$rows[ __( 'Blocked because', 'paga' ) ] = esc_html( (string) $cart['meta']['blocked_reason'] );
 		}
 		if ( ! empty( $cart['meta']['stopped'] ) ) {
-			$rows[ __( 'Sequence stopped', 'pagapress' ) ] = esc_html( (string) $cart['meta']['stopped'] );
+			$rows[ __( 'Sequence stopped', 'paga' ) ] = esc_html( (string) $cart['meta']['stopped'] );
 		}
 		echo '<div class="pagapress-rc-detail"><div class="pagapress-rc-detail__main">';
 		echo '<table class="widefat striped pagapress-rc-kv"><tbody>';
@@ -307,42 +307,42 @@ final class Page {
 		}
 		echo '</tbody></table></div><div class="pagapress-rc-detail__side">';
 
-		echo '<h3>' . esc_html__( 'Items', 'pagapress' ) . '</h3>';
+		echo '<h3>' . esc_html__( 'Items', 'paga' ) . '</h3>';
 		echo wp_kses_post( $this->s->emails()->items_html( $cart ) );
 		if ( $cart['coupons'] ) {
-			echo '<p>' . esc_html__( 'Coupons in cart:', 'pagapress' ) . ' <code>' . esc_html( implode( ', ', (array) $cart['coupons'] ) ) . '</code></p>';
+			echo '<p>' . esc_html__( 'Coupons in cart:', 'paga' ) . ' <code>' . esc_html( implode( ', ', (array) $cart['coupons'] ) ) . '</code></p>';
 		}
 
-		echo '<h3>' . esc_html__( 'Timeline', 'pagapress' ) . '</h3>';
+		echo '<h3>' . esc_html__( 'Timeline', 'paga' ) . '</h3>';
 		$messages = $this->s->repo()->messages_for( $id );
 		if ( ! $messages ) {
-			echo '<p class="description">' . esc_html__( 'No messages yet.', 'pagapress' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'No messages yet.', 'paga' ) . '</p>';
 		} else {
 			echo '<ol class="pagapress-rc-timeline">';
 			foreach ( $messages as $m ) {
 				$bits = array();
 				if ( $m['sent_gmt'] ) {
 					/* translators: %s: time */
-					$bits[] = sprintf( __( 'sent %s', 'pagapress' ), self::human_time( (string) $m['sent_gmt'] ) );
+					$bits[] = sprintf( __( 'sent %s', 'paga' ), self::human_time( (string) $m['sent_gmt'] ) );
 				} elseif ( 'scheduled' === $m['status'] && $m['scheduled_gmt'] ) {
 					/* translators: %s: time */
-					$bits[] = sprintf( __( 'scheduled for %s', 'pagapress' ), self::human_time( (string) $m['scheduled_gmt'] ) );
+					$bits[] = sprintf( __( 'scheduled for %s', 'paga' ), self::human_time( (string) $m['scheduled_gmt'] ) );
 				}
 				if ( $m['clicked_gmt'] ) {
 					/* translators: %s: time */
-					$bits[] = sprintf( __( 'clicked %s', 'pagapress' ), self::human_time( (string) $m['clicked_gmt'] ) );
+					$bits[] = sprintf( __( 'clicked %s', 'paga' ), self::human_time( (string) $m['clicked_gmt'] ) );
 				}
 				if ( (int) $m['attempts'] > 1 ) {
 					/* translators: %d: attempts */
-					$bits[] = sprintf( __( '%d attempts', 'pagapress' ), (int) $m['attempts'] );
+					$bits[] = sprintf( __( '%d attempts', 'paga' ), (int) $m['attempts'] );
 				}
 				if ( $m['coupon_code'] ) {
-					$bits[] = __( 'coupon', 'pagapress' ) . ' ' . $m['coupon_code'];
+					$bits[] = __( 'coupon', 'paga' ) . ' ' . $m['coupon_code'];
 				}
 				if ( $m['error'] ) {
 					$bits[] = $m['error'];
 				}
-				$title = 0 === (int) $m['step'] ? __( 'Recovery link (webhook / integration)', 'pagapress' ) : sprintf( /* translators: 1: step, 2: channel */ __( 'Step %1$d · %2$s', 'pagapress' ), (int) $m['step'], strtoupper( $m['channel'] ) );
+				$title = 0 === (int) $m['step'] ? __( 'Recovery link (webhook / integration)', 'paga' ) : sprintf( /* translators: 1: step number, 2: time or channel */ __( 'Step %1$d · %2$s', 'paga' ), (int) $m['step'], strtoupper( $m['channel'] ) );
 				echo '<li class="pagapress-rc-timeline__item pagapress-rc-timeline__item--' . esc_attr( $m['status'] ) . '"><strong>' . esc_html( $title ) . '</strong> <span class="pagapress-rc-badge">' . esc_html( $m['status'] ) . '</span><br /><span class="description">' . esc_html( implode( ' · ', $bits ) ) . '</span></li>';
 			}
 			echo '</ol>';
@@ -354,16 +354,16 @@ final class Page {
 		$steps   = $this->s->steps();
 		$sms_on  = (bool) $this->s->opt( 'sms_enabled', false );
 		$units   = array(
-			'minutes' => __( 'minutes', 'pagapress' ),
-			'hours'   => __( 'hours', 'pagapress' ),
-			'days'    => __( 'days', 'pagapress' ),
+			'minutes' => __( 'minutes', 'paga' ),
+			'hours'   => __( 'hours', 'paga' ),
+			'days'    => __( 'days', 'paga' ),
 		);
-		echo '<p>' . esc_html__( 'Up to five messages, timed from the moment a cart is abandoned. Every message is re-checked against live orders, unsubscribes and consent right before it is sent. Coupons are created only when a step with "coupon" is actually sent.', 'pagapress' ) . '</p>';
-		echo '<details class="pagapress-rc-tags"><summary>' . esc_html__( 'Merge tags', 'pagapress' ) . '</summary><ul>';
+		echo '<p>' . esc_html__( 'Up to five messages, timed from the moment a cart is abandoned. Every message is re-checked against live orders, unsubscribes and consent right before it is sent. Coupons are created only when a step with "coupon" is actually sent.', 'paga' ) . '</p>';
+		echo '<details class="pagapress-rc-tags"><summary>' . esc_html__( 'Merge tags', 'paga' ) . '</summary><ul>';
 		foreach ( MergeTags::descriptions() as $tag => $desc ) {
 			echo '<li><code>{' . esc_html( $tag ) . '}</code> ' . esc_html( $desc ) . '</li>';
 		}
-		echo '<li><code>{if_coupon}…{/if_coupon}</code> ' . esc_html__( 'Shown only when a coupon was issued (and {if_no_coupon}…{/if_no_coupon} otherwise).', 'pagapress' ) . '</li>';
+		echo '<li><code>{if_coupon}…{/if_coupon}</code> ' . esc_html__( 'Shown only when a coupon was issued (and {if_no_coupon}…{/if_no_coupon} otherwise).', 'paga' ) . '</li>';
 		echo '</ul></details>';
 
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="pagapress-rc-sequence">';
@@ -375,58 +375,58 @@ final class Page {
 			$open = $step['enabled'] || 1 === $n ? ' open' : '';
 			echo '<details class="pagapress-rc-step" id="' . esc_attr( $id ) . '"' . esc_attr( $open ) . '><summary>';
 			/* translators: %d: step number */
-			echo '<strong>' . esc_html( sprintf( __( 'Step %d', 'pagapress' ), $n ) ) . '</strong> ';
-			echo '<span class="pagapress-rc-step__meta">' . ( $step['enabled'] ? esc_html( sprintf( /* translators: 1: delay, 2: unit */ __( 'after %1$d %2$s', 'pagapress' ), $step['delay'], $units[ $step['unit'] ] ) ) . ( $step['coupon'] ? ' · ' . esc_html__( 'coupon', 'pagapress' ) : '' ) : esc_html__( 'off', 'pagapress' ) ) . '</span></summary>';
+			echo '<strong>' . esc_html( sprintf( __( 'Step %d', 'paga' ), $n ) ) . '</strong> ';
+			echo '<span class="pagapress-rc-step__meta">' . ( $step['enabled'] ? esc_html( sprintf( /* translators: 1: delay, 2: unit */ __( 'after %1$d %2$s', 'paga' ), $step['delay'], $units[ $step['unit'] ] ) ) . ( $step['coupon'] ? ' · ' . esc_html__( 'coupon', 'paga' ) : '' ) : esc_html__( 'off', 'paga' ) ) . '</span></summary>';
 			echo '<div class="pagapress-rc-editor"><div class="pagapress-rc-editor__form">';
 			echo '<table class="form-table" role="presentation"><tbody>';
-			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-tpl">' . esc_html__( 'Start from a template', 'pagapress' ) . '</label></th><td><select id="' . esc_attr( $id ) . '-tpl" class="pagapress-rc-template" data-step="' . esc_attr( $id ) . '"><option value="">' . esc_html__( 'Choose…', 'pagapress' ) . '</option>';
+			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-tpl">' . esc_html__( 'Start from a template', 'paga' ) . '</label></th><td><select id="' . esc_attr( $id ) . '-tpl" class="pagapress-rc-template" data-step="' . esc_attr( $id ) . '"><option value="">' . esc_html__( 'Choose…', 'paga' ) . '</option>';
 			foreach ( Sequence::templates() as $key => $tpl ) {
 				echo '<option value="' . esc_attr( $key ) . '">' . esc_html( $tpl['label'] ) . '</option>';
 			}
-			echo '</select> <span class="description">' . esc_html__( 'Fills the subject, heading and text. Nothing is saved until you save.', 'pagapress' ) . '</span></td></tr>';
-			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-enabled">' . esc_html__( 'Enabled', 'pagapress' ) . '</label></th><td><input type="hidden" name="' . esc_attr( $p ) . '[enabled]" value="0" /><input type="checkbox" id="' . esc_attr( $id ) . '-enabled" name="' . esc_attr( $p ) . '[enabled]" value="1"' . checked( $step['enabled'], true, false ) . ' /></td></tr>';
-			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-delay">' . esc_html__( 'Send after', 'pagapress' ) . '</label></th><td><input type="number" min="0" max="999" class="small-text" id="' . esc_attr( $id ) . '-delay" name="' . esc_attr( $p ) . '[delay]" value="' . esc_attr( (string) $step['delay'] ) . '" /> ';
-			echo '<label class="screen-reader-text" for="' . esc_attr( $id ) . '-unit">' . esc_html__( 'Unit', 'pagapress' ) . '</label><select id="' . esc_attr( $id ) . '-unit" name="' . esc_attr( $p ) . '[unit]">';
+			echo '</select> <span class="description">' . esc_html__( 'Fills the subject, heading and text. Nothing is saved until you save.', 'paga' ) . '</span></td></tr>';
+			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-enabled">' . esc_html__( 'Enabled', 'paga' ) . '</label></th><td><input type="hidden" name="' . esc_attr( $p ) . '[enabled]" value="0" /><input type="checkbox" id="' . esc_attr( $id ) . '-enabled" name="' . esc_attr( $p ) . '[enabled]" value="1"' . checked( $step['enabled'], true, false ) . ' /></td></tr>';
+			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-delay">' . esc_html__( 'Send after', 'paga' ) . '</label></th><td><input type="number" min="0" max="999" class="small-text" id="' . esc_attr( $id ) . '-delay" name="' . esc_attr( $p ) . '[delay]" value="' . esc_attr( (string) $step['delay'] ) . '" /> ';
+			echo '<label class="screen-reader-text" for="' . esc_attr( $id ) . '-unit">' . esc_html__( 'Unit', 'paga' ) . '</label><select id="' . esc_attr( $id ) . '-unit" name="' . esc_attr( $p ) . '[unit]">';
 			foreach ( $units as $u => $label ) {
 				echo '<option value="' . esc_attr( $u ) . '"' . selected( $step['unit'], $u, false ) . '>' . esc_html( $label ) . '</option>';
 			}
-			echo '</select> <span class="description">' . esc_html__( 'after the cart was abandoned', 'pagapress' ) . '</span></td></tr>';
+			echo '</select> <span class="description">' . esc_html__( 'after the cart was abandoned', 'paga' ) . '</span></td></tr>';
 			foreach ( array(
-				'subject'   => __( 'Subject', 'pagapress' ),
-				'preheader' => __( 'Preheader (inbox preview text)', 'pagapress' ),
-				'heading'   => __( 'Heading', 'pagapress' ),
+				'subject'   => __( 'Subject', 'paga' ),
+				'preheader' => __( 'Preheader (inbox preview text)', 'paga' ),
+				'heading'   => __( 'Heading', 'paga' ),
 			) as $field => $label ) {
 				echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-' . $field ) . '">' . esc_html( $label ) . '</label></th><td><input type="text" class="large-text pagapress-rc-tag-target" id="' . esc_attr( $id . '-' . $field ) . '" name="' . esc_attr( $p . '[' . $field . ']' ) . '" value="' . esc_attr( $step[ $field ] ) . '" /></td></tr>';
 			}
-			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-body">' . esc_html__( 'Body (HTML)', 'pagapress' ) . '</label></th><td>';
+			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-body">' . esc_html__( 'Body (HTML)', 'paga' ) . '</label></th><td>';
 			$this->tag_buttons( $id . '-body' );
 			echo '<textarea class="large-text code pagapress-rc-tag-target" rows="9" id="' . esc_attr( $id ) . '-body" name="' . esc_attr( $p ) . '[body]">' . esc_textarea( $step['body'] ) . '</textarea></td></tr>';
-			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-coupon">' . esc_html__( 'Include a unique coupon', 'pagapress' ) . '</label></th><td><input type="hidden" name="' . esc_attr( $p ) . '[coupon]" value="0" /><input type="checkbox" id="' . esc_attr( $id ) . '-coupon" name="' . esc_attr( $p ) . '[coupon]" value="1"' . checked( $step['coupon'], true, false ) . ' aria-describedby="' . esc_attr( $id ) . '-coupon-help" /><p class="description" id="' . esc_attr( $id ) . '-coupon-help">' . esc_html__( 'Configured on the Settings tab, under Coupons. Use {coupon_code} and {coupon_expiry} in the body.', 'pagapress' ) . '</p></td></tr>';
-			echo '<tr' . ( $sms_on ? '' : ' class="pagapress-rc-muted"' ) . '><th scope="row"><label for="' . esc_attr( $id ) . '-sms">' . esc_html__( 'Also send an SMS', 'pagapress' ) . '</label></th><td><input type="hidden" name="' . esc_attr( $p ) . '[sms]" value="0" /><input type="checkbox" id="' . esc_attr( $id ) . '-sms" name="' . esc_attr( $p ) . '[sms]" value="1"' . checked( $step['sms'], true, false ) . ' />';
+			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-coupon">' . esc_html__( 'Include a unique coupon', 'paga' ) . '</label></th><td><input type="hidden" name="' . esc_attr( $p ) . '[coupon]" value="0" /><input type="checkbox" id="' . esc_attr( $id ) . '-coupon" name="' . esc_attr( $p ) . '[coupon]" value="1"' . checked( $step['coupon'], true, false ) . ' aria-describedby="' . esc_attr( $id ) . '-coupon-help" /><p class="description" id="' . esc_attr( $id ) . '-coupon-help">' . esc_html__( 'Configured on the Settings tab, under Coupons. Use {coupon_code} and {coupon_expiry} in the body.', 'paga' ) . '</p></td></tr>';
+			echo '<tr' . ( $sms_on ? '' : ' class="pagapress-rc-muted"' ) . '><th scope="row"><label for="' . esc_attr( $id ) . '-sms">' . esc_html__( 'Also send an SMS', 'paga' ) . '</label></th><td><input type="hidden" name="' . esc_attr( $p ) . '[sms]" value="0" /><input type="checkbox" id="' . esc_attr( $id ) . '-sms" name="' . esc_attr( $p ) . '[sms]" value="1"' . checked( $step['sms'], true, false ) . ' />';
 			if ( ! $sms_on ) {
-				echo ' <span class="description">' . esc_html__( 'SMS is switched off in Settings.', 'pagapress' ) . '</span>';
+				echo ' <span class="description">' . esc_html__( 'SMS is switched off in Settings.', 'paga' ) . '</span>';
 			}
-			echo '<br /><label for="' . esc_attr( $id ) . '-smsbody" class="screen-reader-text">' . esc_html__( 'SMS text', 'pagapress' ) . '</label><textarea class="large-text" rows="2" id="' . esc_attr( $id ) . '-smsbody" name="' . esc_attr( $p ) . '[sms_body]" placeholder="' . esc_attr__( '{store_name}: your cart is saved. Finish your order: {recovery_link} Reply STOP to opt out.', 'pagapress' ) . '">' . esc_textarea( $step['sms_body'] ) . '</textarea></td></tr>';
+			echo '<br /><label for="' . esc_attr( $id ) . '-smsbody" class="screen-reader-text">' . esc_html__( 'SMS text', 'paga' ) . '</label><textarea class="large-text" rows="2" id="' . esc_attr( $id ) . '-smsbody" name="' . esc_attr( $p ) . '[sms_body]" placeholder="' . esc_attr__( '{store_name}: your cart is saved. Finish your order: {recovery_link} Reply STOP to opt out.', 'paga' ) . '">' . esc_textarea( $step['sms_body'] ) . '</textarea></td></tr>';
 			echo '</tbody></table>';
-			echo '<p><button type="submit" class="button" name="test_step" value="' . (int) $n . '">' . esc_html__( 'Save and send me a test of this step', 'pagapress' ) . '</button></p>';
+			echo '<p><button type="submit" class="button" name="test_step" value="' . (int) $n . '">' . esc_html__( 'Save and send me a test of this step', 'paga' ) . '</button></p>';
 			echo '</div>';
 			/* translators: %d: step number */
-			$ptitle = sprintf( __( 'Preview of email %d', 'pagapress' ), $n );
+			$ptitle = sprintf( __( 'Preview of email %d', 'paga' ), $n );
 			echo '<div class="pagapress-rc-preview" data-step="' . esc_attr( $id ) . '" data-prefix="' . esc_attr( $p ) . '" hidden>';
-			echo '<div class="pagapress-rc-preview__bar"><strong>' . esc_html__( 'Preview', 'pagapress' ) . '</strong> <span class="description">' . esc_html__( 'with sample data', 'pagapress' ) . '</span>';
-			echo '<span class="pagapress-rc-preview__sizes" role="group" aria-label="' . esc_attr__( 'Preview size', 'pagapress' ) . '"><button type="button" class="button button-small" data-size="desktop" aria-pressed="true">' . esc_html__( 'Desktop', 'pagapress' ) . '</button><button type="button" class="button button-small" data-size="phone" aria-pressed="false">' . esc_html__( 'Phone', 'pagapress' ) . '</button></span></div>';
+			echo '<div class="pagapress-rc-preview__bar"><strong>' . esc_html__( 'Preview', 'paga' ) . '</strong> <span class="description">' . esc_html__( 'with sample data', 'paga' ) . '</span>';
+			echo '<span class="pagapress-rc-preview__sizes" role="group" aria-label="' . esc_attr__( 'Preview size', 'paga' ) . '"><button type="button" class="button button-small" data-size="desktop" aria-pressed="true">' . esc_html__( 'Desktop', 'paga' ) . '</button><button type="button" class="button button-small" data-size="phone" aria-pressed="false">' . esc_html__( 'Phone', 'paga' ) . '</button></span></div>';
 			echo '<div class="pagapress-rc-preview__inbox"><span class="pagapress-rc-preview__subject"></span><span class="pagapress-rc-preview__preheader"></span></div>';
 			echo '<div class="pagapress-rc-preview__frame"><iframe title="' . esc_attr( $ptitle ) . '" sandbox="" loading="lazy"></iframe></div>';
 			echo '<p class="pagapress-rc-preview__status description" role="status"></p>';
 			echo '</div></div>';
 			echo '</details>';
 		}
-		submit_button( __( 'Save sequence', 'pagapress' ) );
+		submit_button( __( 'Save sequence', 'paga' ) );
 		echo '</form>';
 	}
 
 	private function tag_buttons( string $target ): void {
-		echo '<div class="pagapress-rc-tagbar" role="group" aria-label="' . esc_attr__( 'Insert merge tag', 'pagapress' ) . '">';
+		echo '<div class="pagapress-rc-tagbar" role="group" aria-label="' . esc_attr__( 'Insert merge tag', 'paga' ) . '">';
 		foreach ( array_merge( MergeTags::TAGS, array( 'if_coupon' ) ) as $tag ) {
 			$insert = 'if_coupon' === $tag ? '{if_coupon}{/if_coupon}' : '{' . $tag . '}';
 			echo '<button type="button" class="button button-small pagapress-rc-tag" data-target="' . esc_attr( $target ) . '" data-insert="' . esc_attr( $insert ) . '">' . esc_html( $insert ) . '</button> ';
@@ -446,23 +446,23 @@ final class Page {
 		$queued = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE status = 'abandoned' AND next_send_gmt IS NOT NULL AND paused = 0 AND holdout = 0", $repo->carts_table() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_carts; admin health panel, must be live.
 		$ago    = static function ( int $ts ): string {
 			/* translators: %s: human time diff */
-			return $ts ? sprintf( __( '%s ago', 'pagapress' ), human_time_diff( $ts, Services::now() ) ) : __( 'never', 'pagapress' );
+			return $ts ? sprintf( __( '%s ago', 'paga' ), human_time_diff( $ts, Services::now() ) ) : __( 'never', 'paga' );
 		};
-		$ok   = '<span class="pagapress-rc-ok">' . esc_html__( 'OK', 'pagapress' ) . '</span> ';
-		$warn = '<span class="pagapress-rc-warn">' . esc_html__( 'Check', 'pagapress' ) . '</span> ';
+		$ok   = '<span class="pagapress-rc-ok">' . esc_html__( 'OK', 'paga' ) . '</span> ';
+		$warn = '<span class="pagapress-rc-warn">' . esc_html__( 'Check', 'paga' ) . '</span> ';
 
 		$rows = array(
-			__( 'Last cart captured', 'pagapress' )   => esc_html( $ago( $last_cap ) ),
-			__( 'Last dispatcher run', 'pagapress' )  => ( $disp->is_stale() ? $warn : $ok ) . esc_html( $ago( $last_run ) ) . ( $next_run ? ' · ' . esc_html( sprintf( /* translators: %s: time */ __( 'next in %s', 'pagapress' ), human_time_diff( Services::now(), (int) $next_run ) ) ) : '' ),
-			__( 'Last message sent', 'pagapress' )    => esc_html( $ago( $last_snd ) ),
-			__( 'Scheduler', 'pagapress' )            => ( function_exists( 'as_schedule_recurring_action' ) ? $ok . esc_html__( 'Action Scheduler (one recurring job every 5 minutes, group "pagapress")', 'pagapress' ) : $warn . esc_html__( 'Action Scheduler not available', 'pagapress' ) ) . ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ? ' · ' . esc_html__( 'DISABLE_WP_CRON is set: make sure a server cron calls wp-cron.php every 5 minutes.', 'pagapress' ) : '' ),
-			__( 'Queued carts', 'pagapress' )         => esc_html( number_format_i18n( $queued ) ),
-			__( 'Messages sent', 'pagapress' )        => esc_html( number_format_i18n( (int) ( $msg['sent'] ?? 0 ) + (int) ( $msg['clicked'] ?? 0 ) ) ),
-			__( 'Failed messages', 'pagapress' )      => ( ! empty( $msg['failed'] ) ? $warn : $ok ) . esc_html( number_format_i18n( (int) ( $msg['failed'] ?? 0 ) ) ),
-			__( 'Skipped messages', 'pagapress' )     => esc_html( number_format_i18n( (int) ( $msg['skipped'] ?? 0 ) ) ) . ' <span class="description">' . esc_html__( '(already ordered, unsubscribed, no consent…)', 'pagapress' ) . '</span>',
-			__( 'Suppressed contacts', 'pagapress' )  => esc_html( number_format_i18n( $repo->suppression_count() ) ),
+			__( 'Last cart captured', 'paga' )   => esc_html( $ago( $last_cap ) ),
+			__( 'Last dispatcher run', 'paga' )  => ( $disp->is_stale() ? $warn : $ok ) . esc_html( $ago( $last_run ) ) . ( $next_run ? ' · ' . esc_html( sprintf( /* translators: %s: time */ __( 'next in %s', 'paga' ), human_time_diff( Services::now(), (int) $next_run ) ) ) : '' ),
+			__( 'Last message sent', 'paga' )    => esc_html( $ago( $last_snd ) ),
+			__( 'Scheduler', 'paga' )            => ( function_exists( 'as_schedule_recurring_action' ) ? $ok . esc_html__( 'Action Scheduler (one recurring job every 5 minutes, group "pagapress")', 'paga' ) : $warn . esc_html__( 'Action Scheduler not available', 'paga' ) ) . ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ? ' · ' . esc_html__( 'DISABLE_WP_CRON is set: make sure a server cron calls wp-cron.php every 5 minutes.', 'paga' ) : '' ),
+			__( 'Queued carts', 'paga' )         => esc_html( number_format_i18n( $queued ) ),
+			__( 'Messages sent', 'paga' )        => esc_html( number_format_i18n( (int) ( $msg['sent'] ?? 0 ) + (int) ( $msg['clicked'] ?? 0 ) ) ),
+			__( 'Failed messages', 'paga' )      => ( ! empty( $msg['failed'] ) ? $warn : $ok ) . esc_html( number_format_i18n( (int) ( $msg['failed'] ?? 0 ) ) ),
+			__( 'Skipped messages', 'paga' )     => esc_html( number_format_i18n( (int) ( $msg['skipped'] ?? 0 ) ) ) . ' <span class="description">' . esc_html__( '(already ordered, unsubscribed, no consent…)', 'paga' ) . '</span>',
+			__( 'Suppressed contacts', 'paga' )  => esc_html( number_format_i18n( $repo->suppression_count() ) ),
 		);
-		echo '<h2>' . esc_html__( 'Health', 'pagapress' ) . '</h2>';
+		echo '<h2>' . esc_html__( 'Health', 'paga' ) . '</h2>';
 		echo '<table class="widefat striped pagapress-rc-kv"><tbody>';
 		foreach ( $rows as $k => $v ) {
 			echo '<tr><th scope="row">' . esc_html( $k ) . '</th><td>' . $v . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
@@ -471,46 +471,46 @@ final class Page {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="pagapress-rc-inline">';
 		wp_nonce_field( 'pagapress_rc_run_now' );
 		echo '<input type="hidden" name="action" value="pagapress_rc_run_now" />';
-		submit_button( __( 'Run the dispatcher now', 'pagapress' ), 'secondary', 'submit', false );
+		submit_button( __( 'Run the dispatcher now', 'paga' ), 'secondary', 'submit', false );
 		echo '</form>';
 
 		// Test email.
 		$user = wp_get_current_user();
-		echo '<h2>' . esc_html__( 'Send a test email', 'pagapress' ) . '</h2>';
+		echo '<h2>' . esc_html__( 'Send a test email', 'paga' ) . '</h2>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="pagapress-rc-inline">';
 		wp_nonce_field( 'pagapress_rc_test_email' );
 		echo '<input type="hidden" name="action" value="pagapress_rc_test_email" />';
-		echo '<label for="pagapress-rc-test-to">' . esc_html__( 'Recipient', 'pagapress' ) . '</label> <input type="email" required id="pagapress-rc-test-to" name="to" class="regular-text" value="' . esc_attr( $user->user_email ) . '" /> ';
-		echo '<label for="pagapress-rc-test-step">' . esc_html__( 'Step', 'pagapress' ) . '</label> <select id="pagapress-rc-test-step" name="step">';
+		echo '<label for="pagapress-rc-test-to">' . esc_html__( 'Recipient', 'paga' ) . '</label> <input type="email" required id="pagapress-rc-test-to" name="to" class="regular-text" value="' . esc_attr( $user->user_email ) . '" /> ';
+		echo '<label for="pagapress-rc-test-step">' . esc_html__( 'Step', 'paga' ) . '</label> <select id="pagapress-rc-test-step" name="step">';
 		for ( $i = 1; $i <= Sequence::MAX_STEPS; $i++ ) {
 			echo '<option value="' . (int) $i . '">' . (int) $i . '</option>';
 		}
 		echo '</select> ';
-		submit_button( __( 'Send test', 'pagapress' ), 'secondary', 'submit', false );
-		echo '<p class="description">' . esc_html__( 'Uses your WooCommerce email template and From address. If it does not arrive, install an SMTP plugin and check the spam folder.', 'pagapress' ) . '</p>';
+		submit_button( __( 'Send test', 'paga' ), 'secondary', 'submit', false );
+		echo '<p class="description">' . esc_html__( 'Uses your WooCommerce email template and From address. If it does not arrive, install an SMTP plugin and check the spam folder.', 'paga' ) . '</p>';
 		echo '</form>';
 
 		// DNS.
 		$from   = (string) get_option( 'woocommerce_email_from_address', get_option( 'admin_email' ) );
 		$domain = strtolower( (string) substr( strrchr( $from, '@' ), 1 ) );
-		echo '<h2>' . esc_html__( 'Sender domain (deliverability)', 'pagapress' ) . '</h2>';
+		echo '<h2>' . esc_html__( 'Sender domain (deliverability)', 'paga' ) . '</h2>';
 		if ( '' === $domain ) {
-			echo '<p>' . esc_html__( 'No From address configured (WooCommerce → Settings → Emails).', 'pagapress' ) . '</p>';
+			echo '<p>' . esc_html__( 'No From address configured (WooCommerce → Settings → Emails).', 'paga' ) . '</p>';
 		} else {
 			$dns = $this->dns( $domain );
-			echo '<p>' . esc_html( sprintf( /* translators: 1: address, 2: domain */ __( 'From address %1$s → domain %2$s. Informational only, cached for 12 hours.', 'pagapress' ), $from, $domain ) ) . '</p>';
+			echo '<p>' . esc_html( sprintf( /* translators: 1: address, 2: domain */ __( 'From address %1$s → domain %2$s. Informational only, cached for 12 hours.', 'paga' ), $from, $domain ) ) . '</p>';
 			echo '<table class="widefat striped pagapress-rc-kv"><tbody>';
-			echo '<tr><th scope="row">SPF</th><td>' . ( $dns['spf'] ? $ok . '<code>' . esc_html( $dns['spf'] ) . '</code>' : $warn . esc_html__( 'No SPF record found. Ask your host for the SPF record of your mail server.', 'pagapress' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<tr><th scope="row">DMARC</th><td>' . ( $dns['dmarc'] ? $ok . '<code>' . esc_html( $dns['dmarc'] ) . '</code>' : $warn . esc_html__( 'No DMARC record found (_dmarc TXT). Gmail and Yahoo require DMARC for bulk senders.', 'pagapress' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<tr><th scope="row">DKIM</th><td>' . esc_html__( 'Cannot be checked without knowing your provider\'s selector; make sure your SMTP service signs mail with DKIM.', 'pagapress' ) . '</td></tr>';
+			echo '<tr><th scope="row">SPF</th><td>' . ( $dns['spf'] ? $ok . '<code>' . esc_html( $dns['spf'] ) . '</code>' : $warn . esc_html__( 'No SPF record found. Ask your host for the SPF record of your mail server.', 'paga' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<tr><th scope="row">DMARC</th><td>' . ( $dns['dmarc'] ? $ok . '<code>' . esc_html( $dns['dmarc'] ) . '</code>' : $warn . esc_html__( 'No DMARC record found (_dmarc TXT). Gmail and Yahoo require DMARC for bulk senders.', 'paga' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<tr><th scope="row">DKIM</th><td>' . esc_html__( 'Cannot be checked without knowing your provider\'s selector; make sure your SMTP service signs mail with DKIM.', 'paga' ) . '</td></tr>';
 			echo '</tbody></table>';
 		}
 
-		echo '<h2>' . esc_html__( 'Webhooks', 'pagapress' ) . '</h2>';
+		echo '<h2>' . esc_html__( 'Webhooks', 'paga' ) . '</h2>';
 		$urls = $this->s->webhooks()->urls();
-		echo '<p>' . esc_html( sprintf( /* translators: %d: count */ _n( '%d webhook URL configured.', '%d webhook URLs configured.', count( $urls ), 'pagapress' ), count( $urls ) ) ) . '</p>';
-		echo '<p><label for="pagapress-rc-secret">' . esc_html__( 'Signing secret', 'pagapress' ) . '</label><br /><input type="text" readonly class="large-text code" id="pagapress-rc-secret" value="' . esc_attr( $this->s->webhook_secret() ) . '" /></p>';
-		echo '<p class="description">' . esc_html__( 'Verify: hex(HMAC-SHA256(secret, X-PagaPress-Timestamp + "." + raw body)) equals the X-PagaPress-Signature header after "sha256=". Reject timestamps older than 5 minutes.', 'pagapress' ) . '</p>';
+		echo '<p>' . esc_html( sprintf( /* translators: %d: count */ _n( '%d webhook URL configured.', '%d webhook URLs configured.', count( $urls ), 'paga' ), count( $urls ) ) ) . '</p>';
+		echo '<p><label for="pagapress-rc-secret">' . esc_html__( 'Signing secret', 'paga' ) . '</label><br /><input type="text" readonly class="large-text code" id="pagapress-rc-secret" value="' . esc_attr( $this->s->webhook_secret() ) . '" /></p>';
+		echo '<p class="description">' . esc_html__( 'Verify: hex(HMAC-SHA256(secret, X-Paga-Timestamp + "." + raw body)) equals the X-Paga-Signature header after "sha256=". Reject timestamps older than 5 minutes.', 'paga' ) . '</p>';
 	}
 
 	/** SPF + DMARC TXT lookup, cached. */
@@ -592,7 +592,7 @@ final class Page {
 	public function handle_action(): void {
 		$id = isset( $_GET['cart'] ) ? absint( $_GET['cart'] ) : 0;
 		if ( ! current_user_can( self::CAP ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'pagapress' ), 403 );
+			wp_die( esc_html__( 'Not allowed.', 'paga' ), 403 );
 		}
 		check_admin_referer( 'pagapress_rc_action_' . $id );
 		$do   = isset( $_GET['do'] ) ? sanitize_key( wp_unslash( $_GET['do'] ) ) : '';
@@ -609,7 +609,7 @@ final class Page {
 			return;
 		}
 		if ( ! current_user_can( self::CAP ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'pagapress' ), 403 );
+			wp_die( esc_html__( 'Not allowed.', 'paga' ), 403 );
 		}
 		check_admin_referer( 'bulk-carts' );
 		$do  = isset( $_POST['action'] ) && '-1' !== $_POST['action'] ? sanitize_key( wp_unslash( $_POST['action'] ) ) : ( isset( $_POST['action2'] ) ? sanitize_key( wp_unslash( $_POST['action2'] ) ) : '' );
@@ -674,7 +674,7 @@ final class Page {
 			}
 		}
 		/* translators: 1: number of carts, 2: action */
-		return sprintf( __( '%1$d cart(s) updated (%2$s).', 'pagapress' ), $done, str_replace( '_', ' ', $do ) );
+		return sprintf( __( '%1$d cart(s) updated (%2$s).', 'paga' ), $done, str_replace( '_', ' ', $do ) );
 	}
 
 	/** Stream CSV (with phone numbers) and exit. */
@@ -729,7 +729,7 @@ final class Page {
 	/** Live preview of an unsaved email (admin-ajax): the same sanitizing and build as a real send, sample data. */
 	public function preview(): void {
 		if ( ! current_user_can( self::CAP ) || ! check_ajax_referer( 'pagapress_rc_preview', 'nonce', false ) ) {
-			wp_send_json_error( array( 'message' => __( 'Not allowed.', 'pagapress' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Not allowed.', 'paga' ) ), 403 );
 		}
 		$in = isset( $_POST['step'] ) && is_array( $_POST['step'] ) ? wp_unslash( $_POST['step'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized in clean_step().
 		wp_send_json_success( $this->s->emails()->preview( self::clean_step( $in ) ) );
@@ -737,7 +737,7 @@ final class Page {
 
 	public function save_sequence(): void {
 		if ( ! current_user_can( self::CAP ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'pagapress' ), 403 );
+			wp_die( esc_html__( 'Not allowed.', 'paga' ), 403 );
 		}
 		check_admin_referer( 'pagapress_rc_save_sequence' );
 		$raw   = isset( $_POST['steps'] ) && is_array( $_POST['steps'] ) ? wp_unslash( $_POST['steps'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per field below.
@@ -752,13 +752,13 @@ final class Page {
 		foreach ( $checked['issues'] as $issue ) {
 			if ( 'no_subject' === $issue['code'] ) {
 				/* translators: %d: step */
-				$errors[] = sprintf( __( 'Step %d has no subject, so it was switched off.', 'pagapress' ), $issue['step'] );
+				$errors[] = sprintf( __( 'Step %d has no subject, so it was switched off.', 'paga' ), $issue['step'] );
 			} elseif ( 'no_link' === $issue['code'] ) {
 				/* translators: %d: step */
-				$errors[] = sprintf( __( 'Step %d has no {recovery_link} or {checkout_button}, so it was switched off.', 'pagapress' ), $issue['step'] );
+				$errors[] = sprintf( __( 'Step %d has no {recovery_link} or {checkout_button}, so it was switched off.', 'paga' ), $issue['step'] );
 			} elseif ( 'earlier_than_previous' === $issue['code'] ) {
 				/* translators: 1: step, 2: previous step */
-				$errors[] = sprintf( __( 'Step %1$d is set to go out earlier than step %2$d. Emails always go out in step order, so it will be sent after step %2$d.', 'pagapress' ), $issue['step'], $issue['previous'] );
+				$errors[] = sprintf( __( 'Step %1$d is set to go out earlier than step %2$d. Emails always go out in step order, so it will be sent after step %2$d.', 'paga' ), $issue['step'], $issue['previous'] );
 			}
 		}
 		Settings::update_module( 'recovery', array( 'sequence' => $steps ) );
@@ -767,33 +767,33 @@ final class Page {
 		$test = isset( $_POST['test_step'] ) ? absint( $_POST['test_step'] ) : 0;
 		if ( $test ) {
 			$res = $this->s->emails()->send_test( wp_get_current_user()->user_email, $test );
-			$this->back( $res['ok'] ? __( 'Sequence saved. Test email sent to you.', 'pagapress' ) : __( 'Sequence saved, but the test email failed: ', 'pagapress' ) . $res['error'], $res['ok'] ? 'success' : 'error', array( 'tab' => 'sequence' ) );
+			$this->back( $res['ok'] ? __( 'Sequence saved. Test email sent to you.', 'paga' ) : __( 'Sequence saved, but the test email failed: ', 'paga' ) . $res['error'], $res['ok'] ? 'success' : 'error', array( 'tab' => 'sequence' ) );
 		}
-		$this->back( $errors ? __( 'Sequence saved with warnings: ', 'pagapress' ) . implode( ' ', $errors ) : __( 'Sequence saved.', 'pagapress' ), $errors ? 'error' : 'success', array( 'tab' => 'sequence' ) );
+		$this->back( $errors ? __( 'Sequence saved with warnings: ', 'paga' ) . implode( ' ', $errors ) : __( 'Sequence saved.', 'paga' ), $errors ? 'error' : 'success', array( 'tab' => 'sequence' ) );
 	}
 
 	public function test_email(): void {
 		if ( ! current_user_can( self::CAP ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'pagapress' ), 403 );
+			wp_die( esc_html__( 'Not allowed.', 'paga' ), 403 );
 		}
 		check_admin_referer( 'pagapress_rc_test_email' );
 		$to   = isset( $_POST['to'] ) ? sanitize_email( wp_unslash( $_POST['to'] ) ) : '';
 		$step = isset( $_POST['step'] ) ? absint( $_POST['step'] ) : 1;
 		if ( ! is_email( $to ) ) {
-			$this->back( __( 'Please enter a valid recipient.', 'pagapress' ), 'error', array( 'tab' => 'health' ) );
+			$this->back( __( 'Please enter a valid recipient.', 'paga' ), 'error', array( 'tab' => 'health' ) );
 		}
 		$res = $this->s->emails()->send_test( $to, $step );
 		/* translators: %s: email */
-		$this->back( $res['ok'] ? sprintf( __( 'Test email handed to the mail server for %s.', 'pagapress' ), $to ) : __( 'Test email failed: ', 'pagapress' ) . $res['error'], $res['ok'] ? 'success' : 'error', array( 'tab' => 'health' ) );
+		$this->back( $res['ok'] ? sprintf( __( 'Test email handed to the mail server for %s.', 'paga' ), $to ) : __( 'Test email failed: ', 'paga' ) . $res['error'], $res['ok'] ? 'success' : 'error', array( 'tab' => 'health' ) );
 	}
 
 	public function run_now(): void {
 		if ( ! current_user_can( self::CAP ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'pagapress' ), 403 );
+			wp_die( esc_html__( 'Not allowed.', 'paga' ), 403 );
 		}
 		check_admin_referer( 'pagapress_rc_run_now' );
 		$this->s->dispatcher()->run();
-		$this->back( __( 'Dispatcher ran.', 'pagapress' ), 'success', array( 'tab' => 'health' ) );
+		$this->back( __( 'Dispatcher ran.', 'paga' ), 'success', array( 'tab' => 'health' ) );
 	}
 
 	/** Localized "Y-m-d H:i" (site timezone) from a GMT string. */

@@ -27,11 +27,11 @@ final class Module extends AbstractModule {
 	}
 
 	public function title(): string {
-		return __( 'Analytics', 'pagapress' );
+		return __( 'Analytics', 'paga' );
 	}
 
 	public function description(): string {
-		return __( 'Honest checkout metrics from real orders: funnel, conversion rate, AOV, order bump, upsell and recovered revenue. Optional GA4 dataLayer events.', 'pagapress' );
+		return __( 'Honest checkout metrics from real orders: funnel, conversion rate, AOV, order bump, upsell and recovered revenue. Optional GA4 dataLayer events.', 'paga' );
 	}
 
 	public function defaults(): array {
@@ -47,22 +47,22 @@ final class Module extends AbstractModule {
 			array(
 				'key'   => 'track_client_events',
 				'type'  => 'checkbox',
-				'label' => __( 'Record browser events', 'pagapress' ),
-				'help'  => __( 'Store step, bump and side-cart views sent by the browser. No personal data is stored; sessions are hashed.', 'pagapress' ),
+				'label' => __( 'Record browser events', 'paga' ),
+				'help'  => __( 'Store step, bump and side-cart views sent by the browser. No personal data is stored; sessions are hashed.', 'paga' ),
 			),
 			array(
 				'key'   => 'ga4_datalayer',
 				'type'  => 'checkbox',
-				'label' => __( 'Push GA4 ecommerce events', 'pagapress' ),
-				'help'  => __( 'Pushes begin_checkout, add_shipping_info, add_payment_info and purchase to window.dataLayer (for Google Tag Manager). Leave off if another plugin (e.g. GTM4WP) already sends GA4 ecommerce events, to avoid duplicates.', 'pagapress' ),
+				'label' => __( 'Push GA4 ecommerce events', 'paga' ),
+				'help'  => __( 'Pushes begin_checkout, add_shipping_info, add_payment_info and purchase to window.dataLayer (for Google Tag Manager). Leave off if another plugin (e.g. GTM4WP) already sends GA4 ecommerce events, to avoid duplicates.', 'paga' ),
 			),
 			array(
 				'key'   => 'retention_days',
 				'type'  => 'number',
-				'label' => __( 'Keep events for (days)', 'pagapress' ),
+				'label' => __( 'Keep events for (days)', 'paga' ),
 				'min'   => 30,
 				'max'   => 3650,
-				'help'  => __( 'Older events are deleted daily by a background job.', 'pagapress' ),
+				'help'  => __( 'Older events are deleted daily by a background job.', 'paga' ),
 			),
 		);
 	}
@@ -368,10 +368,10 @@ final class Module extends AbstractModule {
 		$added = (float) $value( 'bump_revenue' ) + (float) $value( 'upsell_revenue' ) + (float) $value( 'recovered_revenue' );
 		$conv  = $value( 'conversion_rate' );
 		$cards = is_array( $cards ) ? $cards : array();
-		$cards[] = array( __( 'Added by PagaPress', 'pagapress' ), $money( $added ), __( 'Order bumps, after-purchase offers and recovered carts', 'pagapress' ) );
-		$cards[] = array( __( 'Recovered carts', 'pagapress' ), $money( $value( 'recovered_revenue' ) ) );
-		$cards[] = array( __( 'Checkout conversion', 'pagapress' ), null === $conv ? '—' : number_format_i18n( (float) $conv, 2 ) . '%' );
-		$cards[] = array( __( 'Average order value', 'pagapress' ), $money( $value( 'aov' ) ) );
+		$cards[] = array( __( 'Added by Paga', 'paga' ), $money( $added ), __( 'Order bumps, after-purchase offers and recovered carts', 'paga' ) );
+		$cards[] = array( __( 'Recovered carts', 'paga' ), $money( $value( 'recovered_revenue' ) ) );
+		$cards[] = array( __( 'Checkout conversion', 'paga' ), null === $conv ? '—' : number_format_i18n( (float) $conv, 2 ) . '%' );
+		$cards[] = array( __( 'Average order value', 'paga' ), $money( $value( 'aov' ) ) );
 		return $cards;
 	}
 

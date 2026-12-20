@@ -32,7 +32,7 @@ final class Emails {
 	public function vars( array $cart, string $recovery_url, string $unsub_url, array $coupon = array() ): array {
 		$currency = (string) ( $cart['currency'] ?: get_woocommerce_currency() );
 		$vars     = array(
-			'first_name'       => '' !== (string) $cart['first_name'] ? (string) $cart['first_name'] : __( 'there', 'pagapress' ),
+			'first_name'       => '' !== (string) $cart['first_name'] ? (string) $cart['first_name'] : __( 'there', 'paga' ),
 			'cart_items'       => $this->items_html( $cart ),
 			'cart_total'       => wc_price( (float) $cart['total'], array( 'currency' => $currency ) ),
 			'recovery_link'    => $recovery_url,
@@ -40,7 +40,7 @@ final class Emails {
 			'coupon_code'      => (string) ( $coupon['code'] ?? '' ),
 			'coupon_expiry'    => ! empty( $coupon['expires'] ) ? wp_date( wc_date_format(), (int) $coupon['expires'] ) : '',
 			'store_name'       => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
-			'checkout_button'  => MergeTags::button( $recovery_url, (string) $this->s->opt( 'button_text', __( 'Complete my order', 'pagapress' ) ), (string) ( $this->s->opt( 'button_color' ) ?: '#1f6feb' ) ),
+			'checkout_button'  => MergeTags::button( $recovery_url, (string) $this->s->opt( 'button_text', __( 'Complete my order', 'paga' ) ), (string) ( $this->s->opt( 'button_color' ) ?: '#1f6feb' ) ),
 		);
 		return (array) apply_filters( 'pagapress_recovery_merge_tags', $vars, $cart );
 	}
@@ -64,7 +64,7 @@ final class Emails {
 		$tax_note = '';
 		if ( function_exists( 'wc_tax_enabled' ) && wc_tax_enabled() && WC()->countries ) {
 			/* translators: %s: "tax" or "VAT" */
-			$tax_note = $incl ? sprintf( __( 'Prices include %s.', 'pagapress' ), WC()->countries->tax_or_vat() ) : sprintf( __( 'Prices exclude %s.', 'pagapress' ), WC()->countries->tax_or_vat() );
+			$tax_note = $incl ? sprintf( __( 'Prices include %s.', 'paga' ), WC()->countries->tax_or_vat() ) : sprintf( /* translators: %s: "tax" or "VAT" */ __( 'Prices exclude %s.', 'paga' ), WC()->countries->tax_or_vat() );
 		}
 		$html = MergeTags::items_table(
 			$items,
@@ -94,8 +94,8 @@ final class Emails {
 		if ( false === strpos( (string) $step['body'], '{unsubscribe_link}' ) && '' !== (string) $vars['unsubscribe_link'] ) {
 			$body .= '<p style="font-size:12px;color:#777;margin-top:24px;">' . sprintf(
 				/* translators: %s: unsubscribe link */
-				esc_html__( 'Don\'t want these reminders? %s', 'pagapress' ),
-				'<a href="' . esc_url( (string) $vars['unsubscribe_link'] ) . '">' . esc_html__( 'Unsubscribe', 'pagapress' ) . '</a>'
+				esc_html__( 'Don\'t want these reminders? %s', 'paga' ),
+				'<a href="' . esc_url( (string) $vars['unsubscribe_link'] ) . '">' . esc_html__( 'Unsubscribe', 'paga' ) . '</a>'
 			) . '</p>';
 		}
 		$body = MergeTags::preheader( MergeTags::render_text( (string) $step['preheader'], $vars ) ) . $body;
@@ -175,7 +175,7 @@ final class Emails {
 		remove_action( 'phpmailer_init', $set_alt, 99 );
 		return array(
 			'ok'    => $ok,
-			'error' => $ok ? '' : ( '' !== $this->mail_error ? $this->mail_error : __( 'wp_mail() returned false', 'pagapress' ) ),
+			'error' => $ok ? '' : ( '' !== $this->mail_error ? $this->mail_error : __( 'wp_mail() returned false', 'paga' ) ),
 		);
 	}
 
@@ -188,17 +188,17 @@ final class Emails {
 		$cart = array(
 			'id'            => 0,
 			'email'         => $to,
-			'first_name'    => __( 'Alex', 'pagapress' ),
+			'first_name'    => __( 'Alex', 'paga' ),
 			'total'         => 59.0,
 			'currency'      => get_woocommerce_currency(),
 			'locale'        => get_locale(),
 			'country'       => '',
 			'cart_contents' => array(
 				array(
-					'name'              => __( 'Sample product', 'pagapress' ),
+					'name'              => __( 'Sample product', 'paga' ),
 					'quantity'          => 2,
 					'sku'               => 'SAMPLE-1',
-					'meta'              => __( 'Color: Blue', 'pagapress' ),
+					'meta'              => __( 'Color: Blue', 'paga' ),
 					'line_subtotal'     => 49.0,
 					'line_subtotal_tax' => 0,
 					'image'             => function_exists( 'wc_placeholder_img_src' ) ? wc_placeholder_img_src( 'woocommerce_thumbnail' ) : '',
@@ -226,7 +226,7 @@ final class Emails {
 		$email = $this->sample( array_merge( Sequence::blank_step(), $step ), $user && $user->user_email ? $user->user_email : 'alex@example.com' );
 		if ( class_exists( '\WC_Email' ) ) {
 			$wc            = new \WC_Email();
-			$email['html'] = (string) apply_filters( 'woocommerce_mail_content', $wc->style_inline( $email['html'] ) );
+			$email['html'] = (string) apply_filters( 'woocommerce_mail_content', $wc->style_inline( $email['html'] ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
 		}
 		return $email;
 	}
@@ -236,7 +236,7 @@ final class Emails {
 		$steps = $this->s->steps();
 		$email = $this->sample( $steps[ max( 1, min( Sequence::MAX_STEPS, $n ) ) ], $to );
 		/* translators: %s: email subject */
-		return $this->deliver( $to, sprintf( __( '[Test] %s', 'pagapress' ), $email['subject'] ), $email['html'], '' );
+		return $this->deliver( $to, sprintf( __( '[Test] %s', 'paga' ), $email['subject'] ), $email['html'], '' );
 	}
 
 	/** Owner alert for a high-value abandoned cart. */
@@ -248,17 +248,17 @@ final class Emails {
 		}
 		$total = wc_price( (float) $cart['total'], array( 'currency' => (string) $cart['currency'] ) );
 		/* translators: 1: cart total, 2: shopper email */
-		$subject = sprintf( __( 'High-value cart abandoned: %1$s by %2$s', 'pagapress' ), wp_strip_all_tags( html_entity_decode( $total, ENT_QUOTES ) ), (string) $cart['email'] );
+		$subject = sprintf( __( 'High-value cart abandoned: %1$s by %2$s', 'paga' ), wp_strip_all_tags( html_entity_decode( $total, ENT_QUOTES ) ), (string) $cart['email'] );
 		$body    = '<p>' . sprintf(
 			/* translators: 1: name/email, 2: total */
-			esc_html__( '%1$s left a cart worth %2$s. You may want to follow up personally.', 'pagapress' ),
+			esc_html__( '%1$s left a cart worth %2$s. You may want to follow up personally.', 'paga' ),
 			esc_html( trim( $cart['first_name'] . ' ' . $cart['last_name'] ) ?: $cart['email'] ),
 			wp_kses_post( $total )
 		) . '</p>';
-		$body   .= '<p>' . esc_html__( 'Email:', 'pagapress' ) . ' ' . esc_html( (string) $cart['email'] ) . ( $cart['phone'] ? ' &middot; ' . esc_html__( 'Phone:', 'pagapress' ) . ' ' . esc_html( (string) $cart['phone'] ) : '' ) . '</p>';
+		$body   .= '<p>' . esc_html__( 'Email:', 'paga' ) . ' ' . esc_html( (string) $cart['email'] ) . ( $cart['phone'] ? ' &middot; ' . esc_html__( 'Phone:', 'paga' ) . ' ' . esc_html( (string) $cart['phone'] ) : '' ) . '</p>';
 		$body   .= $this->items_html( $cart );
-		$body   .= '<p><a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=carts&cart=' . (int) $cart['id'] ) ) . '">' . esc_html__( 'View cart in PagaPress', 'pagapress' ) . '</a></p>';
-		$html    = WC()->mailer()->wrap_message( __( 'High-value cart abandoned', 'pagapress' ), $body );
+		$body   .= '<p><a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=carts&cart=' . (int) $cart['id'] ) ) . '">' . esc_html__( 'View cart in Paga', 'paga' ) . '</a></p>';
+		$html    = WC()->mailer()->wrap_message( __( 'High-value cart abandoned', 'paga' ), $body );
 		$this->deliver( $to, $subject, $html );
 	}
 
@@ -297,7 +297,7 @@ final class Emails {
 				}
 				$name = 'recovery_step_' . $n . '_' . $field;
 				if ( function_exists( 'pll_register_string' ) ) {
-					pll_register_string( $name, $value, 'PagaPress', 'body' === $field );
+					pll_register_string( $name, $value, 'Paga', 'body' === $field );
 				}
 				do_action( 'wpml_register_single_string', 'pagapress', $name, $value ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own public hook (third-party API), not a hook defined by this plugin.
 			}

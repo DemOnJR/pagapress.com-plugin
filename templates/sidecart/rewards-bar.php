@@ -24,17 +24,17 @@ foreach ( $state['tiers'] as $pagapress_tier ) {
 			echo wp_kses_post(
 				sprintf(
 					/* translators: 1: remaining amount, 2: reward name */
-					__( 'Spend %1$s more to unlock %2$s', 'pagapress' ),
+					__( 'Spend %1$s more to unlock %2$s', 'paga' ),
 					'<strong>' . wc_price( $state['remaining'] ) . '</strong>',
 					'<strong>' . esc_html( $state['next']['title'] ) . '</strong>'
 				)
 			);
 		} else {
-			esc_html_e( 'You have unlocked all rewards!', 'pagapress' );
+			esc_html_e( 'You have unlocked all rewards!', 'paga' );
 		}
 		?>
 	</p>
-	<div class="pagapress-rewards__track" role="progressbar" aria-label="<?php echo esc_attr__( 'Rewards progress', 'pagapress' ); ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr( (string) round( $state['progress'] ) ); ?>" aria-valuetext="<?php echo esc_attr( wp_strip_all_tags( wc_price( $state['amount'] ) ) . ' / ' . wp_strip_all_tags( wc_price( $state['max'] ) ) ); ?>">
+	<div class="pagapress-rewards__track" role="progressbar" aria-label="<?php echo esc_attr__( 'Rewards progress', 'paga' ); ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr( (string) round( $state['progress'] ) ); ?>" aria-valuetext="<?php echo esc_attr( wp_strip_all_tags( wc_price( $state['amount'] ) ) . ' / ' . wp_strip_all_tags( wc_price( $state['max'] ) ) ); ?>">
 		<span class="pagapress-rewards__fill" style="width:<?php echo esc_attr( (string) (float) $state['progress'] ); ?>%"></span>
 		<?php foreach ( $state['tiers'] as $pagapress_tier ) : ?>
 			<span class="pagapress-rewards__marker<?php echo $pagapress_tier['unlocked'] ? ' is-unlocked' : ''; ?>" style="left:<?php echo esc_attr( (string) (float) $pagapress_tier['position'] ); ?>%" aria-hidden="true"></span>
@@ -46,7 +46,7 @@ foreach ( $state['tiers'] as $pagapress_tier ) {
 				<span class="pagapress-rewards__icon" aria-hidden="true"><?php echo $pagapress_tier['unlocked'] ? '&#10003;' : '&#9675;'; ?></span>
 				<span class="pagapress-rewards__name"><?php echo esc_html( $pagapress_tier['title'] ); ?></span>
 				<span class="pagapress-rewards__at"><?php echo wp_kses_post( wc_price( $pagapress_tier['amount'] ) ); ?></span>
-				<span class="pagapress-sr-only"><?php echo esc_html( $pagapress_tier['unlocked'] ? __( 'Unlocked', 'pagapress' ) : __( 'Locked', 'pagapress' ) ); ?></span>
+				<span class="pagapress-sr-only"><?php echo esc_html( $pagapress_tier['unlocked'] ? __( 'Unlocked', 'paga' ) : __( 'Locked', 'paga' ) ); ?></span>
 			</li>
 		<?php endforeach; ?>
 	</ol>

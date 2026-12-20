@@ -50,11 +50,11 @@ final class Module extends AbstractModule {
 	}
 
 	public function title(): string {
-		return __( 'Delivery & pickup scheduling', 'pagapress' );
+		return __( 'Delivery & pickup scheduling', 'paga' );
 	}
 
 	public function description(): string {
-		return __( 'Delivery dates and time slots with capacity, cutoffs, holidays and slot fees, plus local pickup scheduling.', 'pagapress' );
+		return __( 'Delivery dates and time slots with capacity, cutoffs, holidays and slot fees, plus local pickup scheduling.', 'paga' );
 	}
 
 	public function enabled_by_default(): bool {
@@ -96,83 +96,83 @@ final class Module extends AbstractModule {
 
 	public function fields(): array {
 		$weekdays = array(
-			'1' => __( 'Monday', 'pagapress' ),
-			'2' => __( 'Tuesday', 'pagapress' ),
-			'3' => __( 'Wednesday', 'pagapress' ),
-			'4' => __( 'Thursday', 'pagapress' ),
-			'5' => __( 'Friday', 'pagapress' ),
-			'6' => __( 'Saturday', 'pagapress' ),
-			'7' => __( 'Sunday', 'pagapress' ),
+			'1' => __( 'Monday', 'paga' ),
+			'2' => __( 'Tuesday', 'paga' ),
+			'3' => __( 'Wednesday', 'paga' ),
+			'4' => __( 'Thursday', 'paga' ),
+			'5' => __( 'Friday', 'paga' ),
+			'6' => __( 'Saturday', 'paga' ),
+			'7' => __( 'Sunday', 'paga' ),
 		);
 		$editor = function_exists( 'admin_url' ) ? admin_url( 'admin.php?page=' . AdminPage::SLUG . '&tab=editor' ) : '';
 		return array(
 			array(
 				'type'  => 'heading',
-				'label' => __( 'Delivery dates & time slots', 'pagapress' ),
+				'label' => __( 'Delivery dates & time slots', 'paga' ),
 				/* translators: %s: URL of the slots editor. */
-				'help'  => sprintf( __( 'Time slots, pickup locations and holidays are edited on the <a href="%s">Slots, locations & holidays</a> tab. All times use the store timezone (Settings → General).', 'pagapress' ), esc_url( $editor ) ),
+				'help'  => sprintf( __( 'Time slots, pickup locations and holidays are edited on the <a href="%s">Slots, locations & holidays</a> tab. All times use the store timezone (Settings → General).', 'paga' ), esc_url( $editor ) ),
 			),
-			array( 'key' => 'dates_enabled', 'type' => 'checkbox', 'label' => __( 'Ask for a delivery date', 'pagapress' ) ),
-			array( 'key' => 'date_required', 'type' => 'checkbox', 'label' => __( 'Date is required', 'pagapress' ), 'help' => __( 'Also applies to the pickup date.', 'pagapress' ) ),
-			array( 'key' => 'slots_enabled', 'type' => 'checkbox', 'label' => __( 'Offer time slots', 'pagapress' ), 'help' => __( 'Needs at least one slot in the editor. Without slots only a date is asked.', 'pagapress' ) ),
-			array( 'key' => 'slot_required', 'type' => 'checkbox', 'label' => __( 'Time slot is required', 'pagapress' ) ),
-			array( 'key' => 'lead_value', 'type' => 'number', 'min' => 0, 'max' => 720, 'label' => __( 'Lead time', 'pagapress' ), 'help' => __( 'Minimum time between ordering and delivery.', 'pagapress' ) ),
+			array( 'key' => 'dates_enabled', 'type' => 'checkbox', 'label' => __( 'Ask for a delivery date', 'paga' ) ),
+			array( 'key' => 'date_required', 'type' => 'checkbox', 'label' => __( 'Date is required', 'paga' ), 'help' => __( 'Also applies to the pickup date.', 'paga' ) ),
+			array( 'key' => 'slots_enabled', 'type' => 'checkbox', 'label' => __( 'Offer time slots', 'paga' ), 'help' => __( 'Needs at least one slot in the editor. Without slots only a date is asked.', 'paga' ) ),
+			array( 'key' => 'slot_required', 'type' => 'checkbox', 'label' => __( 'Time slot is required', 'paga' ) ),
+			array( 'key' => 'lead_value', 'type' => 'number', 'min' => 0, 'max' => 720, 'label' => __( 'Lead time', 'paga' ), 'help' => __( 'Minimum time between ordering and delivery.', 'paga' ) ),
 			array(
 				'key'     => 'lead_unit',
 				'type'    => 'select',
-				'label'   => __( 'Lead time unit', 'pagapress' ),
+				'label'   => __( 'Lead time unit', 'paga' ),
 				'options' => array(
-					'days'  => __( 'Days', 'pagapress' ),
-					'hours' => __( 'Hours', 'pagapress' ),
+					'days'  => __( 'Days', 'paga' ),
+					'hours' => __( 'Hours', 'paga' ),
 				),
 			),
-			array( 'key' => 'business_days', 'type' => 'checkbox', 'label' => __( 'Count lead days as delivery days only', 'pagapress' ), 'help' => __( 'Lead days skip disabled weekdays and holidays (e.g. "2 business days"). Orders placed on a non-delivery day count from the next delivery day.', 'pagapress' ) ),
-			array( 'key' => 'cutoff', 'type' => 'text', 'label' => __( 'Same-day cutoff time', 'pagapress' ), 'placeholder' => '14:00', 'help' => __( 'HH:MM, 24-hour. Orders after this time are treated as placed the next day. Leave empty for no cutoff.', 'pagapress' ) ),
-			array( 'key' => 'max_days', 'type' => 'number', 'min' => 0, 'max' => 365, 'label' => __( 'Days ahead', 'pagapress' ), 'help' => __( 'How many days ahead shoppers can choose (0 = today only).', 'pagapress' ) ),
-			array( 'key' => 'weekdays', 'type' => 'multiselect', 'label' => __( 'Delivery days', 'pagapress' ), 'options' => $weekdays ),
-			array( 'key' => 'day_capacity', 'type' => 'number', 'min' => 0, 'max' => 100000, 'label' => __( 'Max deliveries per day', 'pagapress' ), 'help' => __( '0 = unlimited. Slot capacities apply in addition.', 'pagapress' ) ),
-			array( 'key' => 'slot_buffer', 'type' => 'number', 'min' => 0, 'max' => 1440, 'label' => __( 'Close slots this many minutes before they start', 'pagapress' ) ),
+			array( 'key' => 'business_days', 'type' => 'checkbox', 'label' => __( 'Count lead days as delivery days only', 'paga' ), 'help' => __( 'Lead days skip disabled weekdays and holidays (e.g. "2 business days"). Orders placed on a non-delivery day count from the next delivery day.', 'paga' ) ),
+			array( 'key' => 'cutoff', 'type' => 'text', 'label' => __( 'Same-day cutoff time', 'paga' ), 'placeholder' => '14:00', 'help' => __( 'HH:MM, 24-hour. Orders after this time are treated as placed the next day. Leave empty for no cutoff.', 'paga' ) ),
+			array( 'key' => 'max_days', 'type' => 'number', 'min' => 0, 'max' => 365, 'label' => __( 'Days ahead', 'paga' ), 'help' => __( 'How many days ahead shoppers can choose (0 = today only).', 'paga' ) ),
+			array( 'key' => 'weekdays', 'type' => 'multiselect', 'label' => __( 'Delivery days', 'paga' ), 'options' => $weekdays ),
+			array( 'key' => 'day_capacity', 'type' => 'number', 'min' => 0, 'max' => 100000, 'label' => __( 'Max deliveries per day', 'paga' ), 'help' => __( '0 = unlimited. Slot capacities apply in addition.', 'paga' ) ),
+			array( 'key' => 'slot_buffer', 'type' => 'number', 'min' => 0, 'max' => 1440, 'label' => __( 'Close slots this many minutes before they start', 'paga' ) ),
 			array(
 				'key'     => 'methods_mode',
 				'type'    => 'select',
-				'label'   => __( 'Shipping methods that need a delivery date', 'pagapress' ),
+				'label'   => __( 'Shipping methods that need a delivery date', 'paga' ),
 				'options' => array(
-					'all'      => __( 'All shipping methods (except pickup)', 'pagapress' ),
-					'selected' => __( 'Only the methods selected below', 'pagapress' ),
+					'all'      => __( 'All shipping methods (except pickup)', 'paga' ),
+					'selected' => __( 'Only the methods selected below', 'paga' ),
 				),
 			),
-			array( 'key' => 'methods', 'type' => 'multiselect', 'label' => __( 'Selected methods', 'pagapress' ), 'options' => self::method_options() ),
+			array( 'key' => 'methods', 'type' => 'multiselect', 'label' => __( 'Selected methods', 'paga' ), 'options' => self::method_options() ),
 			array(
 				'type'  => 'heading',
-				'label' => __( 'Local pickup', 'pagapress' ),
-				'help'  => __( 'When the shopper picks "Local pickup" (classic) or WooCommerce\'s block "Pickup" method, they choose a pickup location, date and time from your locations. A block pickup location with the same name as one of yours is matched automatically.', 'pagapress' ),
+				'label' => __( 'Local pickup', 'paga' ),
+				'help'  => __( 'When the shopper picks "Local pickup" (classic) or WooCommerce\'s block "Pickup" method, they choose a pickup location, date and time from your locations. A block pickup location with the same name as one of yours is matched automatically.', 'paga' ),
 			),
-			array( 'key' => 'pickup_enabled', 'type' => 'checkbox', 'label' => __( 'Schedule local pickup', 'pagapress' ) ),
-			array( 'type' => 'heading', 'label' => __( 'Display', 'pagapress' ) ),
+			array( 'key' => 'pickup_enabled', 'type' => 'checkbox', 'label' => __( 'Schedule local pickup', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Display', 'paga' ) ),
 			array(
 				'key'     => 'picker',
 				'type'    => 'select',
-				'label'   => __( 'Date picker (classic checkout)', 'pagapress' ),
+				'label'   => __( 'Date picker (classic checkout)', 'paga' ),
 				'options' => array(
-					'chips'  => __( 'List of available dates, grouped by week', 'pagapress' ),
-					'native' => __( 'Browser date field', 'pagapress' ),
+					'chips'  => __( 'List of available dates, grouped by week', 'paga' ),
+					'native' => __( 'Browser date field', 'paga' ),
 				),
 			),
 			array(
 				'key'     => 'position',
 				'type'    => 'select',
-				'label'   => __( 'Position (classic checkout)', 'pagapress' ),
+				'label'   => __( 'Position (classic checkout)', 'paga' ),
 				'options' => array(
-					'before_payment'         => __( 'After shipping methods, before payment', 'pagapress' ),
-					'after_customer_details' => __( 'After the address fields', 'pagapress' ),
+					'before_payment'         => __( 'After shipping methods, before payment', 'paga' ),
+					'after_customer_details' => __( 'After the address fields', 'paga' ),
 				),
 			),
-			array( 'key' => 'show_remaining', 'type' => 'checkbox', 'label' => __( 'Show remaining capacity ("3 left")', 'pagapress' ) ),
-			array( 'key' => 'remaining_below', 'type' => 'number', 'min' => 0, 'max' => 1000, 'label' => __( 'Only show remaining capacity at or below', 'pagapress' ), 'help' => __( '0 = always show.', 'pagapress' ) ),
-			array( 'key' => 'fee_label', 'type' => 'text', 'label' => __( 'Slot fee label', 'pagapress' ), 'placeholder' => __( 'Delivery time fee', 'pagapress' ) ),
-			array( 'key' => 'fee_taxable', 'type' => 'checkbox', 'label' => __( 'Slot fees are taxable', 'pagapress' ) ),
-			array( 'key' => 'block_fields', 'type' => 'checkbox', 'label' => __( 'Add date / time fields to the Checkout block', 'pagapress' ), 'help' => __( 'Uses WooCommerce\'s additional checkout fields (WooCommerce 8.9+). Full and unavailable times are disabled in the list when JavaScript runs; the server always re-checks capacity when the order is placed.', 'pagapress' ) ),
-			array( 'key' => 'admin_column', 'type' => 'checkbox', 'label' => __( 'Show a delivery column in the orders list', 'pagapress' ) ),
+			array( 'key' => 'show_remaining', 'type' => 'checkbox', 'label' => __( 'Show remaining capacity ("3 left")', 'paga' ) ),
+			array( 'key' => 'remaining_below', 'type' => 'number', 'min' => 0, 'max' => 1000, 'label' => __( 'Only show remaining capacity at or below', 'paga' ), 'help' => __( '0 = always show.', 'paga' ) ),
+			array( 'key' => 'fee_label', 'type' => 'text', 'label' => __( 'Slot fee label', 'paga' ), 'placeholder' => __( 'Delivery time fee', 'paga' ) ),
+			array( 'key' => 'fee_taxable', 'type' => 'checkbox', 'label' => __( 'Slot fees are taxable', 'paga' ) ),
+			array( 'key' => 'block_fields', 'type' => 'checkbox', 'label' => __( 'Add date / time fields to the Checkout block', 'paga' ), 'help' => __( 'Uses WooCommerce\'s additional checkout fields (WooCommerce 8.9+). Full and unavailable times are disabled in the list when JavaScript runs; the server always re-checks capacity when the order is placed.', 'paga' ) ),
+			array( 'key' => 'admin_column', 'type' => 'checkbox', 'label' => __( 'Show a delivery column in the orders list', 'paga' ) ),
 		);
 	}
 
@@ -188,12 +188,12 @@ final class Module extends AbstractModule {
 					continue;
 				}
 				/* translators: %s: shipping method title. */
-				$out[ $id ] = sprintf( __( '%s (all zones)', 'pagapress' ), $method->get_method_title() );
+				$out[ $id ] = sprintf( __( '%s (all zones)', 'paga' ), $method->get_method_title() );
 			}
 			if ( class_exists( '\WC_Shipping_Zones' ) ) {
 				$zones   = \WC_Shipping_Zones::get_zones();
 				$zones[] = array(
-					'zone_name'        => __( 'Rest of the world', 'pagapress' ),
+					'zone_name'        => __( 'Rest of the world', 'paga' ),
 					'shipping_methods' => ( new \WC_Shipping_Zone( 0 ) )->get_shipping_methods(),
 				);
 				foreach ( $zones as $zone ) {
@@ -220,8 +220,8 @@ final class Module extends AbstractModule {
 		return array(
 			array(
 				'slug'       => AdminPage::SLUG,
-				'title'      => __( 'Delivery schedule', 'pagapress' ),
-				'menu_title' => __( 'Delivery', 'pagapress' ),
+				'title'      => __( 'Delivery schedule', 'paga' ),
+				'menu_title' => __( 'Delivery', 'paga' ),
 				'render'     => array( $page, 'render' ),
 			),
 		);
@@ -358,12 +358,12 @@ final class Module extends AbstractModule {
 		$groups = array();
 		foreach ( Config::group_by_week( $view_dates, Service::today() ) as $g ) {
 			if ( 0 === $g['offset'] ) {
-				$label = __( 'This week', 'pagapress' );
+				$label = __( 'This week', 'paga' );
 			} elseif ( 1 === $g['offset'] ) {
-				$label = __( 'Next week', 'pagapress' );
+				$label = __( 'Next week', 'paga' );
 			} else {
 				/* translators: %s: date of the Monday, e.g. "16 Nov". */
-				$label = sprintf( __( 'Week of %s', 'pagapress' ), Service::format_date( $g['monday'], 'day' ) );
+				$label = sprintf( __( 'Week of %s', 'paga' ), Service::format_date( $g['monday'], 'day' ) );
 			}
 			$groups[] = array(
 				'label' => $label,
@@ -386,7 +386,7 @@ final class Module extends AbstractModule {
 			'picker'        => $picker,
 			'min'           => $values ? $values[0] : '',
 			'max'           => $values ? end( $values ) : '',
-			'title'         => $pickup ? __( 'Pickup', 'pagapress' ) : __( 'Delivery', 'pagapress' ),
+			'title'         => $pickup ? __( 'Pickup', 'paga' ) : __( 'Delivery', 'paga' ),
 		);
 		return Templates::render( 'delivery/picker', (array) apply_filters( 'pagapress_delivery_picker_vars', $vars, $ctx ), false );
 	}
@@ -399,7 +399,7 @@ final class Module extends AbstractModule {
 			$below = (int) $s['remaining_below'];
 			if ( $below <= 0 || $slot['remaining'] <= $below ) {
 				/* translators: %d: remaining capacity of a time slot. */
-				$remaining = sprintf( _n( '%d left', '%d left', (int) $slot['remaining'], 'pagapress' ), (int) $slot['remaining'] );
+				$remaining = sprintf( _n( '%d left', '%d left', (int) $slot['remaining'], 'paga' ), (int) $slot['remaining'] );
 			}
 		}
 		$fee = (float) $slot['fee'];
@@ -608,7 +608,7 @@ final class Module extends AbstractModule {
 			$alerts[] = array(
 				'warning',
 				/* translators: %s: number of orders (20+ when there are more). */
-				sprintf( _n( '%s open order was paid with express pay without a delivery date. Set one on the order screen.', '%s open orders were paid with express pay without a delivery date. Set one on each order screen.', $n, 'pagapress' ), $n >= 20 ? '20+' : (string) $n ),
+				sprintf( _n( '%s open order was paid with express pay without a delivery date. Set one on the order screen.', '%s open orders were paid with express pay without a delivery date. Set one on each order screen.', $n, 'paga' ), $n >= 20 ? '20+' : (string) $n ),
 				admin_url( 'admin.php?page=' . AdminPage::SLUG . '&view=missing' ),
 			);
 		}
@@ -630,7 +630,7 @@ final class Module extends AbstractModule {
 		$order_id      = (int) $order->get_id();
 		if ( $this->express_missing ) {
 			$this->express_missing = false;
-			$order->add_order_note( __( 'Paid with express pay before a delivery / pickup date or time was chosen. Set it on this order screen.', 'pagapress' ) );
+			$order->add_order_note( __( 'Paid with express pay before a delivery / pickup date or time was chosen. Set it on this order screen.', 'paga' ) );
 		}
 		if ( null === $meta ) {
 			Bookings::delete( $order_id );
@@ -671,7 +671,7 @@ final class Module extends AbstractModule {
 		$slot  = Service::slot_def( $ctx, $choice['slot'] );
 		$label = trim( (string) $this->opt( 'fee_label' ) );
 		if ( '' === $label ) {
-			$label = 'pickup' === $ctx['type'] ? __( 'Pickup time fee', 'pagapress' ) : __( 'Delivery time fee', 'pagapress' );
+			$label = 'pickup' === $ctx['type'] ? __( 'Pickup time fee', 'paga' ) : __( 'Delivery time fee', 'paga' );
 		}
 		if ( $slot ) {
 			$label .= ' (' . Service::slot_label( $slot ) . ')';
@@ -746,7 +746,7 @@ final class Module extends AbstractModule {
 		}
 
 		$rules_ok = class_exists( '\Automattic\WooCommerce\Blocks\Domain\Services\CheckoutFieldsSchema\Validation' );
-		$label    = $locations && ! empty( $s['dates_enabled'] ) ? __( 'Delivery or pickup date', 'pagapress' ) : ( $locations ? __( 'Pickup date', 'pagapress' ) : __( 'Delivery date', 'pagapress' ) );
+		$label    = $locations && ! empty( $s['dates_enabled'] ) ? __( 'Delivery or pickup date', 'paga' ) : ( $locations ? __( 'Pickup date', 'paga' ) : __( 'Delivery date', 'paga' ) );
 		$fields   = array();
 		if ( count( $locations ) > 1 ) {
 			$opts = array();
@@ -758,7 +758,7 @@ final class Module extends AbstractModule {
 			}
 			$fields[] = array(
 				'id'       => self::F_LOCATION,
-				'label'    => __( 'Pickup location', 'pagapress' ),
+				'label'    => __( 'Pickup location', 'paga' ),
 				'options'  => $opts,
 				'hidden'   => $rules_ok ? array( 'cart' => array( 'properties' => array( 'prefers_collection' => array( 'const' => false ) ) ) ) : false,
 			);
@@ -774,7 +774,7 @@ final class Module extends AbstractModule {
 		if ( $slots && $date_options ) {
 			$fields[] = array(
 				'id'      => self::F_SLOT,
-				'label'   => __( 'Time slot', 'pagapress' ),
+				'label'   => __( 'Time slot', 'paga' ),
 				'options' => array_values( $slots ),
 				'hidden'  => $rules_ok ? array( 'cart' => array( 'properties' => array( 'needs_shipping' => array( 'const' => false ) ) ) ) : false,
 			);
@@ -804,7 +804,7 @@ final class Module extends AbstractModule {
 				$this->block_fields = true;
 			} catch ( \Throwable $e ) {
 				if ( function_exists( 'wc_get_logger' ) ) {
-					wc_get_logger()->warning( 'PagaPress delivery: could not register block field ' . $f['id'] . ': ' . $e->getMessage(), array( 'source' => 'pagapress' ) );
+					wc_get_logger()->warning( 'Paga delivery: could not register block field ' . $f['id'] . ': ' . $e->getMessage(), array( 'source' => 'pagapress' ) );
 				}
 			}
 		}
@@ -990,13 +990,13 @@ final class Module extends AbstractModule {
 				),
 				'i18n'   => array(
 					/* translators: %1$d: number of time slots, %2$s: date. */
-					'slotsFor'   => __( '%1$d time slots available on %2$s.', 'pagapress' ),
+					'slotsFor'   => __( '%1$d time slots available on %2$s.', 'paga' ),
 					/* translators: %s: date. */
-					'noSlots'    => __( 'No time slots are left on %s. Please choose another date.', 'pagapress' ),
-					'full'       => __( 'Full', 'pagapress' ),
-					'unavailable' => __( 'Not available', 'pagapress' ),
-					'loading'    => __( 'Loading available times…', 'pagapress' ),
-					'chooseSlot' => __( 'Choose a time slot', 'pagapress' ),
+					'noSlots'    => __( 'No time slots are left on %s. Please choose another date.', 'paga' ),
+					'full'       => __( 'Full', 'paga' ),
+					'unavailable' => __( 'Not available', 'paga' ),
+					'loading'    => __( 'Loading available times…', 'paga' ),
+					'chooseSlot' => __( 'Choose a time slot', 'paga' ),
 				),
 			)
 		);
@@ -1026,7 +1026,7 @@ final class Module extends AbstractModule {
 		$release  = self::release_statuses();
 		if ( in_array( $to, $release, true ) ) {
 			if ( Bookings::set_status( $order_id, Bookings::RELEASED ) && $order instanceof \WC_Order ) {
-				$order->add_order_note( __( 'Delivery / pickup slot released.', 'pagapress' ) );
+				$order->add_order_note( __( 'Delivery / pickup slot released.', 'paga' ) );
 			}
 			return;
 		}
@@ -1055,8 +1055,8 @@ final class Module extends AbstractModule {
 		Service::flush_memo();
 		$order->add_order_note(
 			in_array( $code, array( 'slot_full', 'day_full' ), true )
-				? __( 'Delivery / pickup slot reserved again. Note: the slot is now over capacity.', 'pagapress' )
-				: __( 'Delivery / pickup slot reserved again.', 'pagapress' )
+				? __( 'Delivery / pickup slot reserved again. Note: the slot is now over capacity.', 'paga' )
+				: __( 'Delivery / pickup slot reserved again.', 'paga' )
 		);
 	}
 

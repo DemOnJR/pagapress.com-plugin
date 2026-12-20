@@ -106,7 +106,7 @@ final class Tracking {
 		);
 		nocache_headers();
 		header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0' );
-		wp_safe_redirect( $args ? add_query_arg( array_map( 'rawurlencode', $args ), $target ) : $target, 302, 'PagaPress' );
+		wp_safe_redirect( $args ? add_query_arg( array_map( 'rawurlencode', $args ), $target ) : $target, 302, 'Paga' );
 		exit;
 	}
 

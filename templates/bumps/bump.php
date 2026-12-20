@@ -29,7 +29,7 @@ $pagapress_desc_id = $card['input_id'] . '-desc';
 					<span class="pagapress-sr-only">
 						<?php
 						/* translators: 1: original price, 2: offer price */
-						echo esc_html( sprintf( __( 'Regular price %1$s, offer price %2$s', 'pagapress' ), wp_strip_all_tags( $card['base_html'] ), wp_strip_all_tags( $card['price_html'] ) ) );
+						echo esc_html( sprintf( __( 'Regular price %1$s, offer price %2$s', 'paga' ), wp_strip_all_tags( $card['base_html'] ), wp_strip_all_tags( $card['price_html'] ) ) );
 						?>
 					</span>
 					<ins aria-hidden="true"><?php echo wp_kses_post( $card['price_html'] ); ?></ins>

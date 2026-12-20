@@ -15,6 +15,7 @@ final class Install {
 	const DB_VERSION        = '1.1.0';
 
 	public static function activate(): void {
+		self::keep_address_on_existing_stores();
 		self::create_tables();
 		update_option( self::DB_VERSION_OPTION, self::DB_VERSION, false );
 		do_action( 'pagapress_activated' );
@@ -28,10 +29,29 @@ final class Install {
 	}
 
 	public static function maybe_upgrade(): void {
+		self::keep_address_on_existing_stores();
 		if ( get_option( self::DB_VERSION_OPTION ) !== self::DB_VERSION ) {
 			self::create_tables();
 			update_option( self::DB_VERSION_OPTION, self::DB_VERSION, false );
 		}
+	}
+
+	/**
+	 * Since 1.4.0 address autocomplete (which contacts Photon or Google) is off until the store owner switches it on.
+	 * Stores that installed an earlier version had it on by default: keep it on for them, once.
+	 */
+	private static function keep_address_on_existing_stores(): void {
+		if ( false !== get_option( 'pagapress_address_default_checked' ) ) {
+			return;
+		}
+		$settings = get_option( 'pagapress_settings', array() );
+		$settings = is_array( $settings ) ? $settings : array();
+		if ( false !== get_option( self::DB_VERSION_OPTION ) && ! isset( $settings['modules']['address'] ) ) {
+			$settings['modules']            = isset( $settings['modules'] ) && is_array( $settings['modules'] ) ? $settings['modules'] : array();
+			$settings['modules']['address'] = true;
+			update_option( 'pagapress_settings', $settings, false );
+		}
+		add_option( 'pagapress_address_default_checked', '1', '', false );
 	}
 
 	public static function create_tables(): void {

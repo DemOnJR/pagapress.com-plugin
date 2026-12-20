@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 
 $pagapress_i = 0;
 ?>
-<nav class="pagapress-stepper" aria-label="<?php esc_attr_e( 'Checkout progress', 'pagapress' ); ?>" hidden>
+<nav class="pagapress-stepper" aria-label="<?php esc_attr_e( 'Checkout progress', 'paga' ); ?>" hidden>
 	<ol class="pagapress-stepper__list">
 		<?php foreach ( $steps as $pagapress_key => $pagapress_label ) : ?>
 			<?php $pagapress_i++; ?>

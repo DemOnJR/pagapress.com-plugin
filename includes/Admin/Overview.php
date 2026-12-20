@@ -40,23 +40,23 @@ final class Overview {
 		};
 		$steps = array();
 		if ( $on( 'checkout' ) ) {
-			$steps[] = array( 'checkout', __( 'Choose your checkout layout and style', 'pagapress' ), $saved( 'checkout' ), $url( 'pagapress-checkout' ) );
+			$steps[] = array( 'checkout', __( 'Choose your checkout layout and style', 'paga' ), $saved( 'checkout' ), $url( 'pagapress-checkout' ) );
 		}
 		if ( $on( 'recovery' ) ) {
-			$steps[] = array( 'recovery', __( 'Check your cart recovery emails', 'pagapress' ), ! empty( $settings['recovery']['sequence'] ), $url( 'pagapress-recovery', array( 'tab' => 'sequence' ) ) );
+			$steps[] = array( 'recovery', __( 'Check your cart recovery emails', 'paga' ), ! empty( $settings['recovery']['sequence'] ), $url( 'pagapress-recovery', array( 'tab' => 'sequence' ) ) );
 		}
 		if ( $on( 'bumps' ) ) {
-			$steps[] = array( 'bumps', __( 'Create your first order bump', 'pagapress' ), ( $counts['bumps'] ?? 0 ) > 0, $url( 'pagapress-bumps', array( 'tab' => 'bumps', 'action' => 'new' ) ) );
+			$steps[] = array( 'bumps', __( 'Create your first order bump', 'paga' ), ( $counts['bumps'] ?? 0 ) > 0, $url( 'pagapress-bumps', array( 'tab' => 'bumps', 'action' => 'new' ) ) );
 		}
 		if ( $on( 'sidecart' ) ) {
 			$tier = false;
 			for ( $i = 1; $i <= 5; $i++ ) {
 				$tier = $tier || (float) ( $settings['sidecart'][ 'tier' . $i . '_amount' ] ?? 0 ) > 0;
 			}
-			$steps[] = array( 'rewards', __( 'Set a free-shipping or discount goal in the side cart', 'pagapress' ), $tier, $url( 'pagapress-checkout', array( 'tab' => 'sidecart' ) ) );
+			$steps[] = array( 'rewards', __( 'Set a free-shipping or discount goal in the side cart', 'paga' ), $tier, $url( 'pagapress-checkout', array( 'tab' => 'sidecart' ) ) );
 		}
 		if ( $on( 'promotions' ) ) {
-			$steps[] = array( 'promotions', __( 'Create an automatic discount', 'pagapress' ), ( $counts['promotions'] ?? 0 ) > 0, $url( 'pagapress-promotions' ) );
+			$steps[] = array( 'promotions', __( 'Create an automatic discount', 'paga' ), ( $counts['promotions'] ?? 0 ) > 0, $url( 'pagapress-promotions' ) );
 		}
 		return $steps;
 	}
@@ -64,10 +64,10 @@ final class Overview {
 	public static function render( array $pages, array $enabled ): void {
 		$cards = (array) apply_filters( 'pagapress_overview_cards', array() );
 		if ( $cards ) {
-			echo '<h2 class="screen-reader-text">' . esc_html__( 'Key figures', 'pagapress' ) . '</h2>';
-			Shell::cards( $cards, __( 'Key figures, last 30 days', 'pagapress' ) );
+			echo '<h2 class="screen-reader-text">' . esc_html__( 'Key figures', 'paga' ) . '</h2>';
+			Shell::cards( $cards, __( 'Key figures, last 30 days', 'paga' ) );
 		} elseif ( ! in_array( 'analytics', $enabled, true ) ) {
-			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Turn on Reports to see conversion and the revenue each tool adds here.', 'pagapress' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-modules' ) ) . '">' . esc_html__( 'Open Modules', 'pagapress' ) . '</a></p></div>';
+			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Turn on Reports to see conversion and the revenue each tool adds here.', 'paga' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-modules' ) ) . '">' . esc_html__( 'Open Modules', 'paga' ) . '</a></p></div>';
 		}
 
 		self::render_alerts( $enabled );
@@ -75,9 +75,9 @@ final class Overview {
 		self::render_checklist( $enabled );
 		self::render_tools( $pages, $enabled );
 
-		echo '<p class="pagapress-support">' . esc_html__( 'PagaPress is free and open source, with every feature included.', 'pagapress' )
-			. ' <a href="https://pagapress.com/docs/" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Documentation', 'pagapress' ) . '</a> · '
-			. '<a href="' . esc_url( PAGAPRESS_SUPPORT_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Support / Donate', 'pagapress' ) . '</a></p>';
+		echo '<p class="pagapress-support">' . esc_html__( 'Paga is free and open source, with every feature included.', 'paga' )
+			. ' <a href="https://pagapress.com/docs/" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Documentation', 'paga' ) . '</a> · '
+			. '<a href="' . esc_url( PAGAPRESS_SUPPORT_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Support / Donate', 'paga' ) . '</a></p>';
 	}
 
 	/**
@@ -96,7 +96,7 @@ final class Overview {
 		foreach ( $enabled as $id ) {
 			if ( 'none' === ( $support[ $id ] ?? '' ) ) {
 				/* translators: %s: tool name */
-				$out[] = array( 'warning', sprintf( __( '%s only works with the classic checkout, and your checkout page uses the Checkout block, so shoppers do not see it.', 'pagapress' ), $titles[ $id ] ?? $id ), admin_url( 'admin.php?page=pagapress-modules' ) );
+				$out[] = array( 'warning', sprintf( __( '%s only works with the classic checkout, and your checkout page uses the Checkout block, so shoppers do not see it.', 'paga' ), $titles[ $id ] ?? $id ), admin_url( 'admin.php?page=pagapress-modules' ) );
 			}
 		}
 		return $out;
@@ -114,12 +114,12 @@ final class Overview {
 		if ( ! $alerts ) {
 			return;
 		}
-		echo '<section class="pagapress-shell__section" aria-labelledby="pagapress-alerts"><h2 id="pagapress-alerts">' . esc_html__( 'Needs your attention', 'pagapress' ) . '</h2>';
+		echo '<section class="pagapress-shell__section" aria-labelledby="pagapress-alerts"><h2 id="pagapress-alerts">' . esc_html__( 'Needs your attention', 'paga' ) . '</h2>';
 		foreach ( $alerts as $a ) {
 			$level = 'error' === ( $a[0] ?? '' ) ? 'error' : 'warning';
 			echo '<div class="notice notice-' . esc_attr( $level ) . ' inline"><p>' . esc_html( (string) ( $a[1] ?? '' ) );
 			if ( ! empty( $a[2] ) ) {
-				echo ' <a href="' . esc_url( (string) $a[2] ) . '">' . esc_html__( 'Fix it', 'pagapress' ) . '</a>';
+				echo ' <a href="' . esc_url( (string) $a[2] ) . '">' . esc_html__( 'Fix it', 'paga' ) . '</a>';
 			}
 			echo '</p></div>';
 		}
@@ -138,13 +138,13 @@ final class Overview {
 			return;
 		}
 		$kinds = array(
-			'added'      => __( 'Added', 'pagapress' ),
-			'influenced' => __( 'Influenced', 'pagapress' ),
-			'cost'       => __( 'Cost', 'pagapress' ),
+			'added'      => __( 'Added', 'paga' ),
+			'influenced' => __( 'Influenced', 'paga' ),
+			'cost'       => __( 'Cost', 'paga' ),
 		);
 		$added = 0.0;
-		echo '<section class="pagapress-shell__section" aria-labelledby="pagapress-by-tool"><h2 id="pagapress-by-tool">' . esc_html__( 'What each tool did, last 30 days', 'pagapress' ) . '</h2>';
-		echo '<table class="widefat striped pagapress-revenue-table"><thead><tr><th scope="col">' . esc_html__( 'Tool', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Type', 'pagapress' ) . '</th><th scope="col" class="num">' . esc_html__( 'Orders', 'pagapress' ) . '</th><th scope="col" class="num">' . esc_html__( 'Amount', 'pagapress' ) . '</th></tr></thead><tbody>';
+		echo '<section class="pagapress-shell__section" aria-labelledby="pagapress-by-tool"><h2 id="pagapress-by-tool">' . esc_html__( 'What each tool did, last 30 days', 'paga' ) . '</h2>';
+		echo '<table class="widefat striped pagapress-revenue-table"><thead><tr><th scope="col">' . esc_html__( 'Tool', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Type', 'paga' ) . '</th><th scope="col" class="num">' . esc_html__( 'Orders', 'paga' ) . '</th><th scope="col" class="num">' . esc_html__( 'Amount', 'paga' ) . '</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
 			if ( 'added' === $r['kind'] ) {
 				$added += $r['value'];
@@ -152,8 +152,8 @@ final class Overview {
 			$url = add_query_arg( array_merge( array( 'page' => $r['page'] ), $r['args'] ), admin_url( 'admin.php' ) );
 			echo '<tr><th scope="row"><a href="' . esc_url( $url ) . '">' . esc_html( $r['label'] ) . '</a></th><td>' . esc_html( $kinds[ $r['kind'] ] ) . '</td><td class="num">' . esc_html( number_format_i18n( $r['orders'] ) ) . '</td><td class="num">' . esc_html( ( 'cost' === $r['kind'] && $r['value'] > 0 ? '−' : '' ) . ToolStats::money( $r['value'] ) ) . '</td></tr>';
 		}
-		echo '</tbody><tfoot><tr><th scope="row" colspan="3">' . esc_html__( 'Added by PagaPress', 'pagapress' ) . '</th><th class="num">' . esc_html( ToolStats::money( $added ) ) . '</th></tr></tfoot></table>';
-		echo '<p class="description">' . esc_html__( 'Added: revenue that exists because of the tool (bump lines, paid after-purchase orders, recovered orders). Influenced: whole orders where the tool played a part, so they overlap with other rows and are not added up. Cost: discounts you gave.', 'pagapress' ) . '</p></section>';
+		echo '</tbody><tfoot><tr><th scope="row" colspan="3">' . esc_html__( 'Added by Paga', 'paga' ) . '</th><th class="num">' . esc_html( ToolStats::money( $added ) ) . '</th></tr></tfoot></table>';
+		echo '<p class="description">' . esc_html__( 'Added: revenue that exists because of the tool (bump lines, paid after-purchase orders, recovered orders). Influenced: whole orders where the tool played a part, so they overlap with other rows and are not added up. Cost: discounts you gave.', 'paga' ) . '</p></section>';
 	}
 
 	private static function render_checklist( array $enabled ): void {
@@ -174,24 +174,24 @@ final class Overview {
 		}
 		echo '<section class="pagapress-checklist" aria-labelledby="pagapress-checklist-title">';
 		/* translators: 1: steps done, 2: total steps */
-		echo '<h2 id="pagapress-checklist-title">' . esc_html( sprintf( __( 'Finish setting up: %1$d of %2$d done', 'pagapress' ), $done, count( $steps ) ) ) . '</h2>';
+		echo '<h2 id="pagapress-checklist-title">' . esc_html( sprintf( __( 'Finish setting up: %1$d of %2$d done', 'paga' ), $done, count( $steps ) ) ) . '</h2>';
 		echo '<progress max="' . (int) count( $steps ) . '" value="' . (int) $done . '" aria-labelledby="pagapress-checklist-title"></progress><ul>';
 		foreach ( $steps as $s ) {
 			$is_done = ! empty( $s[2] );
 			echo '<li class="' . ( $is_done ? 'is-done' : '' ) . '"><span class="dashicons ' . ( $is_done ? 'dashicons-yes-alt' : 'dashicons-marker' ) . '" aria-hidden="true"></span> ';
-			echo $is_done ? '<span>' . esc_html( (string) $s[1] ) . '</span> <span class="screen-reader-text">' . esc_html__( '(done)', 'pagapress' ) . '</span>' : '<a href="' . esc_url( (string) $s[3] ) . '">' . esc_html( (string) $s[1] ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo $is_done ? '<span>' . esc_html( (string) $s[1] ) . '</span> <span class="screen-reader-text">' . esc_html__( '(done)', 'paga' ) . '</span>' : '<a href="' . esc_url( (string) $s[3] ) . '">' . esc_html( (string) $s[1] ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '</li>';
 		}
 		echo '</ul>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="pagapress_hide_checklist" />';
 		wp_nonce_field( 'pagapress_hide_checklist' );
-		echo '<button type="submit" class="button-link">' . esc_html__( 'Hide this checklist', 'pagapress' ) . '</button></form>';
+		echo '<button type="submit" class="button-link">' . esc_html__( 'Hide this checklist', 'paga' ) . '</button></form>';
 		echo '</section>';
 	}
 
 	public static function hide_checklist(): void {
 		if ( ! current_user_can( Admin::CAP ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'pagapress' ), 403 );
+			wp_die( esc_html__( 'Not allowed.', 'paga' ), 403 );
 		}
 		check_admin_referer( 'pagapress_hide_checklist' );
 		update_user_meta( get_current_user_id(), self::DISMISS_META, 1 );
@@ -201,7 +201,7 @@ final class Overview {
 
 	private static function render_tools( array $pages, array $enabled ): void {
 		$groups = Hub::groups();
-		echo '<section aria-labelledby="pagapress-tools"><h2 id="pagapress-tools">' . esc_html__( 'Your tools', 'pagapress' ) . '</h2><ul class="pagapress-tools">';
+		echo '<section aria-labelledby="pagapress-tools"><h2 id="pagapress-tools">' . esc_html__( 'Your tools', 'paga' ) . '</h2><ul class="pagapress-tools">';
 		foreach ( $pages as $page ) {
 			if ( in_array( $page['id'], array( 'overview', 'modules' ), true ) ) {
 				continue;
@@ -216,7 +216,7 @@ final class Overview {
 		$off = count( \PagaPress\Plugin::instance()->modules() ) - count( $enabled );
 		if ( $off > 0 ) {
 			/* translators: %d: number of modules switched off */
-			echo '<p>' . esc_html( sprintf( _n( '%d tool is turned off.', '%d tools are turned off.', $off, 'pagapress' ), $off ) ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-modules' ) ) . '">' . esc_html__( 'Turn tools on or off', 'pagapress' ) . '</a></p>';
+			echo '<p>' . esc_html( sprintf( _n( '%d tool is turned off.', '%d tools are turned off.', $off, 'paga' ), $off ) ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-modules' ) ) . '">' . esc_html__( 'Turn tools on or off', 'paga' ) . '</a></p>';
 		}
 		echo '</section>';
 	}

@@ -77,7 +77,7 @@ final class Coupons {
 				$coupon->set_amount( 'percent' === $type ? min( 100, max( 0, $amount ) ) : max( 0, $amount ) );
 				$coupon->set_free_shipping( (bool) $this->s->opt( 'coupon_free_shipping', false ) );
 			}
-			$coupon->set_description( sprintf( /* translators: 1: cart id, 2: step */ __( 'PagaPress cart recovery: cart #%1$d, step %2$d', 'pagapress' ), (int) $cart['id'], $step ) );
+			$coupon->set_description( sprintf( /* translators: 1: cart id, 2: step */ __( 'Paga cart recovery: cart #%1$d, step %2$d', 'paga' ), (int) $cart['id'], $step ) );
 			$coupon->set_usage_limit( 1 );
 			$coupon->set_usage_limit_per_user( 1 );
 			$coupon->set_individual_use( (bool) $this->s->opt( 'coupon_individual_use', true ) );

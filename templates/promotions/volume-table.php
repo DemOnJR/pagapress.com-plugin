@@ -20,8 +20,8 @@ $pagapress_id = 'pagapress-promo-tiers-' . (int) $rule['id'];
 	<table class="pagapress-promo-tiers__table">
 		<thead>
 			<tr>
-				<th scope="col"><?php esc_html_e( 'Quantity', 'pagapress' ); ?></th>
-				<th scope="col"><?php esc_html_e( 'Price per item', 'pagapress' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Quantity', 'paga' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Price per item', 'paga' ); ?></th>
 			</tr>
 		</thead>
 		<tbody>
@@ -30,7 +30,7 @@ $pagapress_id = 'pagapress-promo-tiers-' . (int) $rule['id'];
 					<th scope="row">
 						<?php
 						/* translators: %d: minimum quantity */
-						echo esc_html( sprintf( __( '%d+', 'pagapress' ), $pagapress_r['min'] ) );
+						echo esc_html( sprintf( __( '%d+', 'paga' ), $pagapress_r['min'] ) );
 						?>
 					</th>
 					<td>
@@ -44,6 +44,6 @@ $pagapress_id = 'pagapress-promo-tiers-' . (int) $rule['id'];
 		</tbody>
 	</table>
 	<?php if ( 'tiered' === $mode ) : ?>
-		<p class="pagapress-promo-tiers__note"><?php esc_html_e( 'Each price applies to the units within its band.', 'pagapress' ); ?></p>
+		<p class="pagapress-promo-tiers__note"><?php esc_html_e( 'Each price applies to the units within its band.', 'paga' ); ?></p>
 	<?php endif; ?>
 </section>

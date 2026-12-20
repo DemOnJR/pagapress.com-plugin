@@ -6,10 +6,10 @@
 
 define( 'ABSPATH', __DIR__ . '/' );
 define( 'PAGAPRESS_DIR', dirname( __DIR__ ) . '/' );
-define( 'PAGAPRESS_URL', 'http://example.test/wp-content/plugins/pagapress/' );
+define( 'PAGAPRESS_URL', 'http://example.test/wp-content/plugins/paga/' );
 define( 'PAGAPRESS_VERSION', 'test' );
 define( 'PAGAPRESS_SUPPORT_URL', 'https://example.test/support' );
-define( 'PAGAPRESS_FILE', PAGAPRESS_DIR . 'pagapress.php' );
+define( 'PAGAPRESS_FILE', PAGAPRESS_DIR . 'paga.php' );
 
 spl_autoload_register(
 	static function ( $class ) {
@@ -85,6 +85,8 @@ function wc_price( $amount, $args = array() ) { return '$' . number_format( (flo
 function get_bloginfo( $k = '' ) { return 'Test Store'; }
 function wp_parse_url( $url, $component = -1 ) { return parse_url( (string) $url, $component ); }
 function admin_url( $path = '' ) { return 'http://example.test/wp-admin/' . ltrim( (string) $path, '/' ); }
+function plugins_url( $path = '', $plugin = '' ) { return 'http://example.test/wp-content/plugins/' . ( $plugin ? basename( dirname( (string) $plugin ) ) . '/' : '' ) . ltrim( (string) $path, '/' ); }
+function wp_make_link_relative( $link ) { return preg_replace( '|^(https?:)?//[^/]+(/?.*)|i', '$2', (string) $link ); }
 function add_query_arg( $args, $url ) {
 	$parts = explode( '?', (string) $url, 2 );
 	$q     = array();

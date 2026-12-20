@@ -38,7 +38,7 @@ final class Admin {
 		add_action( 'admin_post_pagapress_save_settings', array( __CLASS__, 'save' ) );
 		add_action( 'admin_post_pagapress_hide_checklist', array( Overview::class, 'hide_checklist' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
-		add_action( 'admin_head', array( __CLASS__, 'menu_styles' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'menu_styles' ) );
 		add_filter( 'submenu_file', array( __CLASS__, 'submenu_file' ), 10, 2 );
 		add_action( 'current_screen', array( __CLASS__, 'hidden_page_title' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( PAGAPRESS_FILE ), array( __CLASS__, 'action_links' ) );
@@ -51,13 +51,13 @@ final class Admin {
 			return $links;
 		}
 		$links   = (array) $links;
-		$links[] = '<a href="https://pagapress.com/docs/" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Documentation', 'pagapress' ) . '</a>';
-		$links[] = '<a href="' . esc_url( PAGAPRESS_SUPPORT_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Support / Donate', 'pagapress' ) . '</a>';
+		$links[] = '<a href="https://pagapress.com/docs/" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Documentation', 'paga' ) . '</a>';
+		$links[] = '<a href="' . esc_url( PAGAPRESS_SUPPORT_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Support / Donate', 'paga' ) . '</a>';
 		return $links;
 	}
 
 	public static function action_links( array $links ): array {
-		array_unshift( $links, '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress' ) ) . '">' . esc_html__( 'Overview', 'pagapress' ) . '</a>' );
+		array_unshift( $links, '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress' ) ) . '">' . esc_html__( 'Overview', 'paga' ) . '</a>' );
 		return $links;
 	}
 
@@ -95,7 +95,7 @@ final class Admin {
 
 	public static function menu(): void {
 		$dispatch = array( __CLASS__, 'dispatch' );
-		add_menu_page( __( 'PagaPress', 'pagapress' ), __( 'PagaPress', 'pagapress' ), self::CAP, self::SLUG, $dispatch, 'dashicons-cart', 56 );
+		add_menu_page( __( 'Paga', 'paga' ), __( 'Paga', 'paga' ), self::CAP, self::SLUG, $dispatch, 'dashicons-cart', 56 );
 
 		// Module screens, so a tab can call the screen of the page it lives on.
 		foreach ( self::$plugin->modules() as $id => $module ) {
@@ -194,7 +194,7 @@ final class Admin {
 		}
 		$found = Hub::locate( self::pages(), self::current_slug(), self::query() );
 		if ( ! $found ) {
-			echo '<div class="wrap"><p>' . esc_html__( 'This PagaPress page is not available. Its tool may be turned off.', 'pagapress' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-modules' ) ) . '">' . esc_html__( 'Open Modules', 'pagapress' ) . '</a></p></div>';
+			echo '<div class="wrap"><p>' . esc_html__( 'This Paga page is not available. Its tool may be turned off.', 'paga' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-modules' ) ) . '">' . esc_html__( 'Open Modules', 'paga' ) . '</a></p></div>';
 			return;
 		}
 		$page = $found['page'];
@@ -233,12 +233,12 @@ final class Admin {
 
 	/** Only reached by typing the URL: redirects() normally answers first. */
 	public static function group_fallback(): void {
-		echo '<div class="wrap"><p><a href="' . esc_url( admin_url( 'admin.php?page=pagapress' ) ) . '">' . esc_html__( 'Open the PagaPress overview', 'pagapress' ) . '</a></p></div>';
+		echo '<div class="wrap"><p><a href="' . esc_url( admin_url( 'admin.php?page=pagapress' ) ) . '">' . esc_html__( 'Open the Paga overview', 'paga' ) . '</a></p></div>';
 	}
 
 	/** Registered pages that get no menu row: slug => title. */
 	private static function hidden_pages(): array {
-		return Hub::hidden_slugs( self::pages() ) + array( 'pagapress-settings' => __( 'Settings', 'pagapress' ) );
+		return Hub::hidden_slugs( self::pages() ) + array( 'pagapress-settings' => __( 'Settings', 'paga' ) );
 	}
 
 	/** Highlight the menu entry of the page a hidden tab page belongs to. */
@@ -268,13 +268,18 @@ final class Admin {
 		foreach ( array_keys( self::hidden_pages() ) as $slug ) {
 			$hide .= '#adminmenu .toplevel_page_pagapress .wp-submenu li:has(> a[href$="page=' . esc_attr( $slug ) . '"]){display:none;}';
 		}
-		echo '<style id="pagapress-menu-headings">'
-			. $h . '{display:block;cursor:default;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#a7aaad;padding:12px 12px 2px 14px;line-height:1.4;}'
+		wp_register_style( 'pagapress-menu', false, array(), PAGAPRESS_VERSION );
+		wp_enqueue_style( 'pagapress-menu' );
+		wp_add_inline_style(
+			'pagapress-menu',
+			$h . '{display:block;cursor:default;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#a7aaad;padding:12px 12px 2px 14px;line-height:1.4;}'
 			. '#adminmenu .toplevel_page_pagapress .wp-submenu a[href*="page=pagapress-group-"]{color:#a7aaad;}'
 			. $hide
-			. '</style>';
+		);
 		// Headings are labels, not links: swap each link for a plain, non-focusable label.
-		echo '<script>document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll(\'#adminmenu a[href*="page=pagapress-group-"]\').forEach(function(a){var s=document.createElement("span");s.className="pagapress-menu-heading";s.textContent=a.textContent;a.parentNode.classList.remove("current");a.replaceWith(s);});});</script>';
+		wp_register_script( 'pagapress-menu', false, array(), PAGAPRESS_VERSION, true );
+		wp_enqueue_script( 'pagapress-menu' );
+		wp_add_inline_script( 'pagapress-menu', 'document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll(\'#adminmenu a[href*="page=pagapress-group-"]\').forEach(function(a){var s=document.createElement("span");s.className="pagapress-menu-heading";s.textContent=a.textContent;a.parentNode.classList.remove("current");a.replaceWith(s);});});' );
 	}
 
 	public static function enqueue( string $hook ): void {
@@ -298,7 +303,7 @@ final class Admin {
 
 	public static function save(): void {
 		if ( ! current_user_can( self::CAP ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'pagapress' ) );
+			wp_die( esc_html__( 'Not allowed.', 'paga' ) );
 		}
 		check_admin_referer( 'pagapress_save_settings' );
 		$tab = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : 'modules';

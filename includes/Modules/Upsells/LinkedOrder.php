@@ -26,7 +26,7 @@ final class LinkedOrder {
 	public function __invoke( \WC_Order $parent, array $offer ) {
 		$product = Offers::product( $offer );
 		if ( ! $product ) {
-			return new \WP_Error( 'pagapress_upsell_product', __( 'Sorry, this offer is no longer available.', 'pagapress' ) );
+			return new \WP_Error( 'pagapress_upsell_product', __( 'Sorry, this offer is no longer available.', 'paga' ) );
 		}
 		$unit = Offers::price( $offer, $product );
 
@@ -68,7 +68,7 @@ final class LinkedOrder {
 			if ( 'none' !== $mode ) {
 				$shipping = new \WC_Order_Item_Shipping();
 				/* translators: %s: parent order number */
-				$shipping->set_method_title( sprintf( __( 'Shipping (sent with order #%s)', 'pagapress' ), $parent->get_order_number() ) );
+				$shipping->set_method_title( sprintf( __( 'Shipping (sent with order #%s)', 'paga' ), $parent->get_order_number() ) );
 				$shipping->set_method_id( 'pagapress_upsell' );
 				$shipping->set_total( 'flat' === $mode ? wc_format_decimal( (float) Settings::get( 'upsells', 'shipping_flat', 0 ) ) : 0 );
 				$order->add_item( $shipping );
@@ -82,9 +82,9 @@ final class LinkedOrder {
 		$order->save();
 
 		/* translators: 1: offer title, 2: parent order number */
-		$order->add_order_note( sprintf( __( 'Post-purchase offer "%1$s" accepted after order #%2$s. Awaiting payment.', 'pagapress' ), $offer['title'], $parent->get_order_number() ) );
+		$order->add_order_note( sprintf( __( 'Post-purchase offer "%1$s" accepted after order #%2$s. Awaiting payment.', 'paga' ), $offer['title'], $parent->get_order_number() ) );
 		/* translators: 1: offer title, 2: linked order number */
-		$parent->add_order_note( sprintf( __( 'Customer accepted post-purchase offer "%1$s": linked order #%2$s created (awaiting payment).', 'pagapress' ), $offer['title'], $order->get_order_number() ) );
+		$parent->add_order_note( sprintf( __( 'Customer accepted post-purchase offer "%1$s": linked order #%2$s created (awaiting payment).', 'paga' ), $offer['title'], $order->get_order_number() ) );
 		$parent->update_meta_data( '_pagapress_upsell_child', $order->get_id() );
 		$parent->save();
 
@@ -103,7 +103,7 @@ final class LinkedOrder {
 	public static function cancel_unpaid( $order_id ): void {
 		$order = wc_get_order( absint( $order_id ) );
 		if ( $order && $order->get_meta( '_pagapress_upsell_parent' ) && $order->has_status( 'pending' ) ) {
-			$order->update_status( 'cancelled', __( 'Unpaid post-purchase offer order cancelled automatically.', 'pagapress' ) );
+			$order->update_status( 'cancelled', __( 'Unpaid post-purchase offer order cancelled automatically.', 'paga' ) );
 		}
 	}
 }

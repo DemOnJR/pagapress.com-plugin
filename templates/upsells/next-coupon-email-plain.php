@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 echo "\n" . esc_html( wc_strtoupper( $heading ) ) . "\n\n";
 echo esc_html( $offer ) . "\n";
 /* translators: %s: coupon code */
-echo esc_html( sprintf( __( 'Code: %s', 'pagapress' ), $code ) ) . "\n";
+echo esc_html( sprintf( __( 'Code: %s', 'paga' ), $code ) ) . "\n";
 if ( $terms ) {
 	echo esc_html( implode( ' ', $terms ) ) . "\n";
 }

@@ -24,11 +24,11 @@ final class Module extends AbstractModule {
 	}
 
 	public function title(): string {
-		return __( 'Affiliates', 'pagapress' );
+		return __( 'Affiliates', 'paga' );
 	}
 
 	public function description(): string {
-		return __( 'Affiliate program with link and coupon attribution that works with page caching and the Checkout block, product/category/affiliate commission rules, a hold period, proportional refund reversal, payouts (PayPal CSV or store credit) and an affiliate dashboard in My Account.', 'pagapress' );
+		return __( 'Affiliate program with link and coupon attribution that works with page caching and the Checkout block, product/category/affiliate commission rules, a hold period, proportional refund reversal, payouts (PayPal CSV or store credit) and an affiliate dashboard in My Account.', 'paga' );
 	}
 
 	public function block_support(): string {
@@ -67,7 +67,7 @@ final class Module extends AbstractModule {
 			// Registration.
 			'auto_approve'       => false,
 			'allow_guest_signup' => true,
-			'terms_text'         => __( 'I agree to the affiliate program terms.', 'pagapress' ),
+			'terms_text'         => __( 'I agree to the affiliate program terms.', 'paga' ),
 			'terms_url'          => '',
 			'terms_version'      => '1',
 			'auto_coupon'        => false,
@@ -86,136 +86,136 @@ final class Module extends AbstractModule {
 	public function fields(): array {
 		$d = $this->defaults();
 		return array(
-			array( 'type' => 'heading', 'label' => __( 'Attribution', 'pagapress' ), 'help' => __( 'Links work with full-page caching: a tiny script (under 2 KB, loaded site-wide only while this module is on) reports ?ref= visits to an uncached endpoint that sets a signed first-party cookie. Pretty /ref/SLUG/ links set the cookie server-side, without JavaScript. Attribution is frozen when the order is created, on both the classic checkout and the Checkout block.', 'pagapress' ) ),
-			array( 'key' => 'param', 'type' => 'text', 'label' => __( 'Referral parameter', 'pagapress' ), 'help' => __( 'Links look like https://shop.example/?ref=jane or https://shop.example/ref/jane/. Letters, digits, - and _ only.', 'pagapress' ), 'default' => $d['param'] ),
-			array( 'key' => 'cookie_days', 'type' => 'number', 'label' => __( 'Cookie lifetime (days)', 'pagapress' ), 'min' => 1, 'max' => 365, 'default' => $d['cookie_days'] ),
+			array( 'type' => 'heading', 'label' => __( 'Attribution', 'paga' ), 'help' => __( 'Links work with full-page caching: a tiny script (under 2 KB, loaded site-wide only while this module is on) reports ?ref= visits to an uncached endpoint that sets a signed first-party cookie. Pretty /ref/SLUG/ links set the cookie server-side, without JavaScript. Attribution is frozen when the order is created, on both the classic checkout and the Checkout block.', 'paga' ) ),
+			array( 'key' => 'param', 'type' => 'text', 'label' => __( 'Referral parameter', 'paga' ), 'help' => __( 'Links look like https://shop.example/?ref=jane or https://shop.example/ref/jane/. Letters, digits, - and _ only.', 'paga' ), 'default' => $d['param'] ),
+			array( 'key' => 'cookie_days', 'type' => 'number', 'label' => __( 'Cookie lifetime (days)', 'paga' ), 'min' => 1, 'max' => 365, 'default' => $d['cookie_days'] ),
 			array(
 				'key'     => 'credit',
 				'type'    => 'select',
-				'label'   => __( 'Credit', 'pagapress' ),
+				'label'   => __( 'Credit', 'paga' ),
 				'options' => array(
-					'first' => __( 'First affiliate (a valid cookie is never overwritten)', 'pagapress' ),
-					'last'  => __( 'Last affiliate (a newer link replaces the cookie)', 'pagapress' ),
+					'first' => __( 'First affiliate (a valid cookie is never overwritten)', 'paga' ),
+					'last'  => __( 'Last affiliate (a newer link replaces the cookie)', 'paga' ),
 				),
 				'default' => $d['credit'],
 			),
 			array(
 				'key'     => 'precedence',
 				'type'    => 'select',
-				'label'   => __( 'When a coupon and a link disagree', 'pagapress' ),
+				'label'   => __( 'When a coupon and a link disagree', 'paga' ),
 				'options' => array(
-					'coupon' => __( 'The affiliate coupon wins (explicit customer action)', 'pagapress' ),
-					'cookie' => __( 'The link cookie wins', 'pagapress' ),
+					'coupon' => __( 'The affiliate coupon wins (explicit customer action)', 'paga' ),
+					'cookie' => __( 'The link cookie wins', 'paga' ),
 				),
 				'default' => $d['precedence'],
 			),
-			array( 'key' => 'allow_id_refs', 'type' => 'checkbox', 'label' => __( 'Also accept numeric affiliate IDs in links', 'pagapress' ), 'default' => $d['allow_id_refs'] ),
-			array( 'key' => 'auto_apply_coupon', 'type' => 'checkbox', 'label' => __( 'Auto-apply the affiliate\'s coupon for visitors who arrived via their link', 'pagapress' ), 'help' => __( 'Only coupons marked "auto-apply" on the affiliate. Applied once, when the cart has items.', 'pagapress' ), 'default' => $d['auto_apply_coupon'] ),
+			array( 'key' => 'allow_id_refs', 'type' => 'checkbox', 'label' => __( 'Also accept numeric affiliate IDs in links', 'paga' ), 'default' => $d['allow_id_refs'] ),
+			array( 'key' => 'auto_apply_coupon', 'type' => 'checkbox', 'label' => __( 'Auto-apply the affiliate\'s coupon for visitors who arrived via their link', 'paga' ), 'help' => __( 'Only coupons marked "auto-apply" on the affiliate. Applied once, when the cart has items.', 'paga' ), 'default' => $d['auto_apply_coupon'] ),
 			array(
 				'key'     => 'consent_mode',
 				'type'    => 'select',
-				'label'   => __( 'Cookie consent', 'pagapress' ),
+				'label'   => __( 'Cookie consent', 'paga' ),
 				'options' => array(
-					'off'     => __( 'Set the cookie on every referral visit', 'pagapress' ),
-					'require' => __( 'Only after consent (WP Consent API / wp_has_consent filter)', 'pagapress' ),
+					'off'     => __( 'Set the cookie on every referral visit', 'paga' ),
+					'require' => __( 'Only after consent (WP Consent API / wp_has_consent filter)', 'paga' ),
 				),
-				'help'    => __( 'Without consent no visit is recorded and no cookie is set; coupon attribution keeps working.', 'pagapress' ),
+				'help'    => __( 'Without consent no visit is recorded and no cookie is set; coupon attribution keeps working.', 'paga' ),
 				'default' => $d['consent_mode'],
 			),
 			array(
 				'key'     => 'consent_category',
 				'type'    => 'select',
-				'label'   => __( 'Consent category', 'pagapress' ),
+				'label'   => __( 'Consent category', 'paga' ),
 				'options' => array(
-					'marketing'           => __( 'Marketing', 'pagapress' ),
-					'statistics'          => __( 'Statistics', 'pagapress' ),
-					'statistics-anonymous' => __( 'Anonymous statistics', 'pagapress' ),
-					'functional'          => __( 'Functional', 'pagapress' ),
+					'marketing'           => __( 'Marketing', 'paga' ),
+					'statistics'          => __( 'Statistics', 'paga' ),
+					'statistics-anonymous' => __( 'Anonymous statistics', 'paga' ),
+					'functional'          => __( 'Functional', 'paga' ),
 				),
 				'default' => $d['consent_category'],
 			),
 
-			array( 'type' => 'heading', 'label' => __( 'Commissions', 'pagapress' ), 'help' => sprintf( /* translators: %s: link */ __( 'Calculated per order line on the line subtotal after discounts. More specific rates (affiliate + product, affiliate + category, affiliate, group, product, category) are managed on the <a href="%s">Rules tab</a>; this is the store-wide default.', 'pagapress' ), esc_url( admin_url( 'admin.php?page=pagapress-affiliates&tab=rules' ) ) ) ),
+			array( 'type' => 'heading', 'label' => __( 'Commissions', 'paga' ), 'help' => sprintf( /* translators: %s: link */ __( 'Calculated per order line on the line subtotal after discounts. More specific rates (affiliate + product, affiliate + category, affiliate, group, product, category) are managed on the <a href="%s">Rules tab</a>; this is the store-wide default.', 'paga' ), esc_url( admin_url( 'admin.php?page=pagapress-affiliates&tab=rules' ) ) ) ),
 			array(
 				'key'     => 'rate_type',
 				'type'    => 'select',
-				'label'   => __( 'Default commission type', 'pagapress' ),
+				'label'   => __( 'Default commission type', 'paga' ),
 				'options' => array(
-					'percent' => __( 'Percentage of the line', 'pagapress' ),
-					'flat'    => __( 'Flat amount per item', 'pagapress' ),
+					'percent' => __( 'Percentage of the line', 'paga' ),
+					'flat'    => __( 'Flat amount per item', 'paga' ),
 				),
 				'default' => $d['rate_type'],
 			),
-			array( 'key' => 'rate', 'type' => 'number', 'label' => __( 'Default commission rate', 'pagapress' ), 'min' => 0, 'step' => '0.01', 'default' => $d['rate'] ),
-			array( 'key' => 'include_shipping', 'type' => 'checkbox', 'label' => __( 'Pay commission on shipping', 'pagapress' ), 'default' => false ),
-			array( 'key' => 'include_tax', 'type' => 'checkbox', 'label' => __( 'Pay commission on tax', 'pagapress' ), 'default' => false ),
+			array( 'key' => 'rate', 'type' => 'number', 'label' => __( 'Default commission rate', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => $d['rate'] ),
+			array( 'key' => 'include_shipping', 'type' => 'checkbox', 'label' => __( 'Pay commission on shipping', 'paga' ), 'default' => false ),
+			array( 'key' => 'include_tax', 'type' => 'checkbox', 'label' => __( 'Pay commission on tax', 'paga' ), 'default' => false ),
 			array(
 				'key'     => 'category_tie_break',
 				'type'    => 'select',
-				'label'   => __( 'Product in several categories with rates', 'pagapress' ),
-				'help'    => __( 'The deepest category always wins, then the rule priority. This decides the remaining ties.', 'pagapress' ),
+				'label'   => __( 'Product in several categories with rates', 'paga' ),
+				'help'    => __( 'The deepest category always wins, then the rule priority. This decides the remaining ties.', 'paga' ),
 				'options' => array(
-					'highest' => __( 'Use the highest commission', 'pagapress' ),
-					'lowest'  => __( 'Use the lowest commission', 'pagapress' ),
+					'highest' => __( 'Use the highest commission', 'paga' ),
+					'lowest'  => __( 'Use the lowest commission', 'paga' ),
 				),
 				'default' => $d['category_tie_break'],
 			),
-			array( 'key' => 'hold_days', 'type' => 'number', 'label' => __( 'Hold period (days)', 'pagapress' ), 'help' => __( 'Commissions become payable this many days after the order is paid (match your return policy). Checked hourly. Flagged commissions are never approved automatically.', 'pagapress' ), 'min' => 0, 'max' => 365, 'default' => $d['hold_days'] ),
-			array( 'key' => 'renewals', 'type' => 'checkbox', 'label' => __( 'Pay commission on subscription renewals', 'pagapress' ), 'help' => __( 'Requires WooCommerce Subscriptions. Renewals inherit the affiliate of the parent order; subscriptions that started without an affiliate are never credited.', 'pagapress' ), 'default' => $d['renewals'] ),
+			array( 'key' => 'hold_days', 'type' => 'number', 'label' => __( 'Hold period (days)', 'paga' ), 'help' => __( 'Commissions become payable this many days after the order is paid (match your return policy). Checked hourly. Flagged commissions are never approved automatically.', 'paga' ), 'min' => 0, 'max' => 365, 'default' => $d['hold_days'] ),
+			array( 'key' => 'renewals', 'type' => 'checkbox', 'label' => __( 'Pay commission on subscription renewals', 'paga' ), 'help' => __( 'Requires WooCommerce Subscriptions. Renewals inherit the affiliate of the parent order; subscriptions that started without an affiliate are never credited.', 'paga' ), 'default' => $d['renewals'] ),
 			array(
 				'key'     => 'renewal_rate_type',
 				'type'    => 'select',
-				'label'   => __( 'Renewal commission type', 'pagapress' ),
+				'label'   => __( 'Renewal commission type', 'paga' ),
 				'options' => array(
-					'percent' => __( 'Percentage of the line', 'pagapress' ),
-					'flat'    => __( 'Flat amount per item', 'pagapress' ),
+					'percent' => __( 'Percentage of the line', 'paga' ),
+					'flat'    => __( 'Flat amount per item', 'paga' ),
 				),
 				'default' => $d['renewal_rate_type'],
 			),
-			array( 'key' => 'renewal_rate', 'type' => 'text', 'label' => __( 'Renewal commission rate', 'pagapress' ), 'help' => __( 'Leave empty to use the normal rules for renewals too.', 'pagapress' ), 'default' => '' ),
+			array( 'key' => 'renewal_rate', 'type' => 'text', 'label' => __( 'Renewal commission rate', 'paga' ), 'help' => __( 'Leave empty to use the normal rules for renewals too.', 'paga' ), 'default' => '' ),
 
-			array( 'type' => 'heading', 'label' => __( 'Fraud protection', 'pagapress' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Fraud protection', 'paga' ) ),
 			array(
 				'key'     => 'self_referral',
 				'type'    => 'select',
-				'label'   => __( 'Self-referrals', 'pagapress' ),
-				'help'    => __( 'Same customer account, billing email or billing address as the affiliate (including the affiliate using their own coupon).', 'pagapress' ),
+				'label'   => __( 'Self-referrals', 'paga' ),
+				'help'    => __( 'Same customer account, billing email or billing address as the affiliate (including the affiliate using their own coupon).', 'paga' ),
 				'options' => array(
-					'flag'   => __( 'Record the commission as flagged for review', 'pagapress' ),
-					'reject' => __( 'Do not record a commission', 'pagapress' ),
+					'flag'   => __( 'Record the commission as flagged for review', 'paga' ),
+					'reject' => __( 'Do not record a commission', 'paga' ),
 				),
 				'default' => $d['self_referral'],
 			),
-			array( 'key' => 'visit_rate_limit', 'type' => 'number', 'label' => __( 'Max recorded visits per visitor per minute', 'pagapress' ), 'help' => __( 'Per hashed IP. Bots and crawlers are always ignored. 0 disables the limit.', 'pagapress' ), 'min' => 0, 'max' => 1000, 'default' => $d['visit_rate_limit'] ),
-			array( 'key' => 'flag_coupon_only', 'type' => 'checkbox', 'label' => __( 'Flag coupon orders without any referral visit', 'pagapress' ), 'help' => __( 'Coupons are legitimately shared offline, so this is off by default.', 'pagapress' ), 'default' => false ),
+			array( 'key' => 'visit_rate_limit', 'type' => 'number', 'label' => __( 'Max recorded visits per visitor per minute', 'paga' ), 'help' => __( 'Per hashed IP. Bots and crawlers are always ignored. 0 disables the limit.', 'paga' ), 'min' => 0, 'max' => 1000, 'default' => $d['visit_rate_limit'] ),
+			array( 'key' => 'flag_coupon_only', 'type' => 'checkbox', 'label' => __( 'Flag coupon orders without any referral visit', 'paga' ), 'help' => __( 'Coupons are legitimately shared offline, so this is off by default.', 'paga' ), 'default' => false ),
 
-			array( 'type' => 'heading', 'label' => __( 'Registration', 'pagapress' ), 'help' => __( 'Affiliates apply from My Account → Affiliate or any page with the [pagapress_affiliate_register] shortcode.', 'pagapress' ) ),
-			array( 'key' => 'auto_approve', 'type' => 'checkbox', 'label' => __( 'Approve new affiliates automatically', 'pagapress' ), 'default' => false ),
-			array( 'key' => 'allow_guest_signup', 'type' => 'checkbox', 'label' => __( 'Let visitors without an account apply (creates a customer account)', 'pagapress' ), 'default' => true ),
-			array( 'key' => 'terms_text', 'type' => 'text', 'label' => __( 'Terms checkbox label', 'pagapress' ), 'default' => $d['terms_text'] ),
-			array( 'key' => 'terms_url', 'type' => 'url', 'label' => __( 'Terms page URL', 'pagapress' ), 'default' => '' ),
-			array( 'key' => 'terms_version', 'type' => 'text', 'label' => __( 'Terms version', 'pagapress' ), 'help' => __( 'Stored with each application.', 'pagapress' ), 'default' => $d['terms_version'] ),
-			array( 'key' => 'auto_coupon', 'type' => 'checkbox', 'label' => __( 'Create a coupon for each approved affiliate', 'pagapress' ), 'help' => __( 'Code = the affiliate slug in capitals. Linked to the affiliate and auto-applied for their visitors.', 'pagapress' ), 'default' => false ),
+			array( 'type' => 'heading', 'label' => __( 'Registration', 'paga' ), 'help' => __( 'Affiliates apply from My Account → Affiliate or any page with the [pagapress_affiliate_register] shortcode.', 'paga' ) ),
+			array( 'key' => 'auto_approve', 'type' => 'checkbox', 'label' => __( 'Approve new affiliates automatically', 'paga' ), 'default' => false ),
+			array( 'key' => 'allow_guest_signup', 'type' => 'checkbox', 'label' => __( 'Let visitors without an account apply (creates a customer account)', 'paga' ), 'default' => true ),
+			array( 'key' => 'terms_text', 'type' => 'text', 'label' => __( 'Terms checkbox label', 'paga' ), 'default' => $d['terms_text'] ),
+			array( 'key' => 'terms_url', 'type' => 'url', 'label' => __( 'Terms page URL', 'paga' ), 'default' => '' ),
+			array( 'key' => 'terms_version', 'type' => 'text', 'label' => __( 'Terms version', 'paga' ), 'help' => __( 'Stored with each application.', 'paga' ), 'default' => $d['terms_version'] ),
+			array( 'key' => 'auto_coupon', 'type' => 'checkbox', 'label' => __( 'Create a coupon for each approved affiliate', 'paga' ), 'help' => __( 'Code = the affiliate slug in capitals. Linked to the affiliate and auto-applied for their visitors.', 'paga' ), 'default' => false ),
 			array(
 				'key'     => 'coupon_type',
 				'type'    => 'select',
-				'label'   => __( 'Affiliate coupon discount type', 'pagapress' ),
+				'label'   => __( 'Affiliate coupon discount type', 'paga' ),
 				'options' => array(
-					'percent'    => __( 'Percentage', 'pagapress' ),
-					'fixed_cart' => __( 'Fixed cart amount', 'pagapress' ),
+					'percent'    => __( 'Percentage', 'paga' ),
+					'fixed_cart' => __( 'Fixed cart amount', 'paga' ),
 				),
 				'default' => $d['coupon_type'],
 			),
-			array( 'key' => 'coupon_amount', 'type' => 'number', 'label' => __( 'Affiliate coupon amount', 'pagapress' ), 'min' => 0, 'step' => '0.01', 'default' => $d['coupon_amount'] ),
-			array( 'key' => 'notify_admin', 'type' => 'checkbox', 'label' => __( 'Email me about new applications', 'pagapress' ), 'default' => true ),
+			array( 'key' => 'coupon_amount', 'type' => 'number', 'label' => __( 'Affiliate coupon amount', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => $d['coupon_amount'] ),
+			array( 'key' => 'notify_admin', 'type' => 'checkbox', 'label' => __( 'Email me about new applications', 'paga' ), 'default' => true ),
 
-			array( 'type' => 'heading', 'label' => __( 'Payouts', 'pagapress' ) ),
-			array( 'key' => 'min_payout', 'type' => 'number', 'label' => __( 'Minimum payout', 'pagapress' ), 'help' => __( 'Affiliates below this approved balance roll over to the next batch. Clawbacks are netted first.', 'pagapress' ), 'min' => 0, 'step' => '0.01', 'default' => $d['min_payout'] ),
-			array( 'key' => 'credit_prefix', 'type' => 'text', 'label' => __( 'Store-credit coupon prefix', 'pagapress' ), 'default' => $d['credit_prefix'] ),
-			array( 'key' => 'credit_expiry_days', 'type' => 'number', 'label' => __( 'Store credit valid for (days)', 'pagapress' ), 'help' => __( '0 = never expires.', 'pagapress' ), 'min' => 0, 'max' => 3650, 'default' => $d['credit_expiry_days'] ),
+			array( 'type' => 'heading', 'label' => __( 'Payouts', 'paga' ) ),
+			array( 'key' => 'min_payout', 'type' => 'number', 'label' => __( 'Minimum payout', 'paga' ), 'help' => __( 'Affiliates below this approved balance roll over to the next batch. Clawbacks are netted first.', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => $d['min_payout'] ),
+			array( 'key' => 'credit_prefix', 'type' => 'text', 'label' => __( 'Store-credit coupon prefix', 'paga' ), 'default' => $d['credit_prefix'] ),
+			array( 'key' => 'credit_expiry_days', 'type' => 'number', 'label' => __( 'Store credit valid for (days)', 'paga' ), 'help' => __( '0 = never expires.', 'paga' ), 'min' => 0, 'max' => 3650, 'default' => $d['credit_expiry_days'] ),
 
-			array( 'type' => 'heading', 'label' => __( 'Privacy', 'pagapress' ) ),
-			array( 'key' => 'retention_days', 'type' => 'number', 'label' => __( 'Keep raw visits for (days)', 'pagapress' ), 'help' => __( 'IPs are only stored as keyed hashes. Older visits are rolled up into daily statistics and deleted.', 'pagapress' ), 'min' => 7, 'max' => 730, 'default' => $d['retention_days'] ),
+			array( 'type' => 'heading', 'label' => __( 'Privacy', 'paga' ) ),
+			array( 'key' => 'retention_days', 'type' => 'number', 'label' => __( 'Keep raw visits for (days)', 'paga' ), 'help' => __( 'IPs are only stored as keyed hashes. Older visits are rolled up into daily statistics and deleted.', 'paga' ), 'min' => 7, 'max' => 730, 'default' => $d['retention_days'] ),
 		);
 	}
 
@@ -235,8 +235,8 @@ final class Module extends AbstractModule {
 		return array(
 			array(
 				'slug'       => 'pagapress-affiliates',
-				'title'      => __( 'Affiliates', 'pagapress' ),
-				'menu_title' => __( 'Affiliates', 'pagapress' ),
+				'title'      => __( 'Affiliates', 'paga' ),
+				'menu_title' => __( 'Affiliates', 'paga' ),
 				'render'     => array( $this->services()->admin(), 'render' ),
 			),
 		);

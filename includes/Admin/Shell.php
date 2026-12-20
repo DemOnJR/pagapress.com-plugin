@@ -41,7 +41,7 @@ final class Shell {
 
 		if ( count( $page['tabs'] ) > 1 ) {
 			/* translators: %s: page title */
-			echo '<nav class="nav-tab-wrapper pagapress-shell__tabs" aria-label="' . esc_attr( sprintf( __( '%s sections', 'pagapress' ), $page['title'] ) ) . '">';
+			echo '<nav class="nav-tab-wrapper pagapress-shell__tabs" aria-label="' . esc_attr( sprintf( __( '%s sections', 'paga' ), $page['title'] ) ) . '">';
 			foreach ( $page['tabs'] as $t ) {
 				$current = $t['key'] === $tab['key'];
 				printf(
@@ -73,12 +73,12 @@ final class Shell {
 		$sub = isset( $_GET['action'] ) || isset( $_GET['edit'] ) || isset( $_GET['cart'] );
 		$out = array();
 		if ( 'offers' === $page_id && 'bumps' === $tab_key && ! $sub ) {
-			$out[] = $link( admin_url( 'admin.php?page=pagapress-bumps&tab=bumps&action=new' ), __( 'Add order bump', 'pagapress' ) );
+			$out[] = $link( admin_url( 'admin.php?page=pagapress-bumps&tab=bumps&action=new' ), __( 'Add order bump', 'paga' ) );
 		} elseif ( 'offers' === $page_id && 'upsells' === $tab_key ) {
-			$out[] = $link( admin_url( 'post-new.php?post_type=' . \PagaPress\Modules\Upsells\Offers::CPT ), __( 'Add offer', 'pagapress' ) );
+			$out[] = $link( admin_url( 'post-new.php?post_type=' . \PagaPress\Modules\Upsells\Offers::CPT ), __( 'Add offer', 'paga' ) );
 		} elseif ( 'promotions' === $page_id && 'promotions' === $tab_key ) {
 			// The promotions editor binds this button by id.
-			$out[] = '<button type="button" class="page-title-action" id="pagapress-promo-new">' . esc_html__( 'Add promotion', 'pagapress' ) . '</button>';
+			$out[] = '<button type="button" class="page-title-action" id="pagapress-promo-new">' . esc_html__( 'Add promotion', 'paga' ) . '</button>';
 		}
 		return (array) apply_filters( 'pagapress_admin_page_actions', $out, $page_id, $tab_key );
 	}
@@ -91,7 +91,7 @@ final class Shell {
 	public static function settings( array $modules ): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only notice after redirect.
 		if ( isset( $_GET['saved'] ) ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'pagapress' ) . '</p></div>';
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'paga' ) . '</p></div>';
 		}
 		$plugin = Plugin::instance();
 		$many   = count( $modules ) > 1;
@@ -112,7 +112,7 @@ final class Shell {
 			echo '<input type="hidden" name="tab" value="' . esc_attr( $id ) . '" />';
 			Fields::render_table( $id, $module->fields(), Settings::module( $id ) );
 			/* translators: %s: module title */
-			submit_button( $many ? sprintf( __( 'Save %s settings', 'pagapress' ), $module->title() ) : __( 'Save settings', 'pagapress' ) );
+			submit_button( $many ? sprintf( __( 'Save %s settings', 'paga' ), $module->title() ) : __( 'Save settings', 'paga' ) );
 			echo '</form></section>';
 		}
 	}
@@ -122,8 +122,8 @@ final class Shell {
 			return;
 		}
 		$msg = 'partial' === $support
-			? __( 'Your checkout page uses the WooCommerce Checkout block. Some of these options only apply to the classic (shortcode) checkout; they are marked in the help text.', 'pagapress' )
-			: __( 'Your checkout page uses the WooCommerce Checkout block. This tool only works with the classic [woocommerce_checkout] shortcode checkout.', 'pagapress' );
+			? __( 'Your checkout page uses the WooCommerce Checkout block. Some of these options only apply to the classic (shortcode) checkout; they are marked in the help text.', 'paga' )
+			: __( 'Your checkout page uses the WooCommerce Checkout block. This tool only works with the classic [woocommerce_checkout] shortcode checkout.', 'paga' );
 		echo '<div class="notice notice-info inline"><p>' . esc_html( $msg ) . '</p></div>';
 	}
 
@@ -144,11 +144,11 @@ final class Shell {
 				$d = $c[3];
 				if ( null === $d ) {
 					/* translators: %d: number of days */
-					$text  = sprintf( __( 'no data for the previous %d days', 'pagapress' ), $days );
+					$text  = sprintf( __( 'no data for the previous %d days', 'paga' ), $days );
 					$class = '';
 				} else {
 					/* translators: 1: signed percentage, 2: number of days */
-					$text  = sprintf( __( '%1$s vs previous %2$d days', 'pagapress' ), ( $d > 0 ? '+' : '' ) . number_format_i18n( $d, 1 ) . '%', $days );
+					$text  = sprintf( __( '%1$s vs previous %2$d days', 'paga' ), ( $d > 0 ? '+' : '' ) . number_format_i18n( $d, 1 ) . '%', $days );
 					$class = $d > 0 ? ' is-up' : ( $d < 0 ? ' is-down' : '' );
 				}
 				echo '<div class="pagapress-card__delta' . esc_attr( $class ) . '">' . esc_html( $text ) . '</div>';
@@ -168,14 +168,14 @@ final class Shell {
 	 * @param array $keep Query args to keep (page, tab).
 	 */
 	public static function range_picker( int $days, array $keep ): void {
-		echo '<div class="pagapress-range" role="group" aria-label="' . esc_attr__( 'Date range', 'pagapress' ) . '">';
+		echo '<div class="pagapress-range" role="group" aria-label="' . esc_attr__( 'Date range', 'paga' ) . '">';
 		foreach ( ToolStats::RANGES as $d ) {
 			$url = add_query_arg( array_merge( $keep, array( 'days' => $d ) ), admin_url( 'admin.php' ) );
 			/* translators: %d: number of days */
-			$text = sprintf( __( 'Last %d days', 'pagapress' ), $d );
+			$text = sprintf( __( 'Last %d days', 'paga' ), $d );
 			echo '<a class="button' . ( $d === $days ? ' button-primary' : '' ) . '" href="' . esc_url( $url ) . '"' . ( $d === $days ? ' aria-current="true"' : '' ) . '>' . esc_html( $text ) . '</a> ';
 		}
-		echo '<span class="description">' . esc_html__( 'Site time, today included.', 'pagapress' ) . '</span></div>';
+		echo '<span class="description">' . esc_html__( 'Site time, today included.', 'paga' ) . '</span></div>';
 	}
 
 	/** An empty state: what this is for, and the one thing to do next. */

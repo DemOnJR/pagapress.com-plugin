@@ -118,7 +118,7 @@ final class Rest {
 
 	public function delete( \WP_REST_Request $request ) {
 		if ( ! Repository::delete( (int) $request['id'] ) ) {
-			return new \WP_Error( 'pagapress_not_found', __( 'Promotion not found.', 'pagapress' ), array( 'status' => 404 ) );
+			return new \WP_Error( 'pagapress_not_found', __( 'Promotion not found.', 'paga' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( array( 'rows' => self::rows( (int) $request->get_param( 'days' ) ) ) );
 	}

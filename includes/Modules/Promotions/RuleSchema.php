@@ -371,7 +371,7 @@ final class RuleSchema {
 		);
 		return array(
 			'rules' => $out,
-			'hash'  => md5( (string) json_encode( $out ) ),
+			'hash'  => md5( (string) wp_json_encode( $out ) ),
 		);
 	}
 

@@ -14,10 +14,10 @@ defined( 'ABSPATH' ) || exit;
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>" />
 	<meta name="robots" content="noindex, nofollow" />
-	<title><?php esc_html_e( 'Redirecting…', 'pagapress' ); ?></title>
-	<script>(function(w){try{w.top.location.replace(w.location.href);}catch(e){w.location.replace(w.location.href);}})(window);</script>
+	<title><?php esc_html_e( 'Redirecting…', 'paga' ); ?></title>
+	<?php wp_print_inline_script_tag( '(function(w){try{w.top.location.replace(w.location.href);}catch(e){w.location.replace(w.location.href);}})(window);' ); ?>
 </head>
 <body>
-	<p><a href="" target="_top"><?php esc_html_e( 'Continue to your order', 'pagapress' ); ?></a></p>
+	<p><a href="" target="_top"><?php esc_html_e( 'Continue to your order', 'paga' ); ?></a></p>
 </body>
 </html>

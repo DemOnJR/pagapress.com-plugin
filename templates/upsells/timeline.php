@@ -13,13 +13,13 @@
 defined( 'ABSPATH' ) || exit;
 
 $pagapress_state_labels = array(
-	'done'     => __( 'completed', 'pagapress' ),
-	'current'  => __( 'current step', 'pagapress' ),
-	'upcoming' => __( 'upcoming', 'pagapress' ),
+	'done'     => __( 'completed', 'paga' ),
+	'current'  => __( 'current step', 'paga' ),
+	'upcoming' => __( 'upcoming', 'paga' ),
 );
 ?>
 <section class="pagapress-ty pagapress-timeline-wrap" aria-labelledby="pagapress-timeline-title">
-	<h2 class="pagapress-ty__title" id="pagapress-timeline-title"><?php esc_html_e( 'Order progress', 'pagapress' ); ?></h2>
+	<h2 class="pagapress-ty__title" id="pagapress-timeline-title"><?php esc_html_e( 'Order progress', 'paga' ); ?></h2>
 	<ol class="pagapress-timeline">
 		<?php foreach ( $stages as $pagapress_stage ) : ?>
 			<li class="pagapress-timeline__step is-<?php echo esc_attr( $pagapress_stage['state'] ); ?>"<?php echo 'current' === $pagapress_stage['state'] ? ' aria-current="step"' : ''; ?>>

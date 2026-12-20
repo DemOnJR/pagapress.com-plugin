@@ -64,7 +64,7 @@ final class Webhooks {
 		$ts   = Services::now();
 		$sig  = self::signature( $body, $ts, $this->s->webhook_secret() );
 		foreach ( $urls as $url ) {
-			wp_remote_post(
+			wp_safe_remote_post(
 				$url,
 				array(
 					'blocking'    => false,
@@ -72,7 +72,7 @@ final class Webhooks {
 					'redirection' => 0,
 					'headers'     => array(
 						'Content-Type'      => 'application/json',
-						'User-Agent'        => 'PagaPress-Checkout/' . ( defined( 'PAGAPRESS_VERSION' ) ? PAGAPRESS_VERSION : '1' ) . '; ' . home_url( '/' ),
+						'User-Agent'        => 'Paga-Checkout/' . ( defined( 'PAGAPRESS_VERSION' ) ? PAGAPRESS_VERSION : '1' ) . '; ' . home_url( '/' ),
 						'X-PagaPress-Event'     => $event,
 						'X-PagaPress-Timestamp' => (string) $ts,
 						'X-PagaPress-Signature' => $sig,

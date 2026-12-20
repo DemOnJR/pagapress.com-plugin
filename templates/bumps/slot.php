@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 ?>
 <div class="pagapress-bump-slot pagapress-bump-slot--<?php echo esc_attr( $slot ); ?>" data-slot="<?php echo esc_attr( $slot ); ?>">
 	<?php if ( ! empty( $cards ) ) : ?>
-		<div class="pagapress-bumps" role="group" aria-label="<?php echo esc_attr__( 'Special offers', 'pagapress' ); ?>">
+		<div class="pagapress-bumps" role="group" aria-label="<?php echo esc_attr__( 'Special offers', 'paga' ); ?>">
 			<?php
 			foreach ( $cards as $card ) {
 				\PagaPress\Templates::render( 'bumps/bump', array( 'card' => $card ) );

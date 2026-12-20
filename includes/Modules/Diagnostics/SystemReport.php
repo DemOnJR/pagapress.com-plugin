@@ -35,7 +35,7 @@ final class SystemReport {
 		}
 
 		$sections = array(
-			'PagaPress' => array(
+			'Paga' => array(
 				'Version'          => PAGAPRESS_VERSION,
 				'DB version'       => (string) get_option( 'pagapress_db_version', '' ),
 				'Safe mode'        => (bool) Settings::get( 'diagnostics', 'safe_mode', false ),
@@ -152,7 +152,7 @@ final class SystemReport {
 		if ( $theme->parent() ) {
 			$rows['Parent theme'] = $theme->parent()->get( 'Name' ) . ' ' . $theme->parent()->get( 'Version' );
 		}
-		$rows['PagaPress template overrides'] = is_dir( get_stylesheet_directory() . '/pagapress' ) || is_dir( get_template_directory() . '/pagapress' );
+		$rows['Paga template overrides'] = is_dir( get_stylesheet_directory() . '/pagapress' ) || is_dir( get_template_directory() . '/pagapress' );
 		return $rows;
 	}
 

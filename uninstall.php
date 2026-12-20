@@ -29,6 +29,22 @@ foreach ( $pagapress_posts as $pagapress_post_id ) {
 	wp_delete_post( $pagapress_post_id, true );
 }
 
+// Transients (options named _transient_pagapress_* / _transient_timeout_pagapress_*).
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall: bulk-delete the plugin's own transients by prefix.
+$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_pagapress_' ) . '%', $wpdb->esc_like( '_transient_timeout_pagapress_' ) . '%' ) );
+
+// Meta the plugin stored on products, coupons and orders (_pagapress_*), and per-user meta (pagapress_*).
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall: bulk-delete the plugin's own post meta by prefix.
+$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key LIKE %s', $wpdb->postmeta, $wpdb->esc_like( '_pagapress_' ) . '%' ) );
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall: bulk-delete the plugin's own user meta by prefix.
+$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key LIKE %s', $wpdb->usermeta, $wpdb->esc_like( 'pagapress_' ) . '%' ) );
+$pagapress_orders_meta = $wpdb->prefix . 'wc_orders_meta';
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall: check for the WooCommerce HPOS meta table.
+if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $pagapress_orders_meta ) ) ) === $pagapress_orders_meta ) {
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall: bulk-delete the plugin's own order meta (HPOS) by prefix.
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key LIKE %s', $pagapress_orders_meta, $wpdb->esc_like( '_pagapress_' ) . '%' ) );
+}
+
 if ( function_exists( 'as_unschedule_all_actions' ) ) {
 	as_unschedule_all_actions( '', array(), 'pagapress' );
 }

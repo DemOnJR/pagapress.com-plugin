@@ -187,7 +187,7 @@ final class Orders {
 			$screens[] = wc_get_page_screen_id( 'shop-order' );
 		}
 		foreach ( array_unique( $screens ) as $screen ) {
-			add_meta_box( 'pagapress-promotions', __( 'Promotions', 'pagapress' ), array( $this, 'render_meta_box' ), $screen, 'side', 'default' );
+			add_meta_box( 'pagapress-promotions', __( 'Promotions', 'paga' ), array( $this, 'render_meta_box' ), $screen, 'side', 'default' );
 		}
 	}
 
@@ -196,11 +196,11 @@ final class Orders {
 		$order = $object instanceof \WC_Order ? $object : wc_get_order( $object->ID ?? 0 );
 		$meta  = $order ? $order->get_meta( self::META ) : null;
 		if ( ! is_array( $meta ) ) {
-			echo '<p>' . esc_html__( 'No PagaPress promotions on this order.', 'pagapress' ) . '</p>';
+			echo '<p>' . esc_html__( 'No Paga promotions on this order.', 'paga' ) . '</p>';
 			return;
 		}
 		$currency = array( 'currency' => $order->get_currency() );
-		echo '<p><strong>' . esc_html__( 'Customer saved', 'pagapress' ) . ':</strong> ' . wp_kses_post( wc_price( (float) $meta['saved'], $currency ) ) . '</p><ul>';
+		echo '<p><strong>' . esc_html__( 'Customer saved', 'paga' ) . ':</strong> ' . wp_kses_post( wc_price( (float) $meta['saved'], $currency ) ) . '</p><ul>';
 		foreach ( (array) $meta['rules'] as $id => $r ) {
 			echo '<li>#' . (int) $id . ' ' . esc_html( (string) $r['name'] ) . ' <span class="description">(' . esc_html( (string) $r['phase'] ) . ')</span> &minus;' . wp_kses_post( wc_price( (float) $r['amount'], $currency ) ) . '</li>';
 		}
@@ -209,7 +209,7 @@ final class Orders {
 		}
 		echo '</ul>';
 		if ( ! empty( $meta['links'] ) ) {
-			echo '<p>' . esc_html__( 'Promo links:', 'pagapress' ) . ' <code>' . esc_html( implode( ', ', (array) $meta['links'] ) ) . '</code></p>';
+			echo '<p>' . esc_html__( 'Promo links:', 'paga' ) . ' <code>' . esc_html( implode( ', ', (array) $meta['links'] ) ) . '</code></p>';
 		}
 		$skipped = array_filter(
 			(array) $meta['trace'],
@@ -218,7 +218,7 @@ final class Orders {
 			}
 		);
 		if ( $skipped ) {
-			echo '<details><summary>' . esc_html__( 'Why other promotions did not apply', 'pagapress' ) . '</summary><ul>';
+			echo '<details><summary>' . esc_html__( 'Why other promotions did not apply', 'paga' ) . '</summary><ul>';
 			foreach ( $skipped as $t ) {
 				echo '<li>#' . (int) $t['id'] . ' ' . esc_html( (string) $t['name'] ) . ': <code>' . esc_html( (string) $t['reason'] ) . '</code></li>';
 			}

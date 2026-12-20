@@ -118,12 +118,12 @@ final class ReferralStatus {
 
 	public static function labels(): array {
 		return array(
-			self::PENDING  => __( 'Pending', 'pagapress' ),
-			self::FLAGGED  => __( 'Flagged', 'pagapress' ),
-			self::APPROVED => __( 'Approved', 'pagapress' ),
-			self::PAID     => __( 'Paid', 'pagapress' ),
-			self::VOID     => __( 'Void', 'pagapress' ),
-			self::REJECTED => __( 'Rejected', 'pagapress' ),
+			self::PENDING  => __( 'Pending', 'paga' ),
+			self::FLAGGED  => __( 'Flagged', 'paga' ),
+			self::APPROVED => __( 'Approved', 'paga' ),
+			self::PAID     => __( 'Paid', 'paga' ),
+			self::VOID     => __( 'Void', 'paga' ),
+			self::REJECTED => __( 'Rejected', 'paga' ),
 		);
 	}
 }

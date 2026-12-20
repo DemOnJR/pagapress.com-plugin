@@ -21,7 +21,7 @@ Slug `pagapress` · text domain `pagapress` · PHP namespace `PagaPress\` · pre
 
 ## 1. File layout
 ```
-pagapress.php          bootstrap (constants, autoloader, compat declarations, Plugin::boot)
+paga.php               bootstrap (constants, autoloader, compat declarations, Plugin::boot)
 uninstall.php               drops tables/options only if setting "delete data on uninstall"
 includes/
   Plugin.php                singleton; registers modules; boots enabled ones on plugins_loaded

@@ -84,7 +84,7 @@ final class Plugin {
 		$this->booted = true;
 
 		// Translations: WordPress (4.6+) loads the `pagapress` text domain automatically from
-		// wp-content/languages/plugins (translate.wordpress.org); languages/pagapress.pot is the template.
+		// wp-content/languages/plugins (translate.wordpress.org); languages/paga.pot is the template.
 
 		Install::maybe_upgrade();
 		Assets::init();

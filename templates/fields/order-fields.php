@@ -13,7 +13,7 @@
 defined( 'ABSPATH' ) || exit;
 ?>
 <section class="woocommerce-customer-details pagapress-order-fields">
-	<h2 class="woocommerce-column__title"><?php esc_html_e( 'Additional information', 'pagapress' ); ?></h2>
+	<h2 class="woocommerce-column__title"><?php esc_html_e( 'Additional information', 'paga' ); ?></h2>
 	<table class="woocommerce-table shop_table pagapress-order-fields__table">
 		<tbody>
 			<?php foreach ( $values as $pagapress_row ) : ?>

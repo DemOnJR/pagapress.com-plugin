@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 		<span class="pagapress-promo-countdown" data-end="<?php echo esc_attr( (string) $end ); ?>">
 			<?php
 			/* translators: %s: end date */
-			echo esc_html( sprintf( __( 'Ends %s', 'pagapress' ), $end_txt ) );
+			echo esc_html( sprintf( __( 'Ends %s', 'paga' ), $end_txt ) );
 			?>
 		</span>
 	<?php endif; ?>

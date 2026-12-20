@@ -32,7 +32,7 @@ final class SmsChannel implements ChannelInterface {
 	}
 
 	public function label(): string {
-		return __( 'SMS', 'pagapress' );
+		return __( 'SMS', 'paga' );
 	}
 
 	public function is_enabled(): bool {
@@ -66,7 +66,7 @@ final class SmsChannel implements ChannelInterface {
 				'error' => 'No SMS provider configured',
 			);
 		}
-		$template = '' !== trim( (string) $step['sms_body'] ) ? (string) $step['sms_body'] : __( '{store_name}: your cart is saved. Finish your order: {recovery_link} Reply STOP to opt out.', 'pagapress' );
+		$template = '' !== trim( (string) $step['sms_body'] ) ? (string) $step['sms_body'] : __( '{store_name}: your cart is saved. Finish your order: {recovery_link} Reply STOP to opt out.', 'paga' );
 		$body     = MergeTags::render_text( $template, $context['vars'] );
 		$body     = (string) apply_filters( 'pagapress_recovery_sms_body', $body, $cart, $step );
 		$result   = $this->provider->send( $this->e164( (string) $cart['phone'], (string) $cart['country'] ), $body );

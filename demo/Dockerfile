@@ -5,7 +5,7 @@ FROM alpine:3.24 AS zip
 RUN apk add --no-cache bash tar zip
 WORKDIR /src
 COPY . .
-RUN bash bin/build-zip.sh && cp build/pagapress-*.zip /pagapress.zip
+RUN bash bin/build-zip.sh && cp build/paga-*.zip /pagapress.zip
 
 FROM nginxinc/nginx-unprivileged:1.29.8-alpine
 ENV NGINX_ENTRYPOINT_QUIET_LOGS=1

@@ -71,13 +71,13 @@ final class Rules {
 	/** Human-readable reason. */
 	public static function label( string $reason ): string {
 		$labels = array(
-			'no_contact'                 => __( 'No email or phone', 'pagapress' ),
-			'empty_cart'                 => __( 'Empty cart', 'pagapress' ),
-			'below_min_total'            => __( 'Below minimum cart total', 'pagapress' ),
-			'excluded_role'              => __( 'Excluded customer role', 'pagapress' ),
-			'excluded_product'           => __( 'Contains an excluded product', 'pagapress' ),
-			'excluded_category'          => __( 'Contains an excluded category', 'pagapress' ),
-			'not_in_included_categories' => __( 'No product from the included categories', 'pagapress' ),
+			'no_contact'                 => __( 'No email or phone', 'paga' ),
+			'empty_cart'                 => __( 'Empty cart', 'paga' ),
+			'below_min_total'            => __( 'Below minimum cart total', 'paga' ),
+			'excluded_role'              => __( 'Excluded customer role', 'paga' ),
+			'excluded_product'           => __( 'Contains an excluded product', 'paga' ),
+			'excluded_category'          => __( 'Contains an excluded category', 'paga' ),
+			'not_in_included_categories' => __( 'No product from the included categories', 'paga' ),
 		);
 		return $labels[ $reason ] ?? $reason;
 	}

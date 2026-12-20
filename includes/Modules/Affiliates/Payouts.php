@@ -60,7 +60,7 @@ final class Payouts {
 				'amount'   => (float) $p['amount'],
 				'currency' => (string) $p['currency'],
 				/* translators: %s: site name */
-				'note'     => sprintf( __( 'Affiliate commission from %s', 'pagapress' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ),
+				'note'     => sprintf( __( 'Affiliate commission from %s', 'paga' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ),
 			);
 		}
 		$out = PayoutMath::paypal_rows( $rows, $this->s->decimals() );
@@ -161,7 +161,7 @@ final class Payouts {
 					$coupon->set_date_expires( time() + $days * DAY_IN_SECONDS );
 				}
 				/* translators: %d: payout id */
-				$coupon->set_description( sprintf( __( 'Affiliate store credit (payout #%d)', 'pagapress' ), (int) $p['id'] ) );
+				$coupon->set_description( sprintf( __( 'Affiliate store credit (payout #%d)', 'paga' ), (int) $p['id'] ) );
 				$coupon->update_meta_data( '_pagapress_aff_payout_id', (int) $p['id'] );
 				$coupon = apply_filters( 'pagapress_affiliates_store_credit_coupon', $coupon, $p, $aff );
 				$id     = (int) $coupon->save();

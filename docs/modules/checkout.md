@@ -38,7 +38,7 @@ Admins can open `/checkout/?pagapress_bypass=1` to see the stock WooCommerce che
 ## For developers
 
 ### Template overrides
-Copy from `wp-content/plugins/pagapress/templates/checkout/` to `yourtheme/pagapress/checkout/`:
+Copy from `wp-content/plugins/paga/templates/checkout/` to `yourtheme/pagapress/checkout/`:
 
 | Template | Purpose |
 |---|---|

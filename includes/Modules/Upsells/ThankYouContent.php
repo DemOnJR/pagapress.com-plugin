@@ -103,7 +103,7 @@ final class ThankYouContent {
 
 	public static function handle_save(): void {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'pagapress' ), 403 );
+			wp_die( esc_html__( 'Not allowed.', 'paga' ), 403 );
 		}
 		check_admin_referer( self::NONCE );
 		$raw    = isset( $_POST['pagapress_blocks'] ) && is_array( $_POST['pagapress_blocks'] ) ? wp_unslash( $_POST['pagapress_blocks'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per field below.
@@ -164,12 +164,12 @@ final class ThankYouContent {
 		}
 		foreach ( WC()->shipping()->get_shipping_methods() as $id => $method ) {
 			/* translators: %s: shipping method title */
-			$out[ $id ] = sprintf( __( '%s (any zone)', 'pagapress' ), wp_strip_all_tags( $method->get_method_title() ) );
+			$out[ $id ] = sprintf( __( '%s (any zone)', 'paga' ), wp_strip_all_tags( $method->get_method_title() ) );
 		}
 		if ( class_exists( '\WC_Shipping_Zones' ) ) {
 			$zones   = \WC_Shipping_Zones::get_zones();
 			$zones[] = array(
-				'zone_name'        => __( 'Rest of the world', 'pagapress' ),
+				'zone_name'        => __( 'Rest of the world', 'paga' ),
 				'shipping_methods' => ( new \WC_Shipping_Zone( 0 ) )->get_shipping_methods(),
 			);
 			foreach ( $zones as $zone ) {
@@ -204,50 +204,50 @@ final class ThankYouContent {
 		$c    = $b['conditions'];
 		$n    = 'pagapress_blocks[' . $i . ']';
 		$id   = 'pagapress-block-' . $i;
-		$name = '' !== $b['title'] ? $b['title'] : ( $new ? __( 'New content block', 'pagapress' ) : __( '(untitled block)', 'pagapress' ) );
+		$name = '' !== $b['title'] ? $b['title'] : ( $new ? __( 'New content block', 'paga' ) : __( '(untitled block)', 'paga' ) );
 
 		echo '<fieldset class="pagapress-cb" data-pagapress-cb><legend class="pagapress-cb__legend">' . esc_html( $name ) . '</legend>';
 		echo '<input type="hidden" name="' . esc_attr( $n . '[id]' ) . '" value="' . esc_attr( $b['id'] ) . '" />';
 		echo '<table class="form-table" role="presentation"><tbody>';
 
-		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-title' ) . '">' . esc_html__( 'Internal name', 'pagapress' ) . '</label></th><td><input type="text" class="regular-text" id="' . esc_attr( $id . '-title' ) . '" name="' . esc_attr( $n . '[title]' ) . '" value="' . esc_attr( $b['title'] ) . '" placeholder="' . esc_attr__( 'e.g. Ebook download instructions', 'pagapress' ) . '" /></td></tr>';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-title' ) . '">' . esc_html__( 'Internal name', 'paga' ) . '</label></th><td><input type="text" class="regular-text" id="' . esc_attr( $id . '-title' ) . '" name="' . esc_attr( $n . '[title]' ) . '" value="' . esc_attr( $b['title'] ) . '" placeholder="' . esc_attr__( 'e.g. Ebook download instructions', 'paga' ) . '" /></td></tr>';
 
-		echo '<tr><th scope="row">' . esc_html__( 'Status', 'pagapress' ) . '</th><td><label><input type="checkbox" name="' . esc_attr( $n . '[enabled]' ) . '" value="1" ' . checked( (bool) $b['enabled'], true, false ) . ' /> ' . esc_html__( 'Enabled', 'pagapress' ) . '</label>';
+		echo '<tr><th scope="row">' . esc_html__( 'Status', 'paga' ) . '</th><td><label><input type="checkbox" name="' . esc_attr( $n . '[enabled]' ) . '" value="1" ' . checked( (bool) $b['enabled'], true, false ) . ' /> ' . esc_html__( 'Enabled', 'paga' ) . '</label>';
 		if ( ! $new ) {
-			echo ' &nbsp; <label><input type="checkbox" name="' . esc_attr( $n . '[delete]' ) . '" value="1" /> ' . esc_html__( 'Delete this block on save', 'pagapress' ) . '</label>';
+			echo ' &nbsp; <label><input type="checkbox" name="' . esc_attr( $n . '[delete]' ) . '" value="1" /> ' . esc_html__( 'Delete this block on save', 'paga' ) . '</label>';
 		}
 		echo '</td></tr>';
 
-		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-heading' ) . '">' . esc_html__( 'Heading (shown)', 'pagapress' ) . '</label></th><td><input type="text" class="regular-text" id="' . esc_attr( $id . '-heading' ) . '" name="' . esc_attr( $n . '[heading]' ) . '" value="' . esc_attr( $b['heading'] ) . '" placeholder="' . esc_attr__( 'Optional', 'pagapress' ) . '" /></td></tr>';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-heading' ) . '">' . esc_html__( 'Heading (shown)', 'paga' ) . '</label></th><td><input type="text" class="regular-text" id="' . esc_attr( $id . '-heading' ) . '" name="' . esc_attr( $n . '[heading]' ) . '" value="' . esc_attr( $b['heading'] ) . '" placeholder="' . esc_attr__( 'Optional', 'paga' ) . '" /></td></tr>';
 
-		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-html' ) . '">' . esc_html__( 'Content', 'pagapress' ) . '</label></th><td><textarea class="large-text" rows="5" id="' . esc_attr( $id . '-html' ) . '" name="' . esc_attr( $n . '[html]' ) . '" aria-describedby="pagapress-cb-tags">' . esc_textarea( $b['html'] ) . '</textarea></td></tr>';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-html' ) . '">' . esc_html__( 'Content', 'paga' ) . '</label></th><td><textarea class="large-text" rows="5" id="' . esc_attr( $id . '-html' ) . '" name="' . esc_attr( $n . '[html]' ) . '" aria-describedby="pagapress-cb-tags">' . esc_textarea( $b['html'] ) . '</textarea></td></tr>';
 
-		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-position' ) . '">' . esc_html__( 'Position', 'pagapress' ) . '</label></th><td><select id="' . esc_attr( $id . '-position' ) . '" name="' . esc_attr( $n . '[position]' ) . '">';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-position' ) . '">' . esc_html__( 'Position', 'paga' ) . '</label></th><td><select id="' . esc_attr( $id . '-position' ) . '" name="' . esc_attr( $n . '[position]' ) . '">';
 		foreach ( array(
-			'before' => __( 'Before the order details', 'pagapress' ),
-			'after'  => __( 'After the order details', 'pagapress' ),
+			'before' => __( 'Before the order details', 'paga' ),
+			'after'  => __( 'After the order details', 'paga' ),
 		) as $v => $l ) {
 			echo '<option value="' . esc_attr( $v ) . '" ' . selected( $b['position'], $v, false ) . '>' . esc_html( $l ) . '</option>';
 		}
-		echo '</select> &nbsp; <label for="' . esc_attr( $id . '-priority' ) . '">' . esc_html__( 'Priority', 'pagapress' ) . '</label> <input type="number" step="1" class="small-text" id="' . esc_attr( $id . '-priority' ) . '" name="' . esc_attr( $n . '[priority]' ) . '" value="' . esc_attr( (string) $b['priority'] ) . '" aria-describedby="pagapress-cb-priority-help" /></td></tr>';
+		echo '</select> &nbsp; <label for="' . esc_attr( $id . '-priority' ) . '">' . esc_html__( 'Priority', 'paga' ) . '</label> <input type="number" step="1" class="small-text" id="' . esc_attr( $id . '-priority' ) . '" name="' . esc_attr( $n . '[priority]' ) . '" value="' . esc_attr( (string) $b['priority'] ) . '" aria-describedby="pagapress-cb-priority-help" /></td></tr>';
 
-		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-products' ) . '">' . esc_html__( 'Order contains any of these products', 'pagapress' ) . '</label></th><td>';
-		echo '<select id="' . esc_attr( $id . '-products' ) . '" name="' . esc_attr( $n . '[conditions][products][]' ) . '" multiple="multiple" class="wc-product-search" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Any product', 'pagapress' ) . '" data-action="woocommerce_json_search_products_and_variations">';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-products' ) . '">' . esc_html__( 'Order contains any of these products', 'paga' ) . '</label></th><td>';
+		echo '<select id="' . esc_attr( $id . '-products' ) . '" name="' . esc_attr( $n . '[conditions][products][]' ) . '" multiple="multiple" class="wc-product-search" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Any product', 'paga' ) . '" data-action="woocommerce_json_search_products_and_variations">';
 		echo self::product_options( $c['products'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in product_options().
 		echo '</select></td></tr>';
 
-		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-cats' ) . '">' . esc_html__( 'Order contains a product in any of these categories', 'pagapress' ) . '</label></th><td>';
-		echo '<select id="' . esc_attr( $id . '-cats' ) . '" name="' . esc_attr( $n . '[conditions][categories][]' ) . '" multiple="multiple" class="wc-enhanced-select" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Any category', 'pagapress' ) . '">';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-cats' ) . '">' . esc_html__( 'Order contains a product in any of these categories', 'paga' ) . '</label></th><td>';
+		echo '<select id="' . esc_attr( $id . '-cats' ) . '" name="' . esc_attr( $n . '[conditions][categories][]' ) . '" multiple="multiple" class="wc-enhanced-select" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Any category', 'paga' ) . '">';
 		foreach ( $ctx['terms'] as $term ) {
 			echo '<option value="' . esc_attr( (string) $term->term_id ) . '" ' . selected( in_array( (int) $term->term_id, $c['categories'], true ), true, false ) . '>' . esc_html( $term->name ) . '</option>';
 		}
 		echo '</select></td></tr>';
 
-		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-min' ) . '">' . esc_html__( 'Order total at least', 'pagapress' ) . '</label></th><td><input type="number" min="0" step="any" class="small-text" id="' . esc_attr( $id . '-min' ) . '" name="' . esc_attr( $n . '[conditions][min_total]' ) . '" value="' . esc_attr( null === $c['min_total'] ? '' : (string) $c['min_total'] ) . '" /> ' . esc_html( get_woocommerce_currency_symbol() ) . '</td></tr>';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-min' ) . '">' . esc_html__( 'Order total at least', 'paga' ) . '</label></th><td><input type="number" min="0" step="any" class="small-text" id="' . esc_attr( $id . '-min' ) . '" name="' . esc_attr( $n . '[conditions][min_total]' ) . '" value="' . esc_attr( null === $c['min_total'] ? '' : (string) $c['min_total'] ) . '" /> ' . esc_html( get_woocommerce_currency_symbol() ) . '</td></tr>';
 
 		foreach ( array(
-			'payment_methods'  => array( __( 'Paid with', 'pagapress' ), $ctx['gateways'], __( 'None checked = any payment method.', 'pagapress' ) ),
-			'shipping_methods' => array( __( 'Shipped with', 'pagapress' ), $ctx['shipping'], __( 'None checked = any (or no) shipping method.', 'pagapress' ) ),
+			'payment_methods'  => array( __( 'Paid with', 'paga' ), $ctx['gateways'], __( 'None checked = any payment method.', 'paga' ) ),
+			'shipping_methods' => array( __( 'Shipped with', 'paga' ), $ctx['shipping'], __( 'None checked = any (or no) shipping method.', 'paga' ) ),
 		) as $key => $def ) {
 			echo '<tr><th scope="row">' . esc_html( $def[0] ) . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html( $def[0] ) . '</legend>';
 			foreach ( $def[1] as $value => $label ) {
@@ -284,11 +284,11 @@ final class ThankYouContent {
 		$blocks = self::all();
 
 		if ( isset( $_GET['saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Thank-you content saved.', 'pagapress' ) . '</p></div>';
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Thank-you content saved.', 'paga' ) . '</p></div>';
 		}
-		echo '<p>' . esc_html__( 'Show extra content on the thank-you page only when an order matches, e.g. download instructions for ebooks or care instructions for a category. Every matching block is shown, highest priority first. All filled-in conditions of a block must match; leave them empty to show the block after every order.', 'pagapress' ) . '</p>';
-		echo '<p class="description" id="pagapress-cb-tags">' . esc_html__( 'HTML allowed (same as posts). Merge tags: {order_number}, {first_name}, {email}, {account_url}, {downloads_url}.', 'pagapress' ) . '</p>';
-		echo '<p class="description" id="pagapress-cb-priority-help">' . esc_html__( 'Priority: higher numbers are shown first.', 'pagapress' ) . '</p>';
+		echo '<p>' . esc_html__( 'Show extra content on the thank-you page only when an order matches, e.g. download instructions for ebooks or care instructions for a category. Every matching block is shown, highest priority first. All filled-in conditions of a block must match; leave them empty to show the block after every order.', 'paga' ) . '</p>';
+		echo '<p class="description" id="pagapress-cb-tags">' . esc_html__( 'HTML allowed (same as posts). Merge tags: {order_number}, {first_name}, {email}, {account_url}, {downloads_url}.', 'paga' ) . '</p>';
+		echo '<p class="description" id="pagapress-cb-priority-help">' . esc_html__( 'Priority: higher numbers are shown first.', 'paga' ) . '</p>';
 
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="pagapress-cb-form">';
 		wp_nonce_field( self::NONCE );
@@ -304,31 +304,12 @@ final class ThankYouContent {
 		echo '<template id="pagapress-cb-template">';
 		self::render_row( '__i__', array(), $ctx );
 		echo '</template>';
-		echo '<p><button type="button" class="button" data-pagapress-cb-add data-next="' . esc_attr( (string) ( $i + 1 ) ) . '" hidden>' . esc_html__( 'Add another block', 'pagapress' ) . '</button></p>';
-		submit_button( __( 'Save thank-you content', 'pagapress' ) );
+		echo '<p><button type="button" class="button" data-pagapress-cb-add data-next="' . esc_attr( (string) ( $i + 1 ) ) . '" hidden>' . esc_html__( 'Add another block', 'paga' ) . '</button></p>';
+		submit_button( __( 'Save thank-you content', 'paga' ) );
 		echo '</form>';
-		?>
-		<style>.pagapress-cb{border:1px solid #c3c4c7;background:#fff;padding:4px 16px 8px;margin:0 0 16px}.pagapress-cb__legend{font-weight:600;font-size:14px;padding:0 6px}</style>
-		<script>
-		( function () {
-			var btn = document.querySelector( '[data-pagapress-cb-add]' );
-			var tpl = document.getElementById( 'pagapress-cb-template' );
-			var list = document.querySelector( '[data-pagapress-cb-list]' );
-			if ( ! btn || ! tpl || ! list || ! tpl.content ) { return; }
-			btn.hidden = false;
-			btn.addEventListener( 'click', function () {
-				var n = parseInt( btn.getAttribute( 'data-next' ), 10 ) || 0;
-				var wrap = document.createElement( 'div' );
-				wrap.innerHTML = tpl.innerHTML.replace( /__i__/g, String( n ) );
-				var row = wrap.firstElementChild;
-				list.appendChild( row );
-				btn.setAttribute( 'data-next', String( n + 1 ) );
-				if ( window.jQuery ) { window.jQuery( document.body ).trigger( 'wc-enhanced-select-init' ); }
-				var first = row.querySelector( 'input[type="text"]' );
-				if ( first ) { first.focus(); }
-			} );
-		} )();
-		</script>
-		<?php
+		$css = 'css/upsells/thankyou-admin.css';
+		$js  = 'js/upsells/thankyou-admin.js';
+		wp_enqueue_style( 'pagapress-thankyou-admin', \PagaPress\Assets::url( $css ), array(), \PagaPress\Assets::version( $css ) );
+		wp_enqueue_script( 'pagapress-thankyou-admin', \PagaPress\Assets::url( $js ), array(), \PagaPress\Assets::version( $js ), true );
 	}
 }

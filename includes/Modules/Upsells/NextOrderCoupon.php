@@ -146,7 +146,7 @@ final class NextOrderCoupon {
 			$order->update_meta_data( self::META, $data );
 			$order->save_meta_data();
 			/* translators: %s: coupon code */
-			$order->add_order_note( sprintf( __( 'Next-order coupon %s issued to the customer.', 'pagapress' ), $data['code'] ) );
+			$order->add_order_note( sprintf( __( 'Next-order coupon %s issued to the customer.', 'paga' ), $data['code'] ) );
 			Events::track(
 				'next_coupon_issued',
 				array(
@@ -192,7 +192,7 @@ final class NextOrderCoupon {
 				}
 			}
 			/* translators: %s: order number */
-			$coupon->set_description( sprintf( __( 'PagaPress next-order coupon for order #%s', 'pagapress' ), $order->get_order_number() ) );
+			$coupon->set_description( sprintf( __( 'Paga next-order coupon for order #%s', 'paga' ), $order->get_order_number() ) );
 			$coupon->update_meta_data( self::COUPON_SOURCE, $order->get_id() );
 			/**
 			 * Adjust the coupon before it is saved (e.g. product restrictions).
@@ -259,7 +259,7 @@ final class NextOrderCoupon {
 		$order->update_meta_data( self::META, $data );
 		$order->save_meta_data();
 		/* translators: 1: coupon code, 2: order status */
-		$order->add_order_note( sprintf( __( 'Next-order coupon %1$s revoked because the order is %2$s.', 'pagapress' ), $data['code'], wc_get_order_status_name( $order->get_status() ) ) );
+		$order->add_order_note( sprintf( __( 'Next-order coupon %1$s revoked because the order is %2$s.', 'paga' ), $data['code'], wc_get_order_status_name( $order->get_status() ) ) );
 		do_action( 'pagapress_upsells_next_coupon_revoked', $data, $order );
 	}
 
@@ -319,30 +319,30 @@ final class NextOrderCoupon {
 			return null;
 		}
 		if ( $coupon->get_free_shipping() && 0.0 === (float) $coupon->get_amount() ) {
-			$offer = __( 'Free shipping on your next order', 'pagapress' );
+			$offer = __( 'Free shipping on your next order', 'paga' );
 		} elseif ( 'percent' === $coupon->get_discount_type() ) {
 			/* translators: %s: percentage */
-			$offer = sprintf( __( '%s%% off your next order', 'pagapress' ), wc_format_localized_decimal( (float) $coupon->get_amount() ) );
+			$offer = sprintf( __( '%s%% off your next order', 'paga' ), wc_format_localized_decimal( (float) $coupon->get_amount() ) );
 		} else {
 			/* translators: %s: amount */
-			$offer = sprintf( __( '%s off your next order', 'pagapress' ), html_entity_decode( wp_strip_all_tags( wc_price( (float) $coupon->get_amount() ) ), ENT_QUOTES, 'UTF-8' ) );
+			$offer = sprintf( __( '%s off your next order', 'paga' ), html_entity_decode( wp_strip_all_tags( wc_price( (float) $coupon->get_amount() ) ), ENT_QUOTES, 'UTF-8' ) );
 		}
 		$terms = array();
 		if ( (float) $coupon->get_minimum_amount() > 0 ) {
 			/* translators: %s: minimum spend */
-			$terms[] = sprintf( __( 'Minimum spend %s.', 'pagapress' ), html_entity_decode( wp_strip_all_tags( wc_price( (float) $coupon->get_minimum_amount() ) ), ENT_QUOTES, 'UTF-8' ) );
+			$terms[] = sprintf( __( 'Minimum spend %s.', 'paga' ), html_entity_decode( wp_strip_all_tags( wc_price( (float) $coupon->get_minimum_amount() ) ), ENT_QUOTES, 'UTF-8' ) );
 		}
 		if ( $expires ) {
 			/* translators: %s: date */
-			$terms[] = sprintf( __( 'Valid until %s.', 'pagapress' ), wc_format_datetime( $expires ) );
+			$terms[] = sprintf( __( 'Valid until %s.', 'paga' ), wc_format_datetime( $expires ) );
 		}
 		if ( $coupon->get_exclude_sale_items() ) {
-			$terms[] = __( 'Not valid on sale items.', 'pagapress' );
+			$terms[] = __( 'Not valid on sale items.', 'paga' );
 		}
-		$terms[] = __( 'Single use, for your email address only.', 'pagapress' );
+		$terms[] = __( 'Single use, for your email address only.', 'paga' );
 		$vars    = array(
 			'code'    => wc_strtoupper( $coupon->get_code() ),
-			'heading' => __( 'A thank-you gift for your next order', 'pagapress' ),
+			'heading' => __( 'A thank-you gift for your next order', 'paga' ),
 			'offer'   => $offer,
 			'terms'   => $terms,
 			'shop'    => (string) wc_get_page_permalink( 'shop' ),

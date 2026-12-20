@@ -25,7 +25,7 @@
 defined( 'ABSPATH' ) || exit;
 /* phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template scope: included inside PagaPress\Templates::render(), not global. */
 
-$req = '<abbr class="required" title="' . esc_attr__( 'required', 'pagapress' ) . '">*</abbr>';
+$req = '<abbr class="required" title="' . esc_attr__( 'required', 'paga' ) . '">*</abbr>';
 
 $render_slots = static function ( array $d, bool $active ) use ( $pickup, $slot_required, $req ) {
 	?>
@@ -34,8 +34,7 @@ $render_slots = static function ( array $d, bool $active ) use ( $pickup, $slot_
 			<?php
 			echo esc_html(
 				sprintf(
-					/* translators: %s: long date. */
-					$pickup ? __( 'Pickup time on %s', 'pagapress' ) : __( 'Delivery time on %s', 'pagapress' ),
+					$pickup ? /* translators: %s: long date. */ __( 'Pickup time on %s', 'paga' ) : /* translators: %s: long date. */ __( 'Delivery time on %s', 'paga' ),
 					$d['long']
 				)
 			);
@@ -43,13 +42,13 @@ $render_slots = static function ( array $d, bool $active ) use ( $pickup, $slot_
 			?>
 		</legend>
 		<?php if ( ! $d['slots'] ) : ?>
-			<p class="pagapress-delivery__empty"><?php esc_html_e( 'No times are left on this date. Please choose another date.', 'pagapress' ); ?></p>
+			<p class="pagapress-delivery__empty"><?php esc_html_e( 'No times are left on this date. Please choose another date.', 'paga' ); ?></p>
 		<?php else : ?>
 			<div class="pagapress-delivery__options">
 				<?php if ( ! $slot_required ) : ?>
 					<label class="pagapress-delivery__option pagapress-delivery__slot">
 						<input type="radio" name="pagapress_delivery_slot" value="" data-fee="0" <?php checked( ! array_filter( array_column( $d['slots'], 'checked' ) ) ); ?> />
-						<span class="pagapress-delivery__slot-label"><?php esc_html_e( 'Any time', 'pagapress' ); ?></span>
+						<span class="pagapress-delivery__slot-label"><?php esc_html_e( 'Any time', 'paga' ); ?></span>
 					</label>
 				<?php endif; ?>
 				<?php foreach ( $d['slots'] as $slot ) : ?>
@@ -81,7 +80,7 @@ $render_slots = static function ( array $d, bool $active ) use ( $pickup, $slot_
 
 	<?php if ( $pickup ) : ?>
 		<fieldset class="pagapress-delivery__group pagapress-delivery__locations">
-			<legend class="pagapress-delivery__legend"><?php esc_html_e( 'Pickup location', 'pagapress' ); ?> <?php echo $req; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></legend>
+			<legend class="pagapress-delivery__legend"><?php esc_html_e( 'Pickup location', 'paga' ); ?> <?php echo $req; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></legend>
 			<div class="pagapress-delivery__options">
 				<?php foreach ( $locations as $loc ) : ?>
 					<?php $lid = 'pagapress-delivery-location-' . $loc['id']; ?>
@@ -99,14 +98,14 @@ $render_slots = static function ( array $d, bool $active ) use ( $pickup, $slot_
 	<?php endif; ?>
 
 	<?php if ( $needs_location ) : ?>
-		<p class="pagapress-delivery__hint"><?php esc_html_e( 'Choose a pickup location to see the available dates and times.', 'pagapress' ); ?></p>
+		<p class="pagapress-delivery__hint"><?php esc_html_e( 'Choose a pickup location to see the available dates and times.', 'paga' ); ?></p>
 	<?php elseif ( ! $dates ) : ?>
 		<p class="pagapress-delivery__empty" role="status">
-			<?php echo esc_html( $pickup ? __( 'There are no pickup dates available at the moment.', 'pagapress' ) : __( 'There are no delivery dates available at the moment.', 'pagapress' ) ); ?>
+			<?php echo esc_html( $pickup ? __( 'There are no pickup dates available at the moment.', 'paga' ) : __( 'There are no delivery dates available at the moment.', 'paga' ) ); ?>
 		</p>
 	<?php elseif ( 'native' === $picker ) : ?>
 		<p class="form-row pagapress-delivery__native">
-			<label for="pagapress-delivery-date-input"><?php echo esc_html( $pickup ? __( 'Pickup date', 'pagapress' ) : __( 'Delivery date', 'pagapress' ) ); ?> <?php echo $date_required ? $req : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></label>
+			<label for="pagapress-delivery-date-input"><?php echo esc_html( $pickup ? __( 'Pickup date', 'paga' ) : __( 'Delivery date', 'paga' ) ); ?> <?php echo $date_required ? $req : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></label>
 			<input type="date" class="input-text" id="pagapress-delivery-date-input" name="pagapress_delivery_date" value="<?php echo esc_attr( $selected_date ); ?>" min="<?php echo esc_attr( $min ); ?>" max="<?php echo esc_attr( $max ); ?>" data-dates="<?php echo esc_attr( wp_json_encode( array_column( $dates, 'date' ) ) ); ?>" aria-describedby="pagapress-delivery-date-msg" <?php echo $date_required ? 'aria-required="true"' : ''; ?> />
 			<span class="pagapress-delivery__msg" id="pagapress-delivery-date-msg"></span>
 		</p>
@@ -123,12 +122,12 @@ $render_slots = static function ( array $d, bool $active ) use ( $pickup, $slot_
 		<?php endif; ?>
 	<?php else : ?>
 		<fieldset class="pagapress-delivery__group pagapress-delivery__dates">
-			<legend class="pagapress-delivery__legend"><?php echo esc_html( $pickup ? __( 'Pickup date', 'pagapress' ) : __( 'Delivery date', 'pagapress' ) ); ?> <?php echo $date_required ? $req : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></legend>
+			<legend class="pagapress-delivery__legend"><?php echo esc_html( $pickup ? __( 'Pickup date', 'paga' ) : __( 'Delivery date', 'paga' ) ); ?> <?php echo $date_required ? $req : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></legend>
 			<?php if ( ! $date_required ) : ?>
 				<div class="pagapress-delivery__chips">
 					<label class="pagapress-delivery__chip pagapress-delivery__chip--any">
 						<input type="radio" class="pagapress-delivery__chip-input" name="pagapress_delivery_date" value="" <?php checked( '' === $selected_date ); ?> />
-						<span class="pagapress-delivery__chip-body"><?php esc_html_e( 'No preference', 'pagapress' ); ?></span>
+						<span class="pagapress-delivery__chip-body"><?php esc_html_e( 'No preference', 'paga' ); ?></span>
 					</label>
 				</div>
 			<?php endif; ?>
@@ -153,7 +152,7 @@ $render_slots = static function ( array $d, bool $active ) use ( $pickup, $slot_
 		</fieldset>
 		<?php if ( $uses_slots ) : ?>
 			<?php if ( '' === $selected_date ) : ?>
-				<p class="pagapress-delivery__hint" data-pagapress-slot-hint><?php esc_html_e( 'Choose a date to see the available times.', 'pagapress' ); ?></p>
+				<p class="pagapress-delivery__hint" data-pagapress-slot-hint><?php esc_html_e( 'Choose a date to see the available times.', 'paga' ); ?></p>
 			<?php endif; ?>
 			<?php
 			foreach ( $dates as $d ) {

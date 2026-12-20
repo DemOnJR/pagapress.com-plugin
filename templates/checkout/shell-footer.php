@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 			<div class="pagapress-shell-footer__text"><?php echo wp_kses_post( $shell['footer_html'] ); ?></div>
 		<?php endif; ?>
 		<?php if ( ! empty( $shell['links'] ) ) : ?>
-			<nav aria-label="<?php esc_attr_e( 'Store policies', 'pagapress' ); ?>">
+			<nav aria-label="<?php esc_attr_e( 'Store policies', 'paga' ); ?>">
 				<ul class="pagapress-shell-footer__links">
 					<?php foreach ( $shell['links'] as $pagapress_url => $pagapress_label ) : ?>
 						<li><a href="<?php echo esc_url( $pagapress_url ); ?>"><?php echo esc_html( $pagapress_label ); ?></a></li>

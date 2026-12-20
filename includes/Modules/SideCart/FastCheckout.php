@@ -167,7 +167,7 @@ final class FastCheckout {
 		if ( ! in_array( Context::page_type(), array( 'thankyou', 'order-pay' ), true ) ) {
 			return;
 		}
-		echo "<script>(function(w){try{if(w.top!==w.self&&w.name==='pagapress-frame'){w.top.location.replace(w.location.href);}}catch(e){}})(window);</script>\n";
+		wp_print_inline_script_tag( "(function(w){try{if(w.top!==w.self&&w.name==='pagapress-frame'){w.top.location.replace(w.location.href);}}catch(e){}})(window);" );
 	}
 
 	/* ------------------------------------------------------------------ buy now */

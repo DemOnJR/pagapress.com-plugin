@@ -34,8 +34,8 @@ final class Repository {
 			self::POST_TYPE,
 			array(
 				'labels'              => array(
-					'name'          => __( 'Order bumps', 'pagapress' ),
-					'singular_name' => __( 'Order bump', 'pagapress' ),
+					'name'          => __( 'Order bumps', 'paga' ),
+					'singular_name' => __( 'Order bump', 'paga' ),
 				),
 				'public'              => false,
 				'publicly_queryable'  => false,

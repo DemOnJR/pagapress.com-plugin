@@ -1,4 +1,6 @@
-# PagaPress
+# Paga
+
+Formerly PagaPress. The plugin is called **Paga** on WordPress.org (slug and text domain `paga`); the website stays at [pagapress.com](https://pagapress.com/).
 
 **A free, open source checkout suite for WooCommerce.** One plugin for the checkout, side cart, order bumps, cart recovery, promotions, delivery slots and affiliates. No paid version, no licence key, every feature included.
 
@@ -24,7 +26,7 @@
 
 ## Principles
 
-- **Compatibility first.** PagaPress restyles and extends WooCommerce's own checkout. It keeps the form, the submit request and the hooks, and never removes another plugin's handlers, so payment gateways keep working.
+- **Compatibility first.** Paga restyles and extends WooCommerce's own checkout. It keeps the form, the submit request and the hooks, and never removes another plugin's handlers, so payment gateways keep working.
 - **Classic checkout and Checkout block.** Both are supported; each module's page says what differs.
 - **No lock-in.** There is no licence and no kill switch. `?pagapress_bypass=1` shows the default checkout, and safe mode switches everything off.
 - **Your data stays on your server.** No external service is required. The few optional ones are listed in `readme.txt` under "External services".
@@ -35,13 +37,13 @@ WordPress 6.3+, WooCommerce 8.2+, PHP 7.4+. Compatible with High-Performance Ord
 
 ## Install
 
-Download the latest zip from the [releases page](https://github.com/DemOnJR/pagapress.com-plugin/releases) or from [demo.pagapress.com/pagapress.zip](https://demo.pagapress.com/pagapress.zip), then upload it under **Plugins → Add New → Upload Plugin**. WooCommerce must be active.
+Download the latest zip from the [releases page](https://github.com/DemOnJR/pagapress.com-plugin/releases) or from [demo.pagapress.com/pagapress.zip](https://demo.pagapress.com/pagapress.zip), then upload it (`paga-<version>.zip`) under **Plugins → Add New → Upload Plugin**. WooCommerce must be active.
 
 ## Development
 
 ```bash
 cd dev && docker compose up -d        # WordPress + WooCommerce at http://127.0.0.1:8089 (admin / admin, local only)
-docker compose exec -T cli wp plugin activate pagapress
+docker compose exec -T cli wp plugin activate paga
 ```
 
 Unit tests are plain PHP and need no WordPress:
@@ -58,7 +60,7 @@ Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBU
 
 ## Support the project
 
-PagaPress is free for everyone. If it earns its place in your shop, you can [support its development](https://github.com/sponsors/DemOnJR). Nothing is unlocked by a donation: you already have everything.
+Paga is free for everyone. If it earns its place in your shop, you can [support its development](https://github.com/sponsors/DemOnJR). Nothing is unlocked by a donation: you already have everything.
 
 ## Licence
 

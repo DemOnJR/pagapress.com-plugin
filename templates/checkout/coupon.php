@@ -13,13 +13,13 @@ defined( 'ABSPATH' ) || exit;
 ?>
 <div class="pagapress-coupon">
 	<button type="button" class="pagapress-coupon__toggle" aria-expanded="false" aria-controls="pagapress-coupon-panel">
-		<?php esc_html_e( 'Have a coupon?', 'pagapress' ); ?>
+		<?php esc_html_e( 'Have a coupon?', 'paga' ); ?>
 	</button>
 	<div class="pagapress-coupon__panel" id="pagapress-coupon-panel" hidden>
-		<label for="pagapress-coupon-code" class="pagapress-coupon__label"><?php esc_html_e( 'Coupon code', 'pagapress' ); ?></label>
+		<label for="pagapress-coupon-code" class="pagapress-coupon__label"><?php esc_html_e( 'Coupon code', 'paga' ); ?></label>
 		<div class="pagapress-coupon__row">
 			<input type="text" id="pagapress-coupon-code" class="pagapress-coupon__input" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="pagapress-coupon-msg" />
-			<button type="button" class="pagapress-btn pagapress-coupon__apply"><?php esc_html_e( 'Apply', 'pagapress' ); ?></button>
+			<button type="button" class="pagapress-btn pagapress-coupon__apply"><?php esc_html_e( 'Apply', 'paga' ); ?></button>
 		</div>
 		<div class="pagapress-coupon__msg" id="pagapress-coupon-msg" role="status" aria-live="polite"></div>
 	</div>

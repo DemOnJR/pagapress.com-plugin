@@ -65,7 +65,7 @@ final class VirtualCoupons {
 				return $types;
 			}
 		}
-		$types[ self::TYPE ] = __( 'PagaPress promotion (automatic)', 'pagapress' );
+		$types[ self::TYPE ] = __( 'Paga promotion (automatic)', 'paga' );
 		return $types;
 	}
 

@@ -24,6 +24,6 @@ defined( 'ABSPATH' ) || exit;
 		<p style="margin:0 0 12px;font-size:13px;"><?php echo esc_html( implode( ' ', $terms ) ); ?></p>
 	<?php endif; ?>
 	<?php if ( $shop ) : ?>
-		<p style="margin:0;"><a href="<?php echo esc_url( $shop ); ?>"><?php esc_html_e( 'Shop again', 'pagapress' ); ?></a></p>
+		<p style="margin:0;"><a href="<?php echo esc_url( $shop ); ?>"><?php esc_html_e( 'Shop again', 'paga' ); ?></a></p>
 	<?php endif; ?>
 </div>

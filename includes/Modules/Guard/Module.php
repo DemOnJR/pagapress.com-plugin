@@ -32,11 +32,11 @@ final class Module extends AbstractModule {
 	}
 
 	public function title(): string {
-		return __( 'Checkout protection', 'pagapress' );
+		return __( 'Checkout protection', 'paga' );
 	}
 
 	public function description(): string {
-		return __( 'Stops card-testing bots: limits order attempts per visitor, locks out visitors after repeated failed payments and protects the Store API.', 'pagapress' );
+		return __( 'Stops card-testing bots: limits order attempts per visitor, locks out visitors after repeated failed payments and protects the Store API.', 'paga' );
 	}
 
 	public function defaults(): array {
@@ -55,19 +55,19 @@ final class Module extends AbstractModule {
 
 	public function fields(): array {
 		return array(
-			array( 'type' => 'heading', 'label' => __( 'Order attempts', 'pagapress' ), 'help' => __( 'A real customer places one order and may retry a few times. A card-testing bot tries dozens of cards in minutes.', 'pagapress' ) ),
-			array( 'key' => 'attempts_limit', 'type' => 'number', 'min' => 0, 'max' => 200, 'label' => __( 'Order attempts allowed per visitor', 'pagapress' ), 'help' => __( 'Counts every press of "Place order", on the classic checkout, the Checkout block and express buttons. 0 turns this limit off.', 'pagapress' ) ),
-			array( 'key' => 'attempts_minutes', 'type' => 'number', 'min' => 1, 'max' => 1440, 'label' => __( 'Within this many minutes', 'pagapress' ) ),
-			array( 'type' => 'heading', 'label' => __( 'Failed payments', 'pagapress' ) ),
-			array( 'key' => 'fail_limit', 'type' => 'number', 'min' => 0, 'max' => 50, 'label' => __( 'Failed payments before a visitor is locked out', 'pagapress' ), 'help' => __( 'Counts orders that end as "Failed". 0 turns the lock off.', 'pagapress' ) ),
-			array( 'key' => 'fail_minutes', 'type' => 'number', 'min' => 1, 'max' => 1440, 'label' => __( 'Within this many minutes', 'pagapress' ) ),
-			array( 'key' => 'lock_minutes', 'type' => 'number', 'min' => 1, 'max' => 10080, 'label' => __( 'Lock length in minutes', 'pagapress' ), 'help' => __( 'While locked, the visitor cannot place orders or add payment methods. The lock ends by itself.', 'pagapress' ) ),
-			array( 'type' => 'heading', 'label' => __( 'Store API and bots', 'pagapress' ) ),
-			array( 'key' => 'store_api_limit', 'type' => 'checkbox', 'label' => __( 'Turn on WooCommerce\'s Store API rate limiting', 'pagapress' ), 'help' => __( 'WooCommerce ships this switched off. It limits how fast one visitor can call the cart and checkout endpoints.', 'pagapress' ) ),
-			array( 'key' => 'token', 'type' => 'checkbox', 'label' => __( 'Strict: only accept orders from a browser that loaded a shop page', 'pagapress' ), 'help' => __( 'Refuses order requests posted straight to the checkout endpoints. Leave off if a mobile app or a headless storefront places orders through the Store API.', 'pagapress' ) ),
-			array( 'type' => 'heading', 'label' => __( 'Who is counted', 'pagapress' ) ),
-			array( 'key' => 'behind_proxy', 'type' => 'checkbox', 'label' => __( 'My site is behind a CDN or proxy (Cloudflare, a load balancer)', 'pagapress' ), 'help' => __( 'Reads the visitor address from the forwarding headers. Tick it only if it is true: without a proxy, bots can fake those headers to look like many visitors, and with a proxy but unticked, all visitors look like one.', 'pagapress' ) ),
-			array( 'key' => 'allow_ips', 'type' => 'textarea', 'label' => __( 'Addresses that are never limited', 'pagapress' ), 'help' => __( 'One IP address per line, for example your office or a point-of-sale device. An entry ending in a dot (203.0.113.) matches every address that starts with it. Shop managers who are logged in are never limited.', 'pagapress' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Order attempts', 'paga' ), 'help' => __( 'A real customer places one order and may retry a few times. A card-testing bot tries dozens of cards in minutes.', 'paga' ) ),
+			array( 'key' => 'attempts_limit', 'type' => 'number', 'min' => 0, 'max' => 200, 'label' => __( 'Order attempts allowed per visitor', 'paga' ), 'help' => __( 'Counts every press of "Place order", on the classic checkout, the Checkout block and express buttons. 0 turns this limit off.', 'paga' ) ),
+			array( 'key' => 'attempts_minutes', 'type' => 'number', 'min' => 1, 'max' => 1440, 'label' => __( 'Within this many minutes', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Failed payments', 'paga' ) ),
+			array( 'key' => 'fail_limit', 'type' => 'number', 'min' => 0, 'max' => 50, 'label' => __( 'Failed payments before a visitor is locked out', 'paga' ), 'help' => __( 'Counts orders that end as "Failed". 0 turns the lock off.', 'paga' ) ),
+			array( 'key' => 'fail_minutes', 'type' => 'number', 'min' => 1, 'max' => 1440, 'label' => __( 'Within this many minutes', 'paga' ) ),
+			array( 'key' => 'lock_minutes', 'type' => 'number', 'min' => 1, 'max' => 10080, 'label' => __( 'Lock length in minutes', 'paga' ), 'help' => __( 'While locked, the visitor cannot place orders or add payment methods. The lock ends by itself.', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Store API and bots', 'paga' ) ),
+			array( 'key' => 'store_api_limit', 'type' => 'checkbox', 'label' => __( 'Turn on WooCommerce\'s Store API rate limiting', 'paga' ), 'help' => __( 'WooCommerce ships this switched off. It limits how fast one visitor can call the cart and checkout endpoints.', 'paga' ) ),
+			array( 'key' => 'token', 'type' => 'checkbox', 'label' => __( 'Strict: only accept orders from a browser that loaded a shop page', 'paga' ), 'help' => __( 'Refuses order requests posted straight to the checkout endpoints. Leave off if a mobile app or a headless storefront places orders through the Store API.', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Who is counted', 'paga' ) ),
+			array( 'key' => 'behind_proxy', 'type' => 'checkbox', 'label' => __( 'My site is behind a CDN or proxy (Cloudflare, a load balancer)', 'paga' ), 'help' => __( 'Reads the visitor address from the forwarding headers. Tick it only if it is true: without a proxy, bots can fake those headers to look like many visitors, and with a proxy but unticked, all visitors look like one.', 'paga' ) ),
+			array( 'key' => 'allow_ips', 'type' => 'textarea', 'label' => __( 'Addresses that are never limited', 'paga' ), 'help' => __( 'One IP address per line, for example your office or a point-of-sale device. An entry ending in a dot (203.0.113.) matches every address that starts with it. Shop managers who are logged in are never limited.', 'paga' ) ),
 		);
 	}
 
@@ -75,7 +75,7 @@ final class Module extends AbstractModule {
 		return array(
 			array(
 				'slug'   => 'pagapress-guard',
-				'title'  => __( 'Checkout protection', 'pagapress' ),
+				'title'  => __( 'Checkout protection', 'paga' ),
 				'render' => array( AdminPage::class, 'render' ),
 			),
 		);
@@ -170,7 +170,7 @@ final class Module extends AbstractModule {
 		}
 		if ( $this->opt( 'token' ) && ! Token::valid( $token, wp_salt( 'nonce' ), time() ) ) {
 			$this->log( 'token', $where, $ip );
-			return __( 'We could not confirm this order came from our shop page. Please reload the page and try again.', 'pagapress' );
+			return __( 'We could not confirm this order came from our shop page. Please reload the page and try again.', 'paga' );
 		}
 		$who = $this->who( $ip );
 		if ( '' === $who ) {
@@ -191,7 +191,7 @@ final class Module extends AbstractModule {
 	public static function message( int $retry ): string {
 		$minutes = max( 1, (int) ceil( $retry / 60 ) );
 		/* translators: %d: number of minutes */
-		return sprintf( _n( 'Too many attempts. Please wait %d minute and try again, or contact us if you need help with your order.', 'Too many attempts. Please wait %d minutes and try again, or contact us if you need help with your order.', $minutes, 'pagapress' ), $minutes );
+		return sprintf( _n( 'Too many attempts. Please wait %d minute and try again, or contact us if you need help with your order.', 'Too many attempts. Please wait %d minutes and try again, or contact us if you need help with your order.', $minutes, 'paga' ), $minutes );
 	}
 
 	/** Classic checkout and the express buttons that go through it. */
@@ -363,7 +363,7 @@ final class Module extends AbstractModule {
 		$totals = Log::totals( self::read_log(), $today, $today );
 		if ( $totals['blocked'] >= 20 ) {
 			/* translators: %d: number of order attempts */
-			$alerts[] = array( 'warning', sprintf( __( 'Checkout protection refused %d order attempts today. Your shop may be the target of card testing.', 'pagapress' ), $totals['blocked'] ), admin_url( 'admin.php?page=pagapress-guard' ) );
+			$alerts[] = array( 'warning', sprintf( __( 'Checkout protection refused %d order attempts today. Your shop may be the target of card testing.', 'paga' ), $totals['blocked'] ), admin_url( 'admin.php?page=pagapress-guard' ) );
 		}
 		return $alerts;
 	}

@@ -44,7 +44,7 @@ final class ProductFields {
 
 	public function tab( array $tabs ): array {
 		$tabs['pagapress_affiliates'] = array(
-			'label'    => __( 'Affiliates', 'pagapress' ),
+			'label'    => __( 'Affiliates', 'paga' ),
 			'target'   => 'pagapress_affiliates_data',
 			'class'    => array(),
 			'priority' => 90,
@@ -54,9 +54,9 @@ final class ProductFields {
 
 	private static function type_options(): array {
 		return array(
-			''        => __( 'Use default rules', 'pagapress' ),
-			'percent' => __( 'Percentage', 'pagapress' ),
-			'flat'    => __( 'Flat amount per item', 'pagapress' ),
+			''        => __( 'Use default rules', 'paga' ),
+			'percent' => __( 'Percentage', 'paga' ),
+			'flat'    => __( 'Flat amount per item', 'paga' ),
 		);
 	}
 
@@ -68,7 +68,7 @@ final class ProductFields {
 		woocommerce_wp_select(
 			array(
 				'id'      => 'pagapress_aff_rate_type',
-				'label'   => __( 'Commission type', 'pagapress' ),
+				'label'   => __( 'Commission type', 'paga' ),
 				'options' => self::type_options(),
 				'value'   => $product ? (string) $product->get_meta( self::TYPE ) : '',
 			)
@@ -76,18 +76,18 @@ final class ProductFields {
 		woocommerce_wp_text_input(
 			array(
 				'id'          => 'pagapress_aff_rate',
-				'label'       => __( 'Commission rate', 'pagapress' ),
+				'label'       => __( 'Commission rate', 'paga' ),
 				'data_type'   => 'decimal',
 				'desc_tip'    => true,
-				'description' => __( 'Store-wide rate for this product. Affiliate-specific and group rates still take precedence (see PagaPress → Affiliates → Rules).', 'pagapress' ),
+				'description' => __( 'Store-wide rate for this product. Affiliate-specific and group rates still take precedence (see Paga → Affiliates → Rules).', 'paga' ),
 				'value'       => $product ? (string) $product->get_meta( self::RATE ) : '',
 			)
 		);
 		woocommerce_wp_checkbox(
 			array(
 				'id'          => 'pagapress_aff_exclude',
-				'label'       => __( 'No commission', 'pagapress' ),
-				'description' => __( 'Never pay affiliate commission on this product (overrides every rule).', 'pagapress' ),
+				'label'       => __( 'No commission', 'paga' ),
+				'description' => __( 'Never pay affiliate commission on this product (overrides every rule).', 'paga' ),
 				'value'       => $product && 'yes' === $product->get_meta( self::EXCLUDE ) ? 'yes' : 'no',
 			)
 		);
@@ -131,7 +131,7 @@ final class ProductFields {
 			array(
 				'id'            => 'pagapress_aff_v_type_' . $loop,
 				'name'          => 'pagapress_aff_v_type[' . $loop . ']',
-				'label'         => __( 'Affiliate commission type', 'pagapress' ),
+				'label'         => __( 'Affiliate commission type', 'paga' ),
 				'options'       => self::type_options(),
 				'value'         => (string) $v->get_meta( self::TYPE ),
 				'wrapper_class' => 'form-row form-row-first',
@@ -141,7 +141,7 @@ final class ProductFields {
 			array(
 				'id'            => 'pagapress_aff_v_rate_' . $loop,
 				'name'          => 'pagapress_aff_v_rate[' . $loop . ']',
-				'label'         => __( 'Affiliate commission rate', 'pagapress' ),
+				'label'         => __( 'Affiliate commission rate', 'paga' ),
 				'data_type'     => 'decimal',
 				'value'         => (string) $v->get_meta( self::RATE ),
 				'wrapper_class' => 'form-row form-row-last',
@@ -169,29 +169,29 @@ final class ProductFields {
 
 	public function term_add(): void {
 		wp_nonce_field( 'pagapress_aff_term', 'pagapress_aff_term_nonce' );
-		echo '<div class="form-field"><label for="pagapress-aff-term-type">' . esc_html__( 'Affiliate commission type', 'pagapress' ) . '</label><select id="pagapress-aff-term-type" name="pagapress_aff_rate_type">';
+		echo '<div class="form-field"><label for="pagapress-aff-term-type">' . esc_html__( 'Affiliate commission type', 'paga' ) . '</label><select id="pagapress-aff-term-type" name="pagapress_aff_rate_type">';
 		foreach ( self::type_options() as $k => $l ) {
 			echo '<option value="' . esc_attr( $k ) . '">' . esc_html( $l ) . '</option>';
 		}
 		echo '</select></div>';
-		echo '<div class="form-field"><label for="pagapress-aff-term-rate">' . esc_html__( 'Affiliate commission rate', 'pagapress' ) . '</label><input type="text" inputmode="decimal" id="pagapress-aff-term-rate" name="pagapress_aff_rate" value="" /></div>';
-		echo '<div class="form-field"><label for="pagapress-aff-term-priority">' . esc_html__( 'Affiliate rate priority', 'pagapress' ) . '</label><input type="number" id="pagapress-aff-term-priority" name="pagapress_aff_priority" value="0" /><p>' . esc_html__( 'Used when a product is in several categories at the same depth. Higher wins.', 'pagapress' ) . '</p></div>';
-		echo '<div class="form-field"><label><input type="checkbox" name="pagapress_aff_exclude" value="1" /> ' . esc_html__( 'No affiliate commission on products in this category', 'pagapress' ) . '</label></div>';
+		echo '<div class="form-field"><label for="pagapress-aff-term-rate">' . esc_html__( 'Affiliate commission rate', 'paga' ) . '</label><input type="text" inputmode="decimal" id="pagapress-aff-term-rate" name="pagapress_aff_rate" value="" /></div>';
+		echo '<div class="form-field"><label for="pagapress-aff-term-priority">' . esc_html__( 'Affiliate rate priority', 'paga' ) . '</label><input type="number" id="pagapress-aff-term-priority" name="pagapress_aff_priority" value="0" /><p>' . esc_html__( 'Used when a product is in several categories at the same depth. Higher wins.', 'paga' ) . '</p></div>';
+		echo '<div class="form-field"><label><input type="checkbox" name="pagapress_aff_exclude" value="1" /> ' . esc_html__( 'No affiliate commission on products in this category', 'paga' ) . '</label></div>';
 	}
 
 	public function term_edit( $term ): void {
 		$id   = (int) $term->term_id;
 		$type = (string) get_term_meta( $id, self::TERM_TYPE, true );
-		echo '<tr class="form-field"><th scope="row"><label for="pagapress-aff-term-type">' . esc_html__( 'Affiliate commission type', 'pagapress' ) . '</label></th><td>';
+		echo '<tr class="form-field"><th scope="row"><label for="pagapress-aff-term-type">' . esc_html__( 'Affiliate commission type', 'paga' ) . '</label></th><td>';
 		wp_nonce_field( 'pagapress_aff_term', 'pagapress_aff_term_nonce' );
 		echo '<select id="pagapress-aff-term-type" name="pagapress_aff_rate_type">';
 		foreach ( self::type_options() as $k => $l ) {
 			echo '<option value="' . esc_attr( $k ) . '" ' . selected( $type, $k, false ) . '>' . esc_html( $l ) . '</option>';
 		}
 		echo '</select></td></tr>';
-		echo '<tr class="form-field"><th scope="row"><label for="pagapress-aff-term-rate">' . esc_html__( 'Affiliate commission rate', 'pagapress' ) . '</label></th><td><input type="text" inputmode="decimal" id="pagapress-aff-term-rate" name="pagapress_aff_rate" value="' . esc_attr( (string) get_term_meta( $id, self::TERM_RATE, true ) ) . '" /></td></tr>';
-		echo '<tr class="form-field"><th scope="row"><label for="pagapress-aff-term-priority">' . esc_html__( 'Affiliate rate priority', 'pagapress' ) . '</label></th><td><input type="number" id="pagapress-aff-term-priority" name="pagapress_aff_priority" value="' . esc_attr( (string) (int) get_term_meta( $id, self::TERM_PRIORITY, true ) ) . '" /><p class="description">' . esc_html__( 'Used when a product is in several categories at the same depth. Higher wins.', 'pagapress' ) . '</p></td></tr>';
-		echo '<tr class="form-field"><th scope="row">' . esc_html__( 'Exclude', 'pagapress' ) . '</th><td><label><input type="checkbox" name="pagapress_aff_exclude" value="1" ' . checked( 'yes', get_term_meta( $id, self::TERM_EXCLUDE, true ), false ) . ' /> ' . esc_html__( 'No affiliate commission on products in this category', 'pagapress' ) . '</label></td></tr>';
+		echo '<tr class="form-field"><th scope="row"><label for="pagapress-aff-term-rate">' . esc_html__( 'Affiliate commission rate', 'paga' ) . '</label></th><td><input type="text" inputmode="decimal" id="pagapress-aff-term-rate" name="pagapress_aff_rate" value="' . esc_attr( (string) get_term_meta( $id, self::TERM_RATE, true ) ) . '" /></td></tr>';
+		echo '<tr class="form-field"><th scope="row"><label for="pagapress-aff-term-priority">' . esc_html__( 'Affiliate rate priority', 'paga' ) . '</label></th><td><input type="number" id="pagapress-aff-term-priority" name="pagapress_aff_priority" value="' . esc_attr( (string) (int) get_term_meta( $id, self::TERM_PRIORITY, true ) ) . '" /><p class="description">' . esc_html__( 'Used when a product is in several categories at the same depth. Higher wins.', 'paga' ) . '</p></td></tr>';
+		echo '<tr class="form-field"><th scope="row">' . esc_html__( 'Exclude', 'paga' ) . '</th><td><label><input type="checkbox" name="pagapress_aff_exclude" value="1" ' . checked( 'yes', get_term_meta( $id, self::TERM_EXCLUDE, true ), false ) . ' /> ' . esc_html__( 'No affiliate commission on products in this category', 'paga' ) . '</label></td></tr>';
 	}
 
 	public function save_term( $term_id ): void {

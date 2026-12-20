@@ -320,22 +320,22 @@ final class Service {
 		$pickup = 'pickup' === $ctx['type'];
 		switch ( $code ) {
 			case 'location_required':
-				return __( 'Please choose a pickup location.', 'pagapress' );
+				return __( 'Please choose a pickup location.', 'paga' );
 			case 'date_required':
-				return $pickup ? __( 'Please choose a pickup date.', 'pagapress' ) : __( 'Please choose a delivery date.', 'pagapress' );
+				return $pickup ? __( 'Please choose a pickup date.', 'paga' ) : __( 'Please choose a delivery date.', 'paga' );
 			case 'slot_required':
-				return $pickup ? __( 'Please choose a pickup time.', 'pagapress' ) : __( 'Please choose a delivery time slot.', 'pagapress' );
+				return $pickup ? __( 'Please choose a pickup time.', 'paga' ) : __( 'Please choose a delivery time slot.', 'paga' );
 			case 'slot_full':
-				return __( 'Sorry, the time slot you chose has just been fully booked. Please choose another time.', 'pagapress' );
+				return __( 'Sorry, the time slot you chose has just been fully booked. Please choose another time.', 'paga' );
 			case 'day_full':
-				return __( 'Sorry, the date you chose has just been fully booked. Please choose another date.', 'pagapress' );
+				return __( 'Sorry, the date you chose has just been fully booked. Please choose another date.', 'paga' );
 			case 'invalid_slot':
 			case 'slot_unavailable':
-				return __( 'The time slot you chose is no longer available. Please choose another time.', 'pagapress' );
+				return __( 'The time slot you chose is no longer available. Please choose another time.', 'paga' );
 			case 'busy':
-				return __( 'Many orders are being placed right now. Please try again in a moment.', 'pagapress' );
+				return __( 'Many orders are being placed right now. Please try again in a moment.', 'paga' );
 			default:
-				return $pickup ? __( 'The pickup date you chose is not available. Please choose another date.', 'pagapress' ) : __( 'The delivery date you chose is not available. Please choose another date.', 'pagapress' );
+				return $pickup ? __( 'The pickup date you chose is not available. Please choose another date.', 'paga' ) : __( 'The delivery date you chose is not available. Please choose another date.', 'paga' );
 		}
 	}
 
@@ -421,14 +421,14 @@ final class Service {
 				break;
 			case 'day':
 				/* translators: short date format for the date chips (PHP date format), e.g. "j M". */
-				$fmt = _x( 'j M', 'delivery chip date format', 'pagapress' );
+				$fmt = _x( 'j M', 'delivery chip date format', 'paga' );
 				break;
 			case 'site':
 				$fmt = (string) get_option( 'date_format', 'Y-m-d' );
 				break;
 			default:
 				/* translators: long date format with weekday (PHP date format). */
-				$fmt = _x( 'l, F j, Y', 'delivery long date format', 'pagapress' );
+				$fmt = _x( 'l, F j, Y', 'delivery long date format', 'paga' );
 		}
 		return wp_date( $fmt, $ts, self::tz() );
 	}
@@ -483,10 +483,10 @@ final class Service {
 			if ( ! empty( $meta['location_address'] ) ) {
 				$value .= "\n" . $meta['location_address'];
 			}
-			$rows[] = array( __( 'Pickup location', 'pagapress' ), $value );
+			$rows[] = array( __( 'Pickup location', 'paga' ), $value );
 		}
 		if ( ! empty( $meta['date'] ) ) {
-			$rows[] = array( $pickup ? __( 'Pickup date', 'pagapress' ) : __( 'Delivery date', 'pagapress' ), self::format_date( (string) $meta['date'] ) );
+			$rows[] = array( $pickup ? __( 'Pickup date', 'paga' ) : __( 'Delivery date', 'paga' ), self::format_date( (string) $meta['date'] ) );
 		}
 		// Only show a time when a slot was actually chosen (never "00:00").
 		if ( ! empty( $meta['slot_id'] ) && ! empty( $meta['slot_start'] ) ) {
@@ -498,7 +498,7 @@ final class Service {
 				array( __CLASS__, 'format_time' )
 			);
 			$custom = (string) ( $meta['slot_label'] ?? '' );
-			$rows[] = array( $pickup ? __( 'Pickup time', 'pagapress' ) : __( 'Delivery time', 'pagapress' ), ( '' !== $custom && $custom !== $label && false === strpos( $custom, $label ) ) ? $custom . ' (' . $label . ')' : $label );
+			$rows[] = array( $pickup ? __( 'Pickup time', 'paga' ) : __( 'Delivery time', 'paga' ), ( '' !== $custom && $custom !== $label && false === strpos( $custom, $label ) ) ? $custom . ' (' . $label . ')' : $label );
 		}
 		return (array) apply_filters( 'pagapress_delivery_display_rows', $rows, $meta );
 	}
