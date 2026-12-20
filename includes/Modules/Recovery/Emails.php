@@ -179,11 +179,13 @@ final class Emails {
 		);
 	}
 
-	/** Send step $n to $to with sample data (admin "send test email"). */
-	public function send_test( string $to, int $n = 1 ): array {
-		$steps = $this->s->steps();
-		$step  = $steps[ max( 1, min( Sequence::MAX_STEPS, $n ) ) ];
-		$cart  = array(
+	/**
+	 * Build a step with sample data (test email and the editor's live preview).
+	 *
+	 * @return array{subject: string, html: string, preheader: string}
+	 */
+	public function sample( array $step, string $to ): array {
+		$cart = array(
 			'id'            => 0,
 			'email'         => $to,
 			'first_name'    => __( 'Alex', 'pagapress' ),
@@ -203,13 +205,36 @@ final class Emails {
 				),
 			),
 		);
-		$vars  = $this->vars(
+		$vars = $this->vars(
 			$cart,
 			add_query_arg( 'pagapress_rc', 'test', home_url( '/' ) ),
 			add_query_arg( 'pagapress_unsub', 'test', home_url( '/' ) ),
-			$step['coupon'] ? array( 'code' => 'BACK-TEST1234', 'expires' => Services::now() + 3 * DAY_IN_SECONDS ) : array()
+			! empty( $step['coupon'] ) ? array( 'code' => 'BACK-TEST1234', 'expires' => Services::now() + 3 * DAY_IN_SECONDS ) : array()
 		);
-		$email = $this->build( $cart, $step, $vars );
+		$email              = $this->build( $cart, $step, $vars );
+		$email['preheader'] = MergeTags::render_text( (string) ( $step['preheader'] ?? '' ), $vars );
+		return $email;
+	}
+
+	/**
+	 * A step as it will look in the inbox: sample data, WooCommerce email template and inlined styles.
+	 *
+	 * @return array{subject: string, html: string, preheader: string}
+	 */
+	public function preview( array $step ): array {
+		$user  = wp_get_current_user();
+		$email = $this->sample( array_merge( Sequence::blank_step(), $step ), $user && $user->user_email ? $user->user_email : 'alex@example.com' );
+		if ( class_exists( '\WC_Email' ) ) {
+			$wc            = new \WC_Email();
+			$email['html'] = (string) apply_filters( 'woocommerce_mail_content', $wc->style_inline( $email['html'] ) );
+		}
+		return $email;
+	}
+
+	/** Send step $n to $to with sample data (admin "send test email"). */
+	public function send_test( string $to, int $n = 1 ): array {
+		$steps = $this->s->steps();
+		$email = $this->sample( $steps[ max( 1, min( Sequence::MAX_STEPS, $n ) ) ], $to );
 		/* translators: %s: email subject */
 		return $this->deliver( $to, sprintf( __( '[Test] %s', 'pagapress' ), $email['subject'] ), $email['html'], '' );
 	}

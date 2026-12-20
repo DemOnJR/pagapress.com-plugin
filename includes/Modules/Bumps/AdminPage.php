@@ -93,6 +93,9 @@ final class AdminPage {
 				'categories' => $cats,
 				'roles'      => $roles,
 				'countries'  => function_exists( 'WC' ) ? WC()->countries->get_countries() : array(),
+				'ajax'       => admin_url( 'admin-ajax.php' ),
+				'searchNonce' => wp_create_nonce( 'search-products' ),
+				'products'   => self::rule_product_names( isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0 ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
 				'i18n'       => array(
 					'or'           => __( 'OR', 'pagapress' ),
 					'and'          => __( 'AND', 'pagapress' ),
@@ -104,6 +107,13 @@ final class AdminPage {
 					'condition'    => __( 'Condition', 'pagapress' ),
 					'value'        => __( 'Value', 'pagapress' ),
 					'ids'          => __( 'Product IDs, comma separated', 'pagapress' ),
+					'search'       => __( 'Search products…', 'pagapress' ),
+					'noProducts'   => __( 'No products found.', 'pagapress' ),
+					'noneChosen'   => __( 'No products chosen yet.', 'pagapress' ),
+					/* translators: %s: product name */
+					'removeProduct' => __( 'Remove %s', 'pagapress' ),
+					/* translators: %s: product name */
+					'addProduct'   => __( 'Add %s', 'pagapress' ),
 					'codes'        => __( 'Coupon codes, comma separated', 'pagapress' ),
 					'yes'          => __( 'Yes', 'pagapress' ),
 					'no'           => __( 'No (guest)', 'pagapress' ),
@@ -113,6 +123,38 @@ final class AdminPage {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Names of the products used in a bump's rules, so the editor shows names instead of bare IDs.
+	 *
+	 * @return array<int,string> product id => name
+	 */
+	public static function rule_product_names( int $bump_id ): array {
+		$bump = $bump_id ? Repository::get( $bump_id ) : null;
+		$out  = array();
+		foreach ( self::rule_product_ids( $bump ? (array) $bump['config']['rules'] : array() ) as $id ) {
+			$product    = function_exists( 'wc_get_product' ) ? wc_get_product( $id ) : null;
+			/* translators: %d: product id */
+			$out[ $id ] = $product ? wp_strip_all_tags( $product->get_formatted_name() ) : sprintf( __( 'Missing product #%d', 'pagapress' ), $id );
+		}
+		return $out;
+	}
+
+	/** Product IDs referenced by product conditions in a rules array (pure). */
+	public static function rule_product_ids( array $rules ): array {
+		$ids = array();
+		foreach ( $rules as $group ) {
+			foreach ( (array) ( $group['conditions'] ?? array() ) as $cond ) {
+				if ( 'products' === ( RulesEngine::TYPES[ $cond['type'] ?? '' ] ?? '' ) ) {
+					foreach ( (array) ( $cond['value'] ?? array() ) as $id ) {
+						$ids[ (int) $id ] = true;
+					}
+				}
+			}
+		}
+		unset( $ids[0] );
+		return array_keys( $ids );
 	}
 
 	public function render(): void {

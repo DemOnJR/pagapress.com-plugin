@@ -19,7 +19,7 @@ Each bump has:
 | Hide if already in cart | On by default. For a variation offer, any variation of the same product counts as "in cart". |
 | Display rules | Groups are combined with **OR**; conditions inside a group with **AND**. No rules = show to everyone. |
 
-Rule conditions: cart contains all of / any of products, cart contains a product from category (child categories count for their parents), subtotal at least / at most, item count at least, logged in (or guest), role, billing country in / not in, coupon applied (empty = any coupon). Bump and free-gift lines are ignored when rules are evaluated, so accepting a bump never changes whether it qualifies. Money comparisons include equality (a €50.00 cart matches "at least 50").
+Product conditions use a product search (by name or SKU) and show the chosen products by name. Rule conditions: cart contains all of / any of products, cart contains a product from category (child categories count for their parents), subtotal at least / at most, item count at least, logged in (or guest), role, billing country in / not in, coupon applied (empty = any coupon). Bump and free-gift lines are ignored when rules are evaluated, so accepting a bump never changes whether it qualifies. Money comparisons include equality (a €50.00 cart matches "at least 50").
 
 When the rules stop matching (for example the customer lowers a quantity or changes country) an accepted bump is removed automatically (setting "auto remove").
 

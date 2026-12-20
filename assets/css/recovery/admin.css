@@ -44,3 +44,25 @@
 .pagapress-rc-inline { margin: 12px 0; }
 .pagapress-rc-ok { display: inline-block; padding: 0 6px; border-radius: 3px; background: #e6f4ea; color: #135e2c; font-weight: 600; }
 .pagapress-rc-warn { display: inline-block; padding: 0 6px; border-radius: 3px; background: #fcf0e3; color: #8a4b00; font-weight: 600; }
+
+/* Email editor: form beside a live preview */
+.pagapress-rc-editor { display: flex; gap: 20px; align-items: flex-start; padding: 0 16px 12px; }
+.pagapress-rc-editor__form { flex: 1 1 520px; min-width: 0; }
+.pagapress-rc-editor .form-table, .pagapress-rc-editor__form > p { margin: 0; width: 100%; }
+.pagapress-rc-preview { flex: 1 1 480px; min-width: 0; max-width: 640px; position: sticky; top: 46px; margin-top: 14px; border: 1px solid #dcdcde; border-radius: 6px; background: #f6f7f7; }
+.pagapress-rc-preview__bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #dcdcde; }
+.pagapress-rc-preview__sizes { margin-left: auto; display: inline-flex; gap: 4px; }
+.pagapress-rc-preview__sizes button[aria-pressed="true"] { background: #2271b1; border-color: #2271b1; color: #fff; }
+.pagapress-rc-preview__inbox { padding: 8px 12px; background: #fff; border-bottom: 1px solid #dcdcde; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pagapress-rc-preview__subject { font-weight: 600; margin-right: 8px; }
+.pagapress-rc-preview__preheader { color: #646970; }
+.pagapress-rc-preview__frame { padding: 12px; display: flex; justify-content: center; }
+.pagapress-rc-preview iframe { width: 100%; height: 560px; border: 1px solid #dcdcde; background: #fff; border-radius: 4px; }
+.pagapress-rc-preview.is-phone iframe { width: 375px; max-width: 100%; }
+.pagapress-rc-preview__status { margin: 0; padding: 0 12px 8px; }
+.pagapress-rc-preview__status:empty { display: none; }
+@media (max-width: 1280px) {
+	.pagapress-rc-editor { flex-direction: column; }
+	.pagapress-rc-editor__form, .pagapress-rc-preview { flex: none; width: 100%; }
+	.pagapress-rc-preview { position: static; }
+}
