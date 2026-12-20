@@ -164,7 +164,7 @@ final class Attribution {
 			if ( $final && ! $order->get_meta( '_pagapress_affiliate_rejected' ) ) {
 				$order->update_meta_data( '_pagapress_affiliate_rejected', array( 'affiliate_id' => (int) $aff['id'], 'flags' => array_values( $self ) ) );
 				/* translators: %s: reasons */
-				$order->add_order_note( sprintf( __( 'Affiliate commission not recorded: self-referral (%s).', 'pagapress' ), implode( ', ', $self ) ) );
+				$order->add_order_note( sprintf( __( 'Affiliate commission not recorded: self-referral (%s).', 'paga' ), implode( ', ', $self ) ) );
 				$order->save();
 			}
 			return null;

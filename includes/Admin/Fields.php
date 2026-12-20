@@ -92,7 +92,7 @@ final class Fields {
 			case 'products':
 			case 'categories':
 				$value = implode( ',', array_map( 'absint', (array) $value ) );
-				echo '<input type="text" class="regular-text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '"' . $describedby . ' placeholder="' . esc_attr( 'products' === $type ? __( 'Product IDs, comma separated', 'pagapress' ) : __( 'Category IDs, comma separated', 'pagapress' ) ) . '" />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<input type="text" class="regular-text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '"' . $describedby . ' placeholder="' . esc_attr( 'products' === $type ? __( 'Product IDs, comma separated', 'paga' ) : __( 'Category IDs, comma separated', 'paga' ) ) . '" />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				break;
 			case 'color':
 				echo '<input type="text" class="pagapress-color" data-default-color="' . esc_attr( (string) ( $field['default'] ?? '' ) ) . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '"' . $describedby . ' />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -106,7 +106,7 @@ final class Fields {
 			case 'secret':
 				// Write-only: the saved value is never printed back into the page. Blank keeps it.
 				$has = is_scalar( $value ) && '' !== (string) $value;
-				echo '<input type="password" class="regular-text" autocomplete="new-password" spellcheck="false" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value=""' . $describedby . ' placeholder="' . esc_attr( $has ? __( 'Saved. Leave blank to keep it.', 'pagapress' ) : __( 'Not set', 'pagapress' ) ) . '" />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<input type="password" class="regular-text" autocomplete="new-password" spellcheck="false" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value=""' . $describedby . ' placeholder="' . esc_attr( $has ? __( 'Saved. Leave blank to keep it.', 'paga' ) : __( 'Not set', 'paga' ) ) . '" />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				break;
 			case 'email':
 			case 'url':

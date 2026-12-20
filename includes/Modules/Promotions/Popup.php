@@ -78,9 +78,9 @@ final class Popup {
 					'frequency' => max( 0, (int) $this->module->get( 'popup_frequency_days' ) ),
 					'minFill'   => (int) Settings::get( 'recovery', 'min_fill_seconds', 2 ),
 					'i18n'      => array(
-						'invalid' => __( 'Please enter a valid email address.', 'pagapress' ),
-						'consent' => __( 'Please tick the box to receive your code.', 'pagapress' ),
-						'copied'  => __( 'Code copied.', 'pagapress' ),
+						'invalid' => __( 'Please enter a valid email address.', 'paga' ),
+						'consent' => __( 'Please tick the box to receive your code.', 'paga' ),
+						'copied'  => __( 'Code copied.', 'paga' ),
 					),
 				),
 			)
@@ -125,7 +125,7 @@ final class Popup {
 		$consent  = ! empty( $_POST['consent'] ) && '0' !== $_POST['consent'];
 		// phpcs:enable
 		if ( ! $this->module->get( 'popup_enabled' ) || ! function_exists( 'WC' ) || ! WC()->session ) {
-			wp_send_json_error( array( 'message' => __( 'This offer is not available.', 'pagapress' ) ), 400 );
+			wp_send_json_error( array( 'message' => __( 'This offer is not available.', 'paga' ) ), 400 );
 		}
 		$fake_ok = array( 'message' => (string) $this->module->get( 'popup_success' ), 'code' => '' );
 
@@ -146,7 +146,7 @@ final class Popup {
 			if ( in_array( (string) $verdict['reason'], $email_reasons, true ) || '' === $email ) {
 				wp_send_json_error(
 					array(
-						'message'    => __( 'Please use a valid email address you can receive mail at.', 'pagapress' ),
+						'message'    => __( 'Please use a valid email address you can receive mail at.', 'paga' ),
 						'suggestion' => (string) ( $verdict['suggestion'] ?? '' ),
 					),
 					400
@@ -155,12 +155,12 @@ final class Popup {
 			wp_send_json_success( $fake_ok ); // Bots learn nothing.
 		}
 		if ( 'checkbox' === $this->consent_mode() && ! $consent ) {
-			wp_send_json_error( array( 'message' => __( 'Please tick the box to receive your code.', 'pagapress' ) ), 400 );
+			wp_send_json_error( array( 'message' => __( 'Please tick the box to receive your code.', 'paga' ) ), 400 );
 		}
 
 		$code = $this->code_for( $email );
 		if ( '' === $code ) {
-			wp_send_json_error( array( 'message' => __( 'Sorry, we could not create a code for this address. It may have been used already.', 'pagapress' ) ), 400 );
+			wp_send_json_error( array( 'message' => __( 'Sorry, we could not create a code for this address. It may have been used already.', 'paga' ) ), 400 );
 		}
 
 		WC()->session->set_customer_session_cookie( true );
@@ -200,7 +200,7 @@ final class Popup {
 			array(
 				'code'    => wc_strtoupper( $code ),
 				'applied' => $applied,
-				'message' => $applied ? (string) $this->module->get( 'popup_success' ) : __( 'Your code will be applied as soon as you add something to your cart.', 'pagapress' ),
+				'message' => $applied ? (string) $this->module->get( 'popup_success' ) : __( 'Your code will be applied as soon as you add something to your cart.', 'paga' ),
 			)
 		);
 	}
@@ -281,7 +281,7 @@ final class Popup {
 		$coupon->set_individual_use( (bool) $this->module->get( 'popup_individual_use' ) );
 		$coupon->set_minimum_amount( max( 0, (float) $this->module->get( 'popup_coupon_min_spend' ) ) );
 		$coupon->set_date_expires( time() + max( 1, (int) $this->module->get( 'popup_coupon_expiry_days' ) ) * DAY_IN_SECONDS );
-		$coupon->set_description( __( 'PagaPress welcome popup (single use, locked to the email)', 'pagapress' ) );
+		$coupon->set_description( __( 'Paga welcome popup (single use, locked to the email)', 'paga' ) );
 		$coupon->update_meta_data( self::META_FLAG, 1 );
 		$coupon->update_meta_data( self::META_EMAIL, md5( (string) $this->issuing ) );
 		return apply_filters( 'pagapress_promotions_popup_coupon', $coupon, $this->issuing );

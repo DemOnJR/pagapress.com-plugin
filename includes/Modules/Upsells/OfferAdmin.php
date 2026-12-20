@@ -51,8 +51,8 @@ final class OfferAdmin {
 	}
 
 	public static function meta_boxes(): void {
-		add_meta_box( 'pagapress-upsell-offer', __( 'Offer', 'pagapress' ), array( __CLASS__, 'render_offer_box' ), Offers::CPT, 'normal', 'high' );
-		add_meta_box( 'pagapress-upsell-conditions', __( 'Show when', 'pagapress' ), array( __CLASS__, 'render_conditions_box' ), Offers::CPT, 'normal', 'default' );
+		add_meta_box( 'pagapress-upsell-offer', __( 'Offer', 'paga' ), array( __CLASS__, 'render_offer_box' ), Offers::CPT, 'normal', 'high' );
+		add_meta_box( 'pagapress-upsell-conditions', __( 'Show when', 'paga' ), array( __CLASS__, 'render_conditions_box' ), Offers::CPT, 'normal', 'default' );
 	}
 
 	private static function product_options( array $ids ): string {
@@ -71,49 +71,49 @@ final class OfferAdmin {
 		wp_nonce_field( self::NONCE, '_pagapress_upsell_nonce' );
 		echo '<table class="form-table" role="presentation"><tbody>';
 
-		echo '<tr><th scope="row"><label for="pagapress-upsell-product">' . esc_html__( 'Offered product', 'pagapress' ) . '</label></th><td>';
-		echo '<select id="pagapress-upsell-product" name="pagapress_upsell[product_id]" class="wc-product-search" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Search for a product…', 'pagapress' ) . '" data-action="woocommerce_json_search_products_and_variations" data-allow_clear="true" aria-describedby="pagapress-upsell-product-help">';
+		echo '<tr><th scope="row"><label for="pagapress-upsell-product">' . esc_html__( 'Offered product', 'paga' ) . '</label></th><td>';
+		echo '<select id="pagapress-upsell-product" name="pagapress_upsell[product_id]" class="wc-product-search" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Search for a product…', 'paga' ) . '" data-action="woocommerce_json_search_products_and_variations" data-allow_clear="true" aria-describedby="pagapress-upsell-product-help">';
 		echo self::product_options( $offer && $offer['product_id'] ? array( $offer['product_id'] ) : array() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in product_options().
-		echo '</select><p class="description" id="pagapress-upsell-product-help">' . esc_html__( 'A simple product or a specific variation. Variable parents and variations with "any" attributes cannot be offered.', 'pagapress' ) . '</p></td></tr>';
+		echo '</select><p class="description" id="pagapress-upsell-product-help">' . esc_html__( 'A simple product or a specific variation. Variable parents and variations with "any" attributes cannot be offered.', 'paga' ) . '</p></td></tr>';
 
 		$type = $offer ? $offer['discount_type'] : 'percent';
-		echo '<tr><th scope="row"><label for="pagapress-upsell-discount-type">' . esc_html__( 'Discount', 'pagapress' ) . '</label></th><td>';
+		echo '<tr><th scope="row"><label for="pagapress-upsell-discount-type">' . esc_html__( 'Discount', 'paga' ) . '</label></th><td>';
 		echo '<select id="pagapress-upsell-discount-type" name="pagapress_upsell[discount_type]">';
 		foreach ( array(
-			'percent' => __( 'Percentage off', 'pagapress' ),
-			'fixed'   => __( 'Fixed amount off', 'pagapress' ),
-			'price'   => __( 'Fixed price', 'pagapress' ),
+			'percent' => __( 'Percentage off', 'paga' ),
+			'fixed'   => __( 'Fixed amount off', 'paga' ),
+			'price'   => __( 'Fixed price', 'paga' ),
 		) as $value => $label ) {
 			echo '<option value="' . esc_attr( $value ) . '" ' . selected( $type, $value, false ) . '>' . esc_html( $label ) . '</option>';
 		}
-		echo '</select> <label class="screen-reader-text" for="pagapress-upsell-discount">' . esc_html__( 'Discount value', 'pagapress' ) . '</label>';
+		echo '</select> <label class="screen-reader-text" for="pagapress-upsell-discount">' . esc_html__( 'Discount value', 'paga' ) . '</label>';
 		echo '<input type="number" min="0" step="any" class="small-text" id="pagapress-upsell-discount" name="pagapress_upsell[discount]" value="' . esc_attr( $offer ? (string) $offer['discount'] : '10' ) . '" /></td></tr>';
 
-		echo '<tr><th scope="row"><label for="pagapress-upsell-headline">' . esc_html__( 'Headline', 'pagapress' ) . '</label></th><td>';
-		echo '<input type="text" class="large-text" id="pagapress-upsell-headline" name="pagapress_upsell[headline]" value="' . esc_attr( $offer ? $offer['headline'] : '' ) . '" placeholder="' . esc_attr__( 'Wait! Add this to your order with an exclusive discount', 'pagapress' ) . '" /></td></tr>';
+		echo '<tr><th scope="row"><label for="pagapress-upsell-headline">' . esc_html__( 'Headline', 'paga' ) . '</label></th><td>';
+		echo '<input type="text" class="large-text" id="pagapress-upsell-headline" name="pagapress_upsell[headline]" value="' . esc_attr( $offer ? $offer['headline'] : '' ) . '" placeholder="' . esc_attr__( 'Wait! Add this to your order with an exclusive discount', 'paga' ) . '" /></td></tr>';
 
-		echo '<tr><th scope="row"><label for="pagapress-upsell-copy">' . esc_html__( 'Description', 'pagapress' ) . '</label></th><td>';
+		echo '<tr><th scope="row"><label for="pagapress-upsell-copy">' . esc_html__( 'Description', 'paga' ) . '</label></th><td>';
 		echo '<textarea class="large-text" rows="4" id="pagapress-upsell-copy" name="pagapress_upsell[copy]">' . esc_textarea( $offer ? $offer['copy'] : '' ) . '</textarea></td></tr>';
 
-		echo '<tr><th scope="row"><label for="pagapress-upsell-priority">' . esc_html__( 'Priority', 'pagapress' ) . '</label></th><td>';
+		echo '<tr><th scope="row"><label for="pagapress-upsell-priority">' . esc_html__( 'Priority', 'paga' ) . '</label></th><td>';
 		echo '<input type="number" step="1" class="small-text" id="pagapress-upsell-priority" name="pagapress_upsell[priority]" value="' . esc_attr( $offer ? (string) $offer['priority'] : '10' ) . '" aria-describedby="pagapress-upsell-priority-help" />';
-		echo '<p class="description" id="pagapress-upsell-priority-help">' . esc_html__( 'When several offers match, the one with the highest priority is shown. Only one offer is shown per order.', 'pagapress' ) . '</p></td></tr>';
+		echo '<p class="description" id="pagapress-upsell-priority-help">' . esc_html__( 'When several offers match, the one with the highest priority is shown. Only one offer is shown per order.', 'paga' ) . '</p></td></tr>';
 		echo '</tbody></table>';
 	}
 
 	public static function render_conditions_box( \WP_Post $post ): void {
 		$offer = Offers::get( $post->ID );
 		$c     = $offer ? $offer['conditions'] : Rules::normalize_conditions( array() );
-		echo '<p>' . esc_html__( 'All filled-in conditions must match. Leave everything empty to show the offer after every eligible order.', 'pagapress' ) . '</p>';
+		echo '<p>' . esc_html__( 'All filled-in conditions must match. Leave everything empty to show the offer after every eligible order.', 'paga' ) . '</p>';
 		echo '<table class="form-table" role="presentation"><tbody>';
 
-		echo '<tr><th scope="row"><label for="pagapress-upsell-c-products">' . esc_html__( 'Order contains any of these products', 'pagapress' ) . '</label></th><td>';
-		echo '<select id="pagapress-upsell-c-products" name="pagapress_upsell[conditions][products][]" multiple="multiple" class="wc-product-search" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Any product', 'pagapress' ) . '" data-action="woocommerce_json_search_products_and_variations">';
+		echo '<tr><th scope="row"><label for="pagapress-upsell-c-products">' . esc_html__( 'Order contains any of these products', 'paga' ) . '</label></th><td>';
+		echo '<select id="pagapress-upsell-c-products" name="pagapress_upsell[conditions][products][]" multiple="multiple" class="wc-product-search" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Any product', 'paga' ) . '" data-action="woocommerce_json_search_products_and_variations">';
 		echo self::product_options( $c['products'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in product_options().
 		echo '</select></td></tr>';
 
-		echo '<tr><th scope="row"><label for="pagapress-upsell-c-cats">' . esc_html__( 'Order contains a product in any of these categories', 'pagapress' ) . '</label></th><td>';
-		echo '<select id="pagapress-upsell-c-cats" name="pagapress_upsell[conditions][categories][]" multiple="multiple" class="wc-enhanced-select" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Any category', 'pagapress' ) . '">';
+		echo '<tr><th scope="row"><label for="pagapress-upsell-c-cats">' . esc_html__( 'Order contains a product in any of these categories', 'paga' ) . '</label></th><td>';
+		echo '<select id="pagapress-upsell-c-cats" name="pagapress_upsell[conditions][categories][]" multiple="multiple" class="wc-enhanced-select" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Any category', 'paga' ) . '">';
 		$terms = get_terms(
 			array(
 				'taxonomy'   => 'product_cat',
@@ -126,18 +126,18 @@ final class OfferAdmin {
 		}
 		echo '</select></td></tr>';
 
-		echo '<tr><th scope="row"><label for="pagapress-upsell-c-min">' . esc_html__( 'Order total at least', 'pagapress' ) . '</label></th><td>';
+		echo '<tr><th scope="row"><label for="pagapress-upsell-c-min">' . esc_html__( 'Order total at least', 'paga' ) . '</label></th><td>';
 		echo '<input type="number" min="0" step="any" class="small-text" id="pagapress-upsell-c-min" name="pagapress_upsell[conditions][min_total]" value="' . esc_attr( null === $c['min_total'] ? '' : (string) $c['min_total'] ) . '" /> ' . esc_html( get_woocommerce_currency_symbol() ) . '</td></tr>';
 
-		echo '<tr><th scope="row">' . esc_html__( 'Paid with', 'pagapress' ) . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html__( 'Paid with', 'pagapress' ) . '</legend>';
+		echo '<tr><th scope="row">' . esc_html__( 'Paid with', 'paga' ) . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html__( 'Paid with', 'paga' ) . '</legend>';
 		$gateways = function_exists( 'WC' ) && WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
 		foreach ( $gateways as $id => $gateway ) {
 			echo '<label style="display:inline-block;margin:0 14px 6px 0"><input type="checkbox" name="pagapress_upsell[conditions][payment_methods][]" value="' . esc_attr( $id ) . '" ' . checked( in_array( $id, $c['payment_methods'], true ), true, false ) . ' /> ' . esc_html( wp_strip_all_tags( $gateway->get_method_title() ? $gateway->get_method_title() : $id ) ) . '</label>';
 		}
-		echo '<p class="description">' . esc_html__( 'None checked = any payment method.', 'pagapress' ) . '</p></fieldset></td></tr>';
+		echo '<p class="description">' . esc_html__( 'None checked = any payment method.', 'paga' ) . '</p></fieldset></td></tr>';
 
 		$skip = $offer ? $offer['skip_in_order'] : true;
-		echo '<tr><th scope="row">' . esc_html__( 'Already bought', 'pagapress' ) . '</th><td><input type="hidden" name="pagapress_upsell[skip_in_order]" value="0" /><label><input type="checkbox" name="pagapress_upsell[skip_in_order]" value="1" ' . checked( $skip, true, false ) . ' /> ' . esc_html__( 'Do not show when the order already contains the offered product', 'pagapress' ) . '</label></td></tr>';
+		echo '<tr><th scope="row">' . esc_html__( 'Already bought', 'paga' ) . '</th><td><input type="hidden" name="pagapress_upsell[skip_in_order]" value="0" /><label><input type="checkbox" name="pagapress_upsell[skip_in_order]" value="1" ' . checked( $skip, true, false ) . ' /> ' . esc_html__( 'Do not show when the order already contains the offered product', 'paga' ) . '</label></td></tr>';
 		echo '</tbody></table>';
 	}
 
@@ -183,7 +183,7 @@ final class OfferAdmin {
 	private static function render_stats(): ?array {
 		$ts = \PagaPress\Admin\ToolStats::class;
 		if ( ! $ts::available() ) {
-			echo '<p class="description">' . esc_html__( 'Turn on Reports (PagaPress → Modules) to see how often each offer is shown, accepted and paid.', 'pagapress' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'Turn on Reports (Paga → Modules) to see how often each offer is shown, accepted and paid.', 'paga' ) . '</p>';
 			return null;
 		}
 		$days   = $ts::days( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display filter.
@@ -198,32 +198,32 @@ final class OfferAdmin {
 		};
 		$rate_c = $ts::rate( $ts::get( $c, 'upsell_accept' ), $ts::get( $c, 'upsell_view' ) );
 		$rate_p = $ts::rate( $ts::get( $v, 'upsell_accept' ), $ts::get( $v, 'upsell_view' ) );
-		echo '<h2>' . esc_html__( 'After-purchase offers', 'pagapress' ) . '</h2>';
+		echo '<h2>' . esc_html__( 'After-purchase offers', 'paga' ) . '</h2>';
 		\PagaPress\Admin\Shell::cards(
 			array(
-				$card( __( 'Offers shown', 'pagapress' ), 'upsell_view' ),
-				$card( __( 'Accepted', 'pagapress' ), 'upsell_accept' ),
-				$ts::card( __( 'Accept rate', 'pagapress' ), $ts::pct( $rate_c ), (float) $rate_c, (float) $rate_p, __( 'Accepted ÷ shown', 'pagapress' ) ),
-				$card( __( 'Paid revenue', 'pagapress' ), 'upsell_revenue', 'sum', __( 'Linked orders that were paid', 'pagapress' ) ),
+				$card( __( 'Offers shown', 'paga' ), 'upsell_view' ),
+				$card( __( 'Accepted', 'paga' ), 'upsell_accept' ),
+				$ts::card( __( 'Accept rate', 'paga' ), $ts::pct( $rate_c ), (float) $rate_c, (float) $rate_p, __( 'Accepted ÷ shown', 'paga' ) ),
+				$card( __( 'Paid revenue', 'paga' ), 'upsell_revenue', 'sum', __( 'Linked orders that were paid', 'paga' ) ),
 			),
-			__( 'After-purchase offer results', 'pagapress' ),
+			__( 'After-purchase offer results', 'paga' ),
 			$days
 		);
-		echo '<h2>' . esc_html__( 'Next-order coupons', 'pagapress' ) . '</h2>';
+		echo '<h2>' . esc_html__( 'Next-order coupons', 'paga' ) . '</h2>';
 		$red_c = $ts::rate( $ts::get( $c, 'next_coupon_redeemed' ), $ts::get( $c, 'next_coupon_issued' ) );
 		$red_p = $ts::rate( $ts::get( $v, 'next_coupon_redeemed' ), $ts::get( $v, 'next_coupon_issued' ) );
 		\PagaPress\Admin\Shell::cards(
 			array(
-				$card( __( 'Coupons issued', 'pagapress' ), 'next_coupon_issued' ),
-				$card( __( 'Coupons used', 'pagapress' ), 'next_coupon_redeemed' ),
-				$ts::card( __( 'Use rate', 'pagapress' ), $ts::pct( $red_c ), (float) $red_c, (float) $red_p, __( 'Used ÷ issued in the same period', 'pagapress' ) ),
-				$card( __( 'Orders with a coupon', 'pagapress' ), 'next_coupon_redeemed', 'sum', __( 'Totals of the orders that used one', 'pagapress' ) ),
+				$card( __( 'Coupons issued', 'paga' ), 'next_coupon_issued' ),
+				$card( __( 'Coupons used', 'paga' ), 'next_coupon_redeemed' ),
+				$ts::card( __( 'Use rate', 'paga' ), $ts::pct( $red_c ), (float) $red_c, (float) $red_p, __( 'Used ÷ issued in the same period', 'paga' ) ),
+				$card( __( 'Orders with a coupon', 'paga' ), 'next_coupon_redeemed', 'sum', __( 'Totals of the orders that used one', 'paga' ) ),
 			),
-			__( 'Next-order coupon results', 'pagapress' ),
+			__( 'Next-order coupon results', 'paga' ),
 			$days
 		);
 		/* translators: %d: number of days */
-		echo '<h2>' . esc_html( sprintf( __( 'Offers (figures for the last %d days)', 'pagapress' ), $days ) ) . '</h2>';
+		echo '<h2>' . esc_html( sprintf( __( 'Offers (figures for the last %d days)', 'paga' ), $days ) ) . '</h2>';
 		return $ts::by_object( array( 'upsell_view', 'upsell_accept', 'upsell_revenue' ), $p['range']['from'], $p['range']['to'] );
 	}
 
@@ -240,7 +240,7 @@ final class OfferAdmin {
 			echo '</div>';
 			return;
 		}
-		echo '<p>' . esc_html__( 'One offer is shown on the thank-you page of paid, processing or on-hold orders. Accepting creates a new linked order for the offered product and sends the customer to its payment page: it works with every gateway, and gateways with saved cards make it one click. It is not a charge without confirmation.', 'pagapress' ) . '</p>';
+		echo '<p>' . esc_html__( 'One offer is shown on the thank-you page of paid, processing or on-hold orders. Accepting creates a new linked order for the offered product and sends the customer to its payment page: it works with every gateway, and gateways with saved cards make it one click. It is not a charge without confirmation.', 'paga' ) . '</p>';
 		$by = self::render_stats();
 		$query = new \WP_Query(
 			array(
@@ -251,7 +251,7 @@ final class OfferAdmin {
 			)
 		);
 		if ( ! $query->posts ) {
-			echo '<p>' . esc_html__( 'No offers yet.', 'pagapress' ) . ' <a href="' . esc_url( $add ) . '">' . esc_html__( 'Create your first offer', 'pagapress' ) . '</a></p></div>';
+			echo '<p>' . esc_html__( 'No offers yet.', 'paga' ) . ' <a href="' . esc_url( $add ) . '">' . esc_html__( 'Create your first offer', 'paga' ) . '</a></p></div>';
 			return;
 		}
 		$types = array(
@@ -259,15 +259,15 @@ final class OfferAdmin {
 			'fixed'   => '-%s',
 			'price'   => '= %s',
 		);
-		$cols = null === $by ? '' : '<th scope="col">' . esc_html__( 'Shown', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Accepted', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Accept rate', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Paid revenue', 'pagapress' ) . '</th>';
-		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Offer', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Product', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Discount', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Priority', 'pagapress' ) . '</th><th scope="col">' . esc_html__( 'Status', 'pagapress' ) . '</th>' . $cols . '</tr></thead><tbody>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped parts.
+		$cols = null === $by ? '' : '<th scope="col">' . esc_html__( 'Shown', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Accepted', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Accept rate', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Paid revenue', 'paga' ) . '</th>';
+		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Offer', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Product', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Discount', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Priority', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Status', 'paga' ) . '</th>' . $cols . '</tr></thead><tbody>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped parts.
 		foreach ( $query->posts as $post ) {
 			$offer   = Offers::get( $post->ID );
 			$product = $offer['product_id'] ? wc_get_product( $offer['product_id'] ) : null;
 			$amount  = 'percent' === $offer['discount_type'] ? wc_format_localized_decimal( $offer['discount'] ) : wp_strip_all_tags( wc_price( $offer['discount'] ) );
 			$valid   = $product && Offers::product( $offer );
-			echo '<tr><th scope="row"><a href="' . esc_url( (string) get_edit_post_link( $post->ID ) ) . '">' . esc_html( $post->post_title ? $post->post_title : __( '(no title)', 'pagapress' ) ) . '</a></th>';
-			echo '<td>' . ( $product ? esc_html( wp_strip_all_tags( $product->get_formatted_name() ) ) : '—' ) . ( $product && ! $valid ? ' <span class="pagapress-badge pagapress-badge--lost">' . esc_html__( 'not offerable', 'pagapress' ) . '</span>' : '' ) . '</td>';
+			echo '<tr><th scope="row"><a href="' . esc_url( (string) get_edit_post_link( $post->ID ) ) . '">' . esc_html( $post->post_title ? $post->post_title : __( '(no title)', 'paga' ) ) . '</a></th>';
+			echo '<td>' . ( $product ? esc_html( wp_strip_all_tags( $product->get_formatted_name() ) ) : '—' ) . ( $product && ! $valid ? ' <span class="pagapress-badge pagapress-badge--lost">' . esc_html__( 'not offerable', 'paga' ) . '</span>' : '' ) . '</td>';
 			echo '<td>' . esc_html( sprintf( $types[ $offer['discount_type'] ], $amount ) ) . '</td>';
 			echo '<td>' . esc_html( (string) $offer['priority'] ) . '</td>';
 			echo '<td>' . esc_html( get_post_status_object( $post->post_status ) ? get_post_status_object( $post->post_status )->label : $post->post_status ) . '</td>';

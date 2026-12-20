@@ -25,7 +25,7 @@ final class EmailChannel implements ChannelInterface {
 	}
 
 	public function label(): string {
-		return __( 'Email', 'pagapress' );
+		return __( 'Email', 'paga' );
 	}
 
 	public function is_enabled(): bool {

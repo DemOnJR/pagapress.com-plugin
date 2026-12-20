@@ -63,7 +63,7 @@ final class Ajax {
 	public static function verify(): void {
 		$nonce = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '';
 		if ( ! wp_verify_nonce( $nonce, self::NONCE_ACTION ) ) {
-			wp_send_json_error( array( 'message' => __( 'Your session expired. Please refresh the page.', 'pagapress' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Your session expired. Please refresh the page.', 'paga' ) ), 403 );
 		}
 	}
 

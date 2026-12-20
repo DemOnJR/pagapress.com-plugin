@@ -1,19 +1,19 @@
-=== PagaPress – Checkout, Cart Recovery & Order Bumps for WooCommerce ===
-Contributors: CHANGE-ME
+=== Paga – Checkout, Cart Recovery & Order Bumps for WooCommerce ===
+Contributors: pbdaemon
 Donate link: https://github.com/sponsors/DemOnJR
 Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-All-in-one WooCommerce checkout: one-page or multi-step, side cart, order bumps, cart recovery, promotions, delivery slots. Free and open source, with no paid version.
+WooCommerce checkout: one-page or multi-step, side cart, order bumps, cart recovery, promotions and delivery slots. Free, with no paid version.
 
 == Description ==
 
-PagaPress improves the WooCommerce checkout **without replacing it**. Your payment gateways, shipping plugins and tracking keep working, because PagaPress keeps WooCommerce's own checkout form, its submit request, every standard hook and the order-received page. It never unhooks other plugins.
+Paga improves the WooCommerce checkout **without replacing it**. Your payment gateways, shipping plugins and tracking keep working, because Paga keeps WooCommerce's own checkout form, its submit request, every standard hook and the order-received page. It never unhooks other plugins.
 
 It works with both the **classic checkout** (shortcode) and the **Checkout block**. Every feature is a module you can switch on or off, and turning one off never breaks your store.
 
@@ -48,41 +48,44 @@ It works with both the **classic checkout** (shortcode) and the **Checkout block
 * Express pay safety: Apple Pay and Google Pay orders are not refused because of a required custom field. The customer is asked for the answer on the order confirmation page.
 * Diagnostics: a hook inspector that shows which plugins run on your checkout, conflict hints, a system report and a bypass link (`?pagapress_bypass=1`) that shows the stock WooCommerce checkout.
 
-PagaPress has no licence key, no paid tiers and no kill switch. Nothing phones home.
+Paga has no licence key, no paid tiers and no kill switch. Nothing phones home.
 
 == Installation ==
 
-1. In WordPress, go to **Plugins → Add New**, search for "PagaPress", then install and activate it. WooCommerce must be active.
-2. Open **PagaPress → Modules** and choose the features you want.
-3. Open each module's tab to adjust it. Order bumps, post-purchase offers, promotions, recovery emails, delivery slots and affiliates each have their own screen in the PagaPress menu.
-4. Optional: if your store gets a lot of traffic, set a real server cron job for WordPress so recovery emails are sent on time. **PagaPress → Cart recovery → Health** shows how.
+1. In WordPress, go to **Plugins → Add New**, search for "Paga", then install and activate it. WooCommerce must be active.
+2. Open **Paga → Modules** and choose the features you want.
+3. Open each module's tab to adjust it. Order bumps, post-purchase offers, promotions, recovery emails, delivery slots and affiliates each have their own screen in the Paga menu.
+4. Optional: if your store gets a lot of traffic, set a real server cron job for WordPress so recovery emails are sent on time. **Paga → Cart recovery → Health** shows how.
 
 == Frequently Asked Questions ==
 
 = Does it replace the WooCommerce checkout? =
-No. PagaPress restyles and extends WooCommerce's own checkout and keeps every standard hook, so payment gateways and other checkout plugins keep working. Add `?pagapress_bypass=1` to the checkout URL (as an administrator) to see the stock checkout at any time.
+No. Paga restyles and extends WooCommerce's own checkout and keeps every standard hook, so payment gateways and other checkout plugins keep working. Add `?pagapress_bypass=1` to the checkout URL (as an administrator) to see the stock checkout at any time.
 
 = Does it work with the Checkout block? =
 Yes. Designs, the distraction-free page, order bumps, the side cart, address autocomplete, cart recovery, delivery slots, promotions, the thank-you page and analytics all work on the Checkout block. The multi-step layout and conditional fields need the classic checkout; the Modules screen shows which features support the block.
 
 = Is it compatible with HPOS? =
-Yes. PagaPress declares compatibility with WooCommerce's High-Performance Order Storage and the Cart and Checkout blocks.
+Yes. Paga declares compatibility with WooCommerce's High-Performance Order Storage and the Cart and Checkout blocks.
 
 = Will it slow down my store? =
 Scripts load only on the pages that need them, use plain JavaScript and make no extra calls to your payment gateways. Data is kept in indexed tables and purged on a schedule.
 
 = Does it work with page caching? =
-Yes. Checkout and cart pages are never cached. On cached pages, PagaPress refreshes its security token automatically, and affiliate visits are recorded through an uncached request.
+Yes. Checkout and cart pages are never cached. On cached pages, Paga refreshes its security token automatically, and affiliate visits are recorded through an uncached request.
+
+= I used PagaPress before. How do I move to Paga? =
+PagaPress is the earlier name of this plugin. Install and activate Paga, then deactivate the PagaPress copy and delete it. Settings, orders, statistics and carts are shared, so nothing has to be set up again. While both are active, Paga stays idle and shows a reminder on the Plugins screen. Deleting the old copy keeps your data unless "Delete all data on uninstall" is switched on under Diagnostics.
 
 = Where are translations? =
-`languages/pagapress.pot` is the template. Translations from translate.wordpress.org load automatically.
+`languages/paga.pot` is the template. Translations from translate.wordpress.org load automatically.
 
 == External services ==
 
-PagaPress works without any external service. The features below contact third parties only as described here.
+Paga works without any external service. The features below contact third parties only as described here.
 
 = Photon address search (komoot / OpenStreetMap) =
-Used by the **Address autocomplete** module when the provider is set to "OpenStreetMap via Photon", which is the default. When a shopper types at least 3 characters into the street address field, your server sends the typed text, the selected country and the store language to the Photon server and returns the suggestions. The request is proxied and cached by your site, so the shopper's IP address is not sent. Nothing is sent until the shopper types into that field. You can switch the module off, choose Google instead, or enter your own Photon server.
+Used by the **Address autocomplete** module, which is off until you switch it on, when its provider is set to "OpenStreetMap via Photon" (the module's default provider). When a shopper types at least 3 characters into the street address field, your server sends the typed text, the selected country and the store language to the Photon server, with your site's address in the User-Agent header as Photon's usage policy asks, and returns the suggestions. The request is proxied and cached by your site, so the shopper's IP address is not sent. Nothing is sent until the shopper types into that field. You can switch the module off, choose Google instead, or enter your own Photon server.
 Service: https://photon.komoot.io/ (run by komoot GmbH, using OpenStreetMap data, © OpenStreetMap contributors, ODbL). Terms and privacy: https://www.komoot.com/terms-of-service and https://www.komoot.com/privacy. OpenStreetMap copyright: https://www.openstreetmap.org/copyright
 
 = Google Places API (New) =
@@ -94,7 +97,10 @@ Used only if you enable the SMS channel in **Cart recovery** and enter your Twil
 Terms: https://www.twilio.com/en-us/legal/tos. Privacy: https://www.twilio.com/en-us/legal/privacy
 
 = Webhooks (URLs you configure) =
-Used only if you add webhook URLs in **Cart recovery**. Your server sends cart events (abandoned, recovered, lost, message sent) to those URLs, including the cart contents, totals and the shopper's email, signed with HMAC-SHA256. The receiving service is chosen and controlled by you, for example Zapier, Make or n8n.
+Used only if you add webhook URLs in **Cart recovery**. Your server sends cart events (abandoned, recovered, lost, message sent) to those URLs, including the cart contents, totals, the shopper's email and phone number if given, and your site's address in the User-Agent header, signed with HMAC-SHA256. The receiving service is chosen and controlled by you, for example Zapier, Make or n8n.
+
+= Google Analytics 4 (data layer only) =
+Off by default. If you switch on "Push GA4 ecommerce events" in **Analytics**, Paga adds checkout and purchase events (products, prices, order total, currency, order number) to the page's `window.dataLayer`. Paga does not load any Google script and sends nothing itself: the events reach Google only if your site already runs Google Tag Manager or the Google tag. Terms: https://marketingplatform.google.com/about/analytics/terms/us/. Privacy: https://policies.google.com/privacy
 
 = DNS lookups =
 * If you enable "Check that the email domain can receive mail" (off by default), your server does a DNS MX lookup of the domain part of the shopper's email address through its own DNS resolver.
@@ -111,6 +117,10 @@ Used only if you add webhook URLs in **Cart recovery**. Your server sends cart e
 
 == Changelog ==
 
+= 1.4.0 =
+* Renamed to Paga for the WordPress.org plugin directory (slug and text domain `paga`). Settings, orders and data carry over unchanged. The website stays at pagapress.com.
+* Security and coding-standards fixes from a WordPress.org guideline review.
+
 = 1.3.0 =
 * New: Delivery & pickup calendar. A month view shows the deliveries and pickups booked on each day, with closed days and holidays marked.
 * New: day view with every order of the day (time, method, customer, phone, address, items, status), a pick list that adds up the products to prepare, a print button and a CSV export for the day or the month.
@@ -119,7 +129,7 @@ Used only if you add webhook URLs in **Cart recovery**. Your server sends cart e
 * Improved: the 14-day slot capacity table can be moved to earlier and later dates.
 
 = 1.2.0 =
-* New: PagaPress is free and open source with no paid version. A "Support" link on the Plugins screen and the Overview page leads to the project's donation page.
+* New: Paga is free and open source with no paid version. A "Support" link on the Plugins screen and the Overview page leads to the project's donation page.
 * New: Checkout protection module. It limits repeated payment attempts, locks out card-testing bots and can require a checkout token.
 * New: grouped admin menu with a page per tool, an Overview page with alerts, and statistics for every tool (order bumps, after-purchase offers, promotions, cart recovery, affiliates).
 * New: ready-made templates and a live preview for order bumps, recovery emails and promotions.
@@ -140,6 +150,9 @@ Used only if you add webhook URLs in **Cart recovery**. Your server sends cart e
 * First release: checkout designs and layouts, field editor, address autocomplete, order bumps, side cart, post-purchase offers, cart recovery, analytics and diagnostics.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+PagaPress is now called Paga. Your settings and data are kept.
 
 = 1.3.0 =
 Adds a delivery calendar with a day view, pick list and CSV export, and lets you change an order's delivery date on the order screen.

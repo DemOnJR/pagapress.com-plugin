@@ -40,7 +40,7 @@ final class SourceResolver {
 	 *   'abspath'      => ABSPATH,
 	 *   'plugin_names' => [folder or file slug => human name],
 	 *   'theme_names'  => [stylesheet => human name],
-	 *   'self'         => plugin folder of PagaPress (e.g. 'pagapress'),
+	 *   'self'         => plugin folder of this plugin (e.g. 'paga'),
 	 * ].
 	 */
 	public function __construct( array $roots ) {

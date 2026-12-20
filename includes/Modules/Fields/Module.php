@@ -40,11 +40,11 @@ class Module extends AbstractModule {
 	}
 
 	public function title(): string {
-		return __( 'Checkout fields', 'pagapress' );
+		return __( 'Checkout fields', 'paga' );
 	}
 
 	public function description(): string {
-		return __( 'Edit, reorder, hide and add checkout fields with conditional logic. Fields from other plugins are kept unless you hide them.', 'pagapress' );
+		return __( 'Edit, reorder, hide and add checkout fields with conditional logic. Fields from other plugins are kept unless you hide them.', 'paga' );
 	}
 
 	public function block_support(): string {
@@ -65,21 +65,21 @@ class Module extends AbstractModule {
 
 	public function fields(): array {
 		return array(
-			array( 'type' => 'heading', 'label' => __( 'Field editor', 'pagapress' ), 'help' => sprintf( /* translators: %s: link */ __( 'Edit fields on the <a href="%s">Checkout fields</a> screen.', 'pagapress' ), esc_url( admin_url( 'admin.php?page=pagapress-fields' ) ) ) ),
-			array( 'key' => 'show_admin', 'type' => 'checkbox', 'label' => __( 'Show custom field values on the admin order screen', 'pagapress' ) ),
-			array( 'key' => 'show_email', 'type' => 'checkbox', 'label' => __( 'Show custom field values in order emails', 'pagapress' ) ),
-			array( 'key' => 'show_thankyou', 'type' => 'checkbox', 'label' => __( 'Show custom field values on the thank-you / order details page', 'pagapress' ) ),
-			array( 'key' => 'apply_account', 'type' => 'checkbox', 'label' => __( 'Also apply billing/shipping changes to My Account address forms', 'pagapress' ) ),
-			array( 'key' => 'block_register', 'type' => 'checkbox', 'label' => __( 'Register custom fields on the Checkout block', 'pagapress' ), 'help' => __( 'Uses WooCommerce\'s additional checkout fields API (WooCommerce 8.9+). Display rules follow there from WooCommerce 9.9, except rules on cart categories. Width is not supported, and values are stored and shown by WooCommerce itself.', 'pagapress' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Field editor', 'paga' ), 'help' => sprintf( /* translators: %s: link */ __( 'Edit fields on the <a href="%s">Checkout fields</a> screen.', 'paga' ), esc_url( admin_url( 'admin.php?page=pagapress-fields' ) ) ) ),
+			array( 'key' => 'show_admin', 'type' => 'checkbox', 'label' => __( 'Show custom field values on the admin order screen', 'paga' ) ),
+			array( 'key' => 'show_email', 'type' => 'checkbox', 'label' => __( 'Show custom field values in order emails', 'paga' ) ),
+			array( 'key' => 'show_thankyou', 'type' => 'checkbox', 'label' => __( 'Show custom field values on the thank-you / order details page', 'paga' ) ),
+			array( 'key' => 'apply_account', 'type' => 'checkbox', 'label' => __( 'Also apply billing/shipping changes to My Account address forms', 'paga' ) ),
+			array( 'key' => 'block_register', 'type' => 'checkbox', 'label' => __( 'Register custom fields on the Checkout block', 'paga' ), 'help' => __( 'Uses WooCommerce\'s additional checkout fields API (WooCommerce 8.9+). Display rules follow there from WooCommerce 9.9, except rules on cart categories. Width is not supported, and values are stored and shown by WooCommerce itself.', 'paga' ) ),
 			array(
 				'key'     => 'express_mode',
 				'type'    => 'select',
-				'label'   => __( 'Express pay (Apple Pay, Google Pay) and required custom fields', 'pagapress' ),
+				'label'   => __( 'Express pay (Apple Pay, Google Pay) and required custom fields', 'paga' ),
 				'options' => array(
-					Express::MODE_COLLECT => __( 'Let the order through and ask for the answers after payment', 'pagapress' ),
-					Express::MODE_STRICT  => __( 'Keep the fields required (express payments fail when they are empty)', 'pagapress' ),
+					Express::MODE_COLLECT => __( 'Let the order through and ask for the answers after payment', 'paga' ),
+					Express::MODE_STRICT  => __( 'Keep the fields required (express payments fail when they are empty)', 'paga' ),
 				),
-				'help'    => __( 'Express buttons pay from the wallet\'s own sheet and cannot show your custom fields. With the first choice the customer is asked on the order confirmation page, and the order is flagged until they answer.', 'pagapress' ),
+				'help'    => __( 'Express buttons pay from the wallet\'s own sheet and cannot show your custom fields. With the first choice the customer is asked on the order confirmation page, and the order is flagged until they answer.', 'paga' ),
 			),
 		);
 	}
@@ -88,7 +88,7 @@ class Module extends AbstractModule {
 		return array(
 			array(
 				'slug'   => 'pagapress-fields',
-				'title'  => __( 'Checkout fields', 'pagapress' ),
+				'title'  => __( 'Checkout fields', 'paga' ),
 				'render' => array( $this, 'render_admin_page' ),
 			),
 		);
@@ -397,7 +397,7 @@ class Module extends AbstractModule {
 			}
 			if ( $bad ) {
 				/* translators: %s: field label. */
-				$errors->add( $key . '_validation', sprintf( __( '%s is not valid.', 'pagapress' ), $label ), array( 'id' => $key ) );
+				$errors->add( $key . '_validation', sprintf( __( '%s is not valid.', 'paga' ), $label ), array( 'id' => $key ) );
 			}
 		}
 	}
@@ -447,7 +447,7 @@ class Module extends AbstractModule {
 		return array(
 			'label'         => (string) ( $e['label'] ?? ( $e['key'] ?? '' ) ),
 			'value'         => $value,
-			'display'       => FieldConfig::display_value( $e, $value, __( 'Yes', 'pagapress' ), __( 'No', 'pagapress' ) ),
+			'display'       => FieldConfig::display_value( $e, $value, __( 'Yes', 'paga' ), __( 'No', 'paga' ) ),
 			'type'          => (string) ( $e['type'] ?? 'text' ),
 			'section'       => $e['section'],
 			'show_admin'    => ! empty( $e['show_admin'] ),
@@ -559,7 +559,7 @@ class Module extends AbstractModule {
 		$todo   = $this->missing_entries( $order );
 		if ( ! $todo ) {
 			if ( 'saved' === $status ) {
-				echo '<p class="woocommerce-message" role="status">' . esc_html__( 'Thank you. Your details are saved with your order.', 'pagapress' ) . '</p>';
+				echo '<p class="woocommerce-message" role="status">' . esc_html__( 'Thank you. Your details are saved with your order.', 'paga' ) . '</p>';
 			}
 			return;
 		}
@@ -590,7 +590,7 @@ class Module extends AbstractModule {
 		$nonce    = isset( $_POST['pagapress_fields_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['pagapress_fields_nonce'] ) ) : '';
 		$order    = $order_id && function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : null;
 		if ( ! $order || '' === $key || ! hash_equals( (string) $order->get_order_key(), $key ) || ! wp_verify_nonce( $nonce, 'pagapress_fields_complete_' . $order_id ) ) {
-			wp_die( esc_html__( 'This form has expired. Please open your order confirmation again.', 'pagapress' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'This form has expired. Please open your order confirmation again.', 'paga' ), '', array( 'response' => 403 ) );
 		}
 		$snap  = $order->get_meta( self::META_SNAP );
 		$snap  = is_array( $snap ) ? $snap : array();
@@ -617,7 +617,7 @@ class Module extends AbstractModule {
 		$order->save();
 		if ( $added ) {
 			/* translators: %s: list of "label: value" */
-			$order->add_order_note( sprintf( __( 'The customer added details after paying with an express button. %s', 'pagapress' ), implode( '; ', $added ) ) );
+			$order->add_order_note( sprintf( __( 'The customer added details after paying with an express button. %s', 'paga' ), implode( '; ', $added ) ) );
 			/**
 			 * The customer answered checkout fields after an express payment.
 			 *
@@ -642,9 +642,9 @@ class Module extends AbstractModule {
 			return;
 		}
 		$labels = Express::required_labels( array_map( static function ( $e ) { return array_merge( $e, array( 'required' => true ) ); }, $todo ) );
-		echo '<div class="form-field form-field-wide pagapress-order-fields pagapress-order-fields--missing"><p><strong>' . esc_html__( 'Missing checkout details', 'pagapress' ) . '</strong><br />';
+		echo '<div class="form-field form-field-wide pagapress-order-fields pagapress-order-fields--missing"><p><strong>' . esc_html__( 'Missing checkout details', 'paga' ) . '</strong><br />';
 		/* translators: %s: list of field labels */
-		echo esc_html( sprintf( __( 'Paid with an express button, which skips custom fields. Not answered yet: %s. The customer is asked on the order confirmation page.', 'pagapress' ), implode( ', ', $labels ) ) );
+		echo esc_html( sprintf( __( 'Paid with an express button, which skips custom fields. Not answered yet: %s. The customer is asked on the order confirmation page.', 'paga' ), implode( ', ', $labels ) ) );
 		echo '</p></div>';
 	}
 
@@ -725,7 +725,7 @@ class Module extends AbstractModule {
 		if ( ! $values ) {
 			return;
 		}
-		echo '<div class="form-field form-field-wide pagapress-order-fields"><h3>' . esc_html__( 'Additional checkout fields', 'pagapress' ) . '</h3>';
+		echo '<div class="form-field form-field-wide pagapress-order-fields"><h3>' . esc_html__( 'Additional checkout fields', 'paga' ) . '</h3>';
 		$this->print_dl( $values );
 		echo '</div>';
 	}
@@ -915,7 +915,7 @@ class Module extends AbstractModule {
 						}
 						$ok = 'email' === $type ? is_email( $value ) : ( 'number' === $type ? is_numeric( str_replace( ',', '.', (string) $value ) ) : (bool) preg_match( '/^[0-9+()\-\s\.\/#]+$/', (string) $value ) );
 						/* translators: %s: field label. */
-						return $ok ? true : new \WP_Error( 'pagapress_invalid_' . $type, sprintf( __( '%s is not valid.', 'pagapress' ), $e['label'] ?? '' ) );
+						return $ok ? true : new \WP_Error( 'pagapress_invalid_' . $type, sprintf( __( '%s is not valid.', 'paga' ), $e['label'] ?? '' ) );
 					};
 				}
 			}
@@ -939,7 +939,7 @@ class Module extends AbstractModule {
 				woocommerce_register_additional_checkout_field( $args );
 			} catch ( \Throwable $ex ) {
 				if ( function_exists( 'wc_get_logger' ) ) {
-					wc_get_logger()->warning( 'PagaPress: could not register block field ' . $key . ': ' . $ex->getMessage(), array( 'source' => 'pagapress' ) );
+					wc_get_logger()->warning( 'Paga: could not register block field ' . $key . ': ' . $ex->getMessage(), array( 'source' => 'pagapress' ) );
 				}
 			}
 		}
@@ -1003,13 +1003,13 @@ class Module extends AbstractModule {
 					'order_comments' => array(
 						'type'        => 'textarea',
 						'class'       => array( 'notes' ),
-						'label'       => __( 'Order notes', 'pagapress' ),
-						'placeholder' => esc_attr__( 'Notes about your order, e.g. special notes for delivery.', 'pagapress' ),
+						'label'       => __( 'Order notes', 'paga' ),
+						'placeholder' => esc_attr__( 'Notes about your order, e.g. special notes for delivery.', 'paga' ),
 						'priority'    => 10,
 					),
 				),
 			);
-			$all = apply_filters( 'woocommerce_checkout_fields', $all );
+			$all = apply_filters( 'woocommerce_checkout_fields', $all ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
 		} catch ( \Throwable $e ) {
 			$all = isset( $all ) && is_array( $all ) ? $all : array();
 		}
@@ -1063,70 +1063,70 @@ class Module extends AbstractModule {
 				'countries' => $countries,
 				'blockApi'  => function_exists( 'woocommerce_register_additional_checkout_field' ),
 				'i18n'      => array(
-					'billing'        => __( 'Billing', 'pagapress' ),
-					'shipping'       => __( 'Shipping', 'pagapress' ),
-					'order'          => __( 'Additional / order', 'pagapress' ),
-					'label'          => __( 'Label', 'pagapress' ),
-					'placeholder'    => __( 'Placeholder', 'pagapress' ),
-					'required'       => __( 'Required', 'pagapress' ),
-					'width'          => __( 'Width', 'pagapress' ),
-					'full'           => __( 'Full', 'pagapress' ),
-					'half'           => __( 'Half', 'pagapress' ),
-					'hide'           => __( 'Hide', 'pagapress' ),
-					'type'           => __( 'Type', 'pagapress' ),
-					'options'        => __( 'Options (one per line, value|Label)', 'pagapress' ),
-					'default'        => __( 'Default value', 'pagapress' ),
-					'moveUp'         => __( 'Move up', 'pagapress' ),
-					'moveDown'       => __( 'Move down', 'pagapress' ),
-					'drag'           => __( 'Drag to reorder', 'pagapress' ),
-					'settings'       => __( 'Settings', 'pagapress' ),
-					'remove'         => __( 'Delete field', 'pagapress' ),
-					'confirmRemove'  => __( 'Delete this custom field? Values already saved on orders are kept.', 'pagapress' ),
-					'addField'       => __( 'Add custom field', 'pagapress' ),
-					'newLabel'       => __( 'New field label', 'pagapress' ),
-					'add'            => __( 'Add field', 'pagapress' ),
+					'billing'        => __( 'Billing', 'paga' ),
+					'shipping'       => __( 'Shipping', 'paga' ),
+					'order'          => __( 'Additional / order', 'paga' ),
+					'label'          => __( 'Label', 'paga' ),
+					'placeholder'    => __( 'Placeholder', 'paga' ),
+					'required'       => __( 'Required', 'paga' ),
+					'width'          => __( 'Width', 'paga' ),
+					'full'           => __( 'Full', 'paga' ),
+					'half'           => __( 'Half', 'paga' ),
+					'hide'           => __( 'Hide', 'paga' ),
+					'type'           => __( 'Type', 'paga' ),
+					'options'        => __( 'Options (one per line, value|Label)', 'paga' ),
+					'default'        => __( 'Default value', 'paga' ),
+					'moveUp'         => __( 'Move up', 'paga' ),
+					'moveDown'       => __( 'Move down', 'paga' ),
+					'drag'           => __( 'Drag to reorder', 'paga' ),
+					'settings'       => __( 'Settings', 'paga' ),
+					'remove'         => __( 'Delete field', 'paga' ),
+					'confirmRemove'  => __( 'Delete this custom field? Values already saved on orders are kept.', 'paga' ),
+					'addField'       => __( 'Add custom field', 'paga' ),
+					'newLabel'       => __( 'New field label', 'paga' ),
+					'add'            => __( 'Add field', 'paga' ),
 					/* translators: 1: field label, 2: position, 3: total. */
-					'moved'          => __( '%1$s moved to position %2$s of %3$s', 'pagapress' ),
+					'moved'          => __( '%1$s moved to position %2$s of %3$s', 'paga' ),
 					/* translators: %s: field label. */
-					'added'          => __( '%s added at the end of the list.', 'pagapress' ),
-					'conditions'     => __( 'Conditional display', 'pagapress' ),
-					'condHelp'       => __( 'Show this field only when the rules match. Hidden fields are never required.', 'pagapress' ),
-					'matchAll'       => __( 'All rules match', 'pagapress' ),
-					'matchAny'       => __( 'Any rule matches', 'pagapress' ),
-					'addRule'        => __( 'Add rule', 'pagapress' ),
-					'removeRule'     => __( 'Remove rule', 'pagapress' ),
-					'ruleType'       => __( 'Rule type', 'pagapress' ),
-					'ruleField'      => __( 'Field', 'pagapress' ),
-					'ruleOperator'   => __( 'Operator', 'pagapress' ),
-					'ruleValue'      => __( 'Value', 'pagapress' ),
-					'tField'         => __( 'Another field', 'pagapress' ),
-					'tCountry'       => __( 'Country', 'pagapress' ),
-					'tProduct'       => __( 'Cart contains product', 'pagapress' ),
-					'tCategory'      => __( 'Cart contains category', 'pagapress' ),
-					'tSubtotal'      => __( 'Cart subtotal', 'pagapress' ),
-					'equals'         => __( 'equals', 'pagapress' ),
-					'not_equals'     => __( 'does not equal', 'pagapress' ),
-					'empty'          => __( 'is empty', 'pagapress' ),
-					'not_empty'      => __( 'is not empty', 'pagapress' ),
-					'in'             => __( 'is one of', 'pagapress' ),
-					'not_in'         => __( 'is not one of', 'pagapress' ),
-					'contains'       => __( 'contains', 'pagapress' ),
-					'not_contains'   => __( 'does not contain', 'pagapress' ),
-					'gte'            => __( 'is at least', 'pagapress' ),
-					'lt'             => __( 'is less than', 'pagapress' ),
-					'countryHint'    => __( 'Country codes, comma separated (e.g. DE, AT)', 'pagapress' ),
-					'idsHint'        => __( 'IDs, comma separated', 'pagapress' ),
-					'showAdmin'      => __( 'Show on admin order screen', 'pagapress' ),
-					'showEmail'      => __( 'Show in emails', 'pagapress' ),
-					'showThankyou'   => __( 'Show on thank-you page', 'pagapress' ),
-					'blockField'     => __( 'Also add to the Checkout block', 'pagapress' ),
-					'core'           => __( 'WooCommerce', 'pagapress' ),
-					'plugin'         => __( 'Other plugin', 'pagapress' ),
-					'custom'         => __( 'Custom', 'pagapress' ),
-					'protected'      => __( 'Required by WooCommerce, cannot be hidden', 'pagapress' ),
-					'hiddenBadge'    => __( 'hidden', 'pagapress' ),
-					'conditionalBadge' => __( 'conditional', 'pagapress' ),
-					'fieldsList'     => __( 'Fields', 'pagapress' ),
+					'added'          => __( '%s added at the end of the list.', 'paga' ),
+					'conditions'     => __( 'Conditional display', 'paga' ),
+					'condHelp'       => __( 'Show this field only when the rules match. Hidden fields are never required.', 'paga' ),
+					'matchAll'       => __( 'All rules match', 'paga' ),
+					'matchAny'       => __( 'Any rule matches', 'paga' ),
+					'addRule'        => __( 'Add rule', 'paga' ),
+					'removeRule'     => __( 'Remove rule', 'paga' ),
+					'ruleType'       => __( 'Rule type', 'paga' ),
+					'ruleField'      => __( 'Field', 'paga' ),
+					'ruleOperator'   => __( 'Operator', 'paga' ),
+					'ruleValue'      => __( 'Value', 'paga' ),
+					'tField'         => __( 'Another field', 'paga' ),
+					'tCountry'       => __( 'Country', 'paga' ),
+					'tProduct'       => __( 'Cart contains product', 'paga' ),
+					'tCategory'      => __( 'Cart contains category', 'paga' ),
+					'tSubtotal'      => __( 'Cart subtotal', 'paga' ),
+					'equals'         => __( 'equals', 'paga' ),
+					'not_equals'     => __( 'does not equal', 'paga' ),
+					'empty'          => __( 'is empty', 'paga' ),
+					'not_empty'      => __( 'is not empty', 'paga' ),
+					'in'             => __( 'is one of', 'paga' ),
+					'not_in'         => __( 'is not one of', 'paga' ),
+					'contains'       => __( 'contains', 'paga' ),
+					'not_contains'   => __( 'does not contain', 'paga' ),
+					'gte'            => __( 'is at least', 'paga' ),
+					'lt'             => __( 'is less than', 'paga' ),
+					'countryHint'    => __( 'Country codes, comma separated (e.g. DE, AT)', 'paga' ),
+					'idsHint'        => __( 'IDs, comma separated', 'paga' ),
+					'showAdmin'      => __( 'Show on admin order screen', 'paga' ),
+					'showEmail'      => __( 'Show in emails', 'paga' ),
+					'showThankyou'   => __( 'Show on thank-you page', 'paga' ),
+					'blockField'     => __( 'Also add to the Checkout block', 'paga' ),
+					'core'           => __( 'WooCommerce', 'paga' ),
+					'plugin'         => __( 'Other plugin', 'paga' ),
+					'custom'         => __( 'Custom', 'paga' ),
+					'protected'      => __( 'Required by WooCommerce, cannot be hidden', 'paga' ),
+					'hiddenBadge'    => __( 'hidden', 'paga' ),
+					'conditionalBadge' => __( 'conditional', 'paga' ),
+					'fieldsList'     => __( 'Fields', 'paga' ),
 				),
 			)
 		);
@@ -1151,7 +1151,7 @@ class Module extends AbstractModule {
 
 	public function handle_save(): void {
 		if ( ! current_user_can( Admin::CAP ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'pagapress' ) );
+			wp_die( esc_html__( 'Not allowed.', 'paga' ) );
 		}
 		check_admin_referer( 'pagapress_save_fields' );
 		if ( ! empty( $_POST['pagapress_fields_reset'] ) ) {

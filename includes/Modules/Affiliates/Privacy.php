@@ -27,7 +27,7 @@ final class Privacy {
 
 	public function register_exporter( array $exporters ): array {
 		$exporters['pagapress-affiliates'] = array(
-			'exporter_friendly_name' => __( 'PagaPress affiliate account', 'pagapress' ),
+			'exporter_friendly_name' => __( 'Paga affiliate account', 'paga' ),
 			'callback'               => array( $this, 'export' ),
 		);
 		return $exporters;
@@ -35,7 +35,7 @@ final class Privacy {
 
 	public function register_eraser( array $erasers ): array {
 		$erasers['pagapress-affiliates'] = array(
-			'eraser_friendly_name' => __( 'PagaPress affiliate account', 'pagapress' ),
+			'eraser_friendly_name' => __( 'Paga affiliate account', 'paga' ),
 			'callback'             => array( $this, 'erase' ),
 		);
 		return $erasers;
@@ -54,40 +54,40 @@ final class Privacy {
 		$data   = array();
 		$data[] = array(
 			'group_id'    => 'pagapress-affiliate',
-			'group_label' => __( 'Affiliate account', 'pagapress' ),
+			'group_label' => __( 'Affiliate account', 'paga' ),
 			'item_id'     => 'pagapress-affiliate-' . (int) $aff['id'],
 			'data'        => array(
-				array( 'name' => __( 'Referral slug', 'pagapress' ), 'value' => (string) $aff['slug'] ),
-				array( 'name' => __( 'Status', 'pagapress' ), 'value' => (string) $aff['status'] ),
-				array( 'name' => __( 'Payout email', 'pagapress' ), 'value' => (string) $aff['payout_email'] ),
-				array( 'name' => __( 'Website', 'pagapress' ), 'value' => (string) $aff['website'] ),
-				array( 'name' => __( 'Promotion', 'pagapress' ), 'value' => (string) $aff['promotion'] ),
-				array( 'name' => __( 'Terms accepted', 'pagapress' ), 'value' => trim( (string) $aff['terms_version'] . ' ' . (string) $aff['terms_accepted_at'] ) ),
-				array( 'name' => __( 'Joined', 'pagapress' ), 'value' => (string) $aff['created_at'] . ' UTC' ),
+				array( 'name' => __( 'Referral slug', 'paga' ), 'value' => (string) $aff['slug'] ),
+				array( 'name' => __( 'Status', 'paga' ), 'value' => (string) $aff['status'] ),
+				array( 'name' => __( 'Payout email', 'paga' ), 'value' => (string) $aff['payout_email'] ),
+				array( 'name' => __( 'Website', 'paga' ), 'value' => (string) $aff['website'] ),
+				array( 'name' => __( 'Promotion', 'paga' ), 'value' => (string) $aff['promotion'] ),
+				array( 'name' => __( 'Terms accepted', 'paga' ), 'value' => trim( (string) $aff['terms_version'] . ' ' . (string) $aff['terms_accepted_at'] ) ),
+				array( 'name' => __( 'Joined', 'paga' ), 'value' => (string) $aff['created_at'] . ' UTC' ),
 			),
 		);
 		foreach ( $this->s->repo()->list_referrals( array( 'affiliate_id' => (int) $aff['id'] ), 500 ) as $r ) {
 			$data[] = array(
 				'group_id'    => 'pagapress-affiliate-commissions',
-				'group_label' => __( 'Affiliate commissions', 'pagapress' ),
+				'group_label' => __( 'Affiliate commissions', 'paga' ),
 				'item_id'     => 'pagapress-aff-ref-' . (int) $r['id'],
 				'data'        => array(
-					array( 'name' => __( 'Date', 'pagapress' ), 'value' => (string) $r['created_at'] . ' UTC' ),
-					array( 'name' => __( 'Commission', 'pagapress' ), 'value' => (string) $r['amount'] . ' ' . (string) $r['currency'] ),
-					array( 'name' => __( 'Status', 'pagapress' ), 'value' => (string) $r['status'] ),
+					array( 'name' => __( 'Date', 'paga' ), 'value' => (string) $r['created_at'] . ' UTC' ),
+					array( 'name' => __( 'Commission', 'paga' ), 'value' => (string) $r['amount'] . ' ' . (string) $r['currency'] ),
+					array( 'name' => __( 'Status', 'paga' ), 'value' => (string) $r['status'] ),
 				),
 			);
 		}
 		foreach ( $this->s->repo()->payouts_for_affiliate( (int) $aff['id'], 500 ) as $p ) {
 			$data[] = array(
 				'group_id'    => 'pagapress-affiliate-payouts',
-				'group_label' => __( 'Affiliate payouts', 'pagapress' ),
+				'group_label' => __( 'Affiliate payouts', 'paga' ),
 				'item_id'     => 'pagapress-aff-payout-' . (int) $p['id'],
 				'data'        => array(
-					array( 'name' => __( 'Date', 'pagapress' ), 'value' => (string) $p['created_at'] . ' UTC' ),
-					array( 'name' => __( 'Amount', 'pagapress' ), 'value' => (string) $p['amount'] . ' ' . (string) $p['currency'] ),
-					array( 'name' => __( 'Method', 'pagapress' ), 'value' => (string) $p['method'] ),
-					array( 'name' => __( 'Sent to', 'pagapress' ), 'value' => (string) $p['email'] ),
+					array( 'name' => __( 'Date', 'paga' ), 'value' => (string) $p['created_at'] . ' UTC' ),
+					array( 'name' => __( 'Amount', 'paga' ), 'value' => (string) $p['amount'] . ' ' . (string) $p['currency'] ),
+					array( 'name' => __( 'Method', 'paga' ), 'value' => (string) $p['method'] ),
+					array( 'name' => __( 'Sent to', 'paga' ), 'value' => (string) $p['email'] ),
 				),
 			);
 		}
@@ -121,7 +121,7 @@ final class Privacy {
 		return array(
 			'items_removed'  => true,
 			'items_retained' => true,
-			'messages'       => array( __( 'Affiliate commission and payout records were kept (anonymised) as financial records.', 'pagapress' ) ),
+			'messages'       => array( __( 'Affiliate commission and payout records were kept (anonymised) as financial records.', 'paga' ) ),
 			'done'           => true,
 		);
 	}
@@ -131,8 +131,8 @@ final class Privacy {
 			return;
 		}
 		wp_add_privacy_policy_content(
-			__( 'PagaPress – Affiliates', 'pagapress' ),
-			'<p>' . esc_html__( 'When you arrive through an affiliate link we store a first-party cookie (pagapress_aff) for the configured number of days to credit the affiliate who referred you. We record the visit with a keyed hash of your IP address and browser (never the raw values); raw visits are deleted after the retention period and only daily totals are kept. Affiliates never see your name, email or address, only the order date and amount.', 'pagapress' ) . '</p>'
+			__( 'Paga – Affiliates', 'paga' ),
+			'<p>' . esc_html__( 'When you arrive through an affiliate link we store a first-party cookie (pagapress_aff) for the configured number of days to credit the affiliate who referred you. We record the visit with a keyed hash of your IP address and browser (never the raw values); raw visits are deleted after the retention period and only daily totals are kept. Affiliates never see your name, email or address, only the order date and amount.', 'paga' ) . '</p>'
 		);
 	}
 }

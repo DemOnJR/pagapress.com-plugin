@@ -28,11 +28,11 @@ class Module extends AbstractModule {
 	}
 
 	public function title(): string {
-		return __( 'Checkout design & layout', 'pagapress' );
+		return __( 'Checkout design & layout', 'paga' );
 	}
 
 	public function description(): string {
-		return __( 'Accessible skins, a distraction-free focus shell, one-page or multi-step layouts, trust badges and inline validation. Keeps every WooCommerce hook so gateways and shipping plugins keep working.', 'pagapress' );
+		return __( 'Accessible skins, a distraction-free focus shell, one-page or multi-step layouts, trust badges and inline validation. Keeps every WooCommerce hook so gateways and shipping plugins keep working.', 'paga' );
 	}
 
 	public function block_support(): string {
@@ -49,7 +49,7 @@ class Module extends AbstractModule {
 			'custom_css'        => '',
 			'focus_shell'       => false,
 			'shell_pages'       => array( 'checkout', 'thankyou', 'order-pay' ),
-			'secure_text'       => __( 'Secure checkout', 'pagapress' ),
+			'secure_text'       => __( 'Secure checkout', 'paga' ),
 			'back_to_cart'      => true,
 			'footer_text'       => '',
 			'layout'            => 'one-page',
@@ -57,35 +57,35 @@ class Module extends AbstractModule {
 			'mobile_summary'    => true,
 			'coupon'            => 'default',
 			'inline_validation' => true,
-			'express_heading'   => __( 'Express checkout', 'pagapress' ),
+			'express_heading'   => __( 'Express checkout', 'paga' ),
 			'trust_badges'      => array( 'secure', 'returns' ),
 			'guarantee_html'    => '',
 		);
 	}
 
 	public function fields(): array {
-		$block_note = ' ' . __( '(Classic checkout only.)', 'pagapress' );
+		$block_note = ' ' . __( '(Classic checkout only.)', 'paga' );
 		return array(
-			array( 'type' => 'heading', 'label' => __( 'Appearance', 'pagapress' ), 'help' => __( 'Skins are colour/spacing themes built on CSS variables. All five pass WCAG AA contrast. They apply to the classic and the block checkout.', 'pagapress' ) ),
-			array( 'key' => 'skin', 'type' => 'select', 'label' => __( 'Skin', 'pagapress' ), 'options' => Skins::options() ),
-			array( 'key' => 'logo', 'type' => 'url', 'label' => __( 'Logo URL', 'pagapress' ), 'help' => __( 'Shown in the focus shell header. Leave empty to use the theme custom logo or the site name.', 'pagapress' ) ),
-			array( 'key' => 'primary_color', 'type' => 'color', 'label' => __( 'Primary colour', 'pagapress' ), 'help' => __( 'Optional. Button text colour is chosen automatically for contrast, and link colour is adjusted to stay readable.', 'pagapress' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Appearance', 'paga' ), 'help' => __( 'Skins are colour/spacing themes built on CSS variables. All five pass WCAG AA contrast. They apply to the classic and the block checkout.', 'paga' ) ),
+			array( 'key' => 'skin', 'type' => 'select', 'label' => __( 'Skin', 'paga' ), 'options' => Skins::options() ),
+			array( 'key' => 'logo', 'type' => 'url', 'label' => __( 'Logo URL', 'paga' ), 'help' => __( 'Shown in the focus shell header. Leave empty to use the theme custom logo or the site name.', 'paga' ) ),
+			array( 'key' => 'primary_color', 'type' => 'color', 'label' => __( 'Primary colour', 'paga' ), 'help' => __( 'Optional. Button text colour is chosen automatically for contrast, and link colour is adjusted to stay readable.', 'paga' ) ),
 			array(
 				'key'     => 'font',
 				'type'    => 'select',
-				'label'   => __( 'Font', 'pagapress' ),
+				'label'   => __( 'Font', 'paga' ),
 				'options' => array(
-					'inherit' => __( 'Inherit from theme', 'pagapress' ),
-					'system'  => __( 'System UI (fast, no download)', 'pagapress' ),
-					'serif'   => __( 'Serif', 'pagapress' ),
+					'inherit' => __( 'Inherit from theme', 'paga' ),
+					'system'  => __( 'System UI (fast, no download)', 'paga' ),
+					'serif'   => __( 'Serif', 'paga' ),
 				),
 			),
 			array(
 				'key'     => 'radius',
 				'type'    => 'select',
-				'label'   => __( 'Corner radius', 'pagapress' ),
+				'label'   => __( 'Corner radius', 'paga' ),
 				'options' => array(
-					''   => __( 'Skin default', 'pagapress' ),
+					''   => __( 'Skin default', 'paga' ),
 					'0'  => '0 px',
 					'4'  => '4 px',
 					'8'  => '8 px',
@@ -93,71 +93,71 @@ class Module extends AbstractModule {
 					'20' => '20 px',
 				),
 			),
-			array( 'key' => 'custom_css', 'type' => 'code', 'label' => __( 'Custom CSS', 'pagapress' ), 'help' => __( 'Loaded only on checkout, thank-you and order-pay pages.', 'pagapress' ) ),
+			array( 'key' => 'custom_css', 'type' => 'code', 'label' => __( 'Custom CSS', 'paga' ), 'help' => __( 'Loaded only on checkout, thank-you and order-pay pages.', 'paga' ) ),
 
-			array( 'type' => 'heading', 'label' => __( 'Focus shell', 'pagapress' ), 'help' => __( 'A distraction-free page: your logo, a secure badge and a back-to-cart link instead of the theme header and footer. wp_head() and wp_footer() still run, so tracking, chat and gateway scripts keep working.', 'pagapress' ) ),
-			array( 'key' => 'focus_shell', 'type' => 'checkbox', 'label' => __( 'Enable focus shell', 'pagapress' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Focus shell', 'paga' ), 'help' => __( 'A distraction-free page: your logo, a secure badge and a back-to-cart link instead of the theme header and footer. wp_head() and wp_footer() still run, so tracking, chat and gateway scripts keep working.', 'paga' ) ),
+			array( 'key' => 'focus_shell', 'type' => 'checkbox', 'label' => __( 'Enable focus shell', 'paga' ) ),
 			array(
 				'key'     => 'shell_pages',
 				'type'    => 'multiselect',
-				'label'   => __( 'Use the shell on', 'pagapress' ),
+				'label'   => __( 'Use the shell on', 'paga' ),
 				'options' => array(
-					'checkout'  => __( 'Checkout', 'pagapress' ),
-					'thankyou'  => __( 'Thank-you page', 'pagapress' ),
-					'order-pay' => __( 'Order pay page', 'pagapress' ),
+					'checkout'  => __( 'Checkout', 'paga' ),
+					'thankyou'  => __( 'Thank-you page', 'paga' ),
+					'order-pay' => __( 'Order pay page', 'paga' ),
 				),
 			),
-			array( 'key' => 'secure_text', 'type' => 'text', 'label' => __( 'Secure badge text', 'pagapress' ) ),
-			array( 'key' => 'back_to_cart', 'type' => 'checkbox', 'label' => __( 'Show "Back to cart" link', 'pagapress' ) ),
-			array( 'key' => 'footer_text', 'type' => 'html', 'label' => __( 'Footer text', 'pagapress' ), 'help' => __( 'Optional. Links to your privacy policy and terms are added automatically when those pages are set.', 'pagapress' ) ),
+			array( 'key' => 'secure_text', 'type' => 'text', 'label' => __( 'Secure badge text', 'paga' ) ),
+			array( 'key' => 'back_to_cart', 'type' => 'checkbox', 'label' => __( 'Show "Back to cart" link', 'paga' ) ),
+			array( 'key' => 'footer_text', 'type' => 'html', 'label' => __( 'Footer text', 'paga' ), 'help' => __( 'Optional. Links to your privacy policy and terms are added automatically when those pages are set.', 'paga' ) ),
 
-			array( 'type' => 'heading', 'label' => __( 'Layout', 'pagapress' ), 'help' => __( 'Layouts apply to the classic [woocommerce_checkout] checkout. The Checkout block keeps its own layout and only receives the skin and focus shell.', 'pagapress' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Layout', 'paga' ), 'help' => __( 'Layouts apply to the classic [woocommerce_checkout] checkout. The Checkout block keeps its own layout and only receives the skin and focus shell.', 'paga' ) ),
 			array(
 				'key'     => 'layout',
 				'type'    => 'select',
-				'label'   => __( 'Checkout layout', 'pagapress' ),
+				'label'   => __( 'Checkout layout', 'paga' ),
 				'options' => array(
-					'one-page'   => __( 'One page, two columns', 'pagapress' ),
-					'multi-step' => __( 'Multi-step (Information, Shipping, Payment)', 'pagapress' ),
-					'standard'   => __( 'Keep the WooCommerce/theme layout (skin only)', 'pagapress' ),
+					'one-page'   => __( 'One page, two columns', 'paga' ),
+					'multi-step' => __( 'Multi-step (Information, Shipping, Payment)', 'paga' ),
+					'standard'   => __( 'Keep the WooCommerce/theme layout (skin only)', 'paga' ),
 				),
-				'help'    => __( 'One page and multi-step use the PagaPress form-checkout.php template, which keeps every WooCommerce hook in the original order.', 'pagapress' ) . $block_note,
+				'help'    => __( 'One page and multi-step use the Paga form-checkout.php template, which keeps every WooCommerce hook in the original order.', 'paga' ) . $block_note,
 			),
-			array( 'key' => 'sticky_summary', 'type' => 'checkbox', 'label' => __( 'Sticky order summary on desktop', 'pagapress' ), 'help' => __( 'Only sticks when the summary fits the screen.', 'pagapress' ) . $block_note ),
-			array( 'key' => 'mobile_summary', 'type' => 'checkbox', 'label' => __( 'Collapsible order summary on mobile', 'pagapress' ), 'help' => $block_note ),
+			array( 'key' => 'sticky_summary', 'type' => 'checkbox', 'label' => __( 'Sticky order summary on desktop', 'paga' ), 'help' => __( 'Only sticks when the summary fits the screen.', 'paga' ) . $block_note ),
+			array( 'key' => 'mobile_summary', 'type' => 'checkbox', 'label' => __( 'Collapsible order summary on mobile', 'paga' ), 'help' => $block_note ),
 			array(
 				'key'     => 'coupon',
 				'type'    => 'select',
-				'label'   => __( 'Coupon field', 'pagapress' ),
+				'label'   => __( 'Coupon field', 'paga' ),
 				'options' => array(
-					'default'     => __( 'WooCommerce default (notice above the form)', 'pagapress' ),
-					'collapsible' => __( '"Have a coupon?" collapsible in the order summary', 'pagapress' ),
+					'default'     => __( 'WooCommerce default (notice above the form)', 'paga' ),
+					'collapsible' => __( '"Have a coupon?" collapsible in the order summary', 'paga' ),
 				),
 				'help'    => $block_note,
 			),
-			array( 'key' => 'inline_validation', 'type' => 'checkbox', 'label' => __( 'Inline validation styling', 'pagapress' ), 'help' => __( 'Highlights invalid and valid fields as customers type and shows the error next to the field.', 'pagapress' ) . $block_note ),
+			array( 'key' => 'inline_validation', 'type' => 'checkbox', 'label' => __( 'Inline validation styling', 'paga' ), 'help' => __( 'Highlights invalid and valid fields as customers type and shows the error next to the field.', 'paga' ) . $block_note ),
 
-			array( 'type' => 'heading', 'label' => __( 'Trust & express pay', 'pagapress' ) ),
-			array( 'key' => 'express_heading', 'type' => 'text', 'label' => __( 'Express checkout heading', 'pagapress' ), 'help' => __( 'Shown above the express area when something is hooked into pagapress_checkout_express. Gateway buttons themselves stay where the gateway renders them.', 'pagapress' ) . $block_note ),
+			array( 'type' => 'heading', 'label' => __( 'Trust & express pay', 'paga' ) ),
+			array( 'key' => 'express_heading', 'type' => 'text', 'label' => __( 'Express checkout heading', 'paga' ), 'help' => __( 'Shown above the express area when something is hooked into pagapress_checkout_express. Gateway buttons themselves stay where the gateway renders them.', 'paga' ) . $block_note ),
 			array(
 				'key'     => 'trust_badges',
 				'type'    => 'multiselect',
-				'label'   => __( 'Trust badges', 'pagapress' ),
+				'label'   => __( 'Trust badges', 'paga' ),
 				'options' => self::badge_labels(),
-				'help'    => __( 'Shown below the place-order button.', 'pagapress' ),
+				'help'    => __( 'Shown below the place-order button.', 'paga' ),
 			),
-			array( 'key' => 'guarantee_html', 'type' => 'html', 'label' => __( 'Guarantee text', 'pagapress' ), 'help' => __( 'e.g. "30-day money-back guarantee". Shown below the place-order button.', 'pagapress' ) ),
+			array( 'key' => 'guarantee_html', 'type' => 'html', 'label' => __( 'Guarantee text', 'paga' ), 'help' => __( 'e.g. "30-day money-back guarantee". Shown below the place-order button.', 'paga' ) ),
 		);
 	}
 
 	/** @return array<string,string> */
 	public static function badge_labels(): array {
 		return array(
-			'secure'   => __( 'Secure SSL encrypted payment', 'pagapress' ),
-			'returns'  => __( 'Free returns', 'pagapress' ),
-			'shipping' => __( 'Fast shipping', 'pagapress' ),
-			'support'  => __( 'Customer support', 'pagapress' ),
-			'privacy'  => __( 'Your data stays private', 'pagapress' ),
+			'secure'   => __( 'Secure SSL encrypted payment', 'paga' ),
+			'returns'  => __( 'Free returns', 'paga' ),
+			'shipping' => __( 'Fast shipping', 'paga' ),
+			'support'  => __( 'Customer support', 'paga' ),
+			'privacy'  => __( 'Your data stays private', 'paga' ),
 		);
 	}
 
@@ -266,9 +266,9 @@ class Module extends AbstractModule {
 		}
 		$needs_shipping = function_exists( 'WC' ) && WC()->cart && WC()->cart->needs_shipping_address();
 		$steps          = array(
-			'information' => __( 'Information', 'pagapress' ),
-			'shipping'    => $needs_shipping ? __( 'Shipping', 'pagapress' ) : __( 'Details', 'pagapress' ),
-			'payment'     => __( 'Payment', 'pagapress' ),
+			'information' => __( 'Information', 'paga' ),
+			'shipping'    => $needs_shipping ? __( 'Shipping', 'paga' ) : __( 'Details', 'paga' ),
+			'payment'     => __( 'Payment', 'paga' ),
 		);
 		/**
 		 * Filter multi-step labels. Keys (information, shipping, payment) must stay.
@@ -399,23 +399,23 @@ class Module extends AbstractModule {
 				'inlineValidation' => (bool) $this->opt( 'inline_validation' ),
 				'i18n'             => array(
 					/* translators: 1: step number, 2: number of steps, 3: step name. */
-					'stepAnnounce' => __( 'Step %1$s of %2$s: %3$s', 'pagapress' ),
-					'required'     => __( 'This field is required.', 'pagapress' ),
-					'invalid'      => __( 'Please check this field.', 'pagapress' ),
-					'email'        => __( 'Please enter a valid email address.', 'pagapress' ),
-					'phone'        => __( 'Please enter a valid phone number.', 'pagapress' ),
+					'stepAnnounce' => __( 'Step %1$s of %2$s: %3$s', 'paga' ),
+					'required'     => __( 'This field is required.', 'paga' ),
+					'invalid'      => __( 'Please check this field.', 'paga' ),
+					'email'        => __( 'Please enter a valid email address.', 'paga' ),
+					'phone'        => __( 'Please enter a valid phone number.', 'paga' ),
 					/* translators: %d: number of fields. */
-					'fixErrors'    => __( 'Please fix %d field(s) before continuing.', 'pagapress' ),
-					'showSummary'  => __( 'Show order summary', 'pagapress' ),
-					'hideSummary'  => __( 'Hide order summary', 'pagapress' ),
-					'contact'      => __( 'Contact', 'pagapress' ),
-					'shipTo'       => __( 'Ship to', 'pagapress' ),
-					'billTo'       => __( 'Billing address', 'pagapress' ),
-					'method'       => __( 'Shipping method', 'pagapress' ),
-					'change'       => __( 'Change', 'pagapress' ),
-					'couponApplied' => __( 'Coupon applied.', 'pagapress' ),
-					'couponEmpty'  => __( 'Please enter a coupon code.', 'pagapress' ),
-					'completed'    => __( 'completed', 'pagapress' ),
+					'fixErrors'    => __( 'Please fix %d field(s) before continuing.', 'paga' ),
+					'showSummary'  => __( 'Show order summary', 'paga' ),
+					'hideSummary'  => __( 'Hide order summary', 'paga' ),
+					'contact'      => __( 'Contact', 'paga' ),
+					'shipTo'       => __( 'Ship to', 'paga' ),
+					'billTo'       => __( 'Billing address', 'paga' ),
+					'method'       => __( 'Shipping method', 'paga' ),
+					'change'       => __( 'Change', 'paga' ),
+					'couponApplied' => __( 'Coupon applied.', 'paga' ),
+					'couponEmpty'  => __( 'Please enter a coupon code.', 'paga' ),
+					'completed'    => __( 'completed', 'paga' ),
 				),
 			)
 		);
@@ -483,19 +483,19 @@ class Module extends AbstractModule {
 		if ( Settings::get( self::ID, 'back_to_cart', true ) ) {
 			if ( 'checkout' === $page ) {
 				$back_url   = wc_get_cart_url();
-				$back_label = __( 'Back to cart', 'pagapress' );
+				$back_label = __( 'Back to cart', 'paga' );
 			} else {
 				$back_url   = wc_get_page_permalink( 'shop' );
-				$back_label = __( 'Continue shopping', 'pagapress' );
+				$back_label = __( 'Continue shopping', 'paga' );
 			}
 		}
 		$links = array();
 		if ( function_exists( 'get_privacy_policy_url' ) && get_privacy_policy_url() ) {
-			$links[ get_privacy_policy_url() ] = __( 'Privacy policy', 'pagapress' );
+			$links[ get_privacy_policy_url() ] = __( 'Privacy policy', 'paga' );
 		}
 		$terms = function_exists( 'wc_terms_and_conditions_page_id' ) ? wc_terms_and_conditions_page_id() : 0;
 		if ( $terms ) {
-			$links[ get_permalink( $terms ) ] = __( 'Terms and conditions', 'pagapress' );
+			$links[ get_permalink( $terms ) ] = __( 'Terms and conditions', 'paga' );
 		}
 		/**
 		 * Filter the focus shell variables (logo, links…).

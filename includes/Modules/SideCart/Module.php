@@ -34,11 +34,11 @@ class Module extends AbstractModule {
 	}
 
 	public function title(): string {
-		return __( 'Side cart', 'pagapress' );
+		return __( 'Side cart', 'paga' );
 	}
 
 	public function description(): string {
-		return __( 'Accessible slide-out cart with quantity controls, coupons, a multi-tier rewards bar, recommendations, order bumps, an optional checkout inside the drawer and a Buy now button.', 'pagapress' );
+		return __( 'Accessible slide-out cart with quantity controls, coupons, a multi-tier rewards bar, recommendations, order bumps, an optional checkout inside the drawer and a Buy now button.', 'paga' );
 	}
 
 	public function block_support(): string {
@@ -60,19 +60,19 @@ class Module extends AbstractModule {
 			'show_on_checkout'         => false,
 			'coupon_form'              => true,
 			'show_bumps'               => true,
-			'title'                    => __( 'Your cart', 'pagapress' ),
+			'title'                    => __( 'Your cart', 'paga' ),
 			'rewards_enabled'          => true,
 			'rewards_basis'            => 'before_discounts',
 			'rewards_on_pages'         => false,
 			'rewards_shipping_methods' => array(),
 			'recs_enabled'             => true,
-			'recs_title'               => __( 'You may also like', 'pagapress' ),
+			'recs_title'               => __( 'You may also like', 'paga' ),
 			'recs_fallback'            => 'upsells_then_products',
 			'recs_products'            => array(),
 			'recs_max'                 => 3,
 			'checkout_mode'            => 'page',
 			'buy_now'                  => false,
-			'buy_now_label'            => __( 'Buy now', 'pagapress' ),
+			'buy_now_label'            => __( 'Buy now', 'paga' ),
 			'buy_now_empty_cart'       => false,
 			'skip_cart'                => false,
 		);
@@ -97,94 +97,94 @@ class Module extends AbstractModule {
 
 	public function fields(): array {
 		$fields = array(
-			array( 'key' => 'h_general', 'type' => 'heading', 'label' => __( 'Drawer', 'pagapress' ) ),
-			array( 'key' => 'title', 'type' => 'text', 'label' => __( 'Drawer title', 'pagapress' ) ),
-			array( 'key' => 'auto_open', 'type' => 'checkbox', 'label' => __( 'Open automatically after add to cart', 'pagapress' ) ),
-			array( 'key' => 'enable_mobile', 'type' => 'checkbox', 'label' => __( 'Enable on mobile', 'pagapress' ), 'help' => __( 'When off, phones (under 768px) use your normal cart page.', 'pagapress' ) ),
-			array( 'key' => 'floating_button', 'type' => 'checkbox', 'label' => __( 'Show floating cart button', 'pagapress' ), 'help' => __( 'Any element with the class pagapress-open-cart, or a link to #pagapress-cart, also opens the drawer.', 'pagapress' ) ),
+			array( 'key' => 'h_general', 'type' => 'heading', 'label' => __( 'Drawer', 'paga' ) ),
+			array( 'key' => 'title', 'type' => 'text', 'label' => __( 'Drawer title', 'paga' ) ),
+			array( 'key' => 'auto_open', 'type' => 'checkbox', 'label' => __( 'Open automatically after add to cart', 'paga' ) ),
+			array( 'key' => 'enable_mobile', 'type' => 'checkbox', 'label' => __( 'Enable on mobile', 'paga' ), 'help' => __( 'When off, phones (under 768px) use your normal cart page.', 'paga' ) ),
+			array( 'key' => 'floating_button', 'type' => 'checkbox', 'label' => __( 'Show floating cart button', 'paga' ), 'help' => __( 'Any element with the class pagapress-open-cart, or a link to #pagapress-cart, also opens the drawer.', 'paga' ) ),
 			array(
 				'key'     => 'button_position',
 				'type'    => 'select',
-				'label'   => __( 'Button position', 'pagapress' ),
+				'label'   => __( 'Button position', 'paga' ),
 				'options' => array(
-					'right' => __( 'Bottom right', 'pagapress' ),
-					'left'  => __( 'Bottom left', 'pagapress' ),
+					'right' => __( 'Bottom right', 'paga' ),
+					'left'  => __( 'Bottom left', 'paga' ),
 				),
 			),
-			array( 'key' => 'show_on_cart', 'type' => 'checkbox', 'label' => __( 'Use on the cart page', 'pagapress' ) ),
-			array( 'key' => 'show_on_checkout', 'type' => 'checkbox', 'label' => __( 'Use on the checkout page', 'pagapress' ), 'help' => __( 'Off by default: the checkout already shows the order.', 'pagapress' ) ),
-			array( 'key' => 'coupon_form', 'type' => 'checkbox', 'label' => __( 'Show coupon form', 'pagapress' ) ),
-			array( 'key' => 'show_bumps', 'type' => 'checkbox', 'label' => __( 'Show order bumps placed in the "Side cart" position', 'pagapress' ), 'help' => __( 'Requires the Order bumps module.', 'pagapress' ) ),
+			array( 'key' => 'show_on_cart', 'type' => 'checkbox', 'label' => __( 'Use on the cart page', 'paga' ) ),
+			array( 'key' => 'show_on_checkout', 'type' => 'checkbox', 'label' => __( 'Use on the checkout page', 'paga' ), 'help' => __( 'Off by default: the checkout already shows the order.', 'paga' ) ),
+			array( 'key' => 'coupon_form', 'type' => 'checkbox', 'label' => __( 'Show coupon form', 'paga' ) ),
+			array( 'key' => 'show_bumps', 'type' => 'checkbox', 'label' => __( 'Show order bumps placed in the "Side cart" position', 'paga' ), 'help' => __( 'Requires the Order bumps module.', 'paga' ) ),
 
-			array( 'key' => 'h_fast', 'type' => 'heading', 'label' => __( 'Fast checkout', 'pagapress' ), 'help' => __( 'Drawer mode shows your real checkout page inside the drawer, so every payment gateway, shipping and field plugin keeps working. It falls back to the normal checkout page when the page cannot be shown in a frame.', 'pagapress' ) ),
+			array( 'key' => 'h_fast', 'type' => 'heading', 'label' => __( 'Fast checkout', 'paga' ), 'help' => __( 'Drawer mode shows your real checkout page inside the drawer, so every payment gateway, shipping and field plugin keeps working. It falls back to the normal checkout page when the page cannot be shown in a frame.', 'paga' ) ),
 			array(
 				'key'     => 'checkout_mode',
 				'type'    => 'select',
-				'label'   => __( 'Checkout button', 'pagapress' ),
+				'label'   => __( 'Checkout button', 'paga' ),
 				'options' => array(
-					'page'   => __( 'Go to the checkout page', 'pagapress' ),
-					'drawer' => __( 'Open the checkout inside the drawer', 'pagapress' ),
+					'page'   => __( 'Go to the checkout page', 'paga' ),
+					'drawer' => __( 'Open the checkout inside the drawer', 'paga' ),
 				),
 			),
-			array( 'key' => 'buy_now', 'type' => 'checkbox', 'label' => __( 'Show a "Buy now" button on product pages', 'pagapress' ), 'help' => __( 'Simple and variable products. Adds the product (with the chosen variation and quantity) and goes straight to checkout, or opens the drawer checkout in drawer mode. Works without JavaScript.', 'pagapress' ) ),
-			array( 'key' => 'buy_now_label', 'type' => 'text', 'label' => __( 'Buy now button label', 'pagapress' ) ),
-			array( 'key' => 'buy_now_empty_cart', 'type' => 'checkbox', 'label' => __( 'Buy now empties the cart first', 'pagapress' ), 'help' => __( 'Only the product bought with Buy now is checked out. Applied coupons are removed too.', 'pagapress' ) ),
-			array( 'key' => 'skip_cart', 'type' => 'checkbox', 'label' => __( 'Skip the cart page', 'pagapress' ), 'help' => __( 'Visits to the cart page go to checkout when the cart is not empty (unless there are cart errors to fix). The drawer hides its "View cart" button.', 'pagapress' ) ),
+			array( 'key' => 'buy_now', 'type' => 'checkbox', 'label' => __( 'Show a "Buy now" button on product pages', 'paga' ), 'help' => __( 'Simple and variable products. Adds the product (with the chosen variation and quantity) and goes straight to checkout, or opens the drawer checkout in drawer mode. Works without JavaScript.', 'paga' ) ),
+			array( 'key' => 'buy_now_label', 'type' => 'text', 'label' => __( 'Buy now button label', 'paga' ) ),
+			array( 'key' => 'buy_now_empty_cart', 'type' => 'checkbox', 'label' => __( 'Buy now empties the cart first', 'paga' ), 'help' => __( 'Only the product bought with Buy now is checked out. Applied coupons are removed too.', 'paga' ) ),
+			array( 'key' => 'skip_cart', 'type' => 'checkbox', 'label' => __( 'Skip the cart page', 'paga' ), 'help' => __( 'Visits to the cart page go to checkout when the cart is not empty (unless there are cart errors to fix). The drawer hides its "View cart" button.', 'paga' ) ),
 
-			array( 'key' => 'h_rewards', 'type' => 'heading', 'label' => __( 'Rewards bar', 'pagapress' ), 'help' => __( 'Up to 5 tiers. Leave a tier\'s threshold at 0 to disable it. Discounts do not stack: the best unlocked one applies.', 'pagapress' ) ),
-			array( 'key' => 'rewards_enabled', 'type' => 'checkbox', 'label' => __( 'Enable rewards', 'pagapress' ) ),
+			array( 'key' => 'h_rewards', 'type' => 'heading', 'label' => __( 'Rewards bar', 'paga' ), 'help' => __( 'Up to 5 tiers. Leave a tier\'s threshold at 0 to disable it. Discounts do not stack: the best unlocked one applies.', 'paga' ) ),
+			array( 'key' => 'rewards_enabled', 'type' => 'checkbox', 'label' => __( 'Enable rewards', 'paga' ) ),
 			array(
 				'key'     => 'rewards_basis',
 				'type'    => 'select',
-				'label'   => __( 'Qualifying amount', 'pagapress' ),
+				'label'   => __( 'Qualifying amount', 'paga' ),
 				'options' => array(
-					'before_discounts' => __( 'Subtotal before coupon discounts', 'pagapress' ),
-					'after_discounts'  => __( 'Subtotal after coupon discounts', 'pagapress' ),
+					'before_discounts' => __( 'Subtotal before coupon discounts', 'paga' ),
+					'after_discounts'  => __( 'Subtotal after coupon discounts', 'paga' ),
 				),
 			),
-			array( 'key' => 'rewards_on_pages', 'type' => 'checkbox', 'label' => __( 'Also show the bar on the cart and checkout pages', 'pagapress' ) ),
+			array( 'key' => 'rewards_on_pages', 'type' => 'checkbox', 'label' => __( 'Also show the bar on the cart and checkout pages', 'paga' ) ),
 			array(
 				'key'     => 'rewards_shipping_methods',
 				'type'    => 'multiselect',
-				'label'   => __( 'Free shipping applies to', 'pagapress' ),
+				'label'   => __( 'Free shipping applies to', 'paga' ),
 				'options' => $this->shipping_method_options(),
-				'help'    => __( 'None selected = every method except local pickup.', 'pagapress' ),
+				'help'    => __( 'None selected = every method except local pickup.', 'paga' ),
 			),
 		);
 		$types = array(
-			''                 => __( '— Disabled —', 'pagapress' ),
-			'free_shipping'    => __( 'Free shipping', 'pagapress' ),
-			'percent_discount' => __( 'Percentage discount', 'pagapress' ),
-			'fixed_discount'   => __( 'Fixed discount', 'pagapress' ),
-			'free_gift'        => __( 'Free gift (product)', 'pagapress' ),
+			''                 => __( '— Disabled —', 'paga' ),
+			'free_shipping'    => __( 'Free shipping', 'paga' ),
+			'percent_discount' => __( 'Percentage discount', 'paga' ),
+			'fixed_discount'   => __( 'Fixed discount', 'paga' ),
+			'free_gift'        => __( 'Free gift (product)', 'paga' ),
 		);
 		for ( $i = 1; $i <= RewardsCalculator::MAX; $i++ ) {
 			/* translators: %d: tier number */
-			$t        = sprintf( __( 'Tier %d', 'pagapress' ), $i );
-			$fields[] = array( 'key' => 'tier' . $i . '_amount', 'type' => 'number', 'min' => 0, 'step' => '0.01', 'label' => $t . ' — ' . __( 'threshold', 'pagapress' ) );
-			$fields[] = array( 'key' => 'tier' . $i . '_type', 'type' => 'select', 'options' => $types, 'label' => $t . ' — ' . __( 'reward', 'pagapress' ) );
-			$fields[] = array( 'key' => 'tier' . $i . '_value', 'type' => 'number', 'min' => 0, 'step' => '0.01', 'label' => $t . ' — ' . __( 'value', 'pagapress' ), 'help' => __( 'Percent, amount, or gift product ID. Not used for free shipping.', 'pagapress' ) );
-			$fields[] = array( 'key' => 'tier' . $i . '_label', 'type' => 'text', 'label' => $t . ' — ' . __( 'label (optional)', 'pagapress' ) );
+			$t        = sprintf( __( 'Tier %d', 'paga' ), $i );
+			$fields[] = array( 'key' => 'tier' . $i . '_amount', 'type' => 'number', 'min' => 0, 'step' => '0.01', 'label' => $t . ' — ' . __( 'threshold', 'paga' ) );
+			$fields[] = array( 'key' => 'tier' . $i . '_type', 'type' => 'select', 'options' => $types, 'label' => $t . ' — ' . __( 'reward', 'paga' ) );
+			$fields[] = array( 'key' => 'tier' . $i . '_value', 'type' => 'number', 'min' => 0, 'step' => '0.01', 'label' => $t . ' — ' . __( 'value', 'paga' ), 'help' => __( 'Percent, amount, or gift product ID. Not used for free shipping.', 'paga' ) );
+			$fields[] = array( 'key' => 'tier' . $i . '_label', 'type' => 'text', 'label' => $t . ' — ' . __( 'label (optional)', 'paga' ) );
 		}
 		$fields = array_merge(
 			$fields,
 			array(
-				array( 'key' => 'h_recs', 'type' => 'heading', 'label' => __( 'Recommendations', 'pagapress' ) ),
-				array( 'key' => 'recs_enabled', 'type' => 'checkbox', 'label' => __( 'Show recommendations', 'pagapress' ), 'help' => __( 'Cross-sells of the cart items first.', 'pagapress' ) ),
-				array( 'key' => 'recs_title', 'type' => 'text', 'label' => __( 'Heading', 'pagapress' ) ),
+				array( 'key' => 'h_recs', 'type' => 'heading', 'label' => __( 'Recommendations', 'paga' ) ),
+				array( 'key' => 'recs_enabled', 'type' => 'checkbox', 'label' => __( 'Show recommendations', 'paga' ), 'help' => __( 'Cross-sells of the cart items first.', 'paga' ) ),
+				array( 'key' => 'recs_title', 'type' => 'text', 'label' => __( 'Heading', 'paga' ) ),
 				array(
 					'key'     => 'recs_fallback',
 					'type'    => 'select',
-					'label'   => __( 'When there are not enough cross-sells', 'pagapress' ),
+					'label'   => __( 'When there are not enough cross-sells', 'paga' ),
 					'options' => array(
-						'upsells_then_products' => __( 'Use upsells, then the products below', 'pagapress' ),
-						'upsells'               => __( 'Use upsells', 'pagapress' ),
-						'products'              => __( 'Use the products below', 'pagapress' ),
-						'none'                  => __( 'Show nothing more', 'pagapress' ),
+						'upsells_then_products' => __( 'Use upsells, then the products below', 'paga' ),
+						'upsells'               => __( 'Use upsells', 'paga' ),
+						'products'              => __( 'Use the products below', 'paga' ),
+						'none'                  => __( 'Show nothing more', 'paga' ),
 					),
 				),
-				array( 'key' => 'recs_products', 'type' => 'products', 'label' => __( 'Fallback products', 'pagapress' ) ),
-				array( 'key' => 'recs_max', 'type' => 'number', 'min' => 1, 'max' => 8, 'label' => __( 'Max recommendations', 'pagapress' ) ),
+				array( 'key' => 'recs_products', 'type' => 'products', 'label' => __( 'Fallback products', 'paga' ) ),
+				array( 'key' => 'recs_max', 'type' => 'number', 'min' => 1, 'max' => 8, 'label' => __( 'Max recommendations', 'paga' ) ),
 			)
 		);
 		return $fields;
@@ -281,20 +281,20 @@ class Module extends AbstractModule {
 				'embedUrl'     => FastCheckoutRules::embed_url( wc_get_checkout_url() ),
 				'cartTitle'    => (string) $this->opt( 'title' ),
 				'i18n'       => array(
-					'checkout'      => __( 'Checkout', 'pagapress' ),
-					'frameTitle'    => __( 'Secure checkout', 'pagapress' ),
-					'checkoutReady' => __( 'Checkout loaded.', 'pagapress' ),
-					'backToCart'    => __( 'Back to your cart.', 'pagapress' ),
-					'closeCart'     => __( 'Close cart', 'pagapress' ),
-					'closeCheckout' => __( 'Close checkout', 'pagapress' ),
-					'chooseOptions' => __( 'Please choose product options before buying.', 'pagapress' ),
-					'updated'  => __( 'Cart updated.', 'pagapress' ),
-					'removed'  => __( 'Item removed from cart.', 'pagapress' ),
-					'added'    => __( 'Added to cart.', 'pagapress' ),
-					'opened'   => __( 'Cart opened.', 'pagapress' ),
+					'checkout'      => __( 'Checkout', 'paga' ),
+					'frameTitle'    => __( 'Secure checkout', 'paga' ),
+					'checkoutReady' => __( 'Checkout loaded.', 'paga' ),
+					'backToCart'    => __( 'Back to your cart.', 'paga' ),
+					'closeCart'     => __( 'Close cart', 'paga' ),
+					'closeCheckout' => __( 'Close checkout', 'paga' ),
+					'chooseOptions' => __( 'Please choose product options before buying.', 'paga' ),
+					'updated'  => __( 'Cart updated.', 'paga' ),
+					'removed'  => __( 'Item removed from cart.', 'paga' ),
+					'added'    => __( 'Added to cart.', 'paga' ),
+					'opened'   => __( 'Cart opened.', 'paga' ),
 					/* translators: %s: reward name, e.g. Free shipping */
-					'unlocked' => __( 'Reward unlocked: %s', 'pagapress' ),
-					'error'    => __( 'Sorry, the cart could not be updated.', 'pagapress' ),
+					'unlocked' => __( 'Reward unlocked: %s', 'paga' ),
+					'error'    => __( 'Sorry, the cart could not be updated.', 'paga' ),
 				),
 			)
 		);
@@ -365,7 +365,7 @@ class Module extends AbstractModule {
 		if ( $cart ) {
 			foreach ( $cart->get_cart() as $key => $item ) {
 				$product = $item['data'] ?? null;
-				if ( ! $product || ! $product->exists() || $item['quantity'] <= 0 || ! apply_filters( 'woocommerce_cart_item_visible', true, $item, $key ) ) {
+				if ( ! $product || ! $product->exists() || $item['quantity'] <= 0 || ! apply_filters( 'woocommerce_cart_item_visible', true, $item, $key ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
 					continue;
 				}
 				$max = $product->get_max_purchase_quantity();
@@ -373,12 +373,12 @@ class Module extends AbstractModule {
 					'key'       => $key,
 					'item'      => $item,
 					'product'   => $product,
-					'name'      => apply_filters( 'woocommerce_cart_item_name', $product->get_name(), $item, $key ),
-					'permalink' => apply_filters( 'woocommerce_cart_item_permalink', $product->is_visible() ? $product->get_permalink( $item ) : '', $item, $key ),
-					'thumbnail' => apply_filters( 'woocommerce_cart_item_thumbnail', $product->get_image( 'woocommerce_gallery_thumbnail', array( 'alt' => '' ) ), $item, $key ),
+					'name'      => apply_filters( 'woocommerce_cart_item_name', $product->get_name(), $item, $key ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
+					'permalink' => apply_filters( 'woocommerce_cart_item_permalink', $product->is_visible() ? $product->get_permalink( $item ) : '', $item, $key ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
+					'thumbnail' => apply_filters( 'woocommerce_cart_item_thumbnail', $product->get_image( 'woocommerce_gallery_thumbnail', array( 'alt' => '' ) ), $item, $key ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
 					'meta'      => wc_get_formatted_cart_item_data( $item ),
-					'price'     => apply_filters( 'woocommerce_cart_item_price', $cart->get_product_price( $product ), $item, $key ),
-					'subtotal'  => apply_filters( 'woocommerce_cart_item_subtotal', $cart->get_product_subtotal( $product, $item['quantity'] ), $item, $key ),
+					'price'     => apply_filters( 'woocommerce_cart_item_price', $cart->get_product_price( $product ), $item, $key ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
+					'subtotal'  => apply_filters( 'woocommerce_cart_item_subtotal', $cart->get_product_subtotal( $product, $item['quantity'] ), $item, $key ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
 					'qty'       => (int) $item['quantity'],
 					'max'       => $product->is_sold_individually() ? 1 : ( $max > 0 ? (int) $max : 0 ),
 					'locked'    => (bool) apply_filters( 'pagapress_sidecart_item_qty_locked', $product->is_sold_individually(), $item ),
@@ -399,7 +399,7 @@ class Module extends AbstractModule {
 			'recommendations' => $items ? $this->recommendations() : array(),
 			'recs_title'      => (string) $this->opt( 'recs_title' ),
 			'coupon_form'     => (bool) $this->opt( 'coupon_form' ) && wc_coupons_enabled(),
-			'shop_url'        => (string) apply_filters( 'woocommerce_return_to_shop_redirect', wc_get_page_permalink( 'shop' ) ),
+			'shop_url'        => (string) apply_filters( 'woocommerce_return_to_shop_redirect', wc_get_page_permalink( 'shop' ) ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
 			'cart_url'        => wc_get_cart_url(),
 			'checkout_url'    => wc_get_checkout_url(),
 			'checkout_mode'   => $this->fast()->mode(),
@@ -503,7 +503,7 @@ class Module extends AbstractModule {
 		ob_start();
 		woocommerce_mini_cart();
 		$mini      = (string) ob_get_clean();
-		$fragments = apply_filters( 'woocommerce_add_to_cart_fragments', array( 'div.widget_shopping_cart_content' => '<div class="widget_shopping_cart_content">' . $mini . '</div>' ) );
+		$fragments = apply_filters( 'woocommerce_add_to_cart_fragments', array( 'div.widget_shopping_cart_content' => '<div class="widget_shopping_cart_content">' . $mini . '</div>' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
 		$payload   = array(
 			'fragments' => $fragments,
 			'cart_hash' => WC()->cart->get_cart_hash(),
@@ -536,7 +536,7 @@ class Module extends AbstractModule {
 		$qty  = isset( $_POST['qty'] ) ? (int) wc_stock_amount( sanitize_text_field( wp_unslash( $_POST['qty'] ) ) ) : -1; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_update_qty() via Ajax::verify().
 		$item = $key ? WC()->cart->get_cart_item( $key ) : array();
 		if ( ! $item || $qty < 0 ) {
-			$this->reply( __( 'This item is no longer in your cart.', 'pagapress' ), false );
+			$this->reply( __( 'This item is no longer in your cart.', 'paga' ), false );
 		}
 		if ( 0 === $qty ) {
 			$this->remove_item( $key, $item );
@@ -545,22 +545,22 @@ class Module extends AbstractModule {
 		/** @var \WC_Product $product */
 		$product = $item['data'];
 		if ( apply_filters( 'pagapress_sidecart_item_qty_locked', $product->is_sold_individually(), $item ) && $qty !== (int) $item['quantity'] ) {
-			$this->reply( __( 'The quantity of this item cannot be changed.', 'pagapress' ), false );
+			$this->reply( __( 'The quantity of this item cannot be changed.', 'paga' ), false );
 		}
 		$max = $product->get_max_purchase_quantity();
 		if ( $max > 0 && $qty > $max ) {
 			$qty = (int) $max;
 			/* translators: %d: max quantity */
-			$note = sprintf( __( 'Only %d available.', 'pagapress' ), $qty );
+			$note = sprintf( __( 'Only %d available.', 'paga' ), $qty );
 		}
 		// Respect other plugins' cart validation, exactly like Woo's cart form (P1).
-		$valid = apply_filters( 'woocommerce_update_cart_validation', true, $key, $item, $qty );
+		$valid = apply_filters( 'woocommerce_update_cart_validation', true, $key, $item, $qty ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook, applied for compatibility.
 		if ( ! $valid ) {
-			$this->reply( $this->take_notices( 'error' ) ? $this->take_notices( 'error' ) : __( 'Sorry, the cart could not be updated.', 'pagapress' ), false );
+			$this->reply( $this->take_notices( 'error' ) ? $this->take_notices( 'error' ) : __( 'Sorry, the cart could not be updated.', 'paga' ), false );
 		}
 		WC()->cart->set_quantity( $key, $qty, true );
 		wc_clear_notices();
-		$this->reply( $note ?? __( 'Cart updated.', 'pagapress' ) );
+		$this->reply( $note ?? __( 'Cart updated.', 'paga' ) );
 	}
 
 	public function ajax_remove(): void {
@@ -568,32 +568,32 @@ class Module extends AbstractModule {
 		$key  = $this->cart_key_from_request();
 		$item = $key ? WC()->cart->get_cart_item( $key ) : array();
 		if ( ! $item ) {
-			$this->reply( __( 'This item is no longer in your cart.', 'pagapress' ) );
+			$this->reply( __( 'This item is no longer in your cart.', 'paga' ) );
 		}
 		$this->remove_item( $key, $item );
 	}
 
 	private function remove_item( string $key, array $item ): void {
 		if ( ! apply_filters( 'pagapress_sidecart_item_removable', true, $item ) ) {
-			$this->reply( __( 'This item cannot be removed while you qualify for it.', 'pagapress' ), false );
+			$this->reply( __( 'This item cannot be removed while you qualify for it.', 'paga' ), false );
 		}
 		$name = ! empty( $item['data'] ) ? $item['data']->get_name() : '';
 		WC()->cart->remove_cart_item( $key );
 		/* translators: %s: product name */
-		$this->reply( sprintf( __( '%s removed from your cart.', 'pagapress' ), $name ) );
+		$this->reply( sprintf( __( '%s removed from your cart.', 'paga' ), $name ) );
 	}
 
 	public function ajax_apply_coupon(): void {
 		Ajax::verify();
 		$code = isset( $_POST['coupon'] ) ? wc_format_coupon_code( sanitize_text_field( wp_unslash( $_POST['coupon'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ( '' === $code ) {
-			$this->reply( __( 'Please enter a coupon code.', 'pagapress' ), false );
+			$this->reply( __( 'Please enter a coupon code.', 'paga' ), false );
 		}
 		$ok    = WC()->cart->apply_coupon( $code );
 		$error = $this->take_notices( 'error' );
 		$msg   = $ok ? $this->take_notices( 'success' ) : $error;
 		wc_clear_notices();
-		$this->reply( $msg ? $msg : ( $ok ? __( 'Coupon applied.', 'pagapress' ) : __( 'This coupon could not be applied.', 'pagapress' ) ), (bool) $ok );
+		$this->reply( $msg ? $msg : ( $ok ? __( 'Coupon applied.', 'paga' ) : __( 'This coupon could not be applied.', 'paga' ) ), (bool) $ok );
 	}
 
 	public function ajax_remove_coupon(): void {
@@ -601,6 +601,6 @@ class Module extends AbstractModule {
 		$code = isset( $_POST['coupon'] ) ? wc_format_coupon_code( sanitize_text_field( wp_unslash( $_POST['coupon'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$ok   = '' !== $code && WC()->cart->remove_coupon( $code );
 		wc_clear_notices();
-		$this->reply( $ok ? __( 'Coupon removed.', 'pagapress' ) : __( 'This coupon is not applied.', 'pagapress' ), (bool) $ok );
+		$this->reply( $ok ? __( 'Coupon removed.', 'paga' ) : __( 'This coupon is not applied.', 'paga' ), (bool) $ok );
 	}
 }

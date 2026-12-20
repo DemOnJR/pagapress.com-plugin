@@ -38,12 +38,12 @@ final class CartsTable extends \WP_List_Table {
 	public function get_columns(): array {
 		return array(
 			'cb'           => '<input type="checkbox" />',
-			'email'        => __( 'Shopper', 'pagapress' ),
-			'status'       => __( 'Status', 'pagapress' ),
-			'total'        => __( 'Cart total', 'pagapress' ),
-			'items'        => __( 'Items', 'pagapress' ),
-			'next'         => __( 'Next message', 'pagapress' ),
-			'last_activity_gmt' => __( 'Last activity', 'pagapress' ),
+			'email'        => __( 'Shopper', 'paga' ),
+			'status'       => __( 'Status', 'paga' ),
+			'total'        => __( 'Cart total', 'paga' ),
+			'items'        => __( 'Items', 'paga' ),
+			'next'         => __( 'Next message', 'paga' ),
+			'last_activity_gmt' => __( 'Last activity', 'paga' ),
 		);
 	}
 
@@ -59,13 +59,13 @@ final class CartsTable extends \WP_List_Table {
 
 	protected function get_bulk_actions(): array {
 		return array(
-			'send_now'  => __( 'Send next message now', 'pagapress' ),
-			'pause'     => __( 'Pause', 'pagapress' ),
-			'resume'    => __( 'Resume', 'pagapress' ),
-			'cancel'    => __( 'Cancel sequence', 'pagapress' ),
-			'mark_lost' => __( 'Mark lost', 'pagapress' ),
-			'export'    => __( 'Export CSV', 'pagapress' ),
-			'delete'    => __( 'Delete', 'pagapress' ),
+			'send_now'  => __( 'Send next message now', 'paga' ),
+			'pause'     => __( 'Pause', 'paga' ),
+			'resume'    => __( 'Resume', 'paga' ),
+			'cancel'    => __( 'Cancel sequence', 'paga' ),
+			'mark_lost' => __( 'Mark lost', 'paga' ),
+			'export'    => __( 'Export CSV', 'paga' ),
+			'delete'    => __( 'Delete', 'paga' ),
 		);
 	}
 
@@ -80,7 +80,7 @@ final class CartsTable extends \WP_List_Table {
 		$labels = Status::labels();
 		$all    = array_sum( $this->counts );
 		$views  = array(
-			'all' => sprintf( '<a href="%s"%s>%s <span class="count">(%s)</span></a>', esc_url( $base ), '' === $cur ? ' class="current" aria-current="page"' : '', esc_html__( 'All', 'pagapress' ), number_format_i18n( $all ) ),
+			'all' => sprintf( '<a href="%s"%s>%s <span class="count">(%s)</span></a>', esc_url( $base ), '' === $cur ? ' class="current" aria-current="page"' : '', esc_html__( 'All', 'paga' ), number_format_i18n( $all ) ),
 		);
 		foreach ( $labels as $status => $label ) {
 			if ( empty( $this->counts[ $status ] ) && $status !== $cur ) {
@@ -119,16 +119,16 @@ final class CartsTable extends \WP_List_Table {
 	}
 
 	public function no_items(): void {
-		esc_html_e( 'No carts yet. Carts appear here as soon as a shopper with a known email adds something to the cart.', 'pagapress' );
+		esc_html_e( 'No carts yet. Carts appear here as soon as a shopper with a known email adds something to the cart.', 'paga' );
 	}
 
 	protected function column_cb( $item ): string {
-		return '<label class="screen-reader-text" for="pagapress-cart-' . (int) $item['id'] . '">' . esc_html( sprintf( /* translators: %d: cart id */ __( 'Select cart #%d', 'pagapress' ), (int) $item['id'] ) ) . '</label><input type="checkbox" id="pagapress-cart-' . (int) $item['id'] . '" name="carts[]" value="' . (int) $item['id'] . '" />';
+		return '<label class="screen-reader-text" for="pagapress-cart-' . (int) $item['id'] . '">' . esc_html( sprintf( /* translators: %d: cart id */ __( 'Select cart #%d', 'paga' ), (int) $item['id'] ) ) . '</label><input type="checkbox" id="pagapress-cart-' . (int) $item['id'] . '" name="carts[]" value="' . (int) $item['id'] . '" />';
 	}
 
 	protected function column_email( $item ): string {
 		$detail = admin_url( 'admin.php?page=pagapress-recovery&tab=carts&cart=' . (int) $item['id'] );
-		$who    = '' !== $item['email'] ? $item['email'] : ( '' !== $item['phone'] ? $item['phone'] : __( '(anonymous)', 'pagapress' ) );
+		$who    = '' !== $item['email'] ? $item['email'] : ( '' !== $item['phone'] ? $item['phone'] : __( '(anonymous)', 'paga' ) );
 		$name   = trim( $item['first_name'] . ' ' . $item['last_name'] );
 		$out    = '<strong><a class="row-title" href="' . esc_url( $detail ) . '">' . esc_html( $who ) . '</a></strong>';
 		if ( '' !== $name ) {
@@ -145,19 +145,19 @@ final class CartsTable extends \WP_List_Table {
 			return '<a href="' . esc_url( $url ) . '"' . ( $class ? ' class="' . esc_attr( $class ) . '"' : '' ) . '>' . esc_html( $label ) . '</a>';
 		};
 		$a = array(
-			'view' => '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=carts&cart=' . $id ) ) . '">' . esc_html__( 'View', 'pagapress' ) . '</a>',
+			'view' => '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=carts&cart=' . $id ) ) . '">' . esc_html__( 'View', 'paga' ) . '</a>',
 		);
 		if ( in_array( $item['status'], array( Status::ACTIVE, Status::ABANDONED ), true ) && '' !== $item['email'] ) {
-			$a['send_now'] = $link( 'send_now', __( 'Send next now', 'pagapress' ) );
+			$a['send_now'] = $link( 'send_now', __( 'Send next now', 'paga' ) );
 		}
 		if ( Status::ABANDONED === $item['status'] ) {
-			$a[ $item['paused'] ? 'resume' : 'pause' ] = $item['paused'] ? $link( 'resume', __( 'Resume', 'pagapress' ) ) : $link( 'pause', __( 'Pause', 'pagapress' ) );
+			$a[ $item['paused'] ? 'resume' : 'pause' ] = $item['paused'] ? $link( 'resume', __( 'Resume', 'paga' ) ) : $link( 'pause', __( 'Pause', 'paga' ) );
 			if ( $item['next_send_gmt'] ) {
-				$a['cancel'] = $link( 'cancel', __( 'Cancel', 'pagapress' ) );
+				$a['cancel'] = $link( 'cancel', __( 'Cancel', 'paga' ) );
 			}
-			$a['mark_lost'] = $link( 'mark_lost', __( 'Mark lost', 'pagapress' ) );
+			$a['mark_lost'] = $link( 'mark_lost', __( 'Mark lost', 'paga' ) );
 		}
-		$a['delete'] = $link( 'delete', __( 'Delete', 'pagapress' ), 'submitdelete pagapress-confirm' );
+		$a['delete'] = $link( 'delete', __( 'Delete', 'paga' ), 'submitdelete pagapress-confirm' );
 		return $a;
 	}
 
@@ -165,15 +165,15 @@ final class CartsTable extends \WP_List_Table {
 		$labels = Status::labels();
 		$out    = '<span class="pagapress-rc-status pagapress-rc-status--' . esc_attr( $item['status'] ) . '">' . esc_html( $labels[ $item['status'] ] ?? $item['status'] ) . '</span>';
 		if ( $item['paused'] ) {
-			$out .= ' <span class="description">' . esc_html__( '(paused)', 'pagapress' ) . '</span>';
+			$out .= ' <span class="description">' . esc_html__( '(paused)', 'paga' ) . '</span>';
 		}
 		if ( $item['holdout'] ) {
-			$out .= ' <span class="description" title="' . esc_attr__( 'Control group: receives no messages', 'pagapress' ) . '">' . esc_html__( '(holdout)', 'pagapress' ) . '</span>';
+			$out .= ' <span class="description" title="' . esc_attr__( 'Control group: receives no messages', 'paga' ) . '">' . esc_html__( '(holdout)', 'paga' ) . '</span>';
 		}
 		if ( $item['order_id'] ) {
 			$order = wc_get_order( (int) $item['order_id'] );
 			if ( $order ) {
-				$out .= '<br /><a href="' . esc_url( $order->get_edit_order_url() ) . '">' . esc_html( sprintf( /* translators: %s: order number */ __( 'Order #%s', 'pagapress' ), $order->get_order_number() ) ) . '</a>';
+				$out .= '<br /><a href="' . esc_url( $order->get_edit_order_url() ) . '">' . esc_html( sprintf( /* translators: %s: order number */ __( 'Order #%s', 'paga' ), $order->get_order_number() ) ) . '</a>';
 			}
 		}
 		return $out;
@@ -197,10 +197,10 @@ final class CartsTable extends \WP_List_Table {
 			if ( ! empty( $item['meta']['ineligible'] ) ) {
 				return '<span class="description">' . esc_html( \PagaPress\Modules\Recovery\Rules::label( (string) $item['meta']['ineligible'] ) ) . '</span>';
 			}
-			return '<span aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__( 'None', 'pagapress' ) . '</span>';
+			return '<span aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__( 'None', 'paga' ) . '</span>';
 		}
-		/* translators: 1: step number, 2: time */
-		return esc_html( sprintf( __( 'Step %1$d · %2$s', 'pagapress' ), (int) $item['next_step'], Page::human_time( (string) $item['next_send_gmt'] ) ) );
+		/* translators: 1: step number, 2: time or channel */
+		return esc_html( sprintf( __( 'Step %1$d · %2$s', 'paga' ), (int) $item['next_step'], Page::human_time( (string) $item['next_send_gmt'] ) ) );
 	}
 
 	protected function column_last_activity_gmt( $item ): string {

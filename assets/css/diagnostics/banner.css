@@ -28,3 +28,7 @@
 	outline: 2px solid #fff;
 	outline-offset: 2px;
 }
+
+/* Shown after ?pagapress_inspect captured the checkout hooks. */
+.pagapress-bypass-banner--inspect{position:fixed;left:16px;bottom:16px;z-index:100001;background:#1d2327;color:#fff;padding:10px 14px;border-radius:6px;font:14px/1.4 sans-serif}
+.pagapress-bypass-banner--inspect a{color:#72aee6}

@@ -22,11 +22,11 @@ final class Module extends AbstractModule {
 	}
 
 	public function title(): string {
-		return __( 'Diagnostics', 'pagapress' );
+		return __( 'Diagnostics', 'paga' );
 	}
 
 	public function description(): string {
-		return __( 'Safe mode, bypass link, hook inspector, known-conflict hints, system report and log viewer.', 'pagapress' );
+		return __( 'Safe mode, bypass link, hook inspector, known-conflict hints, system report and log viewer.', 'paga' );
 	}
 
 	public function defaults(): array {
@@ -43,26 +43,26 @@ final class Module extends AbstractModule {
 			array(
 				'key'   => 'safe_mode',
 				'type'  => 'checkbox',
-				'label' => __( 'Safe mode', 'pagapress' ),
-				'help'  => __( 'Disables every PagaPress front-end feature for all visitors. Customers get the stock WooCommerce checkout. Settings and data are kept.', 'pagapress' ),
+				'label' => __( 'Safe mode', 'paga' ),
+				'help'  => __( 'Disables every Paga front-end feature for all visitors. Customers get the stock WooCommerce checkout. Settings and data are kept.', 'paga' ),
 			),
 			array(
 				'key'   => 'bypass_public',
 				'type'  => 'checkbox',
-				'label' => __( 'Public bypass', 'pagapress' ),
-				'help'  => __( 'Allow anyone (not only shop managers) to open the stock checkout with ?pagapress_bypass=1. Useful when a support agent or customer needs to compare.', 'pagapress' ),
+				'label' => __( 'Public bypass', 'paga' ),
+				'help'  => __( 'Allow anyone (not only shop managers) to open the stock checkout with ?pagapress_bypass=1. Useful when a support agent or customer needs to compare.', 'paga' ),
 			),
 			array(
 				'key'   => 'debug_log',
 				'type'  => 'checkbox',
-				'label' => __( 'Debug log', 'pagapress' ),
-				'help'  => __( 'Write PagaPress activity to WooCommerce → Status → Logs (source "pagapress").', 'pagapress' ),
+				'label' => __( 'Debug log', 'paga' ),
+				'help'  => __( 'Write Paga activity to WooCommerce → Status → Logs (source "pagapress").', 'paga' ),
 			),
 			array(
 				'key'   => 'delete_data',
 				'type'  => 'checkbox',
-				'label' => __( 'Delete all data on uninstall', 'pagapress' ),
-				'help'  => __( 'When the plugin is deleted, also drop PagaPress tables, settings, order bumps and upsell offers. Order meta written on orders is kept.', 'pagapress' ),
+				'label' => __( 'Delete all data on uninstall', 'paga' ),
+				'help'  => __( 'When the plugin is deleted, also drop Paga tables, settings, order bumps and upsell offers. Order meta written on orders is kept.', 'paga' ),
 			),
 		);
 	}
@@ -91,7 +91,7 @@ final class Module extends AbstractModule {
 		return array(
 			array(
 				'slug'   => 'pagapress-diagnostics',
-				'title'  => __( 'Diagnostics', 'pagapress' ),
+				'title'  => __( 'Diagnostics', 'paga' ),
 				'render' => array( AdminPage::class, 'render' ),
 			),
 		);
@@ -113,15 +113,15 @@ final class Module extends AbstractModule {
 		}
 		$safe = (bool) $this->opt( 'safe_mode' );
 		if ( $safe ) {
-			$text = __( 'PagaPress safe mode is on — this is stock WooCommerce checkout for everyone.', 'pagapress' );
+			$text = __( 'Paga safe mode is on — this is stock WooCommerce checkout for everyone.', 'paga' );
 			$link = \PagaPress\Admin\Admin::settings_url( 'diagnostics' );
-			$cta  = __( 'Diagnostics settings', 'pagapress' );
+			$cta  = __( 'Diagnostics settings', 'paga' );
 		} else {
-			$text = __( 'PagaPress bypass active — this is stock WooCommerce checkout', 'pagapress' );
+			$text = __( 'Paga bypass active — this is stock WooCommerce checkout', 'paga' );
 			$link = remove_query_arg( 'pagapress_bypass' );
-			$cta  = __( 'Exit bypass', 'pagapress' );
+			$cta  = __( 'Exit bypass', 'paga' );
 		}
-		echo '<div class="pagapress-bypass-banner" role="region" aria-label="' . esc_attr__( 'PagaPress bypass', 'pagapress' ) . '"><span>' . esc_html( $text ) . '</span> <a href="' . esc_url( $link ) . '">' . esc_html( $cta ) . '</a></div>';
+		echo '<div class="pagapress-bypass-banner" role="region" aria-label="' . esc_attr__( 'Paga bypass', 'paga' ) . '"><span>' . esc_html( $text ) . '</span> <a href="' . esc_url( $link ) . '">' . esc_html( $cta ) . '</a></div>';
 	}
 
 	/** `?pagapress_inspect=<nonce>` on the front end: snapshot checkout hooks at the end of the page render. */
@@ -133,12 +133,17 @@ final class Module extends AbstractModule {
 			return;
 		}
 		add_action(
+			'wp_enqueue_scripts',
+			static function () {
+				Assets::style( 'pagapress-diagnostics-banner', 'css/diagnostics/banner.css' );
+			}
+		);
+		add_action(
 			'wp_footer',
 			static function () {
 				$url = remove_query_arg( 'pagapress_inspect', home_url( add_query_arg( array() ) ) );
 				HookInspector::save_snapshot( $url );
-				echo '<div class="pagapress-bypass-banner pagapress-bypass-banner--inspect" role="status"><span>' . esc_html__( 'PagaPress: checkout hooks captured.', 'pagapress' ) . '</span> <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-diagnostics#pagapress-diag-hooks' ) ) . '">' . esc_html__( 'Back to diagnostics', 'pagapress' ) . '</a></div>';
-				echo '<style>.pagapress-bypass-banner--inspect{position:fixed;left:16px;bottom:16px;z-index:100001;background:#1d2327;color:#fff;padding:10px 14px;border-radius:6px;font:14px/1.4 sans-serif}.pagapress-bypass-banner--inspect a{color:#72aee6}</style>';
+				echo '<div class="pagapress-bypass-banner pagapress-bypass-banner--inspect" role="status"><span>' . esc_html__( 'Paga: checkout hooks captured.', 'paga' ) . '</span> <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-diagnostics#pagapress-diag-hooks' ) ) . '">' . esc_html__( 'Back to diagnostics', 'paga' ) . '</a></div>';
 			},
 			PHP_INT_MAX - 10
 		);
@@ -154,8 +159,8 @@ final class Module extends AbstractModule {
 			'pagapress-diagnostics-admin',
 			'pagapressDiagnostics',
 			array(
-				'copied' => __( 'Copied to clipboard.', 'pagapress' ),
-				'failed' => __( 'Copy failed. Select the text and press Ctrl+C.', 'pagapress' ),
+				'copied' => __( 'Copied to clipboard.', 'paga' ),
+				'failed' => __( 'Copy failed. Select the text and press Ctrl+C.', 'paga' ),
 			)
 		);
 	}
@@ -165,12 +170,12 @@ final class Module extends AbstractModule {
 		$alerts = (array) $alerts;
 		$url    = admin_url( 'admin.php?page=pagapress-diagnostics' );
 		if ( $this->opt( 'safe_mode' ) ) {
-			$alerts[] = array( 'error', __( 'Safe mode is on: every PagaPress feature is off for shoppers, who get the stock WooCommerce checkout.', 'pagapress' ), \PagaPress\Admin\Admin::settings_url( 'diagnostics' ) );
+			$alerts[] = array( 'error', __( 'Safe mode is on: every Paga feature is off for shoppers, who get the stock WooCommerce checkout.', 'paga' ), \PagaPress\Admin\Admin::settings_url( 'diagnostics' ) );
 		}
 		foreach ( AdminPage::detected_conflicts() as $rule ) {
 			if ( 'warning' === ( $rule['severity'] ?? '' ) ) {
 				/* translators: %s: conflict title */
-				$alerts[] = array( 'warning', sprintf( __( 'Possible conflict: %s', 'pagapress' ), $rule['title'] ), $url . '#pagapress-diag-conflicts' );
+				$alerts[] = array( 'warning', sprintf( __( 'Possible conflict: %s', 'paga' ), $rule['title'] ), $url . '#pagapress-diag-conflicts' );
 			}
 		}
 		return $alerts;
@@ -184,6 +189,6 @@ final class Module extends AbstractModule {
 		if ( ! $screen || false === strpos( (string) $screen->id, 'pagapress' ) ) {
 			return;
 		}
-		echo '<div class="notice notice-warning"><p>' . esc_html__( 'PagaPress safe mode is on: all PagaPress front-end features are disabled.', 'pagapress' ) . ' <a href="' . esc_url( \PagaPress\Admin\Admin::settings_url( 'diagnostics' ) ) . '">' . esc_html__( 'Change', 'pagapress' ) . '</a></p></div>';
+		echo '<div class="notice notice-warning"><p>' . esc_html__( 'Paga safe mode is on: all Paga front-end features are disabled.', 'paga' ) . ' <a href="' . esc_url( \PagaPress\Admin\Admin::settings_url( 'diagnostics' ) ) . '">' . esc_html__( 'Change', 'paga' ) . '</a></p></div>';
 	}
 }

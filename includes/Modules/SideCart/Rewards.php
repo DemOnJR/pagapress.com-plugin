@@ -86,17 +86,17 @@ final class Rewards {
 		}
 		switch ( $tier['type'] ) {
 			case 'free_shipping':
-				return __( 'Free shipping', 'pagapress' );
+				return __( 'Free shipping', 'paga' );
 			case 'percent_discount':
 				/* translators: %s: percentage */
-				return sprintf( __( '%s%% off', 'pagapress' ), wc_format_localized_decimal( (string) (float) $tier['value'] ) );
+				return sprintf( __( '%s%% off', 'paga' ), wc_format_localized_decimal( (string) (float) $tier['value'] ) );
 			case 'fixed_discount':
 				/* translators: %s: amount */
-				return sprintf( __( '%s off', 'pagapress' ), wp_strip_all_tags( wc_price( $tier['value'] ) ) );
+				return sprintf( __( '%s off', 'paga' ), wp_strip_all_tags( wc_price( $tier['value'] ) ) );
 			case 'free_gift':
 				$product = wc_get_product( (int) $tier['value'] );
 				/* translators: %s: product name */
-				return $product ? sprintf( __( 'Free %s', 'pagapress' ), $product->get_name() ) : __( 'Free gift', 'pagapress' );
+				return $product ? sprintf( __( 'Free %s', 'paga' ), $product->get_name() ) : __( 'Free gift', 'paga' );
 		}
 		return '';
 	}
@@ -172,7 +172,7 @@ final class Rewards {
 			return;
 		}
 		/* translators: %s: reward name */
-		$label = sprintf( __( 'Reward: %s', 'pagapress' ), $this->label( $discount['tier'] ) );
+		$label = sprintf( __( 'Reward: %s', 'paga' ), $this->label( $discount['tier'] ) );
 		self::apply_discount( $cart, $value, $label );
 	}
 
@@ -280,8 +280,8 @@ final class Rewards {
 		if ( self::is_gift( $item ) ) {
 			$data   = is_array( $data ) ? $data : array();
 			$data[] = array(
-				'key'     => __( 'Reward', 'pagapress' ),
-				'value'   => __( 'Free gift', 'pagapress' ),
+				'key'     => __( 'Reward', 'paga' ),
+				'value'   => __( 'Free gift', 'paga' ),
 				'display' => '',
 			);
 		}

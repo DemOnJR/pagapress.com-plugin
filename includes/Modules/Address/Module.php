@@ -24,6 +24,11 @@ defined( 'ABSPATH' ) || exit;
 
 class Module extends AbstractModule {
 
+	/** Off until the store owner switches it on: suggestions come from an external service (Photon or Google). */
+	public function enabled_by_default(): bool {
+		return false;
+	}
+
 	const ID = 'address';
 
 	const PHOTON_DEFAULT = 'https://photon.komoot.io';
@@ -36,11 +41,11 @@ class Module extends AbstractModule {
 	}
 
 	public function title(): string {
-		return __( 'Address autocomplete', 'pagapress' );
+		return __( 'Address autocomplete', 'paga' );
 	}
 
 	public function description(): string {
-		return __( 'Keyless address autocomplete (OpenStreetMap/Photon) or Google Places, with country-aware formatting that keeps house and flat numbers. Works on the classic and block checkout.', 'pagapress' );
+		return __( 'Keyless address autocomplete (OpenStreetMap/Photon) or Google Places, with country-aware formatting that keeps house and flat numbers. Works on the classic and block checkout.', 'paga' );
 	}
 
 	public function block_support(): string {
@@ -63,33 +68,33 @@ class Module extends AbstractModule {
 
 	public function fields(): array {
 		return array(
-			array( 'type' => 'heading', 'label' => __( 'Provider', 'pagapress' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Provider', 'paga' ) ),
 			array(
 				'key'     => 'provider',
 				'type'    => 'select',
-				'label'   => __( 'Autocomplete provider', 'pagapress' ),
+				'label'   => __( 'Autocomplete provider', 'paga' ),
 				'options' => array(
-					'photon' => __( 'OpenStreetMap via Photon (free, no API key)', 'pagapress' ),
-					'google' => __( 'Google Places API (New) — needs an API key', 'pagapress' ),
+					'photon' => __( 'OpenStreetMap via Photon (free, no API key)', 'paga' ),
+					'google' => __( 'Google Places API (New) — needs an API key', 'paga' ),
 				),
 			),
-			array( 'key' => 'photon_url', 'type' => 'url', 'label' => __( 'Photon server URL', 'pagapress' ), 'placeholder' => self::PHOTON_DEFAULT, 'help' => __( 'Default: the public komoot instance (fair use). Enter your own Photon server for high traffic. Requests are proxied and cached by your site, so customer IPs are not sent to the provider.', 'pagapress' ) ),
-			array( 'key' => 'google_key', 'type' => 'text', 'label' => __( 'Google API key', 'pagapress' ), 'help' => __( 'Enable "Places API (New)" for this key and restrict it to your domain (HTTP referrer). The key is used in the browser with session tokens.', 'pagapress' ) ),
-			array( 'type' => 'heading', 'label' => __( 'Behaviour', 'pagapress' ) ),
+			array( 'key' => 'photon_url', 'type' => 'url', 'label' => __( 'Photon server URL', 'paga' ), 'placeholder' => self::PHOTON_DEFAULT, 'help' => __( 'Default: the public komoot instance (fair use). Enter your own Photon server for high traffic. Requests are proxied and cached by your site, so customer IPs are not sent to the provider.', 'paga' ) ),
+			array( 'key' => 'google_key', 'type' => 'text', 'label' => __( 'Google API key', 'paga' ), 'help' => __( 'Enable "Places API (New)" for this key and restrict it to your domain (HTTP referrer). The key is used in the browser with session tokens.', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Behaviour', 'paga' ) ),
 			array(
 				'key'     => 'sections',
 				'type'    => 'multiselect',
-				'label'   => __( 'Use on', 'pagapress' ),
+				'label'   => __( 'Use on', 'paga' ),
 				'options' => array(
-					'billing'  => __( 'Billing address', 'pagapress' ),
-					'shipping' => __( 'Shipping address', 'pagapress' ),
+					'billing'  => __( 'Billing address', 'paga' ),
+					'shipping' => __( 'Shipping address', 'paga' ),
 				),
 			),
-			array( 'key' => 'min_chars', 'type' => 'number', 'label' => __( 'Characters before searching', 'pagapress' ), 'min' => 2, 'max' => 10 ),
-			array( 'key' => 'max_results', 'type' => 'number', 'label' => __( 'Suggestions shown', 'pagapress' ), 'min' => 3, 'max' => 10 ),
-			array( 'key' => 'postcode_city', 'type' => 'checkbox', 'label' => __( 'Fill in the city from the postcode', 'pagapress' ), 'help' => __( 'When a customer types a postcode and the city is empty, the city is looked up (OpenStreetMap).', 'pagapress' ) ),
-			array( 'key' => 'rate_limit', 'type' => 'number', 'label' => __( 'Lookups per minute per visitor', 'pagapress' ), 'min' => 5, 'max' => 300, 'help' => __( 'Protects your Photon quota from bots. IP addresses are hashed, never stored.', 'pagapress' ) ),
-			array( 'key' => 'cache_hours', 'type' => 'number', 'label' => __( 'Cache results (hours)', 'pagapress' ), 'min' => 0, 'max' => 720 ),
+			array( 'key' => 'min_chars', 'type' => 'number', 'label' => __( 'Characters before searching', 'paga' ), 'min' => 2, 'max' => 10 ),
+			array( 'key' => 'max_results', 'type' => 'number', 'label' => __( 'Suggestions shown', 'paga' ), 'min' => 3, 'max' => 10 ),
+			array( 'key' => 'postcode_city', 'type' => 'checkbox', 'label' => __( 'Fill in the city from the postcode', 'paga' ), 'help' => __( 'When a customer types a postcode and the city is empty, the city is looked up (OpenStreetMap).', 'paga' ) ),
+			array( 'key' => 'rate_limit', 'type' => 'number', 'label' => __( 'Lookups per minute per visitor', 'paga' ), 'min' => 5, 'max' => 300, 'help' => __( 'Protects your Photon quota from bots. IP addresses are hashed, never stored.', 'paga' ) ),
+			array( 'key' => 'cache_hours', 'type' => 'number', 'label' => __( 'Cache results (hours)', 'paga' ), 'min' => 0, 'max' => 720 ),
 		);
 	}
 
@@ -159,7 +164,7 @@ class Module extends AbstractModule {
 		$key   = 'pagapress_addr_rl_' . md5( wp_hash( $ip ) . '|' . floor( time() / 60 ) );
 		$count = (int) get_transient( $key );
 		if ( $count >= $limit ) {
-			wp_send_json_error( array( 'message' => __( 'Too many address lookups. Please type your address.', 'pagapress' ) ), 429 );
+			wp_send_json_error( array( 'message' => __( 'Too many address lookups. Please type your address.', 'paga' ) ), 429 );
 		}
 		set_transient( $key, $count + 1, 90 );
 	}
@@ -169,7 +174,7 @@ class Module extends AbstractModule {
 		$country = isset( $_POST['country'] ) ? strtoupper( sanitize_key( wp_unslash( $_POST['country'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in callers.
 		$allowed = $this->allowed_countries();
 		if ( '' !== $country && $allowed && ! in_array( $country, $allowed, true ) ) {
-			wp_send_json_error( array( 'message' => __( 'We do not ship to this country.', 'pagapress' ) ), 400 );
+			wp_send_json_error( array( 'message' => __( 'We do not ship to this country.', 'paga' ) ), 400 );
 		}
 		return $country;
 	}
@@ -198,13 +203,13 @@ class Module extends AbstractModule {
 			$url,
 			array(
 				'timeout'    => 5,
-				'user-agent' => 'PagaPress/' . PAGAPRESS_VERSION . ' (' . home_url( '/' ) . ')',
+				'user-agent' => 'Paga/' . PAGAPRESS_VERSION . ' (' . home_url( '/' ) . ')',
 				'headers'    => array( 'Accept' => 'application/json' ),
 			)
 		);
 		if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
 			if ( function_exists( 'wc_get_logger' ) ) {
-				wc_get_logger()->warning( 'PagaPress address: Photon request failed: ' . ( is_wp_error( $res ) ? $res->get_error_message() : wp_remote_retrieve_response_code( $res ) ), array( 'source' => 'pagapress' ) );
+				wc_get_logger()->warning( 'Paga address: Photon request failed: ' . ( is_wp_error( $res ) ? $res->get_error_message() : wp_remote_retrieve_response_code( $res ) ), array( 'source' => 'pagapress' ) );
 			}
 			return array();
 		}
@@ -298,7 +303,7 @@ class Module extends AbstractModule {
 		$q       = isset( $_POST['q'] ) ? sanitize_text_field( wp_unslash( $_POST['q'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_format() via Ajax::verify().
 		$raw     = isset( $_POST['components'] ) ? json_decode( wp_unslash( (string) $_POST['components'] ), true ) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_format() via Ajax::verify(). JSON, each value sanitized below.
 		if ( ! is_array( $raw ) ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid address.', 'pagapress' ) ), 400 );
+			wp_send_json_error( array( 'message' => __( 'Invalid address.', 'paga' ) ), 400 );
 		}
 		$components = array();
 		foreach ( array_slice( $raw, 0, 40 ) as $c ) {
@@ -315,7 +320,7 @@ class Module extends AbstractModule {
 		$fields = $this->formatter()->format( $place, $q, $country );
 		$allowed = $this->allowed_countries();
 		if ( $allowed && ! in_array( $fields['country'], $allowed, true ) ) {
-			wp_send_json_error( array( 'message' => __( 'We do not ship to this country.', 'pagapress' ) ), 400 );
+			wp_send_json_error( array( 'message' => __( 'We do not ship to this country.', 'paga' ) ), 400 );
 		}
 		wp_send_json_success( array( 'fields' => (array) apply_filters( 'pagapress_address_fields', $fields, $place ) ) );
 	}
@@ -400,15 +405,15 @@ class Module extends AbstractModule {
 				),
 				'i18n'         => array(
 					/* translators: %d: number of suggestions. */
-					'results'     => __( '%d address suggestions available. Use the up and down arrow keys to review, Enter to select.', 'pagapress' ),
-					'noResults'   => __( 'No address suggestions.', 'pagapress' ),
+					'results'     => __( '%d address suggestions available. Use the up and down arrow keys to review, Enter to select.', 'paga' ),
+					'noResults'   => __( 'No address suggestions.', 'paga' ),
 					/* translators: %s: address. */
-					'filled'      => __( 'Address filled in: %s', 'pagapress' ),
+					'filled'      => __( 'Address filled in: %s', 'paga' ),
 					/* translators: %s: city. */
-					'cityFilled'  => __( 'City filled in: %s', 'pagapress' ),
-					'listLabel'   => __( 'Address suggestions', 'pagapress' ),
-					'osm'         => __( 'OpenStreetMap contributors', 'pagapress' ),
-					'google'      => __( 'powered by Google', 'pagapress' ),
+					'cityFilled'  => __( 'City filled in: %s', 'paga' ),
+					'listLabel'   => __( 'Address suggestions', 'paga' ),
+					'osm'         => __( 'OpenStreetMap contributors', 'paga' ),
+					'google'      => __( 'powered by Google', 'paga' ),
 				),
 			)
 		);

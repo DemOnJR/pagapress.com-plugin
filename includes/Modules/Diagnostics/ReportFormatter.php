@@ -40,7 +40,7 @@ final class ReportFormatter {
 		if ( null === $value || '' === $value ) {
 			return '–';
 		}
-		return is_scalar( $value ) ? (string) $value : (string) json_encode( $value );
+		return is_scalar( $value ) ? (string) $value : (string) wp_json_encode( $value );
 	}
 
 	/**

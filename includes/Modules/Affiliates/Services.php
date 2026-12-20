@@ -286,7 +286,7 @@ final class Services {
 			$coupon->set_code( $code );
 			$coupon->set_discount_type( 'fixed_cart' === $this->opt( 'coupon_type' ) ? 'fixed_cart' : 'percent' );
 			$coupon->set_amount( (float) $this->opt( 'coupon_amount', 10 ) );
-			$coupon->set_description( __( 'Affiliate coupon (PagaPress)', 'pagapress' ) );
+			$coupon->set_description( __( 'Affiliate coupon (Paga)', 'paga' ) );
 		} else {
 			$owner = (int) $coupon->get_meta( self::COUPON_META );
 			if ( $owner > 0 && $owner !== $affiliate_id && $this->repo()->affiliate( $owner ) ) {

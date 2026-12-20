@@ -21,7 +21,7 @@ $pagapress_shell = \PagaPress\Modules\Checkout\Module::shell_vars();
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
-<a class="pagapress-skip-link" href="#pagapress-main"><?php esc_html_e( 'Skip to content', 'pagapress' ); ?></a>
+<a class="pagapress-skip-link" href="#pagapress-main"><?php esc_html_e( 'Skip to content', 'paga' ); ?></a>
 <div class="pagapress-shell-page">
 	<?php \PagaPress\Templates::render( 'checkout/shell-header', array( 'shell' => $pagapress_shell ) ); ?>
 

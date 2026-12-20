@@ -94,14 +94,14 @@ final class Status {
 	/** Human labels. */
 	public static function labels(): array {
 		return array(
-			self::ACTIVE       => __( 'Active', 'pagapress' ),
-			self::ABANDONED    => __( 'Abandoned', 'pagapress' ),
-			self::RECOVERED    => __( 'Recovered', 'pagapress' ),
-			self::CONVERTED    => __( 'Converted', 'pagapress' ),
-			self::LOST         => __( 'Lost', 'pagapress' ),
-			self::UNSUBSCRIBED => __( 'Unsubscribed', 'pagapress' ),
-			self::ANONYMOUS    => __( 'Anonymous', 'pagapress' ),
-			self::BLOCKED      => __( 'Blocked', 'pagapress' ),
+			self::ACTIVE       => __( 'Active', 'paga' ),
+			self::ABANDONED    => __( 'Abandoned', 'paga' ),
+			self::RECOVERED    => __( 'Recovered', 'paga' ),
+			self::CONVERTED    => __( 'Converted', 'paga' ),
+			self::LOST         => __( 'Lost', 'paga' ),
+			self::UNSUBSCRIBED => __( 'Unsubscribed', 'paga' ),
+			self::ANONYMOUS    => __( 'Anonymous', 'paga' ),
+			self::BLOCKED      => __( 'Blocked', 'paga' ),
 		);
 	}
 }

@@ -48,18 +48,18 @@ final class Portal {
 		$out = array();
 		foreach ( $items as $key => $label ) {
 			if ( 'customer-logout' === $key ) {
-				$out[ self::ENDPOINT ] = __( 'Affiliate', 'pagapress' );
+				$out[ self::ENDPOINT ] = __( 'Affiliate', 'paga' );
 			}
 			$out[ $key ] = $label;
 		}
 		if ( ! isset( $out[ self::ENDPOINT ] ) ) {
-			$out[ self::ENDPOINT ] = __( 'Affiliate', 'pagapress' );
+			$out[ self::ENDPOINT ] = __( 'Affiliate', 'paga' );
 		}
 		return $out;
 	}
 
 	public function title(): string {
-		return __( 'Affiliate', 'pagapress' );
+		return __( 'Affiliate', 'paga' );
 	}
 
 	private static function no_cache(): void {
@@ -99,14 +99,14 @@ final class Portal {
 
 	private function status_html( array $aff ): string {
 		$messages = array(
-			'pending'   => __( 'Thanks for applying! Your affiliate application is being reviewed. We will email you once it is approved.', 'pagapress' ),
-			'active'    => __( 'You are an affiliate. Your links, coupons and earnings are in My Account → Affiliate.', 'pagapress' ),
-			'rejected'  => __( 'Your affiliate application was not approved.', 'pagapress' ),
-			'suspended' => __( 'Your affiliate account is suspended. Please contact us.', 'pagapress' ),
+			'pending'   => __( 'Thanks for applying! Your affiliate application is being reviewed. We will email you once it is approved.', 'paga' ),
+			'active'    => __( 'You are an affiliate. Your links, coupons and earnings are in My Account → Affiliate.', 'paga' ),
+			'rejected'  => __( 'Your affiliate application was not approved.', 'paga' ),
+			'suspended' => __( 'Your affiliate account is suspended. Please contact us.', 'paga' ),
 		);
 		$html = '<div class="pagapress-aff-status woocommerce-info" role="status">' . esc_html( $messages[ $aff['status'] ] ?? '' ) . '</div>';
 		if ( 'active' === $aff['status'] && function_exists( 'wc_get_account_endpoint_url' ) && ! is_account_page() ) {
-			$html .= '<p><a class="button" href="' . esc_url( wc_get_account_endpoint_url( self::ENDPOINT ) ) . '">' . esc_html__( 'Open affiliate dashboard', 'pagapress' ) . '</a></p>';
+			$html .= '<p><a class="button" href="' . esc_url( wc_get_account_endpoint_url( self::ENDPOINT ) ) . '">' . esc_html__( 'Open affiliate dashboard', 'paga' ) . '</a></p>';
 		}
 		return $html;
 	}
@@ -147,42 +147,42 @@ final class Portal {
 				'rest'  => esc_url_raw( rest_url( 'pagapress/v1/affiliate/me' ) ),
 				'nonce' => wp_create_nonce( 'wp_rest' ),
 				'i18n'  => array(
-					'loading'      => __( 'Loading your affiliate dashboard…', 'pagapress' ),
-					'error'        => __( 'Could not load your affiliate data. Please refresh the page.', 'pagapress' ),
-					'yourLink'     => __( 'Your referral link', 'pagapress' ),
-					'shortLink'    => __( 'Short link (works without JavaScript, good for email and QR codes)', 'pagapress' ),
-					'copy'         => __( 'Copy', 'pagapress' ),
-					'copied'       => __( 'Link copied to the clipboard.', 'pagapress' ),
-					'generator'    => __( 'Link generator', 'pagapress' ),
-					'pageUrl'      => __( 'Any page on this store', 'pagapress' ),
-					'campaign'     => __( 'Campaign (optional)', 'pagapress' ),
-					'subId'        => __( 'Sub ID (optional)', 'pagapress' ),
-					'generate'     => __( 'Create link', 'pagapress' ),
-					'generated'    => __( 'Generated link', 'pagapress' ),
-					'badUrl'       => __( 'Please enter a link to a page on this store.', 'pagapress' ),
-					'coupons'      => __( 'Your coupon codes', 'pagapress' ),
-					'noCoupons'    => __( 'No coupon codes yet.', 'pagapress' ),
-					'stats'        => __( 'Performance', 'pagapress' ),
-					'clicks'       => __( 'Clicks', 'pagapress' ),
-					'conversions'  => __( 'Conversions', 'pagapress' ),
-					'pending'      => __( 'Pending', 'pagapress' ),
-					'approved'     => __( 'Approved (unpaid)', 'pagapress' ),
-					'paid'         => __( 'Paid', 'pagapress' ),
-					'commissions'  => __( 'Commissions', 'pagapress' ),
-					'noCommission' => __( 'No commissions yet.', 'pagapress' ),
-					'date'         => __( 'Date', 'pagapress' ),
-					'orderAmount'  => __( 'Order amount', 'pagapress' ),
-					'commission'   => __( 'Commission', 'pagapress' ),
-					'status'       => __( 'Status', 'pagapress' ),
-					'payouts'      => __( 'Payout history', 'pagapress' ),
-					'noPayouts'    => __( 'No payouts yet.', 'pagapress' ),
-					'amount'       => __( 'Amount', 'pagapress' ),
-					'method'       => __( 'Method', 'pagapress' ),
-					'reference'    => __( 'Reference', 'pagapress' ),
-					'payoutEmail'  => __( 'Payout email (PayPal)', 'pagapress' ),
-					'save'         => __( 'Save', 'pagapress' ),
-					'saved'        => __( 'Payout email saved.', 'pagapress' ),
-					'minPayout'    => __( 'Minimum payout:', 'pagapress' ),
+					'loading'      => __( 'Loading your affiliate dashboard…', 'paga' ),
+					'error'        => __( 'Could not load your affiliate data. Please refresh the page.', 'paga' ),
+					'yourLink'     => __( 'Your referral link', 'paga' ),
+					'shortLink'    => __( 'Short link (works without JavaScript, good for email and QR codes)', 'paga' ),
+					'copy'         => __( 'Copy', 'paga' ),
+					'copied'       => __( 'Link copied to the clipboard.', 'paga' ),
+					'generator'    => __( 'Link generator', 'paga' ),
+					'pageUrl'      => __( 'Any page on this store', 'paga' ),
+					'campaign'     => __( 'Campaign (optional)', 'paga' ),
+					'subId'        => __( 'Sub ID (optional)', 'paga' ),
+					'generate'     => __( 'Create link', 'paga' ),
+					'generated'    => __( 'Generated link', 'paga' ),
+					'badUrl'       => __( 'Please enter a link to a page on this store.', 'paga' ),
+					'coupons'      => __( 'Your coupon codes', 'paga' ),
+					'noCoupons'    => __( 'No coupon codes yet.', 'paga' ),
+					'stats'        => __( 'Performance', 'paga' ),
+					'clicks'       => __( 'Clicks', 'paga' ),
+					'conversions'  => __( 'Conversions', 'paga' ),
+					'pending'      => __( 'Pending', 'paga' ),
+					'approved'     => __( 'Approved (unpaid)', 'paga' ),
+					'paid'         => __( 'Paid', 'paga' ),
+					'commissions'  => __( 'Commissions', 'paga' ),
+					'noCommission' => __( 'No commissions yet.', 'paga' ),
+					'date'         => __( 'Date', 'paga' ),
+					'orderAmount'  => __( 'Order amount', 'paga' ),
+					'commission'   => __( 'Commission', 'paga' ),
+					'status'       => __( 'Status', 'paga' ),
+					'payouts'      => __( 'Payout history', 'paga' ),
+					'noPayouts'    => __( 'No payouts yet.', 'paga' ),
+					'amount'       => __( 'Amount', 'paga' ),
+					'method'       => __( 'Method', 'paga' ),
+					'reference'    => __( 'Reference', 'paga' ),
+					'payoutEmail'  => __( 'Payout email (PayPal)', 'paga' ),
+					'save'         => __( 'Save', 'paga' ),
+					'saved'        => __( 'Payout email saved.', 'paga' ),
+					'minPayout'    => __( 'Minimum payout:', 'paga' ),
 				),
 			)
 		);
@@ -198,30 +198,30 @@ final class Portal {
 		self::no_cache();
 		$nonce = isset( $_POST['pagapress_aff_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['pagapress_aff_nonce'] ) ) : '';
 		if ( ! wp_verify_nonce( $nonce, 'pagapress_aff_register' ) ) {
-			$this->errors[] = __( 'Your session expired. Please submit the form again.', 'pagapress' );
+			$this->errors[] = __( 'Your session expired. Please submit the form again.', 'paga' );
 			return;
 		}
 		if ( ! empty( $_POST['pagapress_aff_hp'] ) ) {
 			return; // Honeypot: silently ignore bots.
 		}
 		if ( empty( $_POST['pagapress_aff_terms'] ) ) {
-			$this->errors[] = __( 'Please accept the affiliate terms.', 'pagapress' );
+			$this->errors[] = __( 'Please accept the affiliate terms.', 'paga' );
 		}
 		$payout = isset( $_POST['pagapress_aff_payout_email'] ) ? sanitize_email( wp_unslash( $_POST['pagapress_aff_payout_email'] ) ) : '';
 		if ( isset( $_POST['pagapress_aff_payout_email'] ) && '' !== trim( (string) wp_unslash( $_POST['pagapress_aff_payout_email'] ) ) && ! is_email( $payout ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-			$this->errors[] = __( 'Please enter a valid payout email address.', 'pagapress' );
+			$this->errors[] = __( 'Please enter a valid payout email address.', 'paga' );
 		}
 		$user_id = get_current_user_id();
 		if ( ! $user_id ) {
 			if ( ! $this->s->opt( 'allow_guest_signup', true ) ) {
-				$this->errors[] = __( 'Please log in to apply.', 'pagapress' );
+				$this->errors[] = __( 'Please log in to apply.', 'paga' );
 				return;
 			}
 			$email = isset( $_POST['pagapress_aff_email'] ) ? sanitize_email( wp_unslash( $_POST['pagapress_aff_email'] ) ) : '';
 			if ( ! is_email( $email ) ) {
-				$this->errors[] = __( 'Please enter a valid email address.', 'pagapress' );
+				$this->errors[] = __( 'Please enter a valid email address.', 'paga' );
 			} elseif ( email_exists( $email ) ) {
-				$this->errors[] = __( 'An account with this email already exists. Please log in first, then apply.', 'pagapress' );
+				$this->errors[] = __( 'An account with this email already exists. Please log in first, then apply.', 'paga' );
 			}
 			if ( $this->errors ) {
 				return;
@@ -239,7 +239,7 @@ final class Portal {
 			return;
 		}
 		if ( $this->s->repo()->affiliate_by_user( $user_id ) ) {
-			$this->errors[] = __( 'You already applied.', 'pagapress' );
+			$this->errors[] = __( 'You already applied.', 'paga' );
 			return;
 		}
 		$user = get_userdata( $user_id );
@@ -256,7 +256,7 @@ final class Portal {
 			)
 		);
 		if ( ! $id ) {
-			$this->errors[] = __( 'Something went wrong. Please try again.', 'pagapress' );
+			$this->errors[] = __( 'Something went wrong. Please try again.', 'paga' );
 			return;
 		}
 		$aff = $this->s->repo()->affiliate( $id );
@@ -368,7 +368,7 @@ final class Portal {
 				'date'      => wc_format_datetime( wc_string_to_datetime( ( $p['paid_at'] ? $p['paid_at'] : $p['created_at'] ) . '+00:00' ) ),
 				'amount'    => (float) $p['amount'],
 				'currency'  => (string) $p['currency'],
-				'method'    => 'store_credit' === $p['method'] ? __( 'Store credit', 'pagapress' ) : ( 'paypal' === $p['method'] ? 'PayPal' : __( 'Manual', 'pagapress' ) ),
+				'method'    => 'store_credit' === $p['method'] ? __( 'Store credit', 'paga' ) : ( 'paypal' === $p['method'] ? 'PayPal' : __( 'Manual', 'paga' ) ),
 				'status'    => (string) $p['status'],
 				'reference' => 'store_credit' === $p['method'] && 'paid' === $p['status'] ? (string) $p['provider_ref'] : '',
 			);
@@ -412,11 +412,11 @@ final class Portal {
 	public function rest_update( \WP_REST_Request $request ) {
 		$aff = $this->s->repo()->affiliate_by_user( get_current_user_id() );
 		if ( ! $aff ) {
-			return new \WP_Error( 'pagapress_aff_none', __( 'You are not an affiliate.', 'pagapress' ), array( 'status' => 404 ) );
+			return new \WP_Error( 'pagapress_aff_none', __( 'You are not an affiliate.', 'paga' ), array( 'status' => 404 ) );
 		}
 		$email = (string) $request->get_param( 'payout_email' );
 		if ( ! is_email( $email ) ) {
-			return new \WP_Error( 'pagapress_aff_email', __( 'Please enter a valid email address.', 'pagapress' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'pagapress_aff_email', __( 'Please enter a valid email address.', 'paga' ), array( 'status' => 400 ) );
 		}
 		$this->s->repo()->update_affiliate( (int) $aff['id'], array( 'payout_email' => $email ) );
 		do_action( 'pagapress_affiliates_payout_email_updated', (int) $aff['id'], $email );

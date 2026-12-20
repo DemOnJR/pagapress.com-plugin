@@ -1,6 +1,6 @@
 <?php
 /**
- * PagaPress checkout form (one-page / multi-step).
+ * Paga checkout form (one-page / multi-step).
  *
  * Replaces woocommerce/templates/checkout/form-checkout.php (via woocommerce_locate_template) but keeps
  * EVERY standard WooCommerce hook, in the original order, plus the form name/class/action, so gateways,
@@ -16,6 +16,7 @@
  */
 
 defined( 'ABSPATH' ) || exit;
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own checkout template hooks, kept as in the template this file replaces.
 
 $pagapress_vars   = \PagaPress\Modules\Checkout\Module::form_vars();
 $pagapress_layout = $pagapress_vars['layout'];
@@ -27,7 +28,7 @@ do_action( 'woocommerce_before_checkout_form', $checkout );
 
 // If checkout registration is disabled and not logged in, the user cannot checkout.
 if ( ! $checkout->is_registration_enabled() && $checkout->is_registration_required() && ! is_user_logged_in() ) {
-	echo esc_html( apply_filters( 'woocommerce_checkout_must_be_logged_in_message', __( 'You must be logged in to checkout.', 'pagapress' ) ) );
+	echo esc_html( apply_filters( 'woocommerce_checkout_must_be_logged_in_message', __( 'You must be logged in to checkout.', 'paga' ) ) );
 	return;
 }
 
@@ -41,7 +42,7 @@ if ( ! $checkout->is_registration_enabled() && $checkout->is_registration_requir
 do_action( 'pagapress_checkout_before_form', $pagapress_layout );
 ?>
 
-<form name="checkout" method="post" class="checkout woocommerce-checkout pagapress-form pagapress-form--<?php echo esc_attr( $pagapress_layout ); ?><?php echo $pagapress_vars['sticky'] ? ' pagapress-form--sticky' : ''; ?>" action="<?php echo esc_url( wc_get_checkout_url() ); ?>" enctype="multipart/form-data" aria-label="<?php echo esc_attr__( 'Checkout', 'pagapress' ); ?>" data-pagapress-layout="<?php echo esc_attr( $pagapress_layout ); ?>">
+<form name="checkout" method="post" class="checkout woocommerce-checkout pagapress-form pagapress-form--<?php echo esc_attr( $pagapress_layout ); ?><?php echo $pagapress_vars['sticky'] ? ' pagapress-form--sticky' : ''; ?>" action="<?php echo esc_url( wc_get_checkout_url() ); ?>" enctype="multipart/form-data" aria-label="<?php echo esc_attr__( 'Checkout', 'paga' ); ?>" data-pagapress-layout="<?php echo esc_attr( $pagapress_layout ); ?>">
 
 	<div class="pagapress-form__main">
 
@@ -65,7 +66,7 @@ do_action( 'pagapress_checkout_before_form', $pagapress_layout );
 
 					<?php if ( $pagapress_multi ) : ?>
 						<div class="pagapress-step-nav" hidden>
-							<button type="button" class="pagapress-btn pagapress-step-next" data-pagapress-next="shipping"><?php echo esc_html( sprintf( /* translators: %s: next step name. */ __( 'Continue to %s', 'pagapress' ), $pagapress_steps['shipping'] ?? '' ) ); ?></button>
+							<button type="button" class="pagapress-btn pagapress-step-next" data-pagapress-next="shipping"><?php echo esc_html( sprintf( /* translators: %s: next step name. */ __( 'Continue to %s', 'paga' ), $pagapress_steps['shipping'] ?? '' ) ); ?></button>
 						</div>
 					<?php endif; ?>
 				</div>
@@ -79,8 +80,8 @@ do_action( 'pagapress_checkout_before_form', $pagapress_layout );
 
 					<?php if ( $pagapress_multi ) : ?>
 						<div class="pagapress-step-nav" hidden>
-							<button type="button" class="pagapress-btn pagapress-btn--ghost pagapress-step-back" data-pagapress-back="information"><?php esc_html_e( 'Back', 'pagapress' ); ?></button>
-							<button type="button" class="pagapress-btn pagapress-step-next" data-pagapress-next="payment"><?php echo esc_html( sprintf( /* translators: %s: next step name. */ __( 'Continue to %s', 'pagapress' ), $pagapress_steps['payment'] ?? '' ) ); ?></button>
+							<button type="button" class="pagapress-btn pagapress-btn--ghost pagapress-step-back" data-pagapress-back="information"><?php esc_html_e( 'Back', 'paga' ); ?></button>
+							<button type="button" class="pagapress-btn pagapress-step-next" data-pagapress-next="payment"><?php echo esc_html( sprintf( /* translators: %s: next step name. */ __( 'Continue to %s', 'paga' ), $pagapress_steps['payment'] ?? '' ) ); ?></button>
 						</div>
 					<?php endif; ?>
 				</div>
@@ -94,9 +95,9 @@ do_action( 'pagapress_checkout_before_form', $pagapress_layout );
 			<section class="pagapress-recap" data-pagapress-panel="payment" aria-labelledby="pagapress-step-title-payment" hidden>
 				<h2 class="pagapress-step-title" id="pagapress-step-title-payment" tabindex="-1"><?php echo esc_html( $pagapress_steps['payment'] ?? '' ); ?></h2>
 				<dl class="pagapress-recap__list"></dl>
-				<p class="pagapress-recap__hint"><?php esc_html_e( 'Choose a payment method in the order summary and place your order.', 'pagapress' ); ?></p>
+				<p class="pagapress-recap__hint"><?php esc_html_e( 'Choose a payment method in the order summary and place your order.', 'paga' ); ?></p>
 				<div class="pagapress-step-nav">
-					<button type="button" class="pagapress-btn pagapress-btn--ghost pagapress-step-back" data-pagapress-back="shipping"><?php esc_html_e( 'Back', 'pagapress' ); ?></button>
+					<button type="button" class="pagapress-btn pagapress-btn--ghost pagapress-step-back" data-pagapress-back="shipping"><?php esc_html_e( 'Back', 'paga' ); ?></button>
 				</div>
 			</section>
 		<?php endif; ?>
@@ -107,14 +108,14 @@ do_action( 'pagapress_checkout_before_form', $pagapress_layout );
 
 		<?php if ( $pagapress_vars['mobile_toggle'] ) : ?>
 			<button type="button" class="pagapress-summary-toggle" aria-expanded="true" aria-controls="order_review" hidden>
-				<span class="pagapress-summary-toggle__label"><?php esc_html_e( 'Show order summary', 'pagapress' ); ?></span>
+				<span class="pagapress-summary-toggle__label"><?php esc_html_e( 'Show order summary', 'paga' ); ?></span>
 				<span class="pagapress-summary-toggle__total"></span>
 			</button>
 		<?php endif; ?>
 
 		<?php do_action( 'woocommerce_checkout_before_order_review_heading' ); ?>
 
-		<h3 id="order_review_heading"><?php esc_html_e( 'Your order', 'pagapress' ); ?></h3>
+		<h3 id="order_review_heading"><?php esc_html_e( 'Your order', 'paga' ); ?></h3>
 
 		<?php do_action( 'woocommerce_checkout_before_order_review' ); ?>
 

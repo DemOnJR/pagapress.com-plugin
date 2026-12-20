@@ -97,12 +97,12 @@ final class ToolStats {
 	 */
 	public static function revenue_by_tool( array $totals, array $enabled ): array {
 		$defs = array(
-			array( 'bumps', 'bumps', __( 'Order bumps', 'pagapress' ), 'bump_revenue', 'added', 'pagapress-bumps', array( 'tab' => 'bumps' ) ),
-			array( 'upsells', 'upsells', __( 'After-purchase offers', 'pagapress' ), 'upsell_revenue', 'added', 'pagapress-upsells', array() ),
-			array( 'recovery', 'recovery', __( 'Recovered carts', 'pagapress' ), 'cart_recovered', 'added', 'pagapress-recovery', array() ),
-			array( 'next_coupon', 'upsells', __( 'Next-order coupons (orders that used one)', 'pagapress' ), 'next_coupon_redeemed', 'influenced', 'pagapress-bumps', array( 'tab' => 'settings' ) ),
-			array( 'affiliates', 'affiliates', __( 'Affiliate referrals', 'pagapress' ), 'affiliate_conversion', 'influenced', 'pagapress-affiliates', array() ),
-			array( 'promotions', 'promotions', __( 'Discounts given', 'pagapress' ), 'promo_applied', 'cost', 'pagapress-promotions', array() ),
+			array( 'bumps', 'bumps', __( 'Order bumps', 'paga' ), 'bump_revenue', 'added', 'pagapress-bumps', array( 'tab' => 'bumps' ) ),
+			array( 'upsells', 'upsells', __( 'After-purchase offers', 'paga' ), 'upsell_revenue', 'added', 'pagapress-upsells', array() ),
+			array( 'recovery', 'recovery', __( 'Recovered carts', 'paga' ), 'cart_recovered', 'added', 'pagapress-recovery', array() ),
+			array( 'next_coupon', 'upsells', __( 'Next-order coupons (orders that used one)', 'paga' ), 'next_coupon_redeemed', 'influenced', 'pagapress-bumps', array( 'tab' => 'settings' ) ),
+			array( 'affiliates', 'affiliates', __( 'Affiliate referrals', 'paga' ), 'affiliate_conversion', 'influenced', 'pagapress-affiliates', array() ),
+			array( 'promotions', 'promotions', __( 'Discounts given', 'paga' ), 'promo_applied', 'cost', 'pagapress-promotions', array() ),
 		);
 		$out = array();
 		foreach ( $defs as $d ) {
@@ -168,8 +168,8 @@ final class ToolStats {
 			return array();
 		}
 		$in = implode( ',', array_fill( 0, count( $events ), '%s' ) );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table pagapress_events; placeholders built above; cached by period().
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event, COUNT(*) AS c, COALESCE(SUM(value),0) AS s, COUNT(DISTINCT NULLIF(order_id,0)) AS o FROM %i WHERE event IN ($in) AND created_at BETWEEN %s AND %s GROUP BY event", array_merge( array( self::table() ), $events, array( $from, $to ) ) ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Custom table pagapress_events; one placeholder per event built above, values passed spread; cached by period().
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event, COUNT(*) AS c, COALESCE(SUM(value),0) AS s, COUNT(DISTINCT NULLIF(order_id,0)) AS o FROM %i WHERE event IN ($in) AND created_at BETWEEN %s AND %s GROUP BY event", ...array_merge( array( self::table() ), $events, array( $from, $to ) ) ), ARRAY_A );
 		$out  = array();
 		foreach ( (array) $rows as $r ) {
 			$out[ $r['event'] ] = array(
@@ -188,8 +188,8 @@ final class ToolStats {
 			return array();
 		}
 		$in = implode( ',', array_fill( 0, count( $events ), '%s' ) );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table pagapress_events; placeholders built above; admin list.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event, object_id, COUNT(*) AS c, COALESCE(SUM(value),0) AS s FROM %i WHERE event IN ($in) AND object_id > 0 AND created_at BETWEEN %s AND %s GROUP BY event, object_id", array_merge( array( self::table() ), $events, array( $from, $to ) ) ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Custom table pagapress_events; one placeholder per event built above, values passed spread; admin list.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event, object_id, COUNT(*) AS c, COALESCE(SUM(value),0) AS s FROM %i WHERE event IN ($in) AND object_id > 0 AND created_at BETWEEN %s AND %s GROUP BY event, object_id", ...array_merge( array( self::table() ), $events, array( $from, $to ) ) ), ARRAY_A );
 		$out  = array();
 		foreach ( (array) $rows as $r ) {
 			$out[ $r['event'] ][ (int) $r['object_id'] ] = array(
@@ -225,6 +225,6 @@ final class ToolStats {
 
 	/** Note shown where dated stats are missing. */
 	public static function unavailable_note(): void {
-		echo '<div class="notice notice-info inline"><p>' . esc_html__( 'These are all-time totals. Turn on Reports to see each tool\'s results for the last 7, 30 or 90 days, compared with the period before.', 'pagapress' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-modules' ) ) . '">' . esc_html__( 'Open Modules', 'pagapress' ) . '</a></p></div>';
+		echo '<div class="notice notice-info inline"><p>' . esc_html__( 'These are all-time totals. Turn on Reports to see each tool\'s results for the last 7, 30 or 90 days, compared with the period before.', 'paga' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-modules' ) ) . '">' . esc_html__( 'Open Modules', 'paga' ) . '</a></p></div>';
 	}
 }

@@ -59,15 +59,15 @@ final class OrderEditor {
 
 		echo '<div class="pagapress-delivery-order-edit" style="clear:both;padding-top:12px;">';
 		if ( $order->get_meta( self::META_MISSING ) ) {
-			echo '<p class="pagapress-delivery-order-missing" style="color:#8a2424;"><strong>' . esc_html__( 'Paid with express pay before a delivery date or time was chosen. Agree one with the customer and set it here.', 'pagapress' ) . '</strong></p>';
+			echo '<p class="pagapress-delivery-order-missing" style="color:#8a2424;"><strong>' . esc_html__( 'Paid with express pay before a delivery date or time was chosen. Agree one with the customer and set it here.', 'paga' ) . '</strong></p>';
 		}
-		echo '<p class="form-field form-field-wide"><label for="pagapress_delivery_date">' . esc_html__( 'Delivery / pickup date', 'pagapress' ) . '</label>';
+		echo '<p class="form-field form-field-wide"><label for="pagapress_delivery_date">' . esc_html__( 'Delivery / pickup date', 'paga' ) . '</label>';
 		echo '<input type="date" id="pagapress_delivery_date" name="pagapress_delivery_date" value="' . esc_attr( (string) ( $meta['date'] ?? '' ) ) . '" /></p>';
-		echo '<p class="form-field form-field-wide"><label for="pagapress_delivery_target">' . esc_html__( 'Method and time', 'pagapress' ) . '</label>';
+		echo '<p class="form-field form-field-wide"><label for="pagapress_delivery_target">' . esc_html__( 'Method and time', 'paga' ) . '</label>';
 		echo '<select id="pagapress_delivery_target" name="pagapress_delivery_target">';
 		if ( '' !== $current && ! $known ) {
 			// A slot or location that was removed from the editor since: keep it selectable so saving changes nothing.
-			echo '<option value="' . esc_attr( $current ) . '" selected>' . esc_html__( 'Current choice (no longer offered)', 'pagapress' ) . '</option>';
+			echo '<option value="' . esc_attr( $current ) . '" selected>' . esc_html__( 'Current choice (no longer offered)', 'paga' ) . '</option>';
 		}
 		foreach ( $groups as $g ) {
 			echo '<optgroup label="' . esc_attr( $g['label'] ) . '">';
@@ -77,7 +77,7 @@ final class OrderEditor {
 			echo '</optgroup>';
 		}
 		echo '</select></p>';
-		echo '<p class="description">' . esc_html__( 'Empty the date to remove the booking. Saved with the order; capacity is not enforced here.', 'pagapress' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Empty the date to remove the booking. Saved with the order; capacity is not enforced here.', 'paga' ) . '</p>';
 		echo '<input type="hidden" name="pagapress_delivery_edit" value="1" /></div>';
 	}
 
@@ -94,13 +94,13 @@ final class OrderEditor {
 		$out = array();
 		foreach ( $contexts as $ctx ) {
 			$loc     = 'pickup' === $ctx['type'] ? Service::location( $ctx['location_id'] ) : null;
-			$options = array( Schedule::target_value( $ctx['type'], $ctx['location_id'], '' ) => __( 'No time slot', 'pagapress' ) );
+			$options = array( Schedule::target_value( $ctx['type'], $ctx['location_id'], '' ) => __( 'No time slot', 'paga' ) );
 			foreach ( Service::rules( $ctx )['slots'] as $slot ) {
 				$options[ Schedule::target_value( $ctx['type'], $ctx['location_id'], (string) $slot['id'] ) ] = Service::slot_label( $slot );
 			}
 			$out[] = array(
 				/* translators: %s: location name. */
-				'label'   => $loc ? sprintf( __( 'Pickup: %s', 'pagapress' ), $loc['name'] ) : __( 'Delivery', 'pagapress' ),
+				'label'   => $loc ? sprintf( __( 'Pickup: %s', 'paga' ), $loc['name'] ) : __( 'Delivery', 'paga' ),
 				'options' => $options,
 			);
 		}
@@ -142,7 +142,7 @@ final class OrderEditor {
 			$order->save_meta_data();
 			Bookings::delete( $order_id );
 			Service::flush_memo();
-			$order->add_order_note( __( 'Delivery / pickup date removed.', 'pagapress' ), 0, true );
+			$order->add_order_note( __( 'Delivery / pickup date removed.', 'paga' ), 0, true );
 			do_action( 'pagapress_delivery_changed', $order_id, array(), $old, $order );
 			return 'removed';
 		}
@@ -184,9 +184,9 @@ final class OrderEditor {
 			$rows[] = $row[0] . ': ' . str_replace( "\n", ', ', $row[1] );
 		}
 		/* translators: %s: the new delivery details, e.g. "Delivery date: Monday, January 4, 2027; Delivery time: 09:00–12:00". */
-		$note = sprintf( __( 'Delivery / pickup changed by the shop. %s', 'pagapress' ), implode( '; ', $rows ) );
+		$note = sprintf( __( 'Delivery / pickup changed by the shop. %s', 'paga' ), implode( '; ', $rows ) );
 		if ( in_array( $code, array( 'slot_full', 'day_full' ), true ) ) {
-			$note .= ' ' . __( 'Note: this is now over capacity.', 'pagapress' );
+			$note .= ' ' . __( 'Note: this is now over capacity.', 'paga' );
 		}
 		$order->add_order_note( $note, 0, true );
 		/**

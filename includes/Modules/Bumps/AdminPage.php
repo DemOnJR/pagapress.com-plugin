@@ -27,36 +27,36 @@ final class AdminPage {
 
 	public static function slot_labels(): array {
 		return array(
-			'before_payment'          => __( 'Before payment methods', 'pagapress' ),
-			'after_order_review'      => __( 'After order review', 'pagapress' ),
-			'before_customer_details' => __( 'Before customer details', 'pagapress' ),
-			'after_place_order'       => __( 'After "Place order" button', 'pagapress' ),
-			'side_cart'               => __( 'Side cart', 'pagapress' ),
+			'before_payment'          => __( 'Before payment methods', 'paga' ),
+			'after_order_review'      => __( 'After order review', 'paga' ),
+			'before_customer_details' => __( 'Before customer details', 'paga' ),
+			'after_place_order'       => __( 'After "Place order" button', 'paga' ),
+			'side_cart'               => __( 'Side cart', 'paga' ),
 		);
 	}
 
 	public static function discount_labels(): array {
 		return array(
-			'none'        => __( 'No discount', 'pagapress' ),
-			'percent'     => __( 'Percentage off', 'pagapress' ),
-			'fixed'       => __( 'Fixed amount off', 'pagapress' ),
-			'fixed_price' => __( 'Fixed price', 'pagapress' ),
+			'none'        => __( 'No discount', 'paga' ),
+			'percent'     => __( 'Percentage off', 'paga' ),
+			'fixed'       => __( 'Fixed amount off', 'paga' ),
+			'fixed_price' => __( 'Fixed price', 'paga' ),
 		);
 	}
 
 	public static function condition_labels(): array {
 		return array(
-			'product_in_cart'        => __( 'Cart contains all of these products', 'pagapress' ),
-			'any_product_in_cart'    => __( 'Cart contains any of these products', 'pagapress' ),
-			'category_in_cart'       => __( 'Cart contains a product from category', 'pagapress' ),
-			'subtotal_gte'           => __( 'Cart subtotal is at least', 'pagapress' ),
-			'subtotal_lte'           => __( 'Cart subtotal is at most', 'pagapress' ),
-			'item_count_gte'         => __( 'Number of items is at least', 'pagapress' ),
-			'logged_in'              => __( 'Customer is logged in', 'pagapress' ),
-			'user_role'              => __( 'Customer has role', 'pagapress' ),
-			'billing_country_in'     => __( 'Billing country is one of', 'pagapress' ),
-			'billing_country_not_in' => __( 'Billing country is not one of', 'pagapress' ),
-			'coupon_applied'         => __( 'Coupon applied (empty = any coupon)', 'pagapress' ),
+			'product_in_cart'        => __( 'Cart contains all of these products', 'paga' ),
+			'any_product_in_cart'    => __( 'Cart contains any of these products', 'paga' ),
+			'category_in_cart'       => __( 'Cart contains a product from category', 'paga' ),
+			'subtotal_gte'           => __( 'Cart subtotal is at least', 'paga' ),
+			'subtotal_lte'           => __( 'Cart subtotal is at most', 'paga' ),
+			'item_count_gte'         => __( 'Number of items is at least', 'paga' ),
+			'logged_in'              => __( 'Customer is logged in', 'paga' ),
+			'user_role'              => __( 'Customer has role', 'paga' ),
+			'billing_country_in'     => __( 'Billing country is one of', 'paga' ),
+			'billing_country_not_in' => __( 'Billing country is not one of', 'paga' ),
+			'coupon_applied'         => __( 'Coupon applied (empty = any coupon)', 'paga' ),
 		);
 	}
 
@@ -114,32 +114,32 @@ final class AdminPage {
 				'templates'  => BumpConfig::templates(),
 				'products'   => self::rule_product_names( isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0 ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
 				'i18n'       => array(
-					'or'           => __( 'OR', 'pagapress' ),
-					'and'          => __( 'AND', 'pagapress' ),
-					'addGroup'     => __( 'Add rule group (OR)', 'pagapress' ),
-					'addCondition' => __( 'Add condition (AND)', 'pagapress' ),
-					'remove'       => __( 'Remove', 'pagapress' ),
-					'removeGroup'  => __( 'Remove group', 'pagapress' ),
-					'group'        => __( 'Rule group', 'pagapress' ),
-					'condition'    => __( 'Condition', 'pagapress' ),
-					'value'        => __( 'Value', 'pagapress' ),
-					'ids'          => __( 'Product IDs, comma separated', 'pagapress' ),
-					'search'       => __( 'Search products…', 'pagapress' ),
-					'noProducts'   => __( 'No products found.', 'pagapress' ),
-					'noneChosen'   => __( 'No products chosen yet.', 'pagapress' ),
+					'or'           => __( 'OR', 'paga' ),
+					'and'          => __( 'AND', 'paga' ),
+					'addGroup'     => __( 'Add rule group (OR)', 'paga' ),
+					'addCondition' => __( 'Add condition (AND)', 'paga' ),
+					'remove'       => __( 'Remove', 'paga' ),
+					'removeGroup'  => __( 'Remove group', 'paga' ),
+					'group'        => __( 'Rule group', 'paga' ),
+					'condition'    => __( 'Condition', 'paga' ),
+					'value'        => __( 'Value', 'paga' ),
+					'ids'          => __( 'Product IDs, comma separated', 'paga' ),
+					'search'       => __( 'Search products…', 'paga' ),
+					'noProducts'   => __( 'No products found.', 'paga' ),
+					'noneChosen'   => __( 'No products chosen yet.', 'paga' ),
 					/* translators: %s: product name */
-					'removeProduct' => __( 'Remove %s', 'pagapress' ),
+					'removeProduct' => __( 'Remove %s', 'paga' ),
 					/* translators: %s: product name */
-					'addProduct'   => __( 'Add %s', 'pagapress' ),
-					'codes'        => __( 'Coupon codes, comma separated', 'pagapress' ),
-					'yes'          => __( 'Yes', 'pagapress' ),
-					'no'           => __( 'No (guest)', 'pagapress' ),
-					'empty'        => __( 'No rules: the bump is shown to everyone (subject to the options above).', 'pagapress' ),
-					'chooseImage'  => __( 'Choose image', 'pagapress' ),
-					'confirm'      => __( 'Delete this bump permanently?', 'pagapress' ),
-					'replace'      => __( 'Replace the headline, description, checkbox label, discount and position with this template?', 'pagapress' ),
-					'previewLoading' => __( 'Updating preview…', 'pagapress' ),
-					'previewFailed' => __( 'The preview could not be loaded. Your changes are not lost.', 'pagapress' ),
+					'addProduct'   => __( 'Add %s', 'paga' ),
+					'codes'        => __( 'Coupon codes, comma separated', 'paga' ),
+					'yes'          => __( 'Yes', 'paga' ),
+					'no'           => __( 'No (guest)', 'paga' ),
+					'empty'        => __( 'No rules: the bump is shown to everyone (subject to the options above).', 'paga' ),
+					'chooseImage'  => __( 'Choose image', 'paga' ),
+					'confirm'      => __( 'Delete this bump permanently?', 'paga' ),
+					'replace'      => __( 'Replace the headline, description, checkbox label, discount and position with this template?', 'paga' ),
+					'previewLoading' => __( 'Updating preview…', 'paga' ),
+					'previewFailed' => __( 'The preview could not be loaded. Your changes are not lost.', 'paga' ),
 				),
 			)
 		);
@@ -156,7 +156,7 @@ final class AdminPage {
 		foreach ( self::rule_product_ids( $bump ? (array) $bump['config']['rules'] : array() ) as $id ) {
 			$product    = function_exists( 'wc_get_product' ) ? wc_get_product( $id ) : null;
 			/* translators: %d: product id */
-			$out[ $id ] = $product ? wp_strip_all_tags( $product->get_formatted_name() ) : sprintf( __( 'Missing product #%d', 'pagapress' ), $id );
+			$out[ $id ] = $product ? wp_strip_all_tags( $product->get_formatted_name() ) : sprintf( __( 'Missing product #%d', 'paga' ), $id );
 		}
 		return $out;
 	}
@@ -195,10 +195,10 @@ final class AdminPage {
 	private function notice(): void {
 		$msg = isset( $_GET['pagapress_msg'] ) ? sanitize_key( wp_unslash( $_GET['pagapress_msg'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$map = array(
-			'saved'   => __( 'Bump saved.', 'pagapress' ),
-			'deleted' => __( 'Bump deleted.', 'pagapress' ),
-			'updated' => __( 'Bump updated.', 'pagapress' ),
-			'error'   => __( 'The bump could not be saved. Please choose an offer product.', 'pagapress' ),
+			'saved'   => __( 'Bump saved.', 'paga' ),
+			'deleted' => __( 'Bump deleted.', 'paga' ),
+			'updated' => __( 'Bump updated.', 'paga' ),
+			'error'   => __( 'The bump could not be saved. Please choose an offer product.', 'paga' ),
 		);
 		if ( isset( $map[ $msg ] ) ) {
 			printf( '<div class="notice notice-%s is-dismissible"><p>%s</p></div>', 'error' === $msg ? 'error' : 'success', esc_html( $map[ $msg ] ) );
@@ -217,15 +217,15 @@ final class AdminPage {
 		} else {
 			\PagaPress\Admin\ToolStats::unavailable_note();
 		}
-		echo '<p class="description">' . esc_html__( 'Views, accepts and revenue are measured from real visits and orders (revenue = bump line totals of placed orders, excluding tax).', 'pagapress' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Views, accepts and revenue are measured from real visits and orders (revenue = bump line totals of placed orders, excluding tax).', 'paga' ) . '</p>';
 
 		echo '<table class="widefat striped pagapress-bumps-table"><thead><tr>';
-		foreach ( array( __( 'Bump', 'pagapress' ), __( 'Offer', 'pagapress' ), __( 'Position', 'pagapress' ), __( 'Status', 'pagapress' ), __( 'Priority', 'pagapress' ), __( 'Views', 'pagapress' ), __( 'Accepts', 'pagapress' ), __( 'Conversion', 'pagapress' ), __( 'Orders', 'pagapress' ), __( 'Revenue', 'pagapress' ) ) as $col ) {
+		foreach ( array( __( 'Bump', 'paga' ), __( 'Offer', 'paga' ), __( 'Position', 'paga' ), __( 'Status', 'paga' ), __( 'Priority', 'paga' ), __( 'Views', 'paga' ), __( 'Accepts', 'paga' ), __( 'Conversion', 'paga' ), __( 'Orders', 'paga' ), __( 'Revenue', 'paga' ) ) as $col ) {
 			echo '<th scope="col">' . esc_html( $col ) . '</th>';
 		}
 		echo '</tr></thead><tbody>';
 		if ( ! $bumps ) {
-			echo '<tr><td colspan="10">' . esc_html__( 'No bumps yet. Start from one of the templates below, or add an empty one.', 'pagapress' ) . '</td></tr>';
+			echo '<tr><td colspan="10">' . esc_html__( 'No bumps yet. Start from one of the templates below, or add an empty one.', 'paga' ) . '</td></tr>';
 		}
 		$now = time();
 		foreach ( $bumps as $bump ) {
@@ -236,21 +236,21 @@ final class AdminPage {
 			$toggle  = wp_nonce_url( add_query_arg( array( 'action' => 'pagapress_bump_action', 'do' => $c['active'] ? 'deactivate' : 'activate', 'id' => $bump['id'] ), admin_url( 'admin-post.php' ) ), 'pagapress_bump_action_' . $bump['id'] );
 			$delete  = wp_nonce_url( add_query_arg( array( 'action' => 'pagapress_bump_action', 'do' => 'delete', 'id' => $bump['id'] ), admin_url( 'admin-post.php' ) ), 'pagapress_bump_action_' . $bump['id'] );
 			if ( ! $c['active'] ) {
-				$status = __( 'Inactive', 'pagapress' );
+				$status = __( 'Inactive', 'paga' );
 			} elseif ( ! BumpConfig::in_schedule( $c, $now ) ) {
-				$status = $c['start'] && $now < $c['start'] ? __( 'Scheduled', 'pagapress' ) : __( 'Ended', 'pagapress' );
+				$status = $c['start'] && $now < $c['start'] ? __( 'Scheduled', 'paga' ) : __( 'Ended', 'paga' );
 			} else {
-				$status = __( 'Active', 'pagapress' );
+				$status = __( 'Active', 'paga' );
 			}
-			$title = $bump['title'] ? $bump['title'] : ( $c['headline'] ? $c['headline'] : __( '(no title)', 'pagapress' ) );
+			$title = $bump['title'] ? $bump['title'] : ( $c['headline'] ? $c['headline'] : __( '(no title)', 'paga' ) );
 
 			echo '<tr>';
 			echo '<td><strong><a href="' . esc_url( $edit ) . '">' . esc_html( $title ) . '</a></strong><div class="row-actions">';
-			echo '<span class="edit"><a href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit', 'pagapress' ) . '</a> | </span>';
-			echo '<span><a href="' . esc_url( $toggle ) . '">' . esc_html( $c['active'] ? __( 'Deactivate', 'pagapress' ) : __( 'Activate', 'pagapress' ) ) . '</a> | </span>';
-			echo '<span class="trash"><a href="' . esc_url( $delete ) . '" class="pagapress-confirm" data-confirm="' . esc_attr__( 'Delete this bump permanently?', 'pagapress' ) . '">' . esc_html__( 'Delete', 'pagapress' ) . '</a></span>';
+			echo '<span class="edit"><a href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit', 'paga' ) . '</a> | </span>';
+			echo '<span><a href="' . esc_url( $toggle ) . '">' . esc_html( $c['active'] ? __( 'Deactivate', 'paga' ) : __( 'Activate', 'paga' ) ) . '</a> | </span>';
+			echo '<span class="trash"><a href="' . esc_url( $delete ) . '" class="pagapress-confirm" data-confirm="' . esc_attr__( 'Delete this bump permanently?', 'paga' ) . '">' . esc_html__( 'Delete', 'paga' ) . '</a></span>';
 			echo '</div></td>';
-			echo '<td>' . ( $product ? esc_html( $product->get_name() ) . ' <span class="description">#' . (int) $product->get_id() . '</span>' : '<span class="description">' . esc_html__( 'Missing product', 'pagapress' ) . '</span>' ) . '</td>';
+			echo '<td>' . ( $product ? esc_html( $product->get_name() ) . ' <span class="description">#' . (int) $product->get_id() . '</span>' : '<span class="description">' . esc_html__( 'Missing product', 'paga' ) . '</span>' ) . '</td>';
 			echo '<td>' . esc_html( $slots[ $c['slot'] ] ?? $c['slot'] ) . '</td>';
 			echo '<td>' . esc_html( $status ) . '</td>';
 			echo '<td>' . (int) $c['priority'] . '</td>';
@@ -269,19 +269,19 @@ final class AdminPage {
 
 	/** Template cards for the empty list: each opens the "Add order bump" form already filled in. */
 	private function render_gallery(): void {
-		echo '<h2>' . esc_html__( 'Start from a template', 'pagapress' ) . '</h2>';
-		echo '<p class="description">' . esc_html__( 'Each template fills in the wording, discount and position. You choose the product and can change everything before saving.', 'pagapress' ) . '</p>';
+		echo '<h2>' . esc_html__( 'Start from a template', 'paga' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'Each template fills in the wording, discount and position. You choose the product and can change everything before saving.', 'paga' ) . '</p>';
 		echo '<ul class="pagapress-bump-gallery">';
 		$discounts = self::discount_labels();
 		$slots     = self::slot_labels();
 		foreach ( BumpConfig::templates() as $key => $tpl ) {
-			$meta = 'none' === $tpl['discount_type'] ? $discounts['none'] : ( 'percent' === $tpl['discount_type'] ? sprintf( '%s%%', (float) $tpl['discount_value'] ) . ' ' . __( 'off', 'pagapress' ) : $discounts[ $tpl['discount_type'] ] );
+			$meta = 'none' === $tpl['discount_type'] ? $discounts['none'] : ( 'percent' === $tpl['discount_type'] ? sprintf( '%s%%', (float) $tpl['discount_value'] ) . ' ' . __( 'off', 'paga' ) : $discounts[ $tpl['discount_type'] ] );
 			echo '<li class="pagapress-bump-gallery__item">';
 			echo '<strong>' . esc_html( $tpl['label'] ) . '</strong>';
 			echo '<span class="description">' . esc_html( $tpl['hint'] ) . '</span>';
 			echo '<span class="pagapress-bump-gallery__meta">' . esc_html( $meta . ' · ' . ( $slots[ $tpl['slot'] ] ?? $tpl['slot'] ) ) . '</span>';
 			/* translators: %s: template name */
-			echo '<a class="button" href="' . esc_url( $this->url( array( 'action' => 'new', 'template' => $key ) ) ) . '" aria-label="' . esc_attr( sprintf( __( 'Use the template: %s', 'pagapress' ), $tpl['label'] ) ) . '">' . esc_html__( 'Use this template', 'pagapress' ) . '</a>';
+			echo '<a class="button" href="' . esc_url( $this->url( array( 'action' => 'new', 'template' => $key ) ) ) . '" aria-label="' . esc_attr( sprintf( __( 'Use the template: %s', 'paga' ), $tpl['label'] ) ) . '">' . esc_html__( 'Use this template', 'paga' ) . '</a>';
 			echo '</li>';
 		}
 		echo '</ul>';
@@ -304,12 +304,12 @@ final class AdminPage {
 		$rate_p = $ts::rate( $ts::get( $v, 'bump_accept' ), $ts::get( $v, 'bump_view' ) );
 		\PagaPress\Admin\Shell::cards(
 			array(
-				$ts::card( __( 'Bump views', 'pagapress' ), number_format_i18n( $ts::get( $c, 'bump_view' ) ), $ts::get( $c, 'bump_view' ), $ts::get( $v, 'bump_view' ) ),
-				$ts::card( __( 'Accepts', 'pagapress' ), number_format_i18n( $ts::get( $c, 'bump_accept' ) ), $ts::get( $c, 'bump_accept' ), $ts::get( $v, 'bump_accept' ) ),
-				$ts::card( __( 'Accept rate', 'pagapress' ), $ts::pct( $rate_c ), (float) $rate_c, (float) $rate_p, __( 'Accepts ÷ views', 'pagapress' ) ),
-				$ts::card( __( 'Bump revenue', 'pagapress' ), $ts::money( $ts::get( $c, 'bump_revenue', 'sum' ) ), $ts::get( $c, 'bump_revenue', 'sum' ), $ts::get( $v, 'bump_revenue', 'sum' ), __( 'Bump lines of placed orders, excluding tax', 'pagapress' ) ),
+				$ts::card( __( 'Bump views', 'paga' ), number_format_i18n( $ts::get( $c, 'bump_view' ) ), $ts::get( $c, 'bump_view' ), $ts::get( $v, 'bump_view' ) ),
+				$ts::card( __( 'Accepts', 'paga' ), number_format_i18n( $ts::get( $c, 'bump_accept' ) ), $ts::get( $c, 'bump_accept' ), $ts::get( $v, 'bump_accept' ) ),
+				$ts::card( __( 'Accept rate', 'paga' ), $ts::pct( $rate_c ), (float) $rate_c, (float) $rate_p, __( 'Accepts ÷ views', 'paga' ) ),
+				$ts::card( __( 'Bump revenue', 'paga' ), $ts::money( $ts::get( $c, 'bump_revenue', 'sum' ) ), $ts::get( $c, 'bump_revenue', 'sum' ), $ts::get( $v, 'bump_revenue', 'sum' ), __( 'Bump lines of placed orders, excluding tax', 'paga' ) ),
 			),
-			__( 'Order bump results', 'pagapress' ),
+			__( 'Order bump results', 'paga' ),
 			$days
 		);
 		$by = $ts::by_object( $events, $p['range']['from'], $p['range']['to'] );
@@ -325,7 +325,7 @@ final class AdminPage {
 			);
 		}
 		/* translators: %d: number of days */
-		echo '<h2 class="pagapress-list-title">' . esc_html( sprintf( __( 'Bumps (figures for the last %d days)', 'pagapress' ), $days ) ) . '</h2>';
+		echo '<h2 class="pagapress-list-title">' . esc_html( sprintf( __( 'Bumps (figures for the last %d days)', 'paga' ), $days ) ) . '</h2>';
 		return $stats;
 	}
 
@@ -340,8 +340,8 @@ final class AdminPage {
 		$title = $bump ? $bump['title'] : '';
 		$prod  = $c['offer_id'] ? wc_get_product( $c['offer_id'] ) : null;
 
-		echo '<h2>' . esc_html( $id ? __( 'Edit order bump', 'pagapress' ) : __( 'Add order bump', 'pagapress' ) ) . '</h2>';
-		echo '<p><a href="' . esc_url( $this->url() ) . '">&larr; ' . esc_html__( 'All bumps', 'pagapress' ) . '</a></p>';
+		echo '<h2>' . esc_html( $id ? __( 'Edit order bump', 'paga' ) : __( 'Add order bump', 'paga' ) ) . '</h2>';
+		echo '<p><a href="' . esc_url( $this->url() ) . '">&larr; ' . esc_html__( 'All bumps', 'paga' ) . '</a></p>';
 		$this->notice();
 
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="pagapress-bump-form">';
@@ -350,67 +350,67 @@ final class AdminPage {
 		echo '<div class="pagapress-bump-editor"><div class="pagapress-bump-editor__fields">';
 		echo '<table class="form-table" role="presentation"><tbody>';
 
-		$pick = '<select id="pagapress-bump-template"><option value="">' . esc_html__( 'Choose a template…', 'pagapress' ) . '</option>';
+		$pick = '<select id="pagapress-bump-template"><option value="">' . esc_html__( 'Choose a template…', 'paga' ) . '</option>';
 		foreach ( BumpConfig::templates() as $key => $t ) {
 			$pick .= '<option value="' . esc_attr( $key ) . '" ' . selected( ! $bump && $tpl === $key, true, false ) . '>' . esc_html( $t['label'] ) . '</option>';
 		}
 		$pick .= '</select>';
-		$this->row( 'pagapress-bump-template', __( 'Start from a template', 'pagapress' ), $pick, __( 'Fills in the headline, description, checkbox label, discount and position. Nothing is saved until you press the button below.', 'pagapress' ) );
+		$this->row( 'pagapress-bump-template', __( 'Start from a template', 'paga' ), $pick, __( 'Fills in the headline, description, checkbox label, discount and position. Nothing is saved until you press the button below.', 'paga' ) );
 
-		$this->row( 'pagapress-bump-title', __( 'Internal name', 'pagapress' ), '<input type="text" class="regular-text" id="pagapress-bump-title" name="title" value="' . esc_attr( $title ) . '" />' );
+		$this->row( 'pagapress-bump-title', __( 'Internal name', 'paga' ), '<input type="text" class="regular-text" id="pagapress-bump-title" name="title" value="' . esc_attr( $title ) . '" />' );
 
-		$select  = '<select class="wc-product-search" style="width:100%;max-width:420px" id="pagapress-bump-offer" name="offer_id" required data-allow_clear="true" data-placeholder="' . esc_attr__( 'Search for a product or variation…', 'pagapress' ) . '" data-action="woocommerce_json_search_products_and_variations" data-exclude_type="variable,grouped,external">';
+		$select  = '<select class="wc-product-search" style="width:100%;max-width:420px" id="pagapress-bump-offer" name="offer_id" required data-allow_clear="true" data-placeholder="' . esc_attr__( 'Search for a product or variation…', 'paga' ) . '" data-action="woocommerce_json_search_products_and_variations" data-exclude_type="variable,grouped,external">';
 		$select .= $prod ? '<option value="' . (int) $prod->get_id() . '" selected>' . esc_html( wp_strip_all_tags( $prod->get_formatted_name() ) ) . '</option>' : '';
 		$select .= '</select>';
-		$this->row( 'pagapress-bump-offer', __( 'Offer product', 'pagapress' ), $select, __( 'A simple product or a specific variation (all attributes set).', 'pagapress' ) );
+		$this->row( 'pagapress-bump-offer', __( 'Offer product', 'paga' ), $select, __( 'A simple product or a specific variation (all attributes set).', 'paga' ) );
 
 		$dt = '<select id="pagapress-bump-dtype" name="discount_type">';
 		foreach ( self::discount_labels() as $k => $label ) {
 			$dt .= '<option value="' . esc_attr( $k ) . '" ' . selected( $c['discount_type'], $k, false ) . '>' . esc_html( $label ) . '</option>';
 		}
-		$dt .= '</select> <label class="screen-reader-text" for="pagapress-bump-dvalue">' . esc_html__( 'Discount value', 'pagapress' ) . '</label><input type="number" class="small-text" step="0.01" min="0" id="pagapress-bump-dvalue" name="discount_value" value="' . esc_attr( (string) $c['discount_value'] ) . '" />';
-		$this->row( 'pagapress-bump-dtype', __( 'Discount', 'pagapress' ), $dt, __( 'Percentage (0–100), amount off, or the final unit price. Never higher than the product price.', 'pagapress' ) );
+		$dt .= '</select> <label class="screen-reader-text" for="pagapress-bump-dvalue">' . esc_html__( 'Discount value', 'paga' ) . '</label><input type="number" class="small-text" step="0.01" min="0" id="pagapress-bump-dvalue" name="discount_value" value="' . esc_attr( (string) $c['discount_value'] ) . '" />';
+		$this->row( 'pagapress-bump-dtype', __( 'Discount', 'paga' ), $dt, __( 'Percentage (0–100), amount off, or the final unit price. Never higher than the product price.', 'paga' ) );
 
-		$this->row( 'pagapress-bump-headline', __( 'Headline', 'pagapress' ), '<input type="text" class="regular-text" id="pagapress-bump-headline" name="headline" value="' . esc_attr( $c['headline'] ) . '" placeholder="' . esc_attr__( 'Defaults to the product name', 'pagapress' ) . '" />' );
-		$this->row( 'pagapress-bump-desc', __( 'Description', 'pagapress' ), '<textarea class="large-text" rows="4" id="pagapress-bump-desc" name="description">' . esc_textarea( $c['description'] ) . '</textarea>' );
+		$this->row( 'pagapress-bump-headline', __( 'Headline', 'paga' ), '<input type="text" class="regular-text" id="pagapress-bump-headline" name="headline" value="' . esc_attr( $c['headline'] ) . '" placeholder="' . esc_attr__( 'Defaults to the product name', 'paga' ) . '" />' );
+		$this->row( 'pagapress-bump-desc', __( 'Description', 'paga' ), '<textarea class="large-text" rows="4" id="pagapress-bump-desc" name="description">' . esc_textarea( $c['description'] ) . '</textarea>' );
 
 		$img  = '<input type="number" class="small-text" min="0" id="pagapress-bump-image" name="image_id" value="' . esc_attr( (string) $c['image_id'] ) . '" /> ';
-		$img .= '<button type="button" class="button pagapress-bump-media" data-target="pagapress-bump-image">' . esc_html__( 'Choose image', 'pagapress' ) . '</button> ';
+		$img .= '<button type="button" class="button pagapress-bump-media" data-target="pagapress-bump-image">' . esc_html__( 'Choose image', 'paga' ) . '</button> ';
 		$img .= '<span class="pagapress-bump-image-preview">' . ( $c['image_id'] ? wp_get_attachment_image( $c['image_id'], array( 48, 48 ) ) : '' ) . '</span>';
-		$this->row( 'pagapress-bump-image', __( 'Image', 'pagapress' ), $img, __( 'Attachment ID. Leave 0 to use the product image.', 'pagapress' ) );
+		$this->row( 'pagapress-bump-image', __( 'Image', 'paga' ), $img, __( 'Attachment ID. Leave 0 to use the product image.', 'paga' ) );
 
-		$this->row( 'pagapress-bump-cblabel', __( 'Checkbox label', 'pagapress' ), '<input type="text" class="regular-text" id="pagapress-bump-cblabel" name="checkbox_label" value="' . esc_attr( $c['checkbox_label'] ) . '" placeholder="' . esc_attr__( 'Yes, add this to my order', 'pagapress' ) . '" />' );
+		$this->row( 'pagapress-bump-cblabel', __( 'Checkbox label', 'paga' ), '<input type="text" class="regular-text" id="pagapress-bump-cblabel" name="checkbox_label" value="' . esc_attr( $c['checkbox_label'] ) . '" placeholder="' . esc_attr__( 'Yes, add this to my order', 'paga' ) . '" />' );
 
 		$slot = '<select id="pagapress-bump-slot" name="slot">';
 		foreach ( self::slot_labels() as $k => $label ) {
 			$slot .= '<option value="' . esc_attr( $k ) . '" ' . selected( $c['slot'], $k, false ) . '>' . esc_html( $label ) . '</option>';
 		}
 		$slot .= '</select>';
-		$this->row( 'pagapress-bump-slot', __( 'Position', 'pagapress' ), $slot, __( 'On the Checkout block, all checkout positions are shown in the order summary area. "Side cart" needs the Side cart module.', 'pagapress' ) );
+		$this->row( 'pagapress-bump-slot', __( 'Position', 'paga' ), $slot, __( 'On the Checkout block, all checkout positions are shown in the order summary area. "Side cart" needs the Side cart module.', 'paga' ) );
 
-		$this->row( 'pagapress-bump-priority', __( 'Priority', 'pagapress' ), '<input type="number" class="small-text" id="pagapress-bump-priority" name="priority" value="' . esc_attr( (string) $c['priority'] ) . '" />', __( 'Lower numbers are shown first.', 'pagapress' ) );
-		$this->row( 'pagapress-bump-active', __( 'Active', 'pagapress' ), '<input type="checkbox" id="pagapress-bump-active" name="active" value="1" ' . checked( $c['active'], true, false ) . ' />' );
-		$this->row( 'pagapress-bump-start', __( 'Start', 'pagapress' ), '<input type="datetime-local" id="pagapress-bump-start" name="start" value="' . esc_attr( $this->datetime_value( (int) $c['start'] ) ) . '" />', __( 'Optional, site time zone.', 'pagapress' ) );
-		$this->row( 'pagapress-bump-end', __( 'End', 'pagapress' ), '<input type="datetime-local" id="pagapress-bump-end" name="end" value="' . esc_attr( $this->datetime_value( (int) $c['end'] ) ) . '" />', __( 'Optional, site time zone.', 'pagapress' ) );
-		$this->row( 'pagapress-bump-exclude', __( 'Hide if already in cart', 'pagapress' ), '<input type="checkbox" id="pagapress-bump-exclude" name="exclude_in_cart" value="1" ' . checked( $c['exclude_in_cart'], true, false ) . ' />', __( 'Do not offer the product when the customer already has it in the cart.', 'pagapress' ) );
+		$this->row( 'pagapress-bump-priority', __( 'Priority', 'paga' ), '<input type="number" class="small-text" id="pagapress-bump-priority" name="priority" value="' . esc_attr( (string) $c['priority'] ) . '" />', __( 'Lower numbers are shown first.', 'paga' ) );
+		$this->row( 'pagapress-bump-active', __( 'Active', 'paga' ), '<input type="checkbox" id="pagapress-bump-active" name="active" value="1" ' . checked( $c['active'], true, false ) . ' />' );
+		$this->row( 'pagapress-bump-start', __( 'Start', 'paga' ), '<input type="datetime-local" id="pagapress-bump-start" name="start" value="' . esc_attr( $this->datetime_value( (int) $c['start'] ) ) . '" />', __( 'Optional, site time zone.', 'paga' ) );
+		$this->row( 'pagapress-bump-end', __( 'End', 'paga' ), '<input type="datetime-local" id="pagapress-bump-end" name="end" value="' . esc_attr( $this->datetime_value( (int) $c['end'] ) ) . '" />', __( 'Optional, site time zone.', 'paga' ) );
+		$this->row( 'pagapress-bump-exclude', __( 'Hide if already in cart', 'paga' ), '<input type="checkbox" id="pagapress-bump-exclude" name="exclude_in_cart" value="1" ' . checked( $c['exclude_in_cart'], true, false ) . ' />', __( 'Do not offer the product when the customer already has it in the cart.', 'paga' ) );
 		echo '</tbody></table>';
 		echo '</div>';
-		echo '<aside class="pagapress-bump-preview" aria-label="' . esc_attr__( 'Preview', 'pagapress' ) . '">';
-		echo '<h3>' . esc_html__( 'Preview', 'pagapress' ) . '</h3>';
-		echo '<p class="description">' . esc_html__( 'How customers see this bump. It follows the form as you change it.', 'pagapress' ) . '</p>';
+		echo '<aside class="pagapress-bump-preview" aria-label="' . esc_attr__( 'Preview', 'paga' ) . '">';
+		echo '<h3>' . esc_html__( 'Preview', 'paga' ) . '</h3>';
+		echo '<p class="description">' . esc_html__( 'How customers see this bump. It follows the form as you change it.', 'paga' ) . '</p>';
 		$data = self::preview_data( $c );
 		echo '<p class="pagapress-bump-preview__where">' . esc_html( $data['where'] ) . '</p>';
 		echo '<div class="pagapress-bump-preview__stage">' . $data['html'] . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered by the bumps/bump template, which escapes its own output.
 		echo '<p class="pagapress-bump-preview__note' . ( $data['warn'] ? ' is-warning' : '' ) . '" role="status" aria-live="polite">' . esc_html( $data['note'] ) . '</p>';
 		echo '</aside></div>';
 
-		echo '<h2>' . esc_html__( 'Display rules', 'pagapress' ) . '</h2>';
-		echo '<p class="description">' . esc_html__( 'The bump is shown when ANY group matches; inside a group ALL conditions must match. When the rules stop matching, an accepted bump is removed from the cart automatically.', 'pagapress' ) . '</p>';
+		echo '<h2>' . esc_html__( 'Display rules', 'paga' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'The bump is shown when ANY group matches; inside a group ALL conditions must match. When the rules stop matching, an accepted bump is removed from the cart automatically.', 'paga' ) . '</p>';
 		echo '<div id="pagapress-bump-rules" class="pagapress-bump-rules"></div>';
-		echo '<p><label for="pagapress-bump-rules-json" class="pagapress-rules-json-label">' . esc_html__( 'Rules (JSON)', 'pagapress' ) . '</label><br />';
+		echo '<p><label for="pagapress-bump-rules-json" class="pagapress-rules-json-label">' . esc_html__( 'Rules (JSON)', 'paga' ) . '</label><br />';
 		echo '<textarea class="large-text code" rows="6" id="pagapress-bump-rules-json" name="rules_json">' . esc_textarea( (string) wp_json_encode( $c['rules'] ) ) . '</textarea></p>';
 
-		submit_button( $id ? __( 'Update bump', 'pagapress' ) : __( 'Create bump', 'pagapress' ) );
+		submit_button( $id ? __( 'Update bump', 'paga' ) : __( 'Create bump', 'paga' ) );
 		echo '</form>';
 	}
 
@@ -462,7 +462,7 @@ final class AdminPage {
 	/** Ajax: the bump card for the values now in the form (nothing is saved). */
 	public function preview(): void {
 		if ( ! current_user_can( self::CAP ) || ! check_ajax_referer( 'pagapress_bump_preview', 'preview_nonce', false ) ) {
-			wp_send_json_error( array( 'message' => __( 'Not allowed.', 'pagapress' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Not allowed.', 'paga' ) ), 403 );
 		}
 		$post = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by BumpConfig::sanitize().
 		wp_send_json_success( self::preview_data( BumpConfig::sanitize( $this->raw( $post ) ) ) );
@@ -477,10 +477,10 @@ final class AdminPage {
 	public static function preview_data( array $config ): array {
 		$slots = self::slot_labels();
 		/* translators: %s: position on the page, e.g. "Before payment methods" */
-		$where   = sprintf( __( 'Position: %s', 'pagapress' ), $slots[ $config['slot'] ] ?? $config['slot'] );
+		$where   = sprintf( __( 'Position: %s', 'paga' ), $slots[ $config['slot'] ] ?? $config['slot'] );
 		$product = $config['offer_id'] && function_exists( 'wc_get_product' ) ? wc_get_product( $config['offer_id'] ) : null;
 		if ( ! $product ) {
-			return array( 'html' => '', 'note' => __( 'Choose an offer product to see the preview.', 'pagapress' ), 'warn' => false, 'where' => $where );
+			return array( 'html' => '', 'note' => __( 'Choose an offer product to see the preview.', 'paga' ), 'warn' => false, 'where' => $where );
 		}
 		$card = Module::card_vars( array( 'id' => 0, 'config' => $config, 'product' => $product, 'in_cart' => false ), 'preview' );
 		$note = self::preview_note( Module::offer_available( $product ), $config['discount_type'], (float) $card['base'], (float) $card['price'] );
@@ -495,20 +495,20 @@ final class AdminPage {
 	/** Why the customer would not see the offer as set up ('' = nothing to warn about). Pure. */
 	public static function preview_note( bool $available, string $discount_type, float $base, float $price ): string {
 		if ( ! $available ) {
-			return __( 'Customers will not see this bump yet: the product is out of stock, cannot be bought, or is a variable product without a chosen variation.', 'pagapress' );
+			return __( 'Customers will not see this bump yet: the product is out of stock, cannot be bought, or is a variable product without a chosen variation.', 'paga' );
 		}
 		if ( 'none' !== $discount_type && $price >= $base ) {
-			return __( 'This discount does not lower the price, so customers see the normal price.', 'pagapress' );
+			return __( 'This discount does not lower the price, so customers see the normal price.', 'paga' );
 		}
 		if ( $price <= 0 ) {
-			return __( 'With this discount the product is free.', 'pagapress' );
+			return __( 'With this discount the product is free.', 'paga' );
 		}
 		return '';
 	}
 
 	public function save(): void {
 		if ( ! current_user_can( self::CAP ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'pagapress' ) );
+			wp_die( esc_html__( 'Not allowed.', 'paga' ) );
 		}
 		check_admin_referer( 'pagapress_bump_save' );
 		$post = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by BumpConfig::sanitize().
@@ -529,7 +529,7 @@ final class AdminPage {
 
 	public function row_action(): void {
 		if ( ! current_user_can( self::CAP ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'pagapress' ) );
+			wp_die( esc_html__( 'Not allowed.', 'paga' ) );
 		}
 		$id = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0;
 		check_admin_referer( 'pagapress_bump_action_' . $id );

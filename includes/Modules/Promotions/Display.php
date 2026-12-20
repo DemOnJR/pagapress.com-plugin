@@ -104,7 +104,7 @@ final class Display {
 		foreach ( (array) ( $state['codes'] ?? array() ) as $code => $c ) {
 			$code = (string) $code;
 			/* translators: %s: coupon code */
-			$html = str_replace( esc_html( sprintf( __( 'Coupon: %s', 'pagapress' ), $code ) ), esc_html( (string) $c['label'] ), $html );
+			$html = str_replace( esc_html( sprintf( __( 'Coupon: %s', 'paga' ), $code ) ), esc_html( (string) $c['label'] ), $html );
 			$html = (string) preg_replace( '#<button[^>]*class="pagapress-sc__coupon-remove"[^>]*data-coupon="' . preg_quote( esc_attr( $code ), '#' ) . '"[^>]*>.*?</button>#s', '', $html );
 		}
 		$total = (float) ( $state['total'] ?? 0 );
@@ -185,7 +185,7 @@ final class Display {
 			'saved_formatted' => array( 'description' => 'Formatted saved amount.', 'type' => 'string', 'readonly' => true, 'context' => array( 'view', 'edit' ) ),
 			'label'           => array( 'description' => 'Row label.', 'type' => 'string', 'readonly' => true, 'context' => array( 'view', 'edit' ) ),
 			'show'            => array( 'description' => 'Show the row.', 'type' => 'boolean', 'readonly' => true, 'context' => array( 'view', 'edit' ) ),
-			'coupon_labels'   => array( 'description' => 'Readable labels for PagaPress virtual coupon codes.', 'type' => 'object', 'readonly' => true, 'context' => array( 'view', 'edit' ) ),
+			'coupon_labels'   => array( 'description' => 'Readable labels for Paga virtual coupon codes.', 'type' => 'object', 'readonly' => true, 'context' => array( 'view', 'edit' ) ),
 			'free_shipping'   => array( 'description' => 'A free-shipping promotion applies.', 'type' => 'boolean', 'readonly' => true, 'context' => array( 'view', 'edit' ) ),
 			'applied'         => array( 'description' => 'Applied promotions.', 'type' => 'array', 'readonly' => true, 'context' => array( 'view', 'edit' ), 'items' => array( 'type' => 'object' ) ),
 		);
@@ -205,11 +205,11 @@ final class Display {
 				'noticeCookie' => PromoLinks::NOTICE_COOKIE,
 				'i18n'         => array(
 					/* translators: 1: days, 2: hours, 3: minutes, 4: seconds */
-					'left'    => __( 'Ends in %1$sd %2$sh %3$sm %4$ss', 'pagapress' ),
+					'left'    => __( 'Ends in %1$sd %2$sh %3$sm %4$ss', 'paga' ),
 					/* translators: 1: hours, 2: minutes, 3: seconds */
-					'short'   => __( 'Ends in %1$sh %2$sm %3$ss', 'pagapress' ),
-					'ended'   => __( 'Offer ended', 'pagapress' ),
-					'dismiss' => __( 'Dismiss', 'pagapress' ),
+					'short'   => __( 'Ends in %1$sh %2$sm %3$ss', 'paga' ),
+					'ended'   => __( 'Offer ended', 'paga' ),
+					'dismiss' => __( 'Dismiss', 'paga' ),
 				),
 			)
 		);
@@ -253,7 +253,7 @@ final class Display {
 		}
 		$incl = 'incl' === get_option( 'woocommerce_tax_display_cart' );
 		$now  = (float) $item->get_subtotal() + ( $incl ? (float) $item->get_subtotal_tax() : 0 );
-		return '<del aria-hidden="true">' . wc_price( $now + $saving, array( 'currency' => $order->get_currency() ) ) . '</del> <span class="screen-reader-text">' . esc_html__( 'Discounted price:', 'pagapress' ) . '</span>' . $subtotal;
+		return '<del aria-hidden="true">' . wc_price( $now + $saving, array( 'currency' => $order->get_currency() ) ) . '</del> <span class="screen-reader-text">' . esc_html__( 'Discounted price:', 'paga' ) . '</span>' . $subtotal;
 	}
 
 	/* ------------------------------------------------------------------ orders */
@@ -331,12 +331,12 @@ final class Display {
 					case 'percent':
 						$unit = $price * ( 1 - $v / 100 );
 						/* translators: %s: percentage */
-						$save = sprintf( __( '%s%% off', 'pagapress' ), wc_format_localized_decimal( (string) $v ) );
+						$save = sprintf( __( '%s%% off', 'paga' ), wc_format_localized_decimal( (string) $v ) );
 						break;
 					case 'fixed':
 						$unit = max( 0, $price - $v );
 						/* translators: %s: amount */
-						$save = sprintf( __( '%s off each', 'pagapress' ), wp_strip_all_tags( wc_price( wc_get_price_to_display( $product, array( 'price' => $v ) ) ) ) );
+						$save = sprintf( __( '%s off each', 'paga' ), wp_strip_all_tags( wc_price( wc_get_price_to_display( $product, array( 'price' => $v ) ) ) ) );
 						break;
 					default:
 						$unit = min( $price, $v );
@@ -354,7 +354,7 @@ final class Display {
 					'rule'   => $rule,
 					'rows'   => $rows,
 					'mode'   => $rule['tiers']['mode'],
-					'title'  => '' !== $rule['label'] ? $rule['label'] : __( 'Buy more, save more', 'pagapress' ),
+					'title'  => '' !== $rule['label'] ? $rule['label'] : __( 'Buy more, save more', 'paga' ),
 				)
 			);
 			return; // One table per product.

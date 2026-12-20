@@ -30,15 +30,15 @@ final class MergeTags {
 	/** Tag => description for the editor. */
 	public static function descriptions(): array {
 		return array(
-			'first_name'       => __( 'Shopper first name (falls back to a friendly greeting word)', 'pagapress' ),
-			'cart_items'       => __( 'Table of cart items (respects your tax display setting)', 'pagapress' ),
-			'cart_total'       => __( 'Cart total', 'pagapress' ),
-			'recovery_link'    => __( 'URL that restores the cart and opens checkout', 'pagapress' ),
-			'coupon_code'      => __( 'Unique coupon code (steps with coupon enabled)', 'pagapress' ),
-			'coupon_expiry'    => __( 'Coupon expiry date', 'pagapress' ),
-			'store_name'       => __( 'Store name', 'pagapress' ),
-			'unsubscribe_link' => __( 'One-click unsubscribe URL', 'pagapress' ),
-			'checkout_button'  => __( 'Button linking to the recovery URL', 'pagapress' ),
+			'first_name'       => __( 'Shopper first name (falls back to a friendly greeting word)', 'paga' ),
+			'cart_items'       => __( 'Table of cart items (respects your tax display setting)', 'paga' ),
+			'cart_total'       => __( 'Cart total', 'paga' ),
+			'recovery_link'    => __( 'URL that restores the cart and opens checkout', 'paga' ),
+			'coupon_code'      => __( 'Unique coupon code (steps with coupon enabled)', 'paga' ),
+			'coupon_expiry'    => __( 'Coupon expiry date', 'paga' ),
+			'store_name'       => __( 'Store name', 'paga' ),
+			'unsubscribe_link' => __( 'One-click unsubscribe URL', 'paga' ),
+			'checkout_button'  => __( 'Button linking to the recovery URL', 'paga' ),
 		);
 	}
 
@@ -103,10 +103,10 @@ final class MergeTags {
 		);
 		$labels = array_merge(
 			array(
-				'product' => __( 'Product', 'pagapress' ),
-				'qty'     => __( 'Qty', 'pagapress' ),
-				'price'   => __( 'Price', 'pagapress' ),
-				'sku'     => __( 'SKU', 'pagapress' ),
+				'product' => __( 'Product', 'paga' ),
+				'qty'     => __( 'Qty', 'paga' ),
+				'price'   => __( 'Price', 'paga' ),
+				'sku'     => __( 'SKU', 'paga' ),
 			),
 			(array) $args['labels']
 		);

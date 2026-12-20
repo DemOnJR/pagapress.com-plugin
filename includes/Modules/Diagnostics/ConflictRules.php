@@ -30,13 +30,18 @@ final class ConflictRules {
 	const PAGE_CACHES = array( 'w3-total-cache', 'wp-super-cache', 'wp-fastest-cache', 'cache-enabler', 'breeze', 'comet-cache', 'hummingbird-performance', 'wp-optimize', 'swift-performance-lite', 'nitropack', 'flying-press', 'powered-cache' );
 
 	public static function all(): array {
-		$exclude = __( 'Exclude the cart, checkout and my-account pages and the scripts in wp-content/plugins/pagapress/assets/ and wp-content/plugins/woocommerce/ from this optimisation.', 'pagapress' );
+		$exclude = sprintf(
+			/* translators: 1: this plugin's scripts folder, 2: WooCommerce's plugin folder (both site-relative paths). */
+			__( 'Exclude the cart, checkout and my-account pages and the scripts in %1$s and %2$s from this optimisation.', 'paga' ),
+			wp_make_link_relative( plugins_url( 'assets/', PAGAPRESS_FILE ) ),
+			wp_make_link_relative( plugins_url( '/', 'woocommerce/woocommerce.php' ) )
+		);
 		$rules   = array(
 			array(
 				'id'       => 'litespeed-esi',
 				'severity' => 'warning',
-				'title'    => __( 'LiteSpeed Cache: ESI is enabled', 'pagapress' ),
-				'advice'   => __( 'ESI blocks can serve stale nonces and cart fragments on the checkout, causing "session expired" errors and empty order reviews. Disable ESI, or make sure the cart and checkout pages are in "Do Not Cache URIs".', 'pagapress' ),
+				'title'    => __( 'LiteSpeed Cache: ESI is enabled', 'paga' ),
+				'advice'   => __( 'ESI blocks can serve stale nonces and cart fragments on the checkout, causing "session expired" errors and empty order reviews. Disable ESI, or make sure the cart and checkout pages are in "Do Not Cache URIs".', 'paga' ),
 				'when'     => array(
 					array(
 						'plugins' => array( 'litespeed-cache' ),
@@ -47,8 +52,8 @@ final class ConflictRules {
 			array(
 				'id'       => 'litespeed-js',
 				'severity' => 'warning',
-				'title'    => __( 'LiteSpeed Cache: JavaScript is deferred, delayed or combined', 'pagapress' ),
-				'advice'   => $exclude . ' ' . __( 'In LiteSpeed: Page Optimization → Tuning → JS Excludes / JS Deferred Excludes.', 'pagapress' ),
+				'title'    => __( 'LiteSpeed Cache: JavaScript is deferred, delayed or combined', 'paga' ),
+				'advice'   => $exclude . ' ' . __( 'In LiteSpeed: Page Optimization → Tuning → JS Excludes / JS Deferred Excludes.', 'paga' ),
 				'when'     => array(
 					array(
 						'plugins' => array( 'litespeed-cache' ),
@@ -62,8 +67,8 @@ final class ConflictRules {
 			array(
 				'id'       => 'wp-rocket-js',
 				'severity' => 'warning',
-				'title'    => __( 'WP Rocket: delay / defer / combine JavaScript is on', 'pagapress' ),
-				'advice'   => $exclude . ' ' . __( 'In WP Rocket: File Optimization → "Excluded JavaScript Files" and "Delay JavaScript execution → Excluded JavaScript Files". WP Rocket never page-caches the WooCommerce checkout, but delayed scripts break payment fields and step navigation.', 'pagapress' ),
+				'title'    => __( 'WP Rocket: delay / defer / combine JavaScript is on', 'paga' ),
+				'advice'   => $exclude . ' ' . __( 'In WP Rocket: File Optimization → "Excluded JavaScript Files" and "Delay JavaScript execution → Excluded JavaScript Files". WP Rocket never page-caches the WooCommerce checkout, but delayed scripts break payment fields and step navigation.', 'paga' ),
 				'when'     => array(
 					array(
 						'plugins' => array( 'wp-rocket' ),
@@ -78,8 +83,8 @@ final class ConflictRules {
 			array(
 				'id'       => 'sg-optimizer-js',
 				'severity' => 'warning',
-				'title'    => __( 'SiteGround Speed Optimizer: JavaScript is combined or deferred', 'pagapress' ),
-				'advice'   => $exclude . ' ' . __( 'In Speed Optimizer: Frontend → JavaScript → exclude from combination / deferral.', 'pagapress' ),
+				'title'    => __( 'SiteGround Speed Optimizer: JavaScript is combined or deferred', 'paga' ),
+				'advice'   => $exclude . ' ' . __( 'In Speed Optimizer: Frontend → JavaScript → exclude from combination / deferral.', 'paga' ),
 				'when'     => array(
 					array(
 						'plugins' => array( 'sg-cachepress' ),
@@ -93,7 +98,7 @@ final class ConflictRules {
 			array(
 				'id'       => 'autoptimize-js',
 				'severity' => 'warning',
-				'title'    => __( 'Autoptimize: JavaScript optimisation is on', 'pagapress' ),
+				'title'    => __( 'Autoptimize: JavaScript optimisation is on', 'paga' ),
 				'advice'   => $exclude,
 				'when'     => array(
 					array(
@@ -105,7 +110,7 @@ final class ConflictRules {
 			array(
 				'id'       => 'perfmatters-delay',
 				'severity' => 'warning',
-				'title'    => __( 'Perfmatters: delay JavaScript is on', 'pagapress' ),
+				'title'    => __( 'Perfmatters: delay JavaScript is on', 'paga' ),
 				'advice'   => $exclude,
 				'when'     => array(
 					array(
@@ -117,8 +122,8 @@ final class ConflictRules {
 			array(
 				'id'       => 'cloudflare-rocket-loader',
 				'severity' => 'info',
-				'title'    => __( 'Cloudflare detected: check Rocket Loader', 'pagapress' ),
-				'advice'   => __( 'Rocket Loader rewrites script loading and is a common cause of broken payment fields and checkout buttons. Rocket Loader cannot be detected from WordPress: in the Cloudflare dashboard (Speed → Optimization) turn it off, or add a Configuration Rule that disables it for /checkout/* and /cart/*.', 'pagapress' ),
+				'title'    => __( 'Cloudflare detected: check Rocket Loader', 'paga' ),
+				'advice'   => __( 'Rocket Loader rewrites script loading and is a common cause of broken payment fields and checkout buttons. Rocket Loader cannot be detected from WordPress: in the Cloudflare dashboard (Speed → Optimization) turn it off, or add a Configuration Rule that disables it for /checkout/* and /cart/*.', 'paga' ),
 				'when'     => array(
 					array( 'plugins' => array( 'cloudflare' ) ),
 					array( 'server' => array( 'HTTP_CF_RAY', 'HTTP_CF_CONNECTING_IP' ) ),
@@ -127,8 +132,8 @@ final class ConflictRules {
 			array(
 				'id'       => 'page-cache',
 				'severity' => 'info',
-				'title'    => __( 'Page caching is active', 'pagapress' ),
-				'advice'   => __( 'The cart, checkout and my-account pages must never be page-cached (WooCommerce sends DONOTCACHEPAGE, but server/CDN caches may ignore it). Use "Test checkout caching" below, and add those pages to your cache exclusions.', 'pagapress' ),
+				'title'    => __( 'Page caching is active', 'paga' ),
+				'advice'   => __( 'The cart, checkout and my-account pages must never be page-cached (WooCommerce sends DONOTCACHEPAGE, but server/CDN caches may ignore it). Use "Test checkout caching" below, and add those pages to your cache exclusions.', 'paga' ),
 				'when'     => array(
 					array( 'plugins' => self::PAGE_CACHES ),
 					array( 'constants' => array( 'WP_CACHE' ) ),
@@ -137,8 +142,8 @@ final class ConflictRules {
 			array(
 				'id'       => 'checkout-replacer',
 				'severity' => 'warning',
-				'title'    => __( 'Another checkout-replacement plugin is active', 'pagapress' ),
-				'advice'   => __( 'Running two checkout replacements at once leads to duplicated fields, broken layouts and payment errors. Deactivate the other plugin, or disable the overlapping PagaPress modules (Checkout, Fields, Bumps, Upsells).', 'pagapress' ),
+				'title'    => __( 'Another checkout-replacement plugin is active', 'paga' ),
+				'advice'   => __( 'Running two checkout replacements at once leads to duplicated fields, broken layouts and payment errors. Deactivate the other plugin, or disable the overlapping Paga modules (Checkout, Fields, Bumps, Upsells).', 'paga' ),
 				'when'     => array(
 					array( 'plugins' => array_keys( self::CHECKOUT_REPLACERS ) ),
 				),

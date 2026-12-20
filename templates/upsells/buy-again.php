@@ -17,5 +17,5 @@ defined( 'ABSPATH' ) || exit;
 	<?php foreach ( $fields as $pagapress_name => $pagapress_value ) : ?>
 		<input type="hidden" name="<?php echo esc_attr( $pagapress_name ); ?>" value="<?php echo esc_attr( (string) $pagapress_value ); ?>" />
 	<?php endforeach; ?>
-	<button type="submit" class="pagapress-btn pagapress-btn--ghost"><?php esc_html_e( 'Buy these items again', 'pagapress' ); ?></button>
+	<button type="submit" class="pagapress-btn pagapress-btn--ghost"><?php esc_html_e( 'Buy these items again', 'paga' ); ?></button>
 </form>

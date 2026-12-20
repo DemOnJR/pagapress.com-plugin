@@ -16,10 +16,10 @@ defined( 'ABSPATH' ) || exit;
 /* phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template scope: included inside PagaPress\Templates::render(), not global. */
 ?>
 <section class="pagapress-complete-fields" id="pagapress-complete-fields" aria-labelledby="pagapress-complete-fields-title">
-	<h2 id="pagapress-complete-fields-title"><?php esc_html_e( 'One more thing we need for your order', 'pagapress' ); ?></h2>
-	<p><?php esc_html_e( 'Your payment went through. Because you paid with an express button, we could not ask you this at checkout.', 'pagapress' ); ?></p>
+	<h2 id="pagapress-complete-fields-title"><?php esc_html_e( 'One more thing we need for your order', 'paga' ); ?></h2>
+	<p><?php esc_html_e( 'Your payment went through. Because you paid with an express button, we could not ask you this at checkout.', 'paga' ); ?></p>
 	<?php if ( 'missing' === $status ) : ?>
-		<p class="woocommerce-error" role="alert"><?php esc_html_e( 'Please fill in the fields below.', 'pagapress' ); ?></p>
+		<p class="woocommerce-error" role="alert"><?php esc_html_e( 'Please fill in the fields below.', 'paga' ); ?></p>
 	<?php endif; ?>
 	<form method="post" action="<?php echo esc_url( $action ); ?>" class="pagapress-complete-fields__form">
 		<input type="hidden" name="action" value="pagapress_fields_complete" />
@@ -31,6 +31,6 @@ defined( 'ABSPATH' ) || exit;
 			woocommerce_form_field( $key, $args, '' );
 		}
 		?>
-		<p><button type="submit" class="button alt<?php echo esc_attr( function_exists( 'wc_wp_theme_get_element_class_name' ) && wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '' ); ?>"><?php esc_html_e( 'Save details', 'pagapress' ); ?></button></p>
+		<p><button type="submit" class="button alt<?php echo esc_attr( function_exists( 'wc_wp_theme_get_element_class_name' ) && wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '' ); ?>"><?php esc_html_e( 'Save details', 'paga' ); ?></button></p>
 	</form>
 </section>

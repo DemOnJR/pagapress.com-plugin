@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Build the WordPress.org release zip: build/pagapress-<version>.zip containing a top-level pagapress/ folder.
+# Build the WordPress.org release zip: build/paga-<version>.zip containing a top-level paga/ folder.
 # Everything listed in .distignore is left out. Usage: bash bin/build-zip.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SLUG="pagapress"
+SLUG="paga"
 VERSION="$(sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*//p' "$ROOT/$SLUG.php" | head -1 | tr -d '\r')"
 STABLE="$(sed -n 's/^Stable tag:[[:space:]]*//p' "$ROOT/readme.txt" | head -1 | tr -d '\r')"
 BUILD="$ROOT/build"

@@ -20,5 +20,5 @@ defined( 'ABSPATH' ) || exit;
 	<div class="pagapress-express__buttons">
 		<?php do_action( 'pagapress_checkout_express', $checkout ); ?>
 	</div>
-	<p class="pagapress-express__or"><span><?php esc_html_e( 'Or continue below', 'pagapress' ); ?></span></p>
+	<p class="pagapress-express__or"><span><?php esc_html_e( 'Or continue below', 'paga' ); ?></span></p>
 </section>

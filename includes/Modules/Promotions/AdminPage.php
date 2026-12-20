@@ -31,7 +31,7 @@ final class AdminPage {
 				$cats[] = array( 'id' => $t->term_id, 'name' => $t->name );
 			}
 		}
-		$roles = array( array( 'id' => 'guest', 'name' => __( 'Guest (not logged in)', 'pagapress' ) ) );
+		$roles = array( array( 'id' => 'guest', 'name' => __( 'Guest (not logged in)', 'paga' ) ) );
 		foreach ( wp_roles()->get_names() as $id => $name ) {
 			$roles[] = array( 'id' => $id, 'name' => translate_user_role( $name ) );
 		}
@@ -60,10 +60,10 @@ final class AdminPage {
 				'pretty'     => (bool) \PagaPress\Settings::get( 'promotions', 'pretty_links' ) ? home_url( '/' . trim( (string) \PagaPress\Settings::get( 'promotions', 'pretty_base', 'go' ), '/' ) . '/' ) : '',
 				'error'      => is_array( $error ) && ( time() - (int) $error['time'] ) < DAY_IN_SECONDS ? $error : null,
 				'i18n'       => array(
-					'saved'   => __( 'Promotion saved.', 'pagapress' ),
-					'deleted' => __( 'Promotion deleted.', 'pagapress' ),
-					'confirm' => __( 'Delete this promotion? Its usage history is kept.', 'pagapress' ),
-					'error'   => __( 'Something went wrong. Please try again.', 'pagapress' ),
+					'saved'   => __( 'Promotion saved.', 'paga' ),
+					'deleted' => __( 'Promotion deleted.', 'paga' ),
+					'confirm' => __( 'Delete this promotion? Its usage history is kept.', 'paga' ),
+					'error'   => __( 'Something went wrong. Please try again.', 'paga' ),
 				),
 			)
 		);
@@ -75,11 +75,11 @@ final class AdminPage {
 		}
 		// Header, tabs and the "Add promotion" button (#pagapress-promo-new) come from the shared admin shell.
 		echo '<div class="pagapress-promo-admin">';
-		echo '<p class="description">' . esc_html__( 'Automatic discounts, evaluated in this order: item price → quantity tiers → buy X get Y → cart discount → shipping → gifts. Lower priority numbers run first inside a phase. When several item rules match a line, the best price for the customer wins. Caps and the margin floor apply last.', 'pagapress' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Automatic discounts, evaluated in this order: item price → quantity tiers → buy X get Y → cart discount → shipping → gifts. Lower priority numbers run first inside a phase. When several item rules match a line, the best price for the customer wins. Caps and the margin floor apply last.', 'paga' ) . '</p>';
 		$this->render_stats();
 		echo '<div id="pagapress-promo-notice" role="status" aria-live="polite"></div>';
-		echo '<div id="pagapress-promo-app"><p>' . esc_html__( 'Loading…', 'pagapress' ) . '</p></div>';
-		echo '<noscript><p>' . esc_html__( 'The promotions editor needs JavaScript.', 'pagapress' ) . '</p></noscript>';
+		echo '<div id="pagapress-promo-app"><p>' . esc_html__( 'Loading…', 'paga' ) . '</p></div>';
+		echo '<noscript><p>' . esc_html__( 'The promotions editor needs JavaScript.', 'paga' ) . '</p></noscript>';
 		echo '</div>';
 	}
 
@@ -96,15 +96,15 @@ final class AdminPage {
 		\PagaPress\Admin\Shell::range_picker( $days, array( 'page' => self::SLUG ) );
 		\PagaPress\Admin\Shell::cards(
 			array(
-				$ts::card( __( 'Orders with a discount', 'pagapress' ), number_format_i18n( $c['orders'] ), $c['orders'], $v['orders'] ),
-				$ts::card( __( 'Discount given', 'pagapress' ), $ts::money( $c['discount'] ), $c['discount'], $v['discount'], __( 'What these promotions cost you', 'pagapress' ) ),
-				$ts::card( __( 'Average discount', 'pagapress' ), $ts::money( $avg( $c ) ), $avg( $c ), $avg( $v ), __( 'Per order with a discount', 'pagapress' ) ),
-				$ts::card( __( 'Order totals', 'pagapress' ), $ts::money( $c['order_totals'] ), $c['order_totals'], $v['order_totals'], __( 'Full value of these orders, not extra revenue caused by the discount', 'pagapress' ) ),
+				$ts::card( __( 'Orders with a discount', 'paga' ), number_format_i18n( $c['orders'] ), $c['orders'], $v['orders'] ),
+				$ts::card( __( 'Discount given', 'paga' ), $ts::money( $c['discount'] ), $c['discount'], $v['discount'], __( 'What these promotions cost you', 'paga' ) ),
+				$ts::card( __( 'Average discount', 'paga' ), $ts::money( $avg( $c ) ), $avg( $c ), $avg( $v ), __( 'Per order with a discount', 'paga' ) ),
+				$ts::card( __( 'Order totals', 'paga' ), $ts::money( $c['order_totals'] ), $c['order_totals'], $v['order_totals'], __( 'Full value of these orders, not extra revenue caused by the discount', 'paga' ) ),
 			),
-			__( 'Discount results', 'pagapress' ),
+			__( 'Discount results', 'paga' ),
 			$days
 		);
 		/* translators: %d: number of days */
-		echo '<h2>' . esc_html( sprintf( __( 'Promotions (figures for the last %d days)', 'pagapress' ), $days ) ) . '</h2>';
+		echo '<h2>' . esc_html( sprintf( __( 'Promotions (figures for the last %d days)', 'paga' ), $days ) ) . '</h2>';
 	}
 }

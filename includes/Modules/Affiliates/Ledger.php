@@ -77,7 +77,7 @@ final class Ledger {
 		$other = $repo->referral_by_order( $order_id, true );
 		if ( $other && (int) $other['affiliate_id'] !== $aff_id ) {
 			if ( ReferralStatus::is_open( $other['status'] ) && 0 === (int) $other['payout_id'] ) {
-				$this->void_referral( $other, __( 'Order reassigned to another affiliate', 'pagapress' ), ReferralStatus::ACTOR_ADMIN );
+				$this->void_referral( $other, __( 'Order reassigned to another affiliate', 'paga' ), ReferralStatus::ACTOR_ADMIN );
 			} else {
 				return (int) $other['id']; // Paid/locked commissions are never moved.
 			}
@@ -136,7 +136,7 @@ final class Ledger {
 		$order->add_order_note(
 			sprintf(
 				/* translators: 1: commission, 2: affiliate, 3: status */
-				__( 'Affiliate commission %1$s for %2$s recorded (%3$s).', 'pagapress' ),
+				__( 'Affiliate commission %1$s for %2$s recorded (%3$s).', 'paga' ),
 				wp_strip_all_tags( wc_price( $calc['amount'], array( 'currency' => $order->get_currency() ) ) ),
 				$this->s->affiliate_name( $aff ) . ' / ' . $aff['slug'],
 				ReferralStatus::labels()[ $status ]
@@ -399,7 +399,7 @@ final class Ledger {
 				'currency'     => (string) $ref['currency'],
 				'wc_refund_id' => $refund_id,
 				/* translators: %d: refund id */
-				'note'         => sprintf( __( 'Refund #%d', 'pagapress' ), $refund_id ),
+				'note'         => sprintf( __( 'Refund #%d', 'paga' ), $refund_id ),
 			)
 		);
 		if ( $adj_id <= 0 ) {
@@ -416,7 +416,7 @@ final class Ledger {
 		$order->add_order_note(
 			sprintf(
 				/* translators: 1: amount, 2: type */
-				__( 'Affiliate commission reduced by %1$s (%2$s).', 'pagapress' ),
+				__( 'Affiliate commission reduced by %1$s (%2$s).', 'paga' ),
 				wp_strip_all_tags( wc_price( $math['total'], array( 'currency' => $order->get_currency() ) ) ),
 				$type
 			)
@@ -435,10 +435,10 @@ final class Ledger {
 			return;
 		}
 		if ( 'clawback' === $target || (int) $ref['payout_id'] > 0 ) {
-			$this->claw_back_remaining( $ref, sprintf( /* translators: %s: status */ __( 'Order %s', 'pagapress' ), (string) $to ) );
+			$this->claw_back_remaining( $ref, sprintf( /* translators: %s: status */ __( 'Order %s', 'paga' ), (string) $to ) );
 			return;
 		}
-		$this->void_referral( $ref, sprintf( /* translators: %s: status */ __( 'Order %s', 'pagapress' ), (string) $to ), ReferralStatus::ACTOR_SYSTEM );
+		$this->void_referral( $ref, sprintf( /* translators: %s: status */ __( 'Order %s', 'paga' ), (string) $to ), ReferralStatus::ACTOR_SYSTEM );
 	}
 
 	private function void_referral( array $ref, string $note, string $actor ): void {

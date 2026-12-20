@@ -453,8 +453,8 @@ final class CartBridge {
 		if ( self::is_gift( $item ) ) {
 			$data   = is_array( $data ) ? $data : array();
 			$data[] = array(
-				'key'     => __( 'Promotion', 'pagapress' ),
-				'value'   => __( 'Free gift', 'pagapress' ),
+				'key'     => __( 'Promotion', 'paga' ),
+				'value'   => __( 'Free gift', 'paga' ),
 				'display' => '',
 			);
 		}

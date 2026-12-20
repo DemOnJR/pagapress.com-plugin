@@ -48,16 +48,16 @@ final class OffersHub {
 			foreach ( \PagaPress\Modules\Bumps\Repository::all() as $bump ) {
 				$c = $bump['config'];
 				if ( ! $c['active'] ) {
-					$status = __( 'Inactive', 'pagapress' );
+					$status = __( 'Inactive', 'paga' );
 				} elseif ( ! \PagaPress\Modules\Bumps\BumpConfig::in_schedule( $c, $now ) ) {
-					$status = $c['start'] && $now < $c['start'] ? __( 'Scheduled', 'pagapress' ) : __( 'Ended', 'pagapress' );
+					$status = $c['start'] && $now < $c['start'] ? __( 'Scheduled', 'paga' ) : __( 'Ended', 'paga' );
 				} else {
-					$status = __( 'Active', 'pagapress' );
+					$status = __( 'Active', 'paga' );
 				}
 				$items[] = array(
 					'type'   => 'bump',
 					'id'     => (int) $bump['id'],
-					'title'  => $bump['title'] ? $bump['title'] : ( $c['headline'] ? $c['headline'] : __( '(no title)', 'pagapress' ) ),
+					'title'  => $bump['title'] ? $bump['title'] : ( $c['headline'] ? $c['headline'] : __( '(no title)', 'paga' ) ),
 					'where'  => $slots[ $c['slot'] ] ?? $c['slot'],
 					'status' => $status,
 					'url'    => add_query_arg( array( 'page' => 'pagapress-bumps', 'tab' => 'bumps', 'action' => 'edit', 'id' => (int) $bump['id'] ), admin_url( 'admin.php' ) ),
@@ -78,9 +78,9 @@ final class OffersHub {
 				$items[] = array(
 					'type'   => 'upsell',
 					'id'     => (int) $post->ID,
-					'title'  => $post->post_title ? $post->post_title : __( '(no title)', 'pagapress' ),
-					'where'  => __( 'Thank-you page', 'pagapress' ),
-					'status' => 'publish' === $post->post_status ? __( 'Active', 'pagapress' ) : ( $status ? $status->label : $post->post_status ),
+					'title'  => $post->post_title ? $post->post_title : __( '(no title)', 'paga' ),
+					'where'  => __( 'Thank-you page', 'paga' ),
+					'status' => 'publish' === $post->post_status ? __( 'Active', 'paga' ) : ( $status ? $status->label : $post->post_status ),
 					'url'    => (string) get_edit_post_link( $post->ID, 'raw' ),
 				);
 			}
@@ -90,8 +90,8 @@ final class OffersHub {
 
 	public static function render( array $enabled ): void {
 		$types = array(
-			'bump'   => __( 'Order bump', 'pagapress' ),
-			'upsell' => __( 'After-purchase offer', 'pagapress' ),
+			'bump'   => __( 'Order bump', 'paga' ),
+			'upsell' => __( 'After-purchase offer', 'paga' ),
 		);
 		self::guide( $enabled );
 
@@ -112,12 +112,12 @@ final class OffersHub {
 			$rate_v = ToolStats::rate( $sum( $v, 'accept' ), $sum( $v, 'view' ) );
 			Shell::cards(
 				array(
-					ToolStats::card( __( 'Offers shown', 'pagapress' ), number_format_i18n( $sum( $c, 'view' ) ), $sum( $c, 'view' ), $sum( $v, 'view' ) ),
-					ToolStats::card( __( 'Accepted', 'pagapress' ), number_format_i18n( $sum( $c, 'accept' ) ), $sum( $c, 'accept' ), $sum( $v, 'accept' ) ),
-					ToolStats::card( __( 'Accept rate', 'pagapress' ), ToolStats::pct( $rate_c ), (float) $rate_c, (float) $rate_v, __( 'Accepted ÷ shown, all offers', 'pagapress' ) ),
-					ToolStats::card( __( 'Revenue added', 'pagapress' ), ToolStats::money( $sum( $c, 'revenue', 'sum' ) ), $sum( $c, 'revenue', 'sum' ), $sum( $v, 'revenue', 'sum' ), __( 'Bump lines + paid after-purchase orders', 'pagapress' ) ),
+					ToolStats::card( __( 'Offers shown', 'paga' ), number_format_i18n( $sum( $c, 'view' ) ), $sum( $c, 'view' ), $sum( $v, 'view' ) ),
+					ToolStats::card( __( 'Accepted', 'paga' ), number_format_i18n( $sum( $c, 'accept' ) ), $sum( $c, 'accept' ), $sum( $v, 'accept' ) ),
+					ToolStats::card( __( 'Accept rate', 'paga' ), ToolStats::pct( $rate_c ), (float) $rate_c, (float) $rate_v, __( 'Accepted ÷ shown, all offers', 'paga' ) ),
+					ToolStats::card( __( 'Revenue added', 'paga' ), ToolStats::money( $sum( $c, 'revenue', 'sum' ) ), $sum( $c, 'revenue', 'sum' ), $sum( $v, 'revenue', 'sum' ), __( 'Bump lines + paid after-purchase orders', 'paga' ) ),
 				),
-				__( 'All offer results', 'pagapress' ),
+				__( 'All offer results', 'paga' ),
 				$days
 			);
 			$by = ToolStats::by_object( $events, $p['range']['from'], $p['range']['to'] );
@@ -127,14 +127,14 @@ final class OffersHub {
 		$rows = self::with_stats( $items, $by );
 
 		/* translators: %d: number of days */
-		echo '<h2>' . esc_html( $dated ? sprintf( __( 'All offers (figures for the last %d days)', 'pagapress' ), $days ) : __( 'All offers', 'pagapress' ) ) . '</h2>';
+		echo '<h2>' . esc_html( $dated ? sprintf( __( 'All offers (figures for the last %d days)', 'paga' ), $days ) : __( 'All offers', 'paga' ) ) . '</h2>';
 		if ( ! $rows ) {
-			echo '<p>' . esc_html__( 'No offers yet. Pick a kind above to create your first one.', 'pagapress' ) . '</p>';
+			echo '<p>' . esc_html__( 'No offers yet. Pick a kind above to create your first one.', 'paga' ) . '</p>';
 			return;
 		}
-		$cols = array( __( 'Offer', 'pagapress' ), __( 'Kind', 'pagapress' ), __( 'Shown in', 'pagapress' ), __( 'Status', 'pagapress' ) );
+		$cols = array( __( 'Offer', 'paga' ), __( 'Kind', 'paga' ), __( 'Shown in', 'paga' ), __( 'Status', 'paga' ) );
 		if ( $dated ) {
-			$cols = array_merge( $cols, array( __( 'Shown', 'pagapress' ), __( 'Accepted', 'pagapress' ), __( 'Accept rate', 'pagapress' ), __( 'Orders', 'pagapress' ), __( 'Revenue added', 'pagapress' ) ) );
+			$cols = array_merge( $cols, array( __( 'Shown', 'paga' ), __( 'Accepted', 'paga' ), __( 'Accept rate', 'paga' ), __( 'Orders', 'paga' ), __( 'Revenue added', 'paga' ) ) );
 		}
 		echo '<table class="widefat striped pagapress-offers-all"><thead><tr>';
 		foreach ( $cols as $col ) {
@@ -150,26 +150,26 @@ final class OffersHub {
 			echo '</tr>';
 		}
 		echo '</tbody></table>';
-		echo '<p class="description">' . esc_html__( 'Revenue added is the bump line (excluding tax) for order bumps, and the paid linked order for after-purchase offers.', 'pagapress' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Revenue added is the bump line (excluding tax) for order bumps, and the paid linked order for after-purchase offers.', 'paga' ) . '</p>';
 	}
 
 	/** Which kind of offer fits which goal, each with a button to create one. */
 	private static function guide( array $enabled ): void {
 		$kinds = array();
 		if ( in_array( 'bumps', $enabled, true ) ) {
-			$kinds[] = array( __( 'Order bump', 'pagapress' ), __( 'A tick-box add-on in the checkout or side cart, added to the order they are placing. Best for small, related extras.', 'pagapress' ), admin_url( 'admin.php?page=pagapress-bumps&tab=bumps&action=new' ), __( 'Add order bump', 'pagapress' ) );
+			$kinds[] = array( __( 'Order bump', 'paga' ), __( 'A tick-box add-on in the checkout or side cart, added to the order they are placing. Best for small, related extras.', 'paga' ), admin_url( 'admin.php?page=pagapress-bumps&tab=bumps&action=new' ), __( 'Add order bump', 'paga' ) );
 		}
 		if ( in_array( 'upsells', $enabled, true ) ) {
-			$kinds[] = array( __( 'After-purchase offer', 'pagapress' ), __( 'One offer on the thank-you page, after they paid. Accepting creates a linked order. Best for a bigger item, since it cannot put the first order at risk.', 'pagapress' ), admin_url( 'post-new.php?post_type=' . \PagaPress\Modules\Upsells\Offers::CPT ), __( 'Add offer', 'pagapress' ) );
-			$kinds[] = array( __( 'Next-order coupon', 'pagapress' ), __( 'A coupon given after the order to bring the customer back. Set up under Settings.', 'pagapress' ), admin_url( 'admin.php?page=pagapress-bumps&tab=settings' ), __( 'Set up coupon', 'pagapress' ) );
+			$kinds[] = array( __( 'After-purchase offer', 'paga' ), __( 'One offer on the thank-you page, after they paid. Accepting creates a linked order. Best for a bigger item, since it cannot put the first order at risk.', 'paga' ), admin_url( 'post-new.php?post_type=' . \PagaPress\Modules\Upsells\Offers::CPT ), __( 'Add offer', 'paga' ) );
+			$kinds[] = array( __( 'Next-order coupon', 'paga' ), __( 'A coupon given after the order to bring the customer back. Set up under Settings.', 'paga' ), admin_url( 'admin.php?page=pagapress-bumps&tab=settings' ), __( 'Set up coupon', 'paga' ) );
 		}
 		if ( in_array( 'promotions', $enabled, true ) ) {
-			$kinds[] = array( __( 'Automatic discount', 'pagapress' ), __( 'A sale, quantity tier, buy X get Y or free shipping applied by itself in the cart. Lives under Discounts.', 'pagapress' ), admin_url( 'admin.php?page=pagapress-promotions' ), __( 'Open Discounts', 'pagapress' ) );
+			$kinds[] = array( __( 'Automatic discount', 'paga' ), __( 'A sale, quantity tier, buy X get Y or free shipping applied by itself in the cart. Lives under Discounts.', 'paga' ), admin_url( 'admin.php?page=pagapress-promotions' ), __( 'Open Discounts', 'paga' ) );
 		}
 		if ( ! $kinds ) {
 			return;
 		}
-		echo '<details class="pagapress-guide"><summary>' . esc_html__( 'Which kind of offer do I need?', 'pagapress' ) . '</summary><ul class="pagapress-tools">';
+		echo '<details class="pagapress-guide"><summary>' . esc_html__( 'Which kind of offer do I need?', 'paga' ) . '</summary><ul class="pagapress-tools">';
 		foreach ( $kinds as $k ) {
 			echo '<li class="pagapress-tool pagapress-guide__item"><div><strong class="pagapress-tool__title">' . esc_html( $k[0] ) . '</strong><span class="pagapress-tool__desc">' . esc_html( $k[1] ) . '</span><a class="button" href="' . esc_url( $k[2] ) . '">' . esc_html( $k[3] ) . '</a></div></li>';
 		}

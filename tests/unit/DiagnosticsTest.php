@@ -25,7 +25,7 @@ class DiagnosticsTest extends PagaPress_TestCase {
 				'abspath'      => '/var/www/',
 				'plugin_names' => array( 'wp-rocket' => 'WP Rocket', 'hello' => 'Hello Dolly' ),
 				'theme_names'  => array( 'astra' => 'Astra' ),
-				'self'         => 'pagapress',
+				'self'         => 'paga',
 			)
 		);
 	}
@@ -43,7 +43,7 @@ class DiagnosticsTest extends PagaPress_TestCase {
 		$this->assertSame( 'WP Rocket', $a['name'] );
 		$this->assertSame( 'wp-rocket/inc/x.php', $a['rel'] );
 		$this->assertSame( 'hello', $r->resolve( 'C:\\www\\wp-content\\plugins\\hello.php' )['slug'] );
-		$this->assertSame( 'self', $r->resolve( 'C:/www/wp-content/plugins/pagapress/includes/Plugin.php' )['type'] );
+		$this->assertSame( 'self', $r->resolve( 'C:/www/wp-content/plugins/paga/includes/Plugin.php' )['type'] );
 		$this->assertSame( 'woocommerce', $r->resolve( 'C:/www/wp-content/plugins/woocommerce/includes/a.php' )['type'] );
 		$t = $r->resolve( '/var/www/wp-content/themes/astra/functions.php' );
 		$this->assertSame( 'theme', $t['type'] );

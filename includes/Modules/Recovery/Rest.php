@@ -84,7 +84,7 @@ final class Rest {
 	public function get_cart( \WP_REST_Request $request ) {
 		$cart = $this->s->repo()->find( (int) $request['id'] );
 		if ( ! $cart ) {
-			return new \WP_Error( 'pagapress_not_found', __( 'Cart not found.', 'pagapress' ), array( 'status' => 404 ) );
+			return new \WP_Error( 'pagapress_not_found', __( 'Cart not found.', 'paga' ), array( 'status' => 404 ) );
 		}
 		$data             = $this->prepare( $cart );
 		$data['messages'] = array_map(
@@ -100,7 +100,7 @@ final class Rest {
 	public function delete_cart( \WP_REST_Request $request ) {
 		$cart = $this->s->repo()->find( (int) $request['id'] );
 		if ( ! $cart ) {
-			return new \WP_Error( 'pagapress_not_found', __( 'Cart not found.', 'pagapress' ), array( 'status' => 404 ) );
+			return new \WP_Error( 'pagapress_not_found', __( 'Cart not found.', 'paga' ), array( 'status' => 404 ) );
 		}
 		$this->s->repo()->delete( (int) $cart['id'] );
 		return new \WP_REST_Response(

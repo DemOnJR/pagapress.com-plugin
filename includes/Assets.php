@@ -81,9 +81,9 @@ final class Assets {
 				'format'    => get_woocommerce_price_format(),
 			),
 			'i18n'     => array(
-				'error'   => __( 'Something went wrong. Please try again.', 'pagapress' ),
-				'loading' => __( 'Loading…', 'pagapress' ),
-				'close'   => __( 'Close', 'pagapress' ),
+				'error'   => __( 'Something went wrong. Please try again.', 'paga' ),
+				'loading' => __( 'Loading…', 'paga' ),
+				'close'   => __( 'Close', 'paga' ),
 			),
 			'modules'  => (object) self::$front_data,
 		);
