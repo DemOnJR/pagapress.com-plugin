@@ -31,6 +31,10 @@ Phases always run in this order, each seeing the result of the previous one:
 
 **Manual coupons**: while a manual *individual-use* coupon is applied, BOGO and cart rules are skipped unless "Also apply with individual-use coupons" is ticked; item prices still apply. Use the "Coupon" condition for anything finer.
 
+### Templates
+
+"Add promotion" and the empty list both offer ready-made promotions: spend 50 save 10%, free shipping over 50, 10% off the first order, buy more save more (quantity tiers), buy 2 get 1 free, a store-wide sale and 5% for returning customers. A template opens the editor filled in; amounts are examples to adjust. Nothing is saved until you press Save. Developers: `RuleSchema::templates()` returns complete, normalized rules.
+
 ### How discounts appear
 
 - Coupon-phase rules become one PagaPress-managed **virtual coupon per promotion** (`pagapress-promo-{id}`, no coupon post), labelled with the rule label. They are added/removed automatically, cannot be typed by customers, and have no remove link in the classic cart/checkout. If a customer removes one anyway (Cart/Checkout block chip, side cart), it stays removed for the rest of their session. Gifts removed in the block cart are not re-added that session either.

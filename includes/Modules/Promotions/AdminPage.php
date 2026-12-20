@@ -50,6 +50,7 @@ final class AdminPage {
 				'nonce'      => wp_create_nonce( 'wp_rest' ),
 				'rows'       => Rest::rows( \PagaPress\Admin\ToolStats::days( $_GET ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display filter.
 				'days'       => \PagaPress\Admin\ToolStats::days( $_GET ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display filter.
+				'templates'  => RuleSchema::templates(),
 				'categories' => $cats,
 				'roles'      => $roles,
 				'methods'    => $methods,

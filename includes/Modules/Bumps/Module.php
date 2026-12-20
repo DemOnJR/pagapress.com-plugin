@@ -209,7 +209,7 @@ class Module extends AbstractModule {
 				'config'    => $bump['config'],
 				'product'   => $product,
 				'offer_ids' => $product ? array_filter( array( $product->get_id(), $product->get_parent_id() ) ) : array(),
-				'available' => $this->offer_available( $product ),
+				'available' => self::offer_available( $product ),
 				'in_cart'   => in_array( $bump['id'], $in_cart, true ),
 			);
 		}
@@ -222,7 +222,7 @@ class Module extends AbstractModule {
 	 *
 	 * @param \WC_Product|false|null $product Product.
 	 */
-	private function offer_available( $product ): bool {
+	public static function offer_available( $product ): bool {
 		if ( ! $product || ! $product->is_purchasable() || ! $product->is_in_stock() ) {
 			return false;
 		}
@@ -641,7 +641,7 @@ class Module extends AbstractModule {
 		$bumps = (array) apply_filters( 'pagapress_bumps_selected', $bumps, $slot );
 		$cards = array();
 		foreach ( $bumps as $bump ) {
-			$cards[] = $this->card_vars( $bump, $slot );
+			$cards[] = self::card_vars( $bump, $slot );
 		}
 		return Templates::render(
 			'bumps/slot',
@@ -657,7 +657,7 @@ class Module extends AbstractModule {
 	 * @param array  $bump Bump record.
 	 * @param string $slot Slot.
 	 */
-	private function card_vars( array $bump, string $slot ): array {
+	public static function card_vars( array $bump, string $slot ): array {
 		/** @var \WC_Product $product */
 		$product  = $bump['product'];
 		$config   = $bump['config'];

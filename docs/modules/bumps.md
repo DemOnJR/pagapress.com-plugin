@@ -19,6 +19,10 @@ Each bump has:
 | Hide if already in cart | On by default. For a variation offer, any variation of the same product counts as "in cart". |
 | Display rules | Groups are combined with **OR**; conditions inside a group with **AND**. No rules = show to everyone. |
 
+**Templates.** With no bumps yet, the list shows six ready-made bumps (small add-on with 10% off, one more at half price, protection, gift wrapping, priority handling, last-minute deal in the side cart). "Use this template" opens the form with the headline, description, checkbox label, discount and position filled in; you choose the product. The form also has a "Start from a template" menu. Nothing is saved until you press the save button.
+
+**Live preview.** The form shows the bump card as customers get it (same template and styles, and the PagaPress checkout colours when that module is on). It follows the form as you change it. A note appears under the card when customers would not see the offer as set up: the product cannot be bought, the discount does not lower the price, or the product ends up free.
+
 Product conditions use a product search (by name or SKU) and show the chosen products by name. Rule conditions: cart contains all of / any of products, cart contains a product from category (child categories count for their parents), subtotal at least / at most, item count at least, logged in (or guest), role, billing country in / not in, coupon applied (empty = any coupon). Bump and free-gift lines are ignored when rules are evaluated, so accepting a bump never changes whether it qualifies. Money comparisons include equality (a €50.00 cart matches "at least 50").
 
 When the rules stop matching (for example the customer lowers a quantity or changes country) an accepted bump is removed automatically (setting "auto remove").
@@ -33,6 +37,7 @@ Settings (**PagaPress → Offers → Settings**, shared with after-purchase offe
 - Endpoints: `wc-ajax=pagapress_bump_toggle` (`bump_id`, `add`, `source`, `fragments`), `pagapress_bump_render` (`slot`), `pagapress_bump_view` (`bump_ids`, only used when Analytics is off). Block checkout: `PagaPress.refreshCheckout({action:'bump_toggle', bump_id, add})` → `pagapress_store_api_update`.
 - Events: `bump_view` (client, once per bump per browser session), `bump_accept`, `bump_remove` (server, `reason` = `customer` | `rules`).
 - Pure classes (unit-tested): `RulesEngine`, `Pricing`, `BumpConfig`, `Selector`.
+- Editor: `BumpConfig::templates()` / `from_template()`; admin-ajax `pagapress_bump_preview` (nonce `pagapress_bump_preview`, capability `manage_woocommerce`) renders `bumps/bump.php` for the posted form through `AdminPage::preview_data()` and saves nothing.
 - Templates: `bumps/slot.php`, `bumps/bump.php` (override in `yourtheme/pagapress/bumps/`).
 - JS API: `PagaPress.bumps.renderBlockSlot()`, `PagaPress.bumps.observe()`; DOM event `pagapress:bump-toggled` (`detail: {bump_id, add, slot}`), jQuery `pagapress_bump_toggled`.
 
