@@ -5,7 +5,7 @@ Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -111,6 +111,13 @@ Used only if you add webhook URLs in **Cart recovery**. Your server sends cart e
 
 == Changelog ==
 
+= 1.3.0 =
+* New: Delivery & pickup calendar. A month view shows the deliveries and pickups booked on each day, with closed days and holidays marked.
+* New: day view with every order of the day (time, method, customer, phone, address, items, status), a pick list that adds up the products to prepare, a print button and a CSV export for the day or the month.
+* New: change, set or remove an order's delivery or pickup date and time on the order screen. Capacity follows the change, and the order note says when a slot goes over capacity.
+* New: orders paid with Apple Pay, Google Pay and other express buttons are no longer refused when a delivery date is required. They are flagged on the order, on the Overview page and in a list, so you can set the date afterwards.
+* Improved: the 14-day slot capacity table can be moved to earlier and later dates.
+
 = 1.2.0 =
 * New: PagaPress is free and open source with no paid version. A "Support" link on the Plugins screen and the Overview page leads to the project's donation page.
 * New: Checkout protection module. It limits repeated payment attempts, locks out card-testing bots and can require a checkout token.
@@ -133,6 +140,9 @@ Used only if you add webhook URLs in **Cart recovery**. Your server sends cart e
 * First release: checkout designs and layouts, field editor, address autocomplete, order bumps, side cart, post-purchase offers, cart recovery, analytics and diagnostics.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Adds a delivery calendar with a day view, pick list and CSV export, and lets you change an order's delivery date on the order screen.
 
 = 1.2.0 =
 Adds checkout protection, a reorganised admin with statistics per tool, and display rules on the Checkout block.

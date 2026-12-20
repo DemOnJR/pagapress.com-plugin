@@ -1,0 +1,203 @@
+<?php
+/**
+ * Order screen: change (or set, or remove) the delivery / pickup date and time slot of an order.
+ *
+ * The fields sit inside WooCommerce's order form, so they are saved with "Update". The merchant decides: a change
+ * is never blocked by capacity or lead time, but an over-capacity slot is flagged in the order note.
+ *
+ * @package PagaPress
+ */
+
+namespace PagaPress\Modules\Delivery;
+
+defined( 'ABSPATH' ) || exit;
+
+final class OrderEditor {
+
+	/** Order meta: the order was paid with express pay before a required date / time was chosen. */
+	const META_MISSING = '_pagapress_delivery_missing';
+
+	public function hooks(): void {
+		add_action( 'woocommerce_admin_order_data_after_shipping_address', array( $this, 'render' ), 20 );
+		add_action( 'woocommerce_process_shop_order_meta', array( $this, 'save' ), 60 );
+	}
+
+	/**
+	 * wc_get_orders() arguments that select the flagged orders. The two order storages take the condition
+	 * differently: HPOS reads meta_query, legacy storage reads meta_key / meta_compare (and warns on meta_query).
+	 */
+	public static function missing_args(): array {
+		$hpos = class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+		if ( $hpos ) {
+			return array(
+				'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Capped admin query.
+					array(
+						'key'     => self::META_MISSING,
+						'compare' => 'EXISTS',
+					),
+				),
+			);
+		}
+		return array(
+			'meta_key'     => self::META_MISSING, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Capped admin query.
+			'meta_compare' => 'EXISTS',
+		);
+	}
+
+	/** @param \WC_Order $order Order. */
+	public function render( $order ): void {
+		if ( ! $order instanceof \WC_Order || ! current_user_can( AdminPage::CAP ) ) {
+			return;
+		}
+		$meta    = Service::order_meta( $order );
+		$current = empty( $meta['date'] ) ? '' : Schedule::target_value( (string) ( $meta['type'] ?? 'delivery' ), (string) ( $meta['location_id'] ?? '' ), (string) ( $meta['slot_id'] ?? '' ) );
+		$groups  = self::groups();
+		$known   = false;
+		foreach ( $groups as $g ) {
+			$known = $known || isset( $g['options'][ $current ] );
+		}
+
+		echo '<div class="pagapress-delivery-order-edit" style="clear:both;padding-top:12px;">';
+		if ( $order->get_meta( self::META_MISSING ) ) {
+			echo '<p class="pagapress-delivery-order-missing" style="color:#8a2424;"><strong>' . esc_html__( 'Paid with express pay before a delivery date or time was chosen. Agree one with the customer and set it here.', 'pagapress' ) . '</strong></p>';
+		}
+		echo '<p class="form-field form-field-wide"><label for="pagapress_delivery_date">' . esc_html__( 'Delivery / pickup date', 'pagapress' ) . '</label>';
+		echo '<input type="date" id="pagapress_delivery_date" name="pagapress_delivery_date" value="' . esc_attr( (string) ( $meta['date'] ?? '' ) ) . '" /></p>';
+		echo '<p class="form-field form-field-wide"><label for="pagapress_delivery_target">' . esc_html__( 'Method and time', 'pagapress' ) . '</label>';
+		echo '<select id="pagapress_delivery_target" name="pagapress_delivery_target">';
+		if ( '' !== $current && ! $known ) {
+			// A slot or location that was removed from the editor since: keep it selectable so saving changes nothing.
+			echo '<option value="' . esc_attr( $current ) . '" selected>' . esc_html__( 'Current choice (no longer offered)', 'pagapress' ) . '</option>';
+		}
+		foreach ( $groups as $g ) {
+			echo '<optgroup label="' . esc_attr( $g['label'] ) . '">';
+			foreach ( $g['options'] as $value => $label ) {
+				echo '<option value="' . esc_attr( $value ) . '"' . selected( $current, $value, false ) . '>' . esc_html( $label ) . '</option>';
+			}
+			echo '</optgroup>';
+		}
+		echo '</select></p>';
+		echo '<p class="description">' . esc_html__( 'Empty the date to remove the booking. Saved with the order; capacity is not enforced here.', 'pagapress' ) . '</p>';
+		echo '<input type="hidden" name="pagapress_delivery_edit" value="1" /></div>';
+	}
+
+	/**
+	 * Delivery and every enabled pickup location, each with "no time slot" and its slots.
+	 *
+	 * @return array[] [ ['label' => string, 'options' => [ value => label ]], … ]
+	 */
+	public static function groups(): array {
+		$contexts = array( Service::ctx( 'delivery' ) );
+		foreach ( Service::locations() as $l ) {
+			$contexts[] = Service::ctx( 'pickup', '', $l['id'] );
+		}
+		$out = array();
+		foreach ( $contexts as $ctx ) {
+			$loc     = 'pickup' === $ctx['type'] ? Service::location( $ctx['location_id'] ) : null;
+			$options = array( Schedule::target_value( $ctx['type'], $ctx['location_id'], '' ) => __( 'No time slot', 'pagapress' ) );
+			foreach ( Service::rules( $ctx )['slots'] as $slot ) {
+				$options[ Schedule::target_value( $ctx['type'], $ctx['location_id'], (string) $slot['id'] ) ] = Service::slot_label( $slot );
+			}
+			$out[] = array(
+				/* translators: %s: location name. */
+				'label'   => $loc ? sprintf( __( 'Pickup: %s', 'pagapress' ), $loc['name'] ) : __( 'Delivery', 'pagapress' ),
+				'options' => $options,
+			);
+		}
+		return $out;
+	}
+
+	/** @param int $order_id Order id (WooCommerce has verified the nonce and the capability). */
+	public function save( $order_id ): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- woocommerce_process_shop_order_meta runs after WooCommerce checked woocommerce_meta_nonce.
+		if ( empty( $_POST['pagapress_delivery_edit'] ) || ! current_user_can( AdminPage::CAP ) ) {
+			return;
+		}
+		$date   = isset( $_POST['pagapress_delivery_date'] ) ? sanitize_text_field( wp_unslash( $_POST['pagapress_delivery_date'] ) ) : '';
+		$target = isset( $_POST['pagapress_delivery_target'] ) ? sanitize_text_field( wp_unslash( $_POST['pagapress_delivery_target'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$order = wc_get_order( (int) $order_id );
+		if ( $order instanceof \WC_Order ) {
+			self::apply( $order, $date, $target );
+		}
+	}
+
+	/**
+	 * Set, change or remove the booking of an order.
+	 *
+	 * @param \WC_Order $order  Order.
+	 * @param string    $date   Y-m-d, '' to remove.
+	 * @param string    $target Schedule::target_value().
+	 * @return string 'unchanged' | 'removed' | 'changed' | 'invalid'.
+	 */
+	public static function apply( \WC_Order $order, string $date, string $target ): string {
+		$order_id = (int) $order->get_id();
+		$old      = Service::order_meta( $order );
+
+		if ( '' === $date ) {
+			if ( empty( $old['date'] ) ) {
+				return 'unchanged';
+			}
+			$order->delete_meta_data( Service::META_KEY );
+			$order->save_meta_data();
+			Bookings::delete( $order_id );
+			Service::flush_memo();
+			$order->add_order_note( __( 'Delivery / pickup date removed.', 'pagapress' ), 0, true );
+			do_action( 'pagapress_delivery_changed', $order_id, array(), $old, $order );
+			return 'removed';
+		}
+
+		$t = Schedule::target( $target );
+		if ( ! Config::is_date( $date ) || null === $t || ( 'pickup' === $t['type'] && ! Service::location( $t['location_id'] ) ) ) {
+			return 'invalid';
+		}
+		if ( ! empty( $old['date'] ) && $old['date'] === $date && ( $old['type'] ?? 'delivery' ) === $t['type'] && (string) ( $old['location_id'] ?? '' ) === $t['location_id'] && (string) ( $old['slot_id'] ?? '' ) === $t['slot_id'] ) {
+			return 'unchanged';
+		}
+		$ctx = Service::ctx( $t['type'], '', $t['location_id'] );
+		if ( '' !== $t['slot_id'] && ! Service::slot_def( $ctx, $t['slot_id'] ) ) {
+			return 'invalid';
+		}
+		$meta = Service::build_meta(
+			$ctx,
+			array(
+				'date'     => $date,
+				'slot'     => $t['slot_id'],
+				'location' => $t['location_id'],
+			)
+		);
+		// The slot fee is part of what the customer paid: a change by the shop does not rewrite it.
+		$meta['fee'] = isset( $old['fee'] ) ? (float) $old['fee'] : 0.0;
+
+		$code = Service::engine( $ctx )->check( $date, $t['slot_id'], Service::now(), Service::booked( $ctx, $order_id ) );
+		$order->update_meta_data( Service::META_KEY, $meta );
+		$order->delete_meta_data( self::META_MISSING );
+		$order->save_meta_data();
+		Bookings::reserve( $order_id, Service::booking_from_meta( $meta ) );
+		if ( in_array( $order->get_status(), Module::release_statuses(), true ) ) {
+			Bookings::set_status( $order_id, Bookings::RELEASED );
+		}
+		Service::flush_memo();
+
+		$rows = array();
+		foreach ( Service::display_rows( $meta ) as $row ) {
+			$rows[] = $row[0] . ': ' . str_replace( "\n", ', ', $row[1] );
+		}
+		/* translators: %s: the new delivery details, e.g. "Delivery date: Monday, January 4, 2027; Delivery time: 09:00–12:00". */
+		$note = sprintf( __( 'Delivery / pickup changed by the shop. %s', 'pagapress' ), implode( '; ', $rows ) );
+		if ( in_array( $code, array( 'slot_full', 'day_full' ), true ) ) {
+			$note .= ' ' . __( 'Note: this is now over capacity.', 'pagapress' );
+		}
+		$order->add_order_note( $note, 0, true );
+		/**
+		 * The shop changed the delivery / pickup booking of an order on the order screen.
+		 *
+		 * @param int       $order_id Order id.
+		 * @param array     $meta     New _pagapress_delivery meta ([] when removed).
+		 * @param array     $old      Previous meta ([] when there was none).
+		 * @param \WC_Order $order    Order.
+		 */
+		do_action( 'pagapress_delivery_changed', $order_id, $meta, $old, $order );
+		return 'changed';
+	}
+}

@@ -36,7 +36,23 @@ The module is off by default. Turn it on under **PagaPress → Modules**.
 | Orders list column | Adds a "Delivery / pickup" column. Works with HPOS and legacy order storage. |
 
 ### PagaPress → Delivery & pickup
-* **Schedule**: the next 14 days for delivery and for each pickup location. Each date and slot shows *booked / capacity* (∞ when unlimited), with links to the orders. Full cells are highlighted. Holidays and closed days are marked.
+* **Schedule → Calendar**: a month grid. Each day shows how many deliveries and pickups are booked, and whether delivery is closed or on holiday. Move between months, or export the month as CSV.
+* **Schedule → day view** (choose a day, or "Today"): every order of the day with its time, method, customer and phone, address, items, status and total. Below it, a **pick list** adds up the products to prepare across the day's orders. You can print the page or export the day as CSV.
+* **Schedule → Slot capacity**: 14 days for delivery and for each pickup location. Each date and slot shows *booked / capacity* (∞ when unlimited), with links to the orders. Full cells are highlighted. Holidays and closed days are marked. "Earlier" and "Later" move the window.
+
+### Changing a booking on the order screen
+Open the order. Under the shipping address there is a **Delivery / pickup date** field and a **Method and time** list (delivery or a pickup location, with its time slots). Change them and press **Update**.
+* It works on orders that have no date yet, including orders you created by hand.
+* Emptying the date removes the booking and frees the slot.
+* The shop decides here, so capacity, lead time and holidays are not enforced. If the new slot is already full, the order note says so.
+* The slot fee the customer paid is not changed.
+
+### Express pay (Apple Pay, Google Pay…)
+A wallet button pays from its own sheet and cannot show the date picker. When the date or time is required and the buyer has not chosen one, the order is accepted anyway and flagged:
+* an order note and a red line on the order screen,
+* an alert on the PagaPress Overview page, linking to a list of the open orders without a date.
+
+Set the date on the order screen and the flag clears. A date the buyer did choose before pressing the wallet button is kept, and full or closed slots are still refused. To refuse such orders instead, return `false` from the `pagapress_delivery_express_allow` filter.
 * **Slots, locations & holidays**: a repeater editor.
   * **Time slots**: start, end, capacity (orders per slot per day, 0 = unlimited), fee, an optional label, and weekdays (empty = every delivery day).
   * **Pickup locations**: name, address, enabled flag, preparation time in hours, an optional cutoff, max pickups per day, opening hours per weekday, and the location's own slots. Slots outside opening hours are not offered.
@@ -61,6 +77,7 @@ The module is off by default. Turn it on under **PagaPress → Modules**.
 * Order meta `_pagapress_delivery`: `{type: delivery|pickup, date: Y-m-d, slot_id, slot_label, slot_start, slot_end, location_id, location_label, location_address, fee, timezone}`.
   * Dates are store-local `Y-m-d` plus a slot id, never a timestamp in the visitor's timezone.
   * Slot fee items carry the meta `_pagapress_delivery_fee`.
+* Order meta `_pagapress_delivery_missing`: the wallet type, set when an express-pay order was accepted without a required date or time. Removed when the shop sets the date.
 * Table `{prefix}pagapress_delivery_bookings` (`order_id` UNIQUE, `type`, `location_id`, `date`, `slot_id`, `status` reserved|released, `created`, `updated`). Index `capacity(type, location_id, date, status, slot_id)`.
 
 ### Engine
@@ -103,6 +120,8 @@ Construct it with `new Availability( $rules, DateTimeZone $tz, ?callable $capaci
 | `pagapress_delivery_slots_for_date` | filter `( array $slots, string $date, array $ctx )` | Available slots of one date. Validation respects it. |
 | `pagapress_delivery_capacity` | filter `( int $capacity, string $date, array $slot, array $ctx )` | Capacity of a slot on a date (0 = unlimited). |
 | `pagapress_delivery_booked` | action `( int $order_id, array $meta, WC_Order $order )` | A booking was reserved at checkout. |
+| `pagapress_delivery_changed` | action `( int $order_id, array $meta, array $old, WC_Order $order )` | The shop changed or removed (`$meta` empty) the booking on the order screen. |
+| `pagapress_delivery_express_allow` | filter `( bool $allow, string $code, string $type )` | Whether an express-pay order may be placed without a required date, time or pickup location. Default `true`. |
 | `pagapress_delivery_rules` | filter `( array $rules, array $ctx )` | Engine rules: lead time, cutoff, weekdays, holidays, slots, day capacity, hours. |
 | `pagapress_delivery_slot_fee` | filter `( float $fee, ?array $slot, array $choice, array $ctx )` | Fee of the chosen slot. |
 | `pagapress_delivery_pickup_methods` | filter `( string[] $ids )` | Shipping method ids treated as pickup (default `local_pickup`, `pickup_location`). |

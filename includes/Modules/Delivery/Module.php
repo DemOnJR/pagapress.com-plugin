@@ -15,6 +15,7 @@ use PagaPress\Ajax;
 use PagaPress\Assets;
 use PagaPress\Context;
 use PagaPress\Modules\AbstractModule;
+use PagaPress\Modules\Fields\Express;
 use PagaPress\Templates;
 
 defined( 'ABSPATH' ) || exit;
@@ -37,6 +38,12 @@ final class Module extends AbstractModule {
 
 	/** @var bool */
 	private $block_fields = false;
+
+	/** @var string|null Wallet type of this request ('' = normal checkout), worked out once. */
+	private $express = null;
+
+	/** @var bool This express-pay order was let through without a required date / time. */
+	private $express_missing = false;
 
 	public function id(): string {
 		return 'delivery';
@@ -248,6 +255,8 @@ final class Module extends AbstractModule {
 	public function admin_boot(): void {
 		$this->shared();
 		( new AdminPage() )->hooks();
+		( new OrderEditor() )->hooks();
+		add_filter( 'pagapress_overview_alerts', array( $this, 'overview_alerts' ) );
 		if ( $this->opt( 'admin_column' ) ) {
 			( new Display() )->admin_column_hooks();
 		}
@@ -450,7 +459,7 @@ final class Module extends AbstractModule {
 		$choice = Service::session_choice();
 		$ctx    = Service::current_context( $choice );
 		$code   = Service::validate( $ctx, $choice, $this->resumed_order_id() );
-		if ( '' !== $code ) {
+		if ( '' !== $code && ! $this->express_skip( $code ) ) {
 			$errors->add( 'pagapress_delivery_' . $code, Service::error_message( $code, $ctx ), array( 'id' => 'pagapress-delivery' ) );
 		}
 	}
@@ -474,6 +483,7 @@ final class Module extends AbstractModule {
 		$choice = Service::session_choice();
 		$ctx    = Service::current_context( $choice );
 		$meta   = $this->lock_and_check( $ctx, $choice, (int) $order->get_id() );
+		$this->mark_express( $order );
 		if ( null === $meta ) {
 			$order->delete_meta_data( Service::META_KEY );
 			$this->pending = array(
@@ -504,9 +514,10 @@ final class Module extends AbstractModule {
 	private function lock_and_check( array $ctx, array $choice, int $order_id ): ?array {
 		if ( 'none' === $ctx['type'] || '' === $choice['date'] ) {
 			$code = Service::validate( $ctx, $choice, $order_id );
-			if ( '' !== $code ) {
+			if ( '' !== $code && ! $this->express_skip( $code ) ) {
 				throw new \Exception( esc_html( Service::error_message( $code, $ctx ) ), (int) self::http_status( $code ) );
 			}
+			$this->express_missing = '' !== $code;
 			return null;
 		}
 		$type = 'pickup' === $ctx['type'] ? 'pickup' : 'delivery';
@@ -515,11 +526,93 @@ final class Module extends AbstractModule {
 		}
 		Service::flush_memo();
 		$code = Service::validate( $ctx, $choice, $order_id );
+		if ( '' !== $code && $this->express_skip( $code ) ) {
+			// A wallet order with a date but no time (or no pickup location): keep what was chosen, ask for the rest later.
+			$this->express_missing = true;
+			if ( 'slot_required' === $code ) {
+				return Service::build_meta( $ctx, $choice );
+			}
+			Bookings::unlock_all();
+			return null;
+		}
 		if ( '' !== $code ) {
 			Bookings::unlock_all();
 			throw new \Exception( esc_html( Service::error_message( $code, $ctx ) ), (int) self::http_status( $code ) );
 		}
 		return Service::build_meta( $ctx, $choice );
+	}
+
+	/**
+	 * The wallet type when this request is an express-pay order (Apple Pay, Google Pay…), else ''. The wallet sheet
+	 * never shows the date picker, so a required date cannot be answered there.
+	 */
+	private function express_type(): string {
+		if ( null === $this->express ) {
+			// phpcs:disable WordPress.Security.NonceVerification -- Read-only detection of the request kind; WooCommerce verifies the order request itself.
+			$params = array_merge( (array) wp_unslash( $_GET ), (array) wp_unslash( $_POST ) );
+			// phpcs:enable WordPress.Security.NonceVerification
+			$uri    = isset( $_SERVER['REQUEST_URI'] ) ? rawurldecode( (string) wp_unslash( $_SERVER['REQUEST_URI'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only searched for a fixed string.
+			$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : '';
+			if ( 'POST' === $method && false !== strpos( $uri, 'wc/store' ) ) {
+				$body = json_decode( (string) file_get_contents( 'php://input' ), true );
+				if ( is_array( $body ) ) {
+					$params = array_merge( $params, $body );
+				}
+			}
+			/** This filter is documented in includes/Modules/Fields/Module.php */
+			$this->express = (string) apply_filters( 'pagapress_fields_express_type', Express::detect( $params ), $params );
+		}
+		return $this->express;
+	}
+
+	/** Whether a "nothing chosen" error is waived because the order comes from a wallet button. */
+	private function express_skip( string $code ): bool {
+		if ( ! Schedule::express_skippable( $code ) || '' === $this->express_type() ) {
+			return false;
+		}
+		/**
+		 * Whether an express-pay order may be placed without a required delivery / pickup date or time.
+		 * Return false to refuse such orders instead (the wallet payment then fails).
+		 *
+		 * @param bool   $allow Default true.
+		 * @param string $code  date_required | slot_required | location_required.
+		 * @param string $type  Wallet type.
+		 */
+		return (bool) apply_filters( 'pagapress_delivery_express_allow', true, $code, $this->express_type() );
+	}
+
+	/** Flag the order so the shop sets the date afterwards (the caller saves the order). */
+	private function mark_express( \WC_Order $order ): void {
+		if ( $this->express_missing ) {
+			$order->update_meta_data( OrderEditor::META_MISSING, $this->express_type() ?: 'express' );
+		} else {
+			$order->delete_meta_data( OrderEditor::META_MISSING );
+		}
+	}
+
+	/** @param array $alerts Overview alerts. */
+	public function overview_alerts( $alerts ) {
+		$alerts = is_array( $alerts ) ? $alerts : array();
+		if ( ! function_exists( 'wc_get_orders' ) ) {
+			return $alerts;
+		}
+		$ids = wc_get_orders(
+			OrderEditor::missing_args() + array(
+				'limit'  => 20,
+				'return' => 'ids',
+				'status' => array( 'wc-processing', 'wc-on-hold' ),
+			)
+		);
+		$n = is_array( $ids ) ? count( $ids ) : 0;
+		if ( $n ) {
+			$alerts[] = array(
+				'warning',
+				/* translators: %s: number of orders (20+ when there are more). */
+				sprintf( _n( '%s open order was paid with express pay without a delivery date. Set one on the order screen.', '%s open orders were paid with express pay without a delivery date. Set one on each order screen.', $n, 'pagapress' ), $n >= 20 ? '20+' : (string) $n ),
+				admin_url( 'admin.php?page=' . AdminPage::SLUG . '&view=missing' ),
+			);
+		}
+		return $alerts;
 	}
 
 	/** 409 when capacity ran out meanwhile, 400 for a missing / invalid choice. */
@@ -535,6 +628,10 @@ final class Module extends AbstractModule {
 		$meta          = $this->pending['meta'];
 		$this->pending = null;
 		$order_id      = (int) $order->get_id();
+		if ( $this->express_missing ) {
+			$this->express_missing = false;
+			$order->add_order_note( __( 'Paid with express pay before a delivery / pickup date or time was chosen. Set it on this order screen.', 'pagapress' ) );
+		}
 		if ( null === $meta ) {
 			Bookings::delete( $order_id );
 			Bookings::unlock_all();
@@ -784,6 +881,7 @@ final class Module extends AbstractModule {
 			}
 			throw $e;
 		}
+		$this->mark_express( $order );
 		if ( null === $meta ) {
 			$order->delete_meta_data( Service::META_KEY );
 		} else {
@@ -908,7 +1006,7 @@ final class Module extends AbstractModule {
 	 * Capacity lifecycle
 	 * ---------------------------------------------------------------- */
 
-	private static function release_statuses(): array {
+	public static function release_statuses(): array {
 		/**
 		 * Order statuses that free the booked capacity.
 		 *
