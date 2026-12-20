@@ -18,3 +18,27 @@
 .pagapress-dl-hours caption { text-align: left; font-weight: 600; padding: 4px 0; }
 .pagapress-dl-remove { min-height: 32px; }
 .pagapress-dl-status { display: inline-block; margin-left: 8px; }
+.pagapress-delivery-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.pagapress-delivery-nav__title { margin: 0 8px; font-size: 16px; }
+.pagapress-delivery-calendar { table-layout: fixed; border-collapse: collapse; }
+.pagapress-delivery-calendar th { text-align: left; }
+.pagapress-delivery-calendar td { padding: 0; border: 1px solid #dcdcde; vertical-align: top; }
+.pagapress-delivery-calendar__day { display: flex; flex-direction: column; gap: 4px; min-height: 84px; padding: 8px; color: #1d2327; text-decoration: none; }
+.pagapress-delivery-calendar__day:hover, .pagapress-delivery-calendar__day:focus { background: #f0f6fc; }
+.pagapress-delivery-calendar__num { font-weight: 600; }
+.pagapress-delivery-calendar td.is-other .pagapress-delivery-calendar__num { color: #8c8f94; font-weight: 400; }
+.pagapress-delivery-calendar td.is-today .pagapress-delivery-calendar__num { align-self: flex-start; padding: 0 6px; border-radius: 10px; background: #2271b1; color: #fff; }
+.pagapress-delivery-calendar td.is-closed { background: #f6f7f7; }
+.pagapress-delivery-calendar td.is-full { background: #fcf0f1; }
+.pagapress-delivery-calendar__count { align-self: flex-start; padding: 1px 6px; border-radius: 3px; background: #e6f2e8; color: #0a4b18; font-size: 12px; }
+.pagapress-delivery-calendar__count.is-pickup { background: #e5f0fa; color: #0a3d6b; }
+.pagapress-delivery-calendar__closed { color: #646970; font-size: 12px; }
+.pagapress-delivery-day td, .pagapress-delivery-pick td { vertical-align: top; }
+@media (max-width: 782px) {
+	.pagapress-delivery-calendar__day { min-height: 56px; padding: 4px; }
+	.pagapress-delivery-calendar__count { font-size: 11px; padding: 0 3px; }
+}
+@media print {
+	#adminmenumain, #wpadminbar, #wpfooter, .pagapress-shell__head, .pagapress-shell__tabs, .pagapress-delivery-nav .button, .pagapress-delivery-views, .notice { display: none !important; }
+	#wpcontent { margin-left: 0 !important; }
+}
