@@ -71,10 +71,8 @@ final class AdminPage {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
-		echo '<div class="wrap pagapress-admin pagapress-promo-admin">';
-		echo '<h1 class="wp-heading-inline">' . esc_html__( 'Promotions', 'pagapress' ) . '</h1> ';
-		echo '<button type="button" class="page-title-action" id="pagapress-promo-new">' . esc_html__( 'Add promotion', 'pagapress' ) . '</button>';
-		echo '<hr class="wp-header-end" />';
+		// Header, tabs and the "Add promotion" button (#pagapress-promo-new) come from the shared admin shell.
+		echo '<div class="pagapress-promo-admin">';
 		echo '<p class="description">' . esc_html__( 'Automatic discounts, evaluated in this order: item price → quantity tiers → buy X get Y → cart discount → shipping → gifts. Lower priority numbers run first inside a phase. When several item rules match a line, the best price for the customer wins. Caps and the margin floor apply last.', 'pagapress' ) . '</p>';
 		echo '<div id="pagapress-promo-notice" role="status" aria-live="polite"></div>';
 		echo '<div id="pagapress-promo-app"><p>' . esc_html__( 'Loading…', 'pagapress' ) . '</p></div>';

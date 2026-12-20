@@ -4,7 +4,7 @@ Honest checkout metrics measured from real orders, stored in your own database. 
 
 ## For merchants
 
-**PagaPress → Dashboard** (range 7 / 30 / 90 days, compared with the previous period of the same length):
+**PagaPress → Reports** (`pagapress-reports`; settings on its *Settings* tab; range 7 / 30 / 90 days, compared with the previous period of the same length):
 
 - KPI cards: checkout views, orders, checkout conversion rate, average order value, order bump revenue, upsell revenue, recovered revenue, abandoned carts.
 - Funnel: checkout viewed → shipping step → payment step → order placed (distinct sessions). Step stages only exist in the multi-step layout.

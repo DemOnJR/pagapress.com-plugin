@@ -50,7 +50,7 @@ PagaPress has no licence key, no paid tiers and no kill switch. Nothing phones h
 == Installation ==
 
 1. In WordPress, go to **Plugins → Add New**, search for "PagaPress", then install and activate it. WooCommerce must be active.
-2. Open **PagaPress → Settings → Modules** and choose the features you want.
+2. Open **PagaPress → Modules** and choose the features you want.
 3. Open each module's tab to adjust it. Order bumps, post-purchase offers, promotions, recovery emails, delivery slots and affiliates each have their own screen in the PagaPress menu.
 4. Optional: if your store gets a lot of traffic, set a real server cron job for WordPress so recovery emails are sent on time. **PagaPress → Cart recovery → Health** shows how.
 

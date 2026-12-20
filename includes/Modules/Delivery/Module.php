@@ -103,7 +103,7 @@ final class Module extends AbstractModule {
 				'type'  => 'heading',
 				'label' => __( 'Delivery dates & time slots', 'pagapress' ),
 				/* translators: %s: URL of the slots editor. */
-				'help'  => sprintf( __( 'Time slots, pickup locations and holidays are edited on <a href="%s">PagaPress → Delivery</a>. All times use the store timezone (Settings → General).', 'pagapress' ), esc_url( $editor ) ),
+				'help'  => sprintf( __( 'Time slots, pickup locations and holidays are edited on the <a href="%s">Slots, locations & holidays</a> tab. All times use the store timezone (Settings → General).', 'pagapress' ), esc_url( $editor ) ),
 			),
 			array( 'key' => 'dates_enabled', 'type' => 'checkbox', 'label' => __( 'Ask for a delivery date', 'pagapress' ) ),
 			array( 'key' => 'date_required', 'type' => 'checkbox', 'label' => __( 'Date is required', 'pagapress' ), 'help' => __( 'Also applies to the pickup date.', 'pagapress' ) ),

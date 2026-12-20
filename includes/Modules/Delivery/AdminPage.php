@@ -154,14 +154,8 @@ final class AdminPage {
 			return;
 		}
 		$tab  = isset( $_GET['tab'] ) && 'editor' === sanitize_key( wp_unslash( $_GET['tab'] ) ) ? 'editor' : 'schedule'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$base = admin_url( 'admin.php?page=' . self::SLUG );
-		echo '<div class="wrap pagapress-admin pagapress-delivery-admin-page">';
-		echo '<h1>' . esc_html__( 'Delivery & pickup', 'pagapress' ) . '</h1>';
-		echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__( 'Delivery sections', 'pagapress' ) . '">';
-		printf( '<a href="%s" class="nav-tab %s"%s>%s</a>', esc_url( $base ), 'schedule' === $tab ? 'nav-tab-active' : '', 'schedule' === $tab ? ' aria-current="page"' : '', esc_html__( 'Schedule', 'pagapress' ) );
-		printf( '<a href="%s" class="nav-tab %s"%s>%s</a>', esc_url( add_query_arg( 'tab', 'editor', $base ) ), 'editor' === $tab ? 'nav-tab-active' : '', 'editor' === $tab ? ' aria-current="page"' : '', esc_html__( 'Slots, locations & holidays', 'pagapress' ) );
-		printf( '<a href="%s" class="nav-tab">%s</a>', esc_url( admin_url( 'admin.php?page=pagapress-settings&tab=delivery' ) ), esc_html__( 'Rules', 'pagapress' ) );
-		echo '</nav>';
+		// Header and tabs come from the shared admin shell.
+		echo '<div class="pagapress-delivery-admin-page">';
 
 		if ( 'editor' === $tab ) {
 			echo '<div id="pagapress-delivery-editor" class="pagapress-delivery-editor"><p>' . esc_html__( 'Loading editor…', 'pagapress' ) . '</p></div>';

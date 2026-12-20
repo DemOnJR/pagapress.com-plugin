@@ -10,11 +10,11 @@ Delivery dates and time slots with capacity, lead times, a same-day cutoff, holi
 
 Checkout block support: **partial**. The block shows select fields that the server validates. On the classic checkout you get the full picker.
 
-The module is off by default. Turn it on under **PagaPress → Settings → Modules**.
+The module is off by default. Turn it on under **PagaPress → Modules**.
 
 ## For store owners
 
-### Rules (PagaPress → Settings → Delivery & pickup scheduling)
+### Rules (PagaPress → Delivery & pickup → Settings)
 | Setting | Meaning |
 |---|---|
 | Ask for a delivery date / Date is required | Turns delivery dates on. "Required" also covers the pickup date. |
@@ -35,7 +35,7 @@ The module is off by default. Turn it on under **PagaPress → Settings → Modu
 | Add date / time fields to the Checkout block | Uses WooCommerce's additional checkout fields (8.9+). |
 | Orders list column | Adds a "Delivery / pickup" column. Works with HPOS and legacy order storage. |
 
-### PagaPress → Delivery
+### PagaPress → Delivery & pickup
 * **Schedule**: the next 14 days for delivery and for each pickup location. Each date and slot shows *booked / capacity* (∞ when unlimited), with links to the orders. Full cells are highlighted. Holidays and closed days are marked.
 * **Slots, locations & holidays**: a repeater editor.
   * **Time slots**: start, end, capacity (orders per slot per day, 0 = unlimited), fee, an optional label, and weekdays (empty = every delivery day).

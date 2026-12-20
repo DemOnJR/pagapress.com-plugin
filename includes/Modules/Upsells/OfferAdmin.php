@@ -181,17 +181,9 @@ final class OfferAdmin {
 			return;
 		}
 		$tab  = isset( $_GET['tab'] ) && 'content' === sanitize_key( wp_unslash( $_GET['tab'] ) ) ? 'content' : 'offers'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$base = admin_url( 'admin.php?page=pagapress-upsells' );
-		$add  = admin_url( 'post-new.php?post_type=' . Offers::CPT );
-		echo '<div class="wrap pagapress-admin"><h1 class="wp-heading-inline">' . esc_html( 'content' === $tab ? __( 'Thank-you content', 'pagapress' ) : __( 'Post-purchase offers', 'pagapress' ) ) . '</h1>';
-		if ( 'offers' === $tab ) {
-			echo ' <a class="page-title-action" href="' . esc_url( $add ) . '">' . esc_html__( 'Add offer', 'pagapress' ) . '</a>';
-		}
-		echo '<hr class="wp-header-end" />';
-		echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__( 'Upsells sections', 'pagapress' ) . '">';
-		printf( '<a href="%s" class="nav-tab %s"%s>%s</a>', esc_url( $base ), 'offers' === $tab ? 'nav-tab-active' : '', 'offers' === $tab ? ' aria-current="page"' : '', esc_html__( 'Post-purchase offers', 'pagapress' ) );
-		printf( '<a href="%s" class="nav-tab %s"%s>%s</a>', esc_url( add_query_arg( 'tab', 'content', $base ) ), 'content' === $tab ? 'nav-tab-active' : '', 'content' === $tab ? ' aria-current="page"' : '', esc_html__( 'Thank-you content', 'pagapress' ) );
-		echo '</nav>';
+		$add = admin_url( 'post-new.php?post_type=' . Offers::CPT );
+		// Header, tabs and the "Add offer" action come from the shared admin shell (PagaPress → Offers).
+		echo '<div class="pagapress-upsells-admin">';
 		if ( 'content' === $tab ) {
 			ThankYouContent::render_admin();
 			echo '</div>';

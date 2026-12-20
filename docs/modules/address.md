@@ -4,7 +4,7 @@ Address suggestions on the billing/shipping street field of the classic **and** 
 
 ## For store owners
 
-**PagaPress → Settings → Address autocomplete**.
+**PagaPress → Fields & address → Address autocomplete**.
 
 | Setting | Notes |
 |---|---|

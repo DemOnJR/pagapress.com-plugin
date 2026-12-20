@@ -48,7 +48,7 @@ final class AdminPage {
 
 	private function tab(): string {
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'affiliates'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		return in_array( $tab, array( 'affiliates', 'commissions', 'rules', 'payouts', 'reports', 'settings' ), true ) ? $tab : 'affiliates';
+		return in_array( $tab, array( 'affiliates', 'commissions', 'rules', 'payouts', 'reports' ), true ) ? $tab : 'affiliates';
 	}
 
 	private static function money( $amount, string $currency = '' ): string {
@@ -85,16 +85,9 @@ final class AdminPage {
 		if ( ! current_user_can( self::CAP ) ) {
 			return;
 		}
-		$tab  = $this->tab();
-		$tabs = array(
-			'affiliates'  => __( 'Affiliates', 'pagapress' ),
-			'commissions' => __( 'Commissions', 'pagapress' ),
-			'rules'       => __( 'Rules', 'pagapress' ),
-			'payouts'     => __( 'Payouts', 'pagapress' ),
-			'reports'     => __( 'Reports', 'pagapress' ),
-			'settings'    => __( 'Settings', 'pagapress' ),
-		);
-		echo '<div class="wrap pagapress-admin pagapress-aff-admin"><h1>' . esc_html__( 'Affiliates', 'pagapress' ) . '</h1>';
+		$tab = $this->tab();
+		// Header and tabs come from the shared admin shell; its Settings tab renders the module settings.
+		echo '<div class="pagapress-aff-admin">';
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- display-only notices after redirect.
 		if ( isset( $_GET['pagapress_msg'] ) ) {
 			$err = ! empty( $_GET['pagapress_err'] );
@@ -102,12 +95,10 @@ final class AdminPage {
 		}
 		// phpcs:enable
 		$flagged = $this->s->repo()->count_referrals( array( 'flagged' => true, 'status' => ReferralStatus::FLAGGED ) );
-		echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__( 'Affiliate sections', 'pagapress' ) . '">';
-		foreach ( $tabs as $id => $label ) {
-			$badge = ( 'commissions' === $id && $flagged ) ? ' <span class="awaiting-mod">' . (int) $flagged . '</span>' : '';
-			echo '<a class="nav-tab ' . ( $tab === $id ? 'nav-tab-active' : '' ) . '" href="' . esc_url( $this->url( array( 'tab' => $id ) ) ) . '"' . ( $tab === $id ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . $badge . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		if ( $flagged && 'commissions' !== $tab ) {
+			/* translators: %d: number of flagged commissions */
+			echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( _n( '%d commission is flagged for review.', '%d commissions are flagged for review.', $flagged, 'pagapress' ), $flagged ) ) . ' <a href="' . esc_url( $this->url( array( 'tab' => 'commissions', 'status' => 'flagged' ) ) ) . '">' . esc_html__( 'Review', 'pagapress' ) . '</a></p></div>';
 		}
-		echo '</nav>';
 		switch ( $tab ) {
 			case 'commissions':
 				$this->tab_commissions();
@@ -120,9 +111,6 @@ final class AdminPage {
 				break;
 			case 'reports':
 				$this->tab_reports();
-				break;
-			case 'settings':
-				$this->tab_settings();
 				break;
 			default:
 				$this->tab_affiliates();
@@ -522,21 +510,6 @@ final class AdminPage {
 			echo '<tr><td>' . esc_html( $d['day'] ) . '</td><td>' . (int) $d['visits'] . '</td><td>' . (int) $d['conversions'] . '</td><td>' . self::money( $d['revenue'] ) . '</td><td>' . self::money( $d['commission'] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		echo '</tbody></table>';
-	}
-
-	// ---- Settings tab ---------------------------------------------------------------------------------------
-
-	private function tab_settings(): void {
-		$module = $this->s->module;
-		if ( isset( $_GET['saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'pagapress' ) . '</p></div>';
-		}
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="pagapress-settings-form">';
-		wp_nonce_field( 'pagapress_save_settings' );
-		echo '<input type="hidden" name="action" value="pagapress_save_settings" /><input type="hidden" name="tab" value="' . esc_attr( Module::ID ) . '" />';
-		Fields::render_table( Module::ID, $module->fields(), Settings::module( Module::ID ) );
-		submit_button();
-		echo '</form>';
 	}
 
 	// ---- Actions --------------------------------------------------------------------------------------------
