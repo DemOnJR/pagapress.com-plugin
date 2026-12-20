@@ -65,8 +65,14 @@ final class Rest {
 		);
 	}
 
-	public static function rows(): array {
-		$stats = Repository::stats();
+	/**
+	 * Rules with status and usage for the last $days local days (the page's range switch).
+	 *
+	 * @param int $days 7|30|90.
+	 */
+	public static function rows( int $days = 30 ): array {
+		$range = \PagaPress\Admin\ToolStats::range( \PagaPress\Admin\ToolStats::days( array( 'days' => $days ) ), time(), \PagaPress\Admin\ToolStats::offset() );
+		$stats = Repository::stats( $range['from'], $range['to'] );
 		$tz    = wp_timezone_string();
 		$rows  = array();
 		foreach ( Repository::all() as $id => $rule ) {
@@ -89,8 +95,8 @@ final class Rest {
 		return $rows;
 	}
 
-	public function list(): \WP_REST_Response {
-		return rest_ensure_response( array( 'rows' => self::rows() ) );
+	public function list( \WP_REST_Request $request ): \WP_REST_Response {
+		return rest_ensure_response( array( 'rows' => self::rows( (int) $request->get_param( 'days' ) ) ) );
 	}
 
 	public function save( \WP_REST_Request $request ) {
@@ -105,7 +111,7 @@ final class Rest {
 		return rest_ensure_response(
 			array(
 				'rule' => $saved,
-				'rows' => self::rows(),
+				'rows' => self::rows( (int) $request->get_param( 'days' ) ),
 			)
 		);
 	}
@@ -114,7 +120,7 @@ final class Rest {
 		if ( ! Repository::delete( (int) $request['id'] ) ) {
 			return new \WP_Error( 'pagapress_not_found', __( 'Promotion not found.', 'pagapress' ), array( 'status' => 404 ) );
 		}
-		return rest_ensure_response( array( 'rows' => self::rows() ) );
+		return rest_ensure_response( array( 'rows' => self::rows( (int) $request->get_param( 'days' ) ) ) );
 	}
 
 	public function search( \WP_REST_Request $request ): \WP_REST_Response {

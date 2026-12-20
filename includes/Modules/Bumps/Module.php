@@ -68,7 +68,7 @@ class Module extends AbstractModule {
 				'help'  => sprintf(
 					/* translators: %s: admin URL */
 					__( 'Create and edit bumps on the <a href="%s">Order bumps</a> screen.', 'pagapress' ),
-					function_exists( 'admin_url' ) ? esc_url( admin_url( 'admin.php?page=pagapress-bumps' ) ) : '#'
+					function_exists( 'admin_url' ) ? esc_url( admin_url( 'admin.php?page=pagapress-bumps&tab=bumps' ) ) : '#'
 				),
 			),
 			array(
@@ -134,7 +134,7 @@ class Module extends AbstractModule {
 		}
 		if ( $broken ) {
 			/* translators: %d: number of bumps */
-			$alerts[] = array( 'warning', sprintf( _n( '%d active order bump offers a product that is missing or cannot be bought, so it is never shown.', '%d active order bumps offer a product that is missing or cannot be bought, so they are never shown.', $broken, 'pagapress' ), $broken ), admin_url( 'admin.php?page=pagapress-bumps' ) );
+			$alerts[] = array( 'warning', sprintf( _n( '%d active order bump offers a product that is missing or cannot be bought, so it is never shown.', '%d active order bumps offer a product that is missing or cannot be bought, so they are never shown.', $broken, 'pagapress' ), $broken ), admin_url( 'admin.php?page=pagapress-bumps&tab=bumps' ) );
 		}
 		return $alerts;
 	}

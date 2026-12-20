@@ -158,6 +158,11 @@ final class Admin {
 			wp_safe_redirect( admin_url( 'admin.php?page=pagapress' ) );
 			exit;
 		}
+		// Bump links from before "All offers" became the Offers page's first tab (bookmarks, emails) carry no tab.
+		if ( 'pagapress-bumps' === $slug && isset( $_GET['action'] ) && ! isset( $_GET['tab'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Navigation only.
+			wp_safe_redirect( add_query_arg( array( 'tab' => 'bumps' ), wp_unslash( (string) ( $_SERVER['REQUEST_URI'] ?? '' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Same-site path, wp_safe_redirect checks the host.
+			exit;
+		}
 		$pages = self::pages();
 		if ( Hub::locate( $pages, $slug, self::query() ) ) {
 			return;
@@ -201,6 +206,8 @@ final class Admin {
 				Overview::render( self::pages(), self::enabled() );
 			} elseif ( 'modules' === $tab['key'] ) {
 				ModulesPage::render();
+			} elseif ( 'all' === $tab['key'] ) {
+				OffersHub::render( self::enabled() );
 			} elseif ( 'dashboard' === $tab['key'] ) {
 				do_action( 'pagapress_admin_dashboard' );
 			}

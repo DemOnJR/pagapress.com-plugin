@@ -178,14 +178,25 @@ final class Repository {
 	}
 
 	/** @return array<int,array{orders:int, discount:float, revenue:float}> */
-	public static function stats(): array {
-		$cached = wp_cache_get( 'stats', self::CACHE );
+	/**
+	 * Usage per rule, all time or between two GMT datetimes.
+	 *
+	 * @param string $from GMT 'Y-m-d H:i:s' or '' for all time.
+	 * @param string $to   GMT 'Y-m-d H:i:s' or ''.
+	 */
+	public static function stats( string $from = '', string $to = '' ): array {
+		$key    = 'stats' . ( $from ? '_' . md5( $from . $to ) : '' );
+		$cached = wp_cache_get( $key, self::CACHE );
 		if ( is_array( $cached ) ) {
 			return $cached;
 		}
 		global $wpdb;
 		$table = self::table();
-		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT rule_id, COUNT(*) AS orders, SUM(discount) AS discount, SUM(order_total) AS revenue FROM %i GROUP BY rule_id', $table ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_usage; result cached with wp_cache_set() below.
+		if ( $from ) {
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT rule_id, COUNT(*) AS orders, SUM(discount) AS discount, SUM(order_total) AS revenue FROM %i WHERE created_gmt BETWEEN %s AND %s GROUP BY rule_id', $table, $from, $to ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_usage; result cached below.
+		} else {
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT rule_id, COUNT(*) AS orders, SUM(discount) AS discount, SUM(order_total) AS revenue FROM %i GROUP BY rule_id', $table ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_usage; result cached with wp_cache_set() below.
+		}
 		$out   = array();
 		foreach ( (array) $rows as $r ) {
 			$out[ (int) $r['rule_id'] ] = array(
@@ -194,7 +205,24 @@ final class Repository {
 				'revenue'  => (float) $r['revenue'],
 			);
 		}
-		wp_cache_set( 'stats', $out, self::CACHE, 300 );
+		wp_cache_set( $key, $out, self::CACHE, 300 );
 		return $out;
+	}
+
+	/**
+	 * All promotions together between two GMT datetimes: distinct orders, discount given, order totals (each order
+	 * counted once even when several promotions applied to it).
+	 *
+	 * @return array{orders:int,discount:float,order_totals:float}
+	 */
+	public static function totals( string $from, string $to ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_usage; admin cards, short range.
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT COUNT(*) AS orders, COALESCE(SUM(d),0) AS discount, COALESCE(SUM(t),0) AS order_totals FROM (SELECT order_id, SUM(discount) AS d, MAX(order_total) AS t FROM %i WHERE created_gmt BETWEEN %s AND %s GROUP BY order_id) x', self::table(), $from, $to ), ARRAY_A );
+		return array(
+			'orders'       => (int) ( $row['orders'] ?? 0 ),
+			'discount'     => (float) ( $row['discount'] ?? 0 ),
+			'order_totals' => (float) ( $row['order_totals'] ?? 0 ),
+		);
 	}
 }

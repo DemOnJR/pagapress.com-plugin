@@ -48,7 +48,8 @@ final class AdminPage {
 			array(
 				'rest'       => esc_url_raw( rest_url( 'pagapress/v1/promotions' ) ),
 				'nonce'      => wp_create_nonce( 'wp_rest' ),
-				'rows'       => Rest::rows(),
+				'rows'       => Rest::rows( \PagaPress\Admin\ToolStats::days( $_GET ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display filter.
+				'days'       => \PagaPress\Admin\ToolStats::days( $_GET ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display filter.
 				'categories' => $cats,
 				'roles'      => $roles,
 				'methods'    => $methods,
@@ -81,36 +82,28 @@ final class AdminPage {
 		echo '</div>';
 	}
 
-	/** Range switch and cards: how many orders got a discount and what it cost. */
+	/** Range switch and cards: how many orders got a discount and what it cost (from the usage table). */
 	private function render_stats(): void {
-		$ts = \PagaPress\Admin\ToolStats::class;
-		if ( ! $ts::available() ) {
-			echo '<p class="description">' . esc_html__( 'Turn on Reports (PagaPress → Modules) to see how many orders got a discount and what it cost, by date range.', 'pagapress' ) . '</p>';
-			return;
-		}
+		$ts   = \PagaPress\Admin\ToolStats::class;
 		$days = $ts::days( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display filter.
-		$p    = $ts::period( array( 'promo_applied', 'order_placed' ), $days );
-		$c    = $p['cur'];
-		$v    = $p['prev'];
+		$r    = $ts::range( $days, time(), $ts::offset() );
+		$c    = Repository::totals( $r['from'], $r['to'] );
+		$v    = Repository::totals( $r['prev_from'], $r['prev_to'] );
+		$avg  = static function ( array $t ): float {
+			return $t['orders'] > 0 ? $t['discount'] / $t['orders'] : 0.0;
+		};
 		\PagaPress\Admin\Shell::range_picker( $days, array( 'page' => self::SLUG ) );
-		$orders_c = $ts::get( $c, 'promo_applied', 'orders' );
-		$orders_v = $ts::get( $v, 'promo_applied', 'orders' );
-		$cost_c   = $ts::get( $c, 'promo_applied', 'sum' );
-		$cost_v   = $ts::get( $v, 'promo_applied', 'sum' );
-		$share_c  = $ts::rate( $orders_c, $ts::get( $c, 'order_placed' ) );
-		$share_v  = $ts::rate( $orders_v, $ts::get( $v, 'order_placed' ) );
-		$avg_c    = $orders_c > 0 ? $cost_c / $orders_c : 0.0;
-		$avg_v    = $orders_v > 0 ? $cost_v / $orders_v : 0.0;
 		\PagaPress\Admin\Shell::cards(
 			array(
-				$ts::card( __( 'Orders with a discount', 'pagapress' ), number_format_i18n( $orders_c ), $orders_c, $orders_v ),
-				$ts::card( __( 'Share of orders', 'pagapress' ), $ts::pct( $share_c ), (float) $share_c, (float) $share_v, __( 'Of all orders placed', 'pagapress' ) ),
-				$ts::card( __( 'Discount given', 'pagapress' ), $ts::money( $cost_c ), $cost_c, $cost_v, __( 'What these promotions cost you', 'pagapress' ) ),
-				$ts::card( __( 'Average discount', 'pagapress' ), $ts::money( $avg_c ), $avg_c, $avg_v, __( 'Per order with a discount', 'pagapress' ) ),
+				$ts::card( __( 'Orders with a discount', 'pagapress' ), number_format_i18n( $c['orders'] ), $c['orders'], $v['orders'] ),
+				$ts::card( __( 'Discount given', 'pagapress' ), $ts::money( $c['discount'] ), $c['discount'], $v['discount'], __( 'What these promotions cost you', 'pagapress' ) ),
+				$ts::card( __( 'Average discount', 'pagapress' ), $ts::money( $avg( $c ) ), $avg( $c ), $avg( $v ), __( 'Per order with a discount', 'pagapress' ) ),
+				$ts::card( __( 'Order totals', 'pagapress' ), $ts::money( $c['order_totals'] ), $c['order_totals'], $v['order_totals'], __( 'Full value of these orders, not extra revenue caused by the discount', 'pagapress' ) ),
 			),
 			__( 'Discount results', 'pagapress' ),
 			$days
 		);
-		echo '<p class="description">' . esc_html__( 'The list below shows all-time usage per promotion.', 'pagapress' ) . '</p>';
+		/* translators: %d: number of days */
+		echo '<h2>' . esc_html( sprintf( __( 'Promotions (figures for the last %d days)', 'pagapress' ), $days ) ) . '</h2>';
 	}
 }

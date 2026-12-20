@@ -73,7 +73,7 @@ final class Shell {
 		$sub = isset( $_GET['action'] ) || isset( $_GET['edit'] ) || isset( $_GET['cart'] );
 		$out = array();
 		if ( 'offers' === $page_id && 'bumps' === $tab_key && ! $sub ) {
-			$out[] = $link( admin_url( 'admin.php?page=pagapress-bumps&action=new' ), __( 'Add order bump', 'pagapress' ) );
+			$out[] = $link( admin_url( 'admin.php?page=pagapress-bumps&tab=bumps&action=new' ), __( 'Add order bump', 'pagapress' ) );
 		} elseif ( 'offers' === $page_id && 'upsells' === $tab_key ) {
 			$out[] = $link( admin_url( 'post-new.php?post_type=' . \PagaPress\Modules\Upsells\Offers::CPT ), __( 'Add offer', 'pagapress' ) );
 		} elseif ( 'promotions' === $page_id && 'promotions' === $tab_key ) {

@@ -63,3 +63,6 @@
 .pagapress-revenue-table { max-width: 760px; }
 .pagapress-revenue-table td.num, .pagapress-revenue-table th.num { text-align: right; }
 .pagapress-revenue-table tfoot th { font-weight: 600; }
+.pagapress-guide { margin: 0 0 16px; max-width: 1100px; }
+.pagapress-guide summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.pagapress-guide__item > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; height: 100%; box-sizing: border-box; background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 14px 16px; }

@@ -46,7 +46,7 @@ final class Overview {
 			$steps[] = array( 'recovery', __( 'Check your cart recovery emails', 'pagapress' ), ! empty( $settings['recovery']['sequence'] ), $url( 'pagapress-recovery', array( 'tab' => 'sequence' ) ) );
 		}
 		if ( $on( 'bumps' ) ) {
-			$steps[] = array( 'bumps', __( 'Create your first order bump', 'pagapress' ), ( $counts['bumps'] ?? 0 ) > 0, $url( 'pagapress-bumps', array( 'action' => 'new' ) ) );
+			$steps[] = array( 'bumps', __( 'Create your first order bump', 'pagapress' ), ( $counts['bumps'] ?? 0 ) > 0, $url( 'pagapress-bumps', array( 'tab' => 'bumps', 'action' => 'new' ) ) );
 		}
 		if ( $on( 'sidecart' ) ) {
 			$tier = false;

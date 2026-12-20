@@ -64,8 +64,16 @@
 		if (!msg) { return; }
 		notice.appendChild(h('div', { 'class': 'notice inline notice-' + (type || 'success') }, h('p', { text: msg })));
 	}
+	// cfg.rest is "…/wp-json/pagapress/v1/promotions" or, without pretty permalinks, "…?rest_route=/pagapress/v1/promotions":
+	// a query string in path must then be joined with "&".
+	function endpoint(path) {
+		path = path || '';
+		var q = path.indexOf('?');
+		if (q === -1) { return cfg.rest + path; }
+		return cfg.rest + path.slice(0, q) + (cfg.rest.indexOf('?') === -1 ? '?' : '&') + path.slice(q + 1);
+	}
 	function api(method, path, body) {
-		return fetch(cfg.rest + (path || ''), {
+		return fetch(endpoint(path), {
 			method: method,
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.nonce },
@@ -182,7 +190,7 @@
 		var head = h('tr');
 		// "Order totals" is the full value of orders that used the promotion, not money the promotion added:
 		// it is labelled so it is never read as (or compared with) the added revenue of bumps and offers.
-		var TIPS = { 'Order totals': 'Total value of the orders that used this promotion. This is not extra revenue caused by the discount.' };
+		var TIPS = { 'Order totals': 'Total value of the orders that used this promotion in the range. This is not extra revenue caused by the discount.' };
 		['Promotion', 'Type / phase', 'Status', 'Schedule', 'Priority', 'Stacking', 'Orders', 'Discount given', 'Order totals', ''].forEach(function (c) {
 			head.appendChild(h('th', TIPS[c] ? { scope: 'col', text: c, title: TIPS[c] } : { scope: 'col', text: c }));
 		});
@@ -216,7 +224,7 @@
 	}
 
 	function save(rule, quiet) {
-		return api('POST', '', rule).then(function (res) {
+		return api('POST', '?days=' + (cfg.days || 30), rule).then(function (res) {
 			rows = res.rows || rows;
 			say(cfg.i18n.saved);
 			renderList();
@@ -230,7 +238,7 @@
 
 	function remove(rule) {
 		if (!window.confirm(cfg.i18n.confirm)) { return; }
-		api('DELETE', '/' + rule.id).then(function (res) {
+		api('DELETE', '/' + rule.id + '?days=' + (cfg.days || 30)).then(function (res) {
 			rows = res.rows || [];
 			say(cfg.i18n.deleted);
 			renderList();

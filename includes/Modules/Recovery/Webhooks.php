@@ -114,7 +114,7 @@ final class Webhooks {
 				'items'        => $items,
 				'sms_consent'  => ! empty( $cart['sms_consent_gmt'] ),
 				'abandoned_at' => (string) $cart['abandoned_at_gmt'],
-				'admin_url'    => admin_url( 'admin.php?page=pagapress-recovery&cart=' . (int) $cart['id'] ),
+				'admin_url'    => admin_url( 'admin.php?page=pagapress-recovery&tab=carts&cart=' . (int) $cart['id'] ),
 			),
 			$extra
 		);

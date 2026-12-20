@@ -21,7 +21,7 @@ final class AdminPage {
 	}
 
 	private function url( array $args = array() ): string {
-		return add_query_arg( array_merge( array( 'page' => self::SLUG ), $args ), admin_url( 'admin.php' ) );
+		return add_query_arg( array_merge( array( 'page' => self::SLUG, 'tab' => 'bumps' ), $args ), admin_url( 'admin.php' ) );
 	}
 
 	public static function slot_labels(): array {
@@ -214,7 +214,7 @@ final class AdminPage {
 		$p      = $ts::period( $events, $days );
 		$c      = $p['cur'];
 		$v      = $p['prev'];
-		\PagaPress\Admin\Shell::range_picker( $days, array( 'page' => 'pagapress-bumps' ) );
+		\PagaPress\Admin\Shell::range_picker( $days, array( 'page' => 'pagapress-bumps', 'tab' => 'bumps' ) );
 		$rate_c = $ts::rate( $ts::get( $c, 'bump_accept' ), $ts::get( $c, 'bump_view' ) );
 		$rate_p = $ts::rate( $ts::get( $v, 'bump_accept' ), $ts::get( $v, 'bump_view' ) );
 		\PagaPress\Admin\Shell::cards(

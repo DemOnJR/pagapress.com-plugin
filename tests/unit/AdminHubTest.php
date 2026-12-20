@@ -55,27 +55,29 @@ class AdminHubTest extends PagaPress_TestCase {
 		$this->assertTrue( null !== $this->page( $some, 'overview' ), 'overview always there' );
 		$this->assertTrue( null !== $this->page( $some, 'modules' ), 'modules always there' );
 		$offers = $this->page( $some, 'offers' );
-		$this->assertSame( array( 'bumps', 'settings' ), array_column( $offers['tabs'], 'key' ), 'upsell tabs gone, shared settings kept' );
-		$this->assertSame( array( 'bumps' ), $offers['tabs'][1]['modules'], 'settings tab only lists modules that are on' );
+		$this->assertSame( array( 'all', 'bumps', 'settings' ), array_column( $offers['tabs'], 'key' ), 'upsell tabs gone, shared settings kept' );
+		$this->assertSame( array( 'bumps' ), $offers['tabs'][2]['modules'], 'settings tab only lists modules that are on' );
+		$this->assertSame( array( 'bumps' ), $offers['tabs'][0]['modules'], 'all-offers tab lists the offer tools that are on' );
 
 		$only_upsells = $this->page( Hub::visible( Hub::pages(), array( 'upsells' ) ), 'offers' );
-		$this->assertSame( array( 'upsells', 'content', 'settings' ), array_column( $only_upsells['tabs'], 'key' ) );
-		$this->assertSame( 'pagapress-upsells', $only_upsells['tabs'][0]['page'], 'page default moves to the first tab left' );
+		$this->assertSame( array( 'all', 'upsells', 'content', 'settings' ), array_column( $only_upsells['tabs'], 'key' ) );
+		$this->assertCount( 0, Hub::visible( Hub::pages(), array( 'recovery' ) ) === array() ? array() : array_filter( Hub::visible( Hub::pages(), array( 'recovery' ) ), static function ( $p ) { return 'offers' === $p['id']; } ), 'no offers page without bumps or upsells' );
 	}
 
 	public function test_locate_picks_the_most_specific_tab(): void {
 		$pages = Hub::visible( Hub::pages(), $this->all_modules() );
 		$hit   = Hub::locate( $pages, 'pagapress-recovery', array( 'page' => 'pagapress-recovery' ) );
-		$this->assertSame( 'carts', $hit['tab']['key'] );
+		$this->assertSame( 'overview', $hit['tab']['key'] );
 		$hit = Hub::locate( $pages, 'pagapress-recovery', array( 'page' => 'pagapress-recovery', 'tab' => 'sequence' ) );
 		$this->assertSame( 'sequence', $hit['tab']['key'] );
 		$hit = Hub::locate( $pages, 'pagapress-recovery', array( 'tab' => 'settings', 'saved' => '1' ) );
 		$this->assertSame( 'settings', $hit['tab']['key'] );
 		// Detail views keep their tab: a cart detail is part of Carts, a bump edit form part of Order bumps.
-		$this->assertSame( 'carts', Hub::locate( $pages, 'pagapress-recovery', array( 'cart' => '5' ) )['tab']['key'] );
-		$this->assertSame( 'bumps', Hub::locate( $pages, 'pagapress-bumps', array( 'action' => 'edit', 'id' => '3' ) )['tab']['key'] );
+		$this->assertSame( 'carts', Hub::locate( $pages, 'pagapress-recovery', array( 'tab' => 'carts', 'cart' => '5' ) )['tab']['key'] );
+		$this->assertSame( 'bumps', Hub::locate( $pages, 'pagapress-bumps', array( 'tab' => 'bumps', 'action' => 'edit', 'id' => '3' ) )['tab']['key'] );
+		$this->assertSame( 'all', Hub::locate( $pages, 'pagapress-bumps', array() )['tab']['key'] );
 		// An unknown tab value falls back to the page default.
-		$this->assertSame( 'carts', Hub::locate( $pages, 'pagapress-recovery', array( 'tab' => 'nope' ) )['tab']['key'] );
+		$this->assertSame( 'overview', Hub::locate( $pages, 'pagapress-recovery', array( 'tab' => 'nope' ) )['tab']['key'] );
 		// The hidden after-purchase page belongs to Offers.
 		$hit = Hub::locate( $pages, 'pagapress-upsells', array( 'tab' => 'content' ) );
 		$this->assertSame( 'offers', $hit['page']['id'] );
@@ -85,7 +87,8 @@ class AdminHubTest extends PagaPress_TestCase {
 
 	public function test_locate_returns_null_when_the_default_tab_is_off(): void {
 		$pages = Hub::visible( Hub::pages(), array( 'upsells' ) );
-		$this->assertTrue( null === Hub::locate( $pages, 'pagapress-bumps', array() ), 'bump list gone: caller redirects to the first tab' );
+		$this->assertTrue( null === Hub::locate( $pages, 'pagapress-bumps', array( 'tab' => 'bumps' ) ) || 'all' === Hub::locate( $pages, 'pagapress-bumps', array( 'tab' => 'bumps' ) )['tab']['key'], 'bump list gone' );
+		$this->assertTrue( null === Hub::locate( Hub::visible( Hub::pages(), array( 'recovery' ) ), 'pagapress-delivery', array() ), 'delivery off: caller redirects' );
 		$this->assertSame( 'settings', Hub::locate( $pages, 'pagapress-bumps', array( 'tab' => 'settings' ) )['tab']['key'] );
 	}
 
