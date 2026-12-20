@@ -1,5 +1,6 @@
 /**
- * PagaPress order bumps admin: rules builder (writes JSON into #pagapress-bump-rules-json), media picker, delete confirm.
+ * PagaPress order bumps admin: rules builder (writes JSON into #pagapress-bump-rules-json), media picker, delete confirm,
+ * starter templates and the live preview of the bump card.
  */
 (function (window, document) {
 	'use strict';
@@ -228,7 +229,7 @@
 			frame.on('select', function () {
 				var att = frame.state().get('selection').first().toJSON();
 				var input = document.getElementById(btn.getAttribute('data-target'));
-				if (input) { input.value = att.id; }
+				if (input) { input.value = att.id; input.dispatchEvent(new window.Event('input', { bubbles: true })); }
 				var preview = document.querySelector('.pagapress-bump-image-preview');
 				if (preview && att.sizes) {
 					var size = att.sizes.thumbnail || att.sizes.full;
@@ -244,6 +245,92 @@
 		});
 	}
 
-	if (document.readyState !== 'loading') { init(); initMedia(); }
-	else { document.addEventListener('DOMContentLoaded', function () { init(); initMedia(); }); }
+	/** Live preview: the server renders the real card for the values now in the form. Nothing is saved. */
+	function initPreview() {
+		var form = document.querySelector('.pagapress-bump-form');
+		var pane = form && form.querySelector('.pagapress-bump-preview');
+		if (!pane || !window.fetch || !window.FormData) { return; }
+		var stage = pane.querySelector('.pagapress-bump-preview__stage');
+		var note = pane.querySelector('.pagapress-bump-preview__note');
+		var where = pane.querySelector('.pagapress-bump-preview__where');
+		var ticket = 0;
+		var timer = 0;
+
+		function show(text, warn) {
+			note.textContent = text || '';
+			note.classList.toggle('is-warning', !!warn);
+		}
+
+		function load() {
+			var mine = ++ticket;
+			var data = new window.FormData(form);
+			data.set('action', 'pagapress_bump_preview');
+			data.set('preview_nonce', cfg.previewNonce || '');
+			data.delete('_wpnonce');
+			pane.setAttribute('aria-busy', 'true');
+			if (!note.textContent) { show(t.previewLoading, false); }
+			window.fetch(cfg.ajax, { method: 'POST', credentials: 'same-origin', body: data })
+				.then(function (r) { return r.json(); })
+				.then(function (res) {
+					if (mine !== ticket) { return; } // A newer request is on its way.
+					pane.removeAttribute('aria-busy');
+					if (!res || !res.success) { show(t.previewFailed, true); return; }
+					stage.innerHTML = res.data.html || '';
+					where.textContent = res.data.where || '';
+					show(res.data.note, res.data.warn);
+				})
+				.catch(function () {
+					if (mine !== ticket) { return; }
+					pane.removeAttribute('aria-busy');
+					show(t.previewFailed, true);
+				});
+		}
+
+		function soon() {
+			window.clearTimeout(timer);
+			timer = window.setTimeout(load, 400);
+		}
+
+		form.addEventListener('input', function (e) { if (!e.target.closest('.pagapress-bump-rules, #pagapress-bump-template')) { soon(); } });
+		form.addEventListener('change', function (e) { if (!e.target.closest('.pagapress-bump-rules, #pagapress-bump-template')) { soon(); } });
+		// The product search is a select2 control: it reports changes through jQuery only.
+		if (window.jQuery) { window.jQuery('#pagapress-bump-offer').on('change', soon); }
+		// The card in the preview can be ticked like the real one; it adds nothing to any cart.
+		stage.addEventListener('change', function (e) {
+			var card = e.target.closest('.pagapress-bump');
+			if (card) { card.classList.toggle('is-checked', e.target.checked); }
+			e.stopPropagation();
+		});
+		stage.addEventListener('input', function (e) { e.stopPropagation(); });
+
+		var pick = document.getElementById('pagapress-bump-template');
+		if (pick) {
+			pick.addEventListener('change', function () {
+				var tpl = (cfg.templates || {})[pick.value];
+				if (!tpl) { return; }
+				var fields = {
+					'pagapress-bump-headline': tpl.headline,
+					'pagapress-bump-desc': tpl.description,
+					'pagapress-bump-cblabel': tpl.checkbox_label,
+					'pagapress-bump-dtype': tpl.discount_type,
+					'pagapress-bump-dvalue': tpl.discount_value,
+					'pagapress-bump-slot': tpl.slot
+				};
+				var written = ['pagapress-bump-headline', 'pagapress-bump-desc', 'pagapress-bump-cblabel'].some(function (id) {
+					var f = document.getElementById(id);
+					return f && f.value.trim() !== '';
+				});
+				if (written && !window.confirm(t.replace)) { pick.value = ''; return; }
+				Object.keys(fields).forEach(function (id) {
+					var f = document.getElementById(id);
+					if (f) { f.value = fields[id]; }
+				});
+				load();
+			});
+		}
+	}
+
+	function boot() { init(); initMedia(); initPreview(); }
+	if (document.readyState !== 'loading') { boot(); }
+	else { document.addEventListener('DOMContentLoaded', boot); }
 })(window, document);

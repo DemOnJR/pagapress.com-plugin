@@ -18,6 +18,7 @@ final class AdminPage {
 		add_action( 'admin_post_pagapress_bump_save', array( $this, 'save' ) );
 		add_action( 'admin_post_pagapress_bump_action', array( $this, 'row_action' ) );
 		add_action( 'pagapress_admin_enqueue', array( $this, 'enqueue' ) );
+		add_action( 'wp_ajax_pagapress_bump_preview', array( $this, 'preview' ) );
 	}
 
 	private function url( array $args = array() ): string {
@@ -66,7 +67,21 @@ final class AdminPage {
 		wp_enqueue_media();
 		wp_enqueue_script( 'wc-enhanced-select' );
 		wp_enqueue_style( 'woocommerce_admin_styles' );
-		wp_enqueue_style( 'pagapress-bumps-admin', PAGAPRESS_URL . 'assets/css/bumps/admin.css', array(), PAGAPRESS_VERSION );
+		// The real card styles, so the preview in the editor is the card customers get.
+		wp_enqueue_style( 'pagapress-bumps', PAGAPRESS_URL . 'assets/css/bumps/bumps.css', array(), PAGAPRESS_VERSION );
+		wp_enqueue_style( 'pagapress-bumps-admin', PAGAPRESS_URL . 'assets/css/bumps/admin.css', array( 'pagapress-bumps' ), PAGAPRESS_VERSION );
+		if ( \PagaPress\Settings::module_enabled( 'checkout' ) ) {
+			// Same colours, corners and font as the PagaPress checkout skin.
+			$vars = \PagaPress\Modules\Checkout\Skins::vars(
+				(string) \PagaPress\Settings::get( 'checkout', 'skin', 'clean' ),
+				array(
+					'primary' => (string) \PagaPress\Settings::get( 'checkout', 'primary_color', '' ),
+					'radius'  => (string) \PagaPress\Settings::get( 'checkout', 'radius', '' ),
+					'font'    => (string) \PagaPress\Settings::get( 'checkout', 'font', 'inherit' ),
+				)
+			);
+			wp_add_inline_style( 'pagapress-bumps-admin', \PagaPress\Modules\Checkout\Skins::css( '.pagapress-bump-preview__stage', $vars ) );
+		}
 		wp_enqueue_script( 'pagapress-bumps-admin', PAGAPRESS_URL . 'assets/js/bumps/admin.js', array(), PAGAPRESS_VERSION, true );
 
 		$cats = array();
@@ -95,6 +110,8 @@ final class AdminPage {
 				'countries'  => function_exists( 'WC' ) ? WC()->countries->get_countries() : array(),
 				'ajax'       => admin_url( 'admin-ajax.php' ),
 				'searchNonce' => wp_create_nonce( 'search-products' ),
+				'previewNonce' => wp_create_nonce( 'pagapress_bump_preview' ),
+				'templates'  => BumpConfig::templates(),
 				'products'   => self::rule_product_names( isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0 ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
 				'i18n'       => array(
 					'or'           => __( 'OR', 'pagapress' ),
@@ -120,6 +137,9 @@ final class AdminPage {
 					'empty'        => __( 'No rules: the bump is shown to everyone (subject to the options above).', 'pagapress' ),
 					'chooseImage'  => __( 'Choose image', 'pagapress' ),
 					'confirm'      => __( 'Delete this bump permanently?', 'pagapress' ),
+					'replace'      => __( 'Replace the headline, description, checkbox label, discount and position with this template?', 'pagapress' ),
+					'previewLoading' => __( 'Updating preview…', 'pagapress' ),
+					'previewFailed' => __( 'The preview could not be loaded. Your changes are not lost.', 'pagapress' ),
 				),
 			)
 		);
@@ -205,7 +225,7 @@ final class AdminPage {
 		}
 		echo '</tr></thead><tbody>';
 		if ( ! $bumps ) {
-			echo '<tr><td colspan="10">' . esc_html__( 'No bumps yet. Add your first one-click offer.', 'pagapress' ) . '</td></tr>';
+			echo '<tr><td colspan="10">' . esc_html__( 'No bumps yet. Start from one of the templates below, or add an empty one.', 'pagapress' ) . '</td></tr>';
 		}
 		$now = time();
 		foreach ( $bumps as $bump ) {
@@ -242,6 +262,29 @@ final class AdminPage {
 			echo '</tr>';
 		}
 		echo '</tbody></table>';
+		if ( ! $bumps ) {
+			$this->render_gallery();
+		}
+	}
+
+	/** Template cards for the empty list: each opens the "Add order bump" form already filled in. */
+	private function render_gallery(): void {
+		echo '<h2>' . esc_html__( 'Start from a template', 'pagapress' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'Each template fills in the wording, discount and position. You choose the product and can change everything before saving.', 'pagapress' ) . '</p>';
+		echo '<ul class="pagapress-bump-gallery">';
+		$discounts = self::discount_labels();
+		$slots     = self::slot_labels();
+		foreach ( BumpConfig::templates() as $key => $tpl ) {
+			$meta = 'none' === $tpl['discount_type'] ? $discounts['none'] : ( 'percent' === $tpl['discount_type'] ? sprintf( '%s%%', (float) $tpl['discount_value'] ) . ' ' . __( 'off', 'pagapress' ) : $discounts[ $tpl['discount_type'] ] );
+			echo '<li class="pagapress-bump-gallery__item">';
+			echo '<strong>' . esc_html( $tpl['label'] ) . '</strong>';
+			echo '<span class="description">' . esc_html( $tpl['hint'] ) . '</span>';
+			echo '<span class="pagapress-bump-gallery__meta">' . esc_html( $meta . ' · ' . ( $slots[ $tpl['slot'] ] ?? $tpl['slot'] ) ) . '</span>';
+			/* translators: %s: template name */
+			echo '<a class="button" href="' . esc_url( $this->url( array( 'action' => 'new', 'template' => $key ) ) ) . '" aria-label="' . esc_attr( sprintf( __( 'Use the template: %s', 'pagapress' ), $tpl['label'] ) ) . '">' . esc_html__( 'Use this template', 'pagapress' ) . '</a>';
+			echo '</li>';
+		}
+		echo '</ul>';
 	}
 
 	/**
@@ -291,7 +334,8 @@ final class AdminPage {
 	}
 
 	private function render_form( ?array $bump ): void {
-		$c     = $bump ? $bump['config'] : BumpConfig::defaults();
+		$tpl   = isset( $_GET['template'] ) ? sanitize_key( wp_unslash( $_GET['template'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Prefills an unsaved form.
+		$c     = $bump ? $bump['config'] : BumpConfig::from_template( $tpl );
 		$id    = $bump ? (int) $bump['id'] : 0;
 		$title = $bump ? $bump['title'] : '';
 		$prod  = $c['offer_id'] ? wc_get_product( $c['offer_id'] ) : null;
@@ -303,7 +347,15 @@ final class AdminPage {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="pagapress-bump-form">';
 		wp_nonce_field( 'pagapress_bump_save' );
 		echo '<input type="hidden" name="action" value="pagapress_bump_save" /><input type="hidden" name="id" value="' . (int) $id . '" />';
+		echo '<div class="pagapress-bump-editor"><div class="pagapress-bump-editor__fields">';
 		echo '<table class="form-table" role="presentation"><tbody>';
+
+		$pick = '<select id="pagapress-bump-template"><option value="">' . esc_html__( 'Choose a template…', 'pagapress' ) . '</option>';
+		foreach ( BumpConfig::templates() as $key => $t ) {
+			$pick .= '<option value="' . esc_attr( $key ) . '" ' . selected( ! $bump && $tpl === $key, true, false ) . '>' . esc_html( $t['label'] ) . '</option>';
+		}
+		$pick .= '</select>';
+		$this->row( 'pagapress-bump-template', __( 'Start from a template', 'pagapress' ), $pick, __( 'Fills in the headline, description, checkbox label, discount and position. Nothing is saved until you press the button below.', 'pagapress' ) );
 
 		$this->row( 'pagapress-bump-title', __( 'Internal name', 'pagapress' ), '<input type="text" class="regular-text" id="pagapress-bump-title" name="title" value="' . esc_attr( $title ) . '" />' );
 
@@ -342,6 +394,15 @@ final class AdminPage {
 		$this->row( 'pagapress-bump-end', __( 'End', 'pagapress' ), '<input type="datetime-local" id="pagapress-bump-end" name="end" value="' . esc_attr( $this->datetime_value( (int) $c['end'] ) ) . '" />', __( 'Optional, site time zone.', 'pagapress' ) );
 		$this->row( 'pagapress-bump-exclude', __( 'Hide if already in cart', 'pagapress' ), '<input type="checkbox" id="pagapress-bump-exclude" name="exclude_in_cart" value="1" ' . checked( $c['exclude_in_cart'], true, false ) . ' />', __( 'Do not offer the product when the customer already has it in the cart.', 'pagapress' ) );
 		echo '</tbody></table>';
+		echo '</div>';
+		echo '<aside class="pagapress-bump-preview" aria-label="' . esc_attr__( 'Preview', 'pagapress' ) . '">';
+		echo '<h3>' . esc_html__( 'Preview', 'pagapress' ) . '</h3>';
+		echo '<p class="description">' . esc_html__( 'How customers see this bump. It follows the form as you change it.', 'pagapress' ) . '</p>';
+		$data = self::preview_data( $c );
+		echo '<p class="pagapress-bump-preview__where">' . esc_html( $data['where'] ) . '</p>';
+		echo '<div class="pagapress-bump-preview__stage">' . $data['html'] . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered by the bumps/bump template, which escapes its own output.
+		echo '<p class="pagapress-bump-preview__note' . ( $data['warn'] ? ' is-warning' : '' ) . '" role="status" aria-live="polite">' . esc_html( $data['note'] ) . '</p>';
+		echo '</aside></div>';
 
 		echo '<h2>' . esc_html__( 'Display rules', 'pagapress' ) . '</h2>';
 		echo '<p class="description">' . esc_html__( 'The bump is shown when ANY group matches; inside a group ALL conditions must match. When the rules stop matching, an accepted bump is removed from the cart automatically.', 'pagapress' ) . '</p>';
@@ -373,16 +434,14 @@ final class AdminPage {
 		return $ts ? (int) $ts : 0;
 	}
 
-	public function save(): void {
-		if ( ! current_user_can( self::CAP ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'pagapress' ) );
-		}
-		check_admin_referer( 'pagapress_bump_save' );
-		$post = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by BumpConfig::sanitize().
-		$id   = absint( $post['id'] ?? 0 );
-
+	/**
+	 * Form fields as raw config values (still unsanitized). Shared by save and the live preview.
+	 *
+	 * @param array $post Unslashed request fields.
+	 */
+	private function raw( array $post ): array {
 		$rules = json_decode( (string) ( $post['rules_json'] ?? '[]' ), true );
-		$raw   = array(
+		return array(
 			'offer_id'        => $post['offer_id'] ?? 0,
 			'discount_type'   => $post['discount_type'] ?? 'none',
 			'discount_value'  => $post['discount_value'] ?? 0,
@@ -398,6 +457,64 @@ final class AdminPage {
 			'exclude_in_cart' => ! empty( $post['exclude_in_cart'] ),
 			'rules'           => is_array( $rules ) ? $rules : array(),
 		);
+	}
+
+	/** Ajax: the bump card for the values now in the form (nothing is saved). */
+	public function preview(): void {
+		if ( ! current_user_can( self::CAP ) || ! check_ajax_referer( 'pagapress_bump_preview', 'preview_nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Not allowed.', 'pagapress' ) ), 403 );
+		}
+		$post = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by BumpConfig::sanitize().
+		wp_send_json_success( self::preview_data( BumpConfig::sanitize( $this->raw( $post ) ) ) );
+	}
+
+	/**
+	 * The card customers get for a config, plus a note when they would not see it as the merchant expects.
+	 *
+	 * @param array $config Sanitized bump config.
+	 * @return array{html:string,note:string,warn:bool,where:string}
+	 */
+	public static function preview_data( array $config ): array {
+		$slots = self::slot_labels();
+		/* translators: %s: position on the page, e.g. "Before payment methods" */
+		$where   = sprintf( __( 'Position: %s', 'pagapress' ), $slots[ $config['slot'] ] ?? $config['slot'] );
+		$product = $config['offer_id'] && function_exists( 'wc_get_product' ) ? wc_get_product( $config['offer_id'] ) : null;
+		if ( ! $product ) {
+			return array( 'html' => '', 'note' => __( 'Choose an offer product to see the preview.', 'pagapress' ), 'warn' => false, 'where' => $where );
+		}
+		$card = Module::card_vars( array( 'id' => 0, 'config' => $config, 'product' => $product, 'in_cart' => false ), 'preview' );
+		$note = self::preview_note( Module::offer_available( $product ), $config['discount_type'], (float) $card['base'], (float) $card['price'] );
+		return array(
+			'html'  => \PagaPress\Templates::render( 'bumps/bump', array( 'card' => $card ), false ),
+			'note'  => $note,
+			'warn'  => '' !== $note,
+			'where' => $where,
+		);
+	}
+
+	/** Why the customer would not see the offer as set up ('' = nothing to warn about). Pure. */
+	public static function preview_note( bool $available, string $discount_type, float $base, float $price ): string {
+		if ( ! $available ) {
+			return __( 'Customers will not see this bump yet: the product is out of stock, cannot be bought, or is a variable product without a chosen variation.', 'pagapress' );
+		}
+		if ( 'none' !== $discount_type && $price >= $base ) {
+			return __( 'This discount does not lower the price, so customers see the normal price.', 'pagapress' );
+		}
+		if ( $price <= 0 ) {
+			return __( 'With this discount the product is free.', 'pagapress' );
+		}
+		return '';
+	}
+
+	public function save(): void {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'pagapress' ) );
+		}
+		check_admin_referer( 'pagapress_bump_save' );
+		$post = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by BumpConfig::sanitize().
+		$id   = absint( $post['id'] ?? 0 );
+
+		$raw    = $this->raw( $post );
 		$config = (array) apply_filters( 'pagapress_bumps_sanitize_config', BumpConfig::sanitize( $raw ), $raw, $id );
 		if ( ! $config['offer_id'] || ! wc_get_product( $config['offer_id'] ) ) {
 			wp_safe_redirect( $this->url( array( 'action' => $id ? 'edit' : 'new', 'id' => $id, 'pagapress_msg' => 'error' ) ) );

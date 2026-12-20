@@ -182,8 +182,9 @@
 		if (!rows.length) {
 			app.appendChild(h('div', { 'class': 'kp-empty' }, [
 				h('p', { text: 'No promotions yet. Create your first automatic discount: no code needed for your customers.' }),
-				h('button', { type: 'button', 'class': 'button button-primary', text: 'Add promotion', on: { click: function () { edit(null); } } })
+				h('button', { type: 'button', 'class': 'button button-primary', text: 'Add an empty promotion', on: { click: function () { edit(null); } } })
 			]));
+			app.appendChild(gallery(function () { return true; }));
 			return;
 		}
 		var table = h('table', { 'class': 'widefat striped kp-table' });
@@ -243,6 +244,35 @@
 			say(cfg.i18n.deleted);
 			renderList();
 		}).catch(function (err) { say((err && err.message) || cfg.i18n.error, 'error'); });
+	}
+
+	/* ---------- templates ---------- */
+
+	/**
+	 * Cards for the ready-made promotions. Picking one opens the editor filled in; nothing is saved until "Save".
+	 * @param {function():boolean} mayReplace Asked before the editor is replaced (false cancels).
+	 */
+	function gallery(mayReplace) {
+		var keys = Object.keys(cfg.templates || {});
+		var box = h('section', { 'class': 'kp-gallery', 'aria-label': 'Start from a template' }, [
+			h('h3', { text: 'Start from a template' }),
+			h('p', { 'class': 'description', text: 'Each template opens the editor filled in. Amounts are examples in ' + cfg.currency + ': change them, choose products if you want to limit it, then save.' })
+		]);
+		var list = h('ul', { 'class': 'kp-gallery__list' });
+		keys.forEach(function (key) {
+			var tpl = cfg.templates[key];
+			list.appendChild(h('li', { 'class': 'kp-gallery__item' }, [
+				h('strong', { text: tpl.label }),
+				h('span', { 'class': 'description', text: tpl.hint }),
+				h('span', { 'class': 'kp-gallery__meta', text: (TYPES[tpl.rule.type] || [tpl.rule.type])[0] }),
+				h('button', { type: 'button', 'class': 'button', text: 'Use this template', 'aria-label': 'Use the template: ' + tpl.label, on: { click: function () {
+					if (mayReplace()) { edit(tpl.rule); }
+				} } })
+			]));
+		});
+		box.appendChild(list);
+		box.hidden = !keys.length;
+		return box;
 	}
 
 	/* ---------- editor ---------- */
@@ -391,6 +421,12 @@
 		var stack = select(STACK, r.stack);
 		var maxd = input('number', r.max_discount || '', { min: '0', step: 'any', 'class': 'small-text', placeholder: 'No cap' });
 		var indiv = input('checkbox', r.with_individual_use);
+
+		if (!r.id) {
+			form.appendChild(gallery(function () {
+				return !name.value.trim() || window.confirm('Replace what you have entered with this template?');
+			}));
+		}
 
 		form.appendChild(section('Basics', [
 			field('Name (admin)', name),

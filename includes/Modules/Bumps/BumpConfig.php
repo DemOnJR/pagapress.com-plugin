@@ -92,6 +92,85 @@ final class BumpConfig {
 		return array_merge( self::defaults(), array_intersect_key( $stored, self::defaults() ) );
 	}
 
+	/**
+	 * Ready-made bumps: wording, discount and position to start from. The offer product is always the merchant's choice.
+	 *
+	 * @return array<string,array{label:string,hint:string,headline:string,description:string,checkbox_label:string,discount_type:string,discount_value:float,slot:string}>
+	 */
+	public static function templates(): array {
+		return array(
+			'addon'     => array(
+				'label'          => __( 'Small add-on with 10% off', 'pagapress' ),
+				'hint'           => __( 'A low-priced extra that goes with most orders.', 'pagapress' ),
+				'headline'       => __( 'Add this to your order and save 10%', 'pagapress' ),
+				'description'    => __( 'Most customers add it. This price is only available here, at checkout.', 'pagapress' ),
+				'checkbox_label' => __( 'Yes, add it to my order', 'pagapress' ),
+				'discount_type'  => 'percent',
+				'discount_value' => 10.0,
+				'slot'           => 'before_payment',
+			),
+			'second'    => array(
+				'label'          => __( 'One more at half price', 'pagapress' ),
+				'hint'           => __( 'Offer a second unit of something the customer is already buying.', 'pagapress' ),
+				'headline'       => __( 'Get one more at half price', 'pagapress' ),
+				'description'    => __( 'Stock up now: a second one for 50% less, added to this order.', 'pagapress' ),
+				'checkbox_label' => __( 'Yes, add one more at half price', 'pagapress' ),
+				'discount_type'  => 'percent',
+				'discount_value' => 50.0,
+				'slot'           => 'after_order_review',
+			),
+			'protection' => array(
+				'label'          => __( 'Protection or extended warranty', 'pagapress' ),
+				'hint'           => __( 'A service product sold at its normal price.', 'pagapress' ),
+				'headline'       => __( 'Protect your purchase', 'pagapress' ),
+				'description'    => __( 'Cover accidental damage and faults. If something goes wrong, we repair or replace it.', 'pagapress' ),
+				'checkbox_label' => __( 'Yes, protect my order', 'pagapress' ),
+				'discount_type'  => 'none',
+				'discount_value' => 0.0,
+				'slot'           => 'before_payment',
+			),
+			'gift_wrap' => array(
+				'label'          => __( 'Gift wrapping', 'pagapress' ),
+				'hint'           => __( 'A wrapping or gift-note product at its normal price.', 'pagapress' ),
+				'headline'       => __( 'Is this a gift?', 'pagapress' ),
+				'description'    => __( 'We wrap it by hand and leave the prices off the packing slip.', 'pagapress' ),
+				'checkbox_label' => __( 'Yes, gift wrap my order', 'pagapress' ),
+				'discount_type'  => 'none',
+				'discount_value' => 0.0,
+				'slot'           => 'after_order_review',
+			),
+			'priority'  => array(
+				'label'          => __( 'Priority handling', 'pagapress' ),
+				'hint'           => __( 'A paid extra that moves the order to the front of the queue.', 'pagapress' ),
+				'headline'       => __( 'Skip the queue', 'pagapress' ),
+				'description'    => __( 'We pack and send your order before the others.', 'pagapress' ),
+				'checkbox_label' => __( 'Yes, send my order first', 'pagapress' ),
+				'discount_type'  => 'none',
+				'discount_value' => 0.0,
+				'slot'           => 'after_place_order',
+			),
+			'side_cart' => array(
+				'label'          => __( 'Last-minute deal in the side cart', 'pagapress' ),
+				'hint'           => __( 'Shown in the side cart, before the customer reaches the checkout.', 'pagapress' ),
+				'headline'       => __( 'Before you go: 15% off this', 'pagapress' ),
+				'description'    => __( 'Add it now and it ships with the rest of your order.', 'pagapress' ),
+				'checkbox_label' => __( 'Add it for 15% less', 'pagapress' ),
+				'discount_type'  => 'percent',
+				'discount_value' => 15.0,
+				'slot'           => self::SIDE_CART,
+			),
+		);
+	}
+
+	/** Defaults with a template's wording, discount and position laid over them (unknown key = plain defaults). */
+	public static function from_template( string $key ): array {
+		$all = self::templates();
+		if ( ! isset( $all[ $key ] ) ) {
+			return self::defaults();
+		}
+		return array_merge( self::defaults(), array_intersect_key( $all[ $key ], self::defaults() ) );
+	}
+
 	/** Is the bump scheduled to run at $now (unix time)? */
 	public static function in_schedule( array $config, int $now ): bool {
 		if ( ! empty( $config['start'] ) && $now < (int) $config['start'] ) {

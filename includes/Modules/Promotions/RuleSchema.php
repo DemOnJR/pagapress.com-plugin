@@ -224,6 +224,71 @@ final class RuleSchema {
 		return $r;
 	}
 
+	/**
+	 * Ready-made promotions for the admin's "Start from a template". Every rule is complete (normalized)
+	 * and can be saved as it is; amounts are examples in the shop currency for the merchant to adjust.
+	 *
+	 * @return array<string,array{label:string,hint:string,rule:array}>
+	 */
+	public static function templates(): array {
+		$spend = array( array( array( 'type' => 'subtotal', 'op' => 'gte', 'value' => 50 ) ) );
+		$raw   = array(
+			'spend_save'    => array(
+				'label' => 'Spend 50, save 10%',
+				'hint'  => 'A cart discount once the subtotal reaches an amount. Raises the average order.',
+				'rule'  => array( 'name' => 'Spend 50, save 10%', 'label' => '10% off orders over 50', 'type' => 'cart', 'discount' => array( 'type' => 'percent', 'value' => 10 ), 'conditions' => $spend ),
+			),
+			'free_shipping' => array(
+				'label' => 'Free shipping over 50',
+				'hint'  => 'Free shipping once the subtotal reaches an amount.',
+				'rule'  => array( 'name' => 'Free shipping over 50', 'label' => 'Free shipping', 'type' => 'shipping', 'shipping' => array( 'type' => 'free' ), 'conditions' => $spend ),
+			),
+			'first_order'   => array(
+				'label' => '10% off the first order',
+				'hint'  => 'A welcome discount for customers who have not ordered before.',
+				'rule'  => array( 'name' => 'First order: 10% off', 'label' => 'Welcome discount', 'type' => 'cart', 'discount' => array( 'type' => 'percent', 'value' => 10 ), 'conditions' => array( array( array( 'type' => 'first_order', 'op' => 'is', 'value' => true ) ) ) ),
+			),
+			'bulk'          => array(
+				'label' => 'Buy more, save more',
+				'hint'  => 'Quantity tiers on each product: 5% from 3, 10% from 5, 15% from 10. Shows the price table on the product page.',
+				'rule'  => array(
+					'name'    => 'Buy more, save more',
+					'label'   => 'Quantity discount',
+					'type'    => 'tiers',
+					'tiers'   => array(
+						'mode'  => 'bulk',
+						'count' => 'line',
+						'tiers' => array(
+							array( 'min' => 3, 'type' => 'percent', 'value' => 5 ),
+							array( 'min' => 5, 'type' => 'percent', 'value' => 10 ),
+							array( 'min' => 10, 'type' => 'percent', 'value' => 15 ),
+						),
+					),
+					'display' => array( 'table' => true ),
+				),
+			),
+			'bogo'          => array(
+				'label' => 'Buy 2, get 1 free',
+				'hint'  => 'The cheapest of every three matching items is free.',
+				'rule'  => array( 'name' => 'Buy 2, get 1 free', 'label' => 'Buy 2, get 1 free', 'type' => 'bogo', 'bogo' => array( 'buy_qty' => 2, 'get_qty' => 1, 'get' => 'same', 'discount_type' => 'free' ) ),
+			),
+			'sale'          => array(
+				'label' => 'Store-wide sale: 15% off',
+				'hint'  => 'Lowers item prices across the shop, skipping products already on sale. Add a schedule to end it automatically.',
+				'rule'  => array( 'name' => 'Store-wide sale', 'label' => 'Sale', 'type' => 'product', 'discount' => array( 'type' => 'percent', 'value' => 15 ), 'targets' => array( 'exclude_sale' => true ), 'display' => array( 'badge' => 'Sale', 'countdown' => true ) ),
+			),
+			'loyal'         => array(
+				'label' => '5% for returning customers',
+				'hint'  => 'A standing discount for customers with three or more past orders.',
+				'rule'  => array( 'name' => 'Returning customers: 5% off', 'label' => 'Loyalty discount', 'type' => 'cart', 'discount' => array( 'type' => 'percent', 'value' => 5 ), 'conditions' => array( array( array( 'type' => 'order_count', 'op' => 'gte', 'value' => 3 ) ) ) ),
+			),
+		);
+		foreach ( $raw as $key => $tpl ) {
+			$raw[ $key ]['rule'] = self::normalize( $tpl['rule'] );
+		}
+		return $raw;
+	}
+
 	/** Validation errors for the admin ('' keys = OK). */
 	public static function errors( array $rule ): array {
 		$e = array();
