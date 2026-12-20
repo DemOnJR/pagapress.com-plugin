@@ -37,6 +37,7 @@ final class Page {
 		add_action( 'admin_post_pagapress_rc_save_sequence', array( $this, 'save_sequence' ) );
 		add_action( 'admin_post_pagapress_rc_test_email', array( $this, 'test_email' ) );
 		add_action( 'admin_post_pagapress_rc_run_now', array( $this, 'run_now' ) );
+		add_action( 'wp_ajax_pagapress_rc_preview', array( $this, 'preview' ) );
 		add_action( 'admin_init', array( $this, 'handle_bulk' ) );
 		add_action( 'admin_init', array( $this->s->emails(), 'register_strings' ), 30 );
 		add_action( 'pagapress_admin_enqueue', array( $this, 'enqueue' ) );
@@ -54,6 +55,13 @@ final class Page {
 			array(
 				'confirmDelete' => __( 'Delete the selected cart data permanently?', 'pagapress' ),
 				'inserted'      => __( 'Merge tag inserted.', 'pagapress' ),
+				'ajax'          => admin_url( 'admin-ajax.php' ),
+				'previewNonce'  => wp_create_nonce( 'pagapress_rc_preview' ),
+				'templates'     => Sequence::templates(),
+				'replace'       => __( 'Replace this email\'s subject, heading and text with the template?', 'pagapress' ),
+				'previewFailed' => __( 'The preview could not be loaded.', 'pagapress' ),
+				'previewLoading' => __( 'Updating preview…', 'pagapress' ),
+				'noSubject'     => __( '(no subject)', 'pagapress' ),
 			)
 		);
 	}
@@ -369,7 +377,13 @@ final class Page {
 			/* translators: %d: step number */
 			echo '<strong>' . esc_html( sprintf( __( 'Step %d', 'pagapress' ), $n ) ) . '</strong> ';
 			echo '<span class="pagapress-rc-step__meta">' . ( $step['enabled'] ? esc_html( sprintf( /* translators: 1: delay, 2: unit */ __( 'after %1$d %2$s', 'pagapress' ), $step['delay'], $units[ $step['unit'] ] ) ) . ( $step['coupon'] ? ' · ' . esc_html__( 'coupon', 'pagapress' ) : '' ) : esc_html__( 'off', 'pagapress' ) ) . '</span></summary>';
+			echo '<div class="pagapress-rc-editor"><div class="pagapress-rc-editor__form">';
 			echo '<table class="form-table" role="presentation"><tbody>';
+			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-tpl">' . esc_html__( 'Start from a template', 'pagapress' ) . '</label></th><td><select id="' . esc_attr( $id ) . '-tpl" class="pagapress-rc-template" data-step="' . esc_attr( $id ) . '"><option value="">' . esc_html__( 'Choose…', 'pagapress' ) . '</option>';
+			foreach ( Sequence::templates() as $key => $tpl ) {
+				echo '<option value="' . esc_attr( $key ) . '">' . esc_html( $tpl['label'] ) . '</option>';
+			}
+			echo '</select> <span class="description">' . esc_html__( 'Fills the subject, heading and text. Nothing is saved until you save.', 'pagapress' ) . '</span></td></tr>';
 			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-enabled">' . esc_html__( 'Enabled', 'pagapress' ) . '</label></th><td><input type="hidden" name="' . esc_attr( $p ) . '[enabled]" value="0" /><input type="checkbox" id="' . esc_attr( $id ) . '-enabled" name="' . esc_attr( $p ) . '[enabled]" value="1"' . checked( $step['enabled'], true, false ) . ' /></td></tr>';
 			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-delay">' . esc_html__( 'Send after', 'pagapress' ) . '</label></th><td><input type="number" min="0" max="999" class="small-text" id="' . esc_attr( $id ) . '-delay" name="' . esc_attr( $p ) . '[delay]" value="' . esc_attr( (string) $step['delay'] ) . '" /> ';
 			echo '<label class="screen-reader-text" for="' . esc_attr( $id ) . '-unit">' . esc_html__( 'Unit', 'pagapress' ) . '</label><select id="' . esc_attr( $id ) . '-unit" name="' . esc_attr( $p ) . '[unit]">';
@@ -395,6 +409,16 @@ final class Page {
 			echo '<br /><label for="' . esc_attr( $id ) . '-smsbody" class="screen-reader-text">' . esc_html__( 'SMS text', 'pagapress' ) . '</label><textarea class="large-text" rows="2" id="' . esc_attr( $id ) . '-smsbody" name="' . esc_attr( $p ) . '[sms_body]" placeholder="' . esc_attr__( '{store_name}: your cart is saved. Finish your order: {recovery_link} Reply STOP to opt out.', 'pagapress' ) . '">' . esc_textarea( $step['sms_body'] ) . '</textarea></td></tr>';
 			echo '</tbody></table>';
 			echo '<p><button type="submit" class="button" name="test_step" value="' . (int) $n . '">' . esc_html__( 'Save and send me a test of this step', 'pagapress' ) . '</button></p>';
+			echo '</div>';
+			/* translators: %d: step number */
+			$ptitle = sprintf( __( 'Preview of email %d', 'pagapress' ), $n );
+			echo '<div class="pagapress-rc-preview" data-step="' . esc_attr( $id ) . '" data-prefix="' . esc_attr( $p ) . '" hidden>';
+			echo '<div class="pagapress-rc-preview__bar"><strong>' . esc_html__( 'Preview', 'pagapress' ) . '</strong> <span class="description">' . esc_html__( 'with sample data', 'pagapress' ) . '</span>';
+			echo '<span class="pagapress-rc-preview__sizes" role="group" aria-label="' . esc_attr__( 'Preview size', 'pagapress' ) . '"><button type="button" class="button button-small" data-size="desktop" aria-pressed="true">' . esc_html__( 'Desktop', 'pagapress' ) . '</button><button type="button" class="button button-small" data-size="phone" aria-pressed="false">' . esc_html__( 'Phone', 'pagapress' ) . '</button></span></div>';
+			echo '<div class="pagapress-rc-preview__inbox"><span class="pagapress-rc-preview__subject"></span><span class="pagapress-rc-preview__preheader"></span></div>';
+			echo '<div class="pagapress-rc-preview__frame"><iframe title="' . esc_attr( $ptitle ) . '" sandbox="" loading="lazy"></iframe></div>';
+			echo '<p class="pagapress-rc-preview__status description" role="status"></p>';
+			echo '</div></div>';
 			echo '</details>';
 		}
 		submit_button( __( 'Save sequence', 'pagapress' ) );
@@ -686,6 +710,31 @@ final class Page {
 		exit;
 	}
 
+	/** One posted step, sanitized (saving and the live preview use the same rules). */
+	public static function clean_step( array $in ): array {
+		return array(
+			'enabled'   => ! empty( $in['enabled'] ),
+			'delay'     => min( 999, absint( $in['delay'] ?? 0 ) ),
+			'unit'      => in_array( $in['unit'] ?? '', array( 'minutes', 'hours', 'days' ), true ) ? $in['unit'] : 'hours',
+			'subject'   => sanitize_text_field( (string) ( $in['subject'] ?? '' ) ),
+			'preheader' => sanitize_text_field( (string) ( $in['preheader'] ?? '' ) ),
+			'heading'   => sanitize_text_field( (string) ( $in['heading'] ?? '' ) ),
+			'body'      => wp_kses_post( (string) ( $in['body'] ?? '' ) ),
+			'coupon'    => ! empty( $in['coupon'] ),
+			'sms'       => ! empty( $in['sms'] ),
+			'sms_body'  => sanitize_textarea_field( (string) ( $in['sms_body'] ?? '' ) ),
+		);
+	}
+
+	/** Live preview of an unsaved email (admin-ajax): the same sanitizing and build as a real send, sample data. */
+	public function preview(): void {
+		if ( ! current_user_can( self::CAP ) || ! check_ajax_referer( 'pagapress_rc_preview', 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Not allowed.', 'pagapress' ) ), 403 );
+		}
+		$in = isset( $_POST['step'] ) && is_array( $_POST['step'] ) ? wp_unslash( $_POST['step'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized in clean_step().
+		wp_send_json_success( $this->s->emails()->preview( self::clean_step( $in ) ) );
+	}
+
 	public function save_sequence(): void {
 		if ( ! current_user_can( self::CAP ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'pagapress' ), 403 );
@@ -694,19 +743,7 @@ final class Page {
 		$raw   = isset( $_POST['steps'] ) && is_array( $_POST['steps'] ) ? wp_unslash( $_POST['steps'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per field below.
 		$steps = array();
 		for ( $n = 1; $n <= Sequence::MAX_STEPS; $n++ ) {
-			$in      = isset( $raw[ $n ] ) && is_array( $raw[ $n ] ) ? $raw[ $n ] : array();
-			$steps[] = array(
-				'enabled'   => ! empty( $in['enabled'] ),
-				'delay'     => min( 999, absint( $in['delay'] ?? 0 ) ),
-				'unit'      => in_array( $in['unit'] ?? '', array( 'minutes', 'hours', 'days' ), true ) ? $in['unit'] : 'hours',
-				'subject'   => sanitize_text_field( (string) ( $in['subject'] ?? '' ) ),
-				'preheader' => sanitize_text_field( (string) ( $in['preheader'] ?? '' ) ),
-				'heading'   => sanitize_text_field( (string) ( $in['heading'] ?? '' ) ),
-				'body'      => wp_kses_post( (string) ( $in['body'] ?? '' ) ),
-				'coupon'    => ! empty( $in['coupon'] ),
-				'sms'       => ! empty( $in['sms'] ),
-				'sms_body'  => sanitize_textarea_field( (string) ( $in['sms_body'] ?? '' ) ),
-			);
+			$steps[] = self::clean_step( isset( $raw[ $n ] ) && is_array( $raw[ $n ] ) ? $raw[ $n ] : array() );
 		}
 		// Steps keep their slot (carts mid-sequence point at a slot number); broken steps are switched off, not sent.
 		$checked = Sequence::check( $steps );

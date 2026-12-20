@@ -50,13 +50,69 @@
 				input.value = (value || []).join(', ');
 				return input;
 			default: // products
-				input = el('input', { type: 'text', id: id, className: 'regular-text', placeholder: t.ids });
-				input.value = (value || []).join(', ');
-				return input;
+				return productPicker(value || [], id);
 		}
 	}
 
+	/** Chosen products as removable chips plus a search box (WooCommerce's own product search). */
+	function productPicker(ids, id) {
+		var names = cfg.products || (cfg.products = {});
+		var chosen = ids.map(Number).filter(function (n) { return n > 0; });
+		var chips = el('ul', { className: 'pagapress-rule-chips' });
+		var search = el('input', { type: 'search', id: id, className: 'regular-text', placeholder: t.search, autocomplete: 'off' });
+		var results = el('div', { className: 'pagapress-rule-results', 'aria-live': 'polite' });
+		var wrap = el('div', { className: 'pagapress-rule-products' }, [chips, search, results]);
+		var timer = null;
+
+		function changed() { wrap.dispatchEvent(new window.Event('change', { bubbles: true })); }
+		function draw() {
+			chips.innerHTML = '';
+			if (!chosen.length) { chips.appendChild(el('li', { className: 'description', text: t.noneChosen })); }
+			chosen.forEach(function (pid) {
+				var name = names[pid] || ('#' + pid);
+				var x = el('button', { type: 'button', className: 'button-link pagapress-rule-chip__x', 'aria-label': (t.removeProduct || 'Remove %s').replace('%s', name), text: '×' });
+				x.addEventListener('click', function () {
+					chosen = chosen.filter(function (n) { return n !== pid; });
+					draw(); changed(); search.focus();
+				});
+				chips.appendChild(el('li', { className: 'pagapress-rule-chip' }, [el('span', { text: name }), x]));
+			});
+		}
+		search.addEventListener('input', function (e) {
+			e.stopPropagation(); // typing a search is not a rule change
+			window.clearTimeout(timer);
+			var q = search.value.trim();
+			if (q.length < 2) { results.innerHTML = ''; return; }
+			timer = window.setTimeout(function () {
+				var url = cfg.ajax + '?action=woocommerce_json_search_products_and_variations&security=' + encodeURIComponent(cfg.searchNonce || '') + '&term=' + encodeURIComponent(q);
+				window.fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (list) {
+					results.innerHTML = '';
+					var found = Object.keys(list || {}).filter(function (k) { return chosen.indexOf(Number(k)) === -1; }).slice(0, 12);
+					found.forEach(function (k) {
+						var div = document.createElement('div');
+						div.innerHTML = list[k]; // WooCommerce returns the name with HTML entities
+						var name = div.textContent;
+						var b = el('button', { type: 'button', className: 'button button-small', text: '+ ' + name, 'aria-label': (t.addProduct || 'Add %s').replace('%s', name) });
+						b.addEventListener('click', function () {
+							names[Number(k)] = name;
+							chosen.push(Number(k));
+							b.parentNode.removeChild(b);
+							draw(); changed();
+						});
+						results.appendChild(b);
+					});
+					if (!found.length) { results.appendChild(el('span', { className: 'description', text: t.noProducts })); }
+				}).catch(function () { results.innerHTML = ''; });
+			}, 300);
+		});
+		search.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
+		wrap.getValue = function () { return chosen.slice(); };
+		draw();
+		return wrap;
+	}
+
 	function readValue(kind, control) {
+		if (typeof control.getValue === 'function') { return control.getValue(); }
 		if (control.multiple) {
 			return Array.prototype.filter.call(control.options, function (o) { return o.selected; }).map(function (o) { return o.value; });
 		}

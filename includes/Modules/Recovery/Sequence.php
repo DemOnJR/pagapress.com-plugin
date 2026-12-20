@@ -241,6 +241,46 @@ final class Sequence {
 		return $abandoned_ts + $last + max( 1, $lost_days ) * 86400;
 	}
 
+	/**
+	 * Starter emails for the editor: the three defaults plus a last-chance and a plain personal note.
+	 *
+	 * @return array<string,array{label:string,subject:string,preheader:string,heading:string,body:string,coupon:bool}>
+	 */
+	public static function templates(): array {
+		$d    = self::defaults();
+		$pick = static function ( array $s, string $label ): array {
+			return array(
+				'label'     => $label,
+				'subject'   => $s['subject'],
+				'preheader' => $s['preheader'],
+				'heading'   => $s['heading'],
+				'body'      => $s['body'],
+				'coupon'    => (bool) $s['coupon'],
+			);
+		};
+		return array(
+			'reminder'    => $pick( $d[0], __( 'Friendly reminder', 'pagapress' ) ),
+			'waiting'     => $pick( $d[1], __( 'Cart is waiting', 'pagapress' ) ),
+			'discount'    => $pick( $d[2], __( 'Discount to decide', 'pagapress' ) ),
+			'last_chance' => array(
+				'label'     => __( 'Last chance', 'pagapress' ),
+				'subject'   => __( 'Last chance: your cart is about to expire', 'pagapress' ),
+				'preheader' => __( 'We can only hold your items a little longer.', 'pagapress' ),
+				'heading'   => __( 'Your cart expires soon', 'pagapress' ),
+				'body'      => __( '<p>Hi {first_name},</p><p>We are still holding your cart, but not for much longer.</p>{if_coupon}<p>Your code <strong>{coupon_code}</strong> is valid until {coupon_expiry}.</p>{/if_coupon}{cart_items}<p>{checkout_button}</p><p>After that the items go back on the shelf.</p>', 'pagapress' ),
+				'coupon'    => false,
+			),
+			'personal'    => array(
+				'label'     => __( 'Personal note (plain)', 'pagapress' ),
+				'subject'   => __( 'Can I help with your order?', 'pagapress' ),
+				'preheader' => __( 'A quick note from {store_name}.', 'pagapress' ),
+				'heading'   => __( 'Can I help?', 'pagapress' ),
+				'body'      => __( '<p>Hi {first_name},</p><p>I saw you started an order at {store_name} and did not finish. Did something go wrong, or do you have a question I can answer? Just reply to this email.</p><p>Your cart is saved here: {recovery_link}</p><p>Thanks,<br />{store_name}</p>', 'pagapress' ),
+				'coupon'    => false,
+			),
+		);
+	}
+
 	/** Default 3-step sequence (1 h, 24 h, 72 h, coupon on the last). */
 	public static function defaults(): array {
 		$base = array(

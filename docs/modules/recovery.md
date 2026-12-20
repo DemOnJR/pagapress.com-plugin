@@ -26,7 +26,10 @@ carts are never counted in statistics.
   carts per batch, per-cart lock, each (cart, step, channel) can only be sent once. A failed message is retried
   twice (after 15 and 60 minutes), then marked failed and the sequence stops. If the scheduler has not run for
   30 minutes a notice explains how to add a server cron.
-* **Sequence**: up to 5 steps (default 1 h, 24 h, 72 h with a coupon on the last). Edit on the *Sequence* tab.
+* **Sequence**: up to 5 steps (default 1 h, 24 h, 72 h with a coupon on the last). Edit on the *Emails* tab.
+  Each email has a **live preview** beside the form (sample cart, your WooCommerce email template, desktop or phone
+  width) that updates as you type, and **starter templates** (friendly reminder, cart is waiting, discount, last
+  chance, personal note) that fill the subject, heading and text. Nothing is saved until you save.
   Each step: delay, subject, preheader, heading, HTML body, coupon toggle, optional SMS.
   Merge tags: `{first_name} {cart_items} {cart_total} {recovery_link} {coupon_code} {coupon_expiry} {store_name}
   {unsubscribe_link} {checkout_button}` and `{if_coupon}…{/if_coupon}` / `{if_no_coupon}…{/if_no_coupon}`.
