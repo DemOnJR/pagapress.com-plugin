@@ -43,6 +43,8 @@ It works with both the **classic checkout** (shortcode) and the **Checkout block
 * Delivery dates and time slots with a capacity per slot, cutoffs, holidays and slot fees, plus pickup scheduling. Off by default.
 * Affiliates: referral links and coupons, commission rules per affiliate, product or category, hold periods, refund reversal, payouts and an affiliate dashboard. Off by default.
 * Analytics based on real orders: conversion rate, order bump, upsell and recovered revenue.
+* Checkout protection against card testing: a limit on order attempts per visitor, a lock after repeated failed payments, WooCommerce's Store API rate limiting switched on, and an optional strict check that refuses orders posted straight to the checkout endpoints.
+* Express pay safety: Apple Pay and Google Pay orders are not refused because of a required custom field. The customer is asked for the answer on the order confirmation page.
 * Diagnostics: a hook inspector that shows which plugins run on your checkout, conflict hints, a system report and a bypass link (`?pagapress_bypass=1`) that shows the stock WooCommerce checkout.
 
 PagaPress has no licence key, no paid tiers and no kill switch. Nothing phones home.

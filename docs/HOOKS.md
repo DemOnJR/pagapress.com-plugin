@@ -1,7 +1,7 @@
 # PagaPress — hooks index
 
 Each module documents every hook it exposes in `docs/modules/<id>.md`:
-[checkout](modules/checkout.md) · [fields](modules/fields.md) · [address](modules/address.md) · [bumps](modules/bumps.md) · [sidecart](modules/sidecart.md) · [upsells](modules/upsells.md) · [recovery](modules/recovery.md) · [analytics](modules/analytics.md) · [diagnostics](modules/diagnostics.md) · [delivery](modules/delivery.md) · [promotions](modules/promotions.md) · [affiliates](modules/affiliates.md)
+[checkout](modules/checkout.md) · [fields](modules/fields.md) · [address](modules/address.md) · [bumps](modules/bumps.md) · [sidecart](modules/sidecart.md) · [upsells](modules/upsells.md) · [recovery](modules/recovery.md) · [analytics](modules/analytics.md) · [diagnostics](modules/diagnostics.md) · [guard](modules/guard.md) · [delivery](modules/delivery.md) · [promotions](modules/promotions.md) · [affiliates](modules/affiliates.md)
 
 ## Core
 | Hook | Type | Purpose |

@@ -48,7 +48,8 @@ class Module extends AbstractModule {
 	}
 
 	public function block_support(): string {
-		return 'none';
+		// Custom fields are registered on the Checkout block; edits to core fields, widths and rules are classic-only.
+		return 'partial';
 	}
 
 	public function defaults(): array {
@@ -58,6 +59,7 @@ class Module extends AbstractModule {
 			'show_thankyou'  => true,
 			'apply_account'  => true,
 			'block_register' => true,
+			'express_mode'   => Express::MODE_COLLECT,
 		);
 	}
 
@@ -69,6 +71,16 @@ class Module extends AbstractModule {
 			array( 'key' => 'show_thankyou', 'type' => 'checkbox', 'label' => __( 'Show custom field values on the thank-you / order details page', 'pagapress' ) ),
 			array( 'key' => 'apply_account', 'type' => 'checkbox', 'label' => __( 'Also apply billing/shipping changes to My Account address forms', 'pagapress' ) ),
 			array( 'key' => 'block_register', 'type' => 'checkbox', 'label' => __( 'Register custom fields on the Checkout block', 'pagapress' ), 'help' => __( 'Uses WooCommerce\'s additional checkout fields API (WooCommerce 8.9+). Conditional rules, width and reordering are not supported there; values are stored and shown by WooCommerce itself.', 'pagapress' ) ),
+			array(
+				'key'     => 'express_mode',
+				'type'    => 'select',
+				'label'   => __( 'Express pay (Apple Pay, Google Pay) and required custom fields', 'pagapress' ),
+				'options' => array(
+					Express::MODE_COLLECT => __( 'Let the order through and ask for the answers after payment', 'pagapress' ),
+					Express::MODE_STRICT  => __( 'Keep the fields required (express payments fail when they are empty)', 'pagapress' ),
+				),
+				'help'    => __( 'Express buttons pay from the wallet\'s own sheet and cannot show your custom fields. With the first choice the customer is asked on the order confirmation page, and the order is flagged until they answer.', 'pagapress' ),
+			),
 		);
 	}
 
@@ -150,6 +162,12 @@ class Module extends AbstractModule {
 		add_action( 'woocommerce_order_details_after_customer_details', array( $this, 'render_thankyou' ) );
 		add_filter( 'woocommerce_email_order_meta_fields', array( $this, 'email_fields' ), 10, 3 );
 
+		// Express pay: ask for skipped required fields after payment.
+		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'block_express_order' ) );
+		add_action( 'woocommerce_order_details_before_order_table', array( $this, 'render_complete_form' ) );
+		add_action( 'admin_post_pagapress_fields_complete', array( $this, 'handle_complete' ) );
+		add_action( 'admin_post_nopriv_pagapress_fields_complete', array( $this, 'handle_complete' ) );
+
 		if ( $this->opt( 'block_register' ) ) {
 			if ( did_action( 'woocommerce_init' ) ) {
 				$this->register_block_fields();
@@ -162,6 +180,7 @@ class Module extends AbstractModule {
 	public function admin_boot(): void {
 		add_action( 'admin_post_pagapress_save_fields', array( $this, 'handle_save' ) );
 		add_action( 'pagapress_admin_enqueue', array( $this, 'admin_enqueue' ) );
+		add_action( 'woocommerce_admin_order_data_after_order_details', array( $this, 'render_admin_missing' ), 5 );
 		if ( $this->opt( 'show_admin' ) ) {
 			add_action( 'woocommerce_admin_order_data_after_billing_address', array( $this, 'render_admin_billing' ) );
 			add_action( 'woocommerce_admin_order_data_after_shipping_address', array( $this, 'render_admin_shipping' ) );
@@ -184,6 +203,10 @@ class Module extends AbstractModule {
 			}
 			$current            = isset( $fields[ $section ] ) && is_array( $fields[ $section ] ) ? $fields[ $section ] : array();
 			$fields[ $section ] = FieldConfig::apply( $current, $config[ $section ] );
+			if ( $this->express_collect() ) {
+				// A wallet cannot fill these in: let the order through and ask after payment.
+				$fields[ $section ] = Express::relax( $fields[ $section ], array_keys( $this->custom_entries() ) );
+			}
 		}
 		return $fields;
 	}
@@ -402,19 +425,13 @@ class Module extends AbstractModule {
 				continue;
 			}
 			$order->update_meta_data( '_' . $key, $value );
-			$snapshot[ $key ] = array(
-				'label'         => (string) ( $e['label'] ?? $key ),
-				'value'         => $value,
-				'display'       => FieldConfig::display_value( $e, $value, __( 'Yes', 'pagapress' ), __( 'No', 'pagapress' ) ),
-				'type'          => (string) ( $e['type'] ?? 'text' ),
-				'section'       => $e['section'],
-				'show_admin'    => ! empty( $e['show_admin'] ),
-				'show_email'    => ! empty( $e['show_email'] ),
-				'show_thankyou' => ! empty( $e['show_thankyou'] ),
-			);
+			$snapshot[ $key ] = $this->snapshot_row( $e, $value );
 		}
 		if ( $snapshot ) {
 			$order->update_meta_data( self::META_SNAP, $snapshot );
+		}
+		if ( $this->express_collect() ) {
+			$this->mark_missing( $order, Express::missing( $this->custom_entries(), $data, $this->hidden_now, ! empty( $data['ship_to_different_address'] ) ) );
 		}
 		/**
 		 * After custom checkout field values were added to the order (before it is saved).
@@ -423,6 +440,212 @@ class Module extends AbstractModule {
 		 * @param array     $snapshot key => [label, value, display, ...].
 		 */
 		do_action( 'pagapress_fields_order_saved', $order, $snapshot );
+	}
+
+	/** One stored answer with the label and display flags of the field at that moment. */
+	private function snapshot_row( array $e, string $value ): array {
+		return array(
+			'label'         => (string) ( $e['label'] ?? ( $e['key'] ?? '' ) ),
+			'value'         => $value,
+			'display'       => FieldConfig::display_value( $e, $value, __( 'Yes', 'pagapress' ), __( 'No', 'pagapress' ) ),
+			'type'          => (string) ( $e['type'] ?? 'text' ),
+			'section'       => $e['section'],
+			'show_admin'    => ! empty( $e['show_admin'] ),
+			'show_email'    => ! empty( $e['show_email'] ),
+			'show_thankyou' => ! empty( $e['show_thankyou'] ),
+		);
+	}
+
+	/* ------------------------------------------------------------------
+	 * Express pay (Apple Pay, Google Pay…): required custom fields are asked for after payment
+	 * ---------------------------------------------------------------- */
+
+	/** @var string|null Wallet type of this request ('' = normal checkout), worked out once. */
+	private $express = null;
+
+	/** The wallet type when this request is an express-pay order, else ''. */
+	public function express_type(): string {
+		if ( null === $this->express ) {
+			// phpcs:disable WordPress.Security.NonceVerification -- Read-only detection of the request kind; WooCommerce verifies the order request itself.
+			$params = array_merge( (array) wp_unslash( $_GET ), (array) wp_unslash( $_POST ) );
+			// phpcs:enable WordPress.Security.NonceVerification
+			$uri    = isset( $_SERVER['REQUEST_URI'] ) ? rawurldecode( (string) wp_unslash( $_SERVER['REQUEST_URI'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only searched for a fixed string.
+			$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : '';
+			if ( 'POST' === $method && false !== strpos( $uri, 'wc/store' ) ) {
+				$body = json_decode( (string) file_get_contents( 'php://input' ), true );
+				if ( is_array( $body ) ) {
+					$params = array_merge( $params, $body );
+				}
+			}
+			/**
+			 * The express-pay type of the current order request ('' = a normal checkout).
+			 * Return a non-empty string for wallets PagaPress does not recognise.
+			 *
+			 * @param string $type   apple_pay, google_pay, payment_request, … or ''.
+			 * @param array  $params Request fields.
+			 */
+			$this->express = (string) apply_filters( 'pagapress_fields_express_type', Express::detect( $params ), $params );
+		}
+		return $this->express;
+	}
+
+	private function express_collect(): bool {
+		return Express::MODE_STRICT !== $this->opt( 'express_mode', Express::MODE_COLLECT ) && '' !== $this->express_type();
+	}
+
+	/**
+	 * @param \WC_Order $order   Order (the caller saves it).
+	 * @param string[]  $missing Keys of required fields without an answer.
+	 */
+	private function mark_missing( $order, array $missing ): void {
+		$order->update_meta_data( Express::META_TYPE, $this->express_type() );
+		if ( $missing ) {
+			$order->update_meta_data( Express::META_MISSING, array_values( $missing ) );
+		}
+	}
+
+	/** What WooCommerce stored for one of our fields on a Checkout block order. */
+	private function block_value( $order, string $key ): string {
+		foreach ( array( '_wc_other/', '_wc_billing/', '_wc_shipping/' ) as $prefix ) {
+			$value = $order->get_meta( $prefix . self::BLOCK_NS . '/' . $key );
+			if ( is_scalar( $value ) && '' !== (string) $value ) {
+				return (string) $value;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Checkout block / Store API: note which required fields an express order skipped.
+	 *
+	 * @param \WC_Order $order Order.
+	 */
+	public function block_express_order( $order ): void {
+		if ( ! is_object( $order ) || ! $this->express_collect() || ! $this->opt( 'block_register' ) ) {
+			return;
+		}
+		$entries = array();
+		$values  = array();
+		foreach ( $this->custom_entries() as $key => $e ) {
+			// Fields kept off the block or shown by a condition are optional there, so they are never "missing".
+			if ( ( isset( $e['block'] ) && ! $e['block'] ) || ! empty( $e['conditions'] ) ) {
+				continue;
+			}
+			$entries[ $key ] = $e;
+			$values[ $key ]  = $this->block_value( $order, $key );
+		}
+		$this->mark_missing( $order, Express::missing( $entries, $values, array(), true ) );
+		$order->save();
+	}
+
+	/** Missing fields of an order that still exist in the editor: key => entry. */
+	private function missing_entries( $order ): array {
+		$missing = is_object( $order ) && method_exists( $order, 'get_meta' ) ? $order->get_meta( Express::META_MISSING ) : array();
+		return array_intersect_key( $this->custom_entries(), array_flip( array_map( 'strval', is_array( $missing ) ? $missing : array() ) ) );
+	}
+
+	/**
+	 * Order confirmation and My Account order view: ask for what the wallet skipped.
+	 *
+	 * @param \WC_Order $order Order.
+	 */
+	public function render_complete_form( $order ): void {
+		static $done = false;
+		if ( $done || ! is_object( $order ) || ! method_exists( $order, 'get_meta' ) ) {
+			return;
+		}
+		$done   = true;
+		$status = isset( $_GET['pagapress_details'] ) ? sanitize_key( wp_unslash( $_GET['pagapress_details'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
+		$todo   = $this->missing_entries( $order );
+		if ( ! $todo ) {
+			if ( 'saved' === $status ) {
+				echo '<p class="woocommerce-message" role="status">' . esc_html__( 'Thank you. Your details are saved with your order.', 'pagapress' ) . '</p>';
+			}
+			return;
+		}
+		if ( $order->has_status( array( 'failed', 'cancelled', 'refunded' ) ) ) {
+			return;
+		}
+		$fields = array();
+		foreach ( $todo as $key => $e ) {
+			$args             = FieldConfig::build_custom( $e );
+			$args['required'] = true;
+			$fields[ $key ]   = $args;
+		}
+		Templates::render(
+			'fields/complete-form',
+			array(
+				'order'  => $order,
+				'fields' => $fields,
+				'action' => admin_url( 'admin-post.php' ),
+				'status' => $status,
+			)
+		);
+	}
+
+	/** Saves the answers from the form above. The order key proves the visitor may touch this order. */
+	public function handle_complete(): void {
+		$order_id = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0;
+		$key      = isset( $_POST['order_key'] ) ? sanitize_text_field( wp_unslash( $_POST['order_key'] ) ) : '';
+		$nonce    = isset( $_POST['pagapress_fields_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['pagapress_fields_nonce'] ) ) : '';
+		$order    = $order_id && function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : null;
+		if ( ! $order || '' === $key || ! hash_equals( (string) $order->get_order_key(), $key ) || ! wp_verify_nonce( $nonce, 'pagapress_fields_complete_' . $order_id ) ) {
+			wp_die( esc_html__( 'This form has expired. Please open your order confirmation again.', 'pagapress' ), '', array( 'response' => 403 ) );
+		}
+		$snap  = $order->get_meta( self::META_SNAP );
+		$snap  = is_array( $snap ) ? $snap : array();
+		$left  = array();
+		$added = array();
+		foreach ( $this->missing_entries( $order ) as $field => $e ) {
+			$value = isset( $_POST[ $field ] ) ? $this->sanitize_value( $e, wp_unslash( $_POST[ $field ] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitize_value() sanitizes by field type.
+			if ( '' === $value ) {
+				$left[] = $field;
+				continue;
+			}
+			$order->update_meta_data( '_' . $field, $value );
+			$snap[ $field ] = $this->snapshot_row( $e, $value );
+			$added[]        = $snap[ $field ]['label'] . ': ' . $snap[ $field ]['display'];
+		}
+		if ( $added ) {
+			$order->update_meta_data( self::META_SNAP, $snap );
+		}
+		if ( $left ) {
+			$order->update_meta_data( Express::META_MISSING, $left );
+		} else {
+			$order->delete_meta_data( Express::META_MISSING );
+		}
+		$order->save();
+		if ( $added ) {
+			/* translators: %s: list of "label: value" */
+			$order->add_order_note( sprintf( __( 'The customer added details after paying with an express button. %s', 'pagapress' ), implode( '; ', $added ) ) );
+			/**
+			 * The customer answered checkout fields after an express payment.
+			 *
+			 * @param \WC_Order $order Order.
+			 * @param string[]  $left  Keys still missing.
+			 */
+			do_action( 'pagapress_fields_completed', $order, $left );
+		}
+		$url = add_query_arg( 'pagapress_details', $left ? 'missing' : 'saved', $order->get_checkout_order_received_url() );
+		wp_safe_redirect( $url . '#pagapress-complete-fields' );
+		exit;
+	}
+
+	/**
+	 * Admin order screen: flag answers the customer still owes.
+	 *
+	 * @param \WC_Order $order Order.
+	 */
+	public function render_admin_missing( $order ): void {
+		$todo = $this->missing_entries( $order );
+		if ( ! $todo ) {
+			return;
+		}
+		$labels = Express::required_labels( array_map( static function ( $e ) { return array_merge( $e, array( 'required' => true ) ); }, $todo ) );
+		echo '<div class="form-field form-field-wide pagapress-order-fields pagapress-order-fields--missing"><p><strong>' . esc_html__( 'Missing checkout details', 'pagapress' ) . '</strong><br />';
+		/* translators: %s: list of field labels */
+		echo esc_html( sprintf( __( 'Paid with an express button, which skips custom fields. Not answered yet: %s. The customer is asked on the order confirmation page.', 'pagapress' ), implode( ', ', $labels ) ) );
+		echo '</p></div>';
 	}
 
 	private function sanitize_value( array $e, $value ): string {
@@ -643,7 +866,8 @@ class Module extends AbstractModule {
 				'location' => $location,
 				'type'     => $btype,
 				// Conditional fields cannot be required on the block (rules are classic-only).
-				'required' => ! empty( $e['required'] ) && empty( $e['conditions'] ),
+				// An express button cannot fill fields in either: the answer is asked for after payment.
+				'required' => ! empty( $e['required'] ) && empty( $e['conditions'] ) && ! $this->express_collect(),
 			);
 			if ( 'select' === $btype ) {
 				$args['options'] = array_values( (array) ( $e['options'] ?? array() ) );
@@ -850,7 +1074,16 @@ class Module extends AbstractModule {
 		if ( ! current_user_can( Admin::CAP ) ) {
 			return;
 		}
-		Templates::render( 'fields/admin-page', array( 'saved' => isset( $_GET['saved'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		Templates::render(
+			'fields/admin-page',
+			array(
+				'saved'   => isset( $_GET['saved'] ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				'express' => array(
+					'labels' => Express::required_labels( $this->custom_entries() ),
+					'mode'   => (string) $this->opt( 'express_mode', Express::MODE_COLLECT ),
+				),
+			)
+		);
 	}
 
 	public function handle_save(): void {

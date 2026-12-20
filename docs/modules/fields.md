@@ -70,3 +70,21 @@ Template override: `yourtheme/pagapress/fields/order-fields.php` (thank-you / My
 ### Known limitations
 * WooCommerce's address JS may reorder address fields for some countries (country locale priorities); those countries keep WooCommerce's order.
 * Conditional fields in My Account address forms are always shown and not required there (no cart/context).
+
+## Express pay (Apple Pay, Google Pay) and required fields
+
+Express buttons pay from the wallet's own sheet and never show your custom fields. Without help, a required custom field makes WooCommerce refuse the order after the customer has approved the payment.
+
+- **Default ("Let the order through and ask after payment"):** on an express order, your custom fields stop being required. The order is saved with the list of answers still owed. The customer sees a short form on the order confirmation page (and on the order in My Account); the answers are stored like any other field value and an order note records them. Until then the admin order screen shows "Missing checkout details".
+- **Strict:** the fields stay required, so an express payment fails when they are empty.
+- The field editor shows a notice naming the required custom fields this affects.
+
+Detection: the request names its wallet in `express_payment_type` or `payment_request_type` (Stripe, WooPayments; top level or inside the Store API `payment_data`), or it is one of the older payment-request order calls (`wc_stripe_create_order`, `wcpay_create_order`). For other wallets use the filter below. Fields with display rules are optional on the Checkout block already, so they are not asked for after a block express order.
+
+- Order meta: `_pagapress_fields_missing` (keys still owed), `_pagapress_fields_express` (wallet type).
+- Template: `fields/complete-form.php`. Form handler: `admin-post.php?action=pagapress_fields_complete` (order key + nonce).
+
+| Hook | Type | Args | Purpose |
+|---|---|---|---|
+| `pagapress_fields_express_type` | filter | `string $type, array $params` | Mark a request as express pay (return a non-empty type) or not (`''`). |
+| `pagapress_fields_completed` | action | `WC_Order $order, string[] $left` | The customer answered fields after an express payment. |

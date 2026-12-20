@@ -72,6 +72,17 @@ final class Hub {
 				),
 			),
 			array(
+				'id'          => 'guard',
+				'group'       => 'checkout',
+				'slug'        => 'pagapress-guard',
+				'title'       => __( 'Checkout protection', 'pagapress' ),
+				'description' => __( 'Stops card-testing bots from hammering your checkout with stolen cards.', 'pagapress' ),
+				'tabs'        => array(
+					self::tab( 'activity', __( 'Activity', 'pagapress' ), 'pagapress-guard', array(), 'screen', array( 'guard' ) ),
+					self::tab( 'settings', __( 'Settings', 'pagapress' ), 'pagapress-guard', array( 'tab' => 'settings' ), 'settings', array( 'guard' ) ),
+				),
+			),
+			array(
 				'id'          => 'offers',
 				'group'       => 'revenue',
 				'slug'        => 'pagapress-bumps',

@@ -12,7 +12,7 @@ require_once dirname( __DIR__, 2 ) . '/includes/Admin/Overview.php';
 class AdminHubTest extends PagaPress_TestCase {
 
 	private function all_modules(): array {
-		return array( 'checkout', 'sidecart', 'fields', 'address', 'bumps', 'upsells', 'promotions', 'recovery', 'affiliates', 'delivery', 'analytics', 'diagnostics' );
+		return array( 'checkout', 'sidecart', 'fields', 'address', 'bumps', 'upsells', 'promotions', 'recovery', 'affiliates', 'delivery', 'analytics', 'diagnostics', 'guard' );
 	}
 
 	private function page( array $pages, string $id ): ?array {
