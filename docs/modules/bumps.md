@@ -4,7 +4,7 @@ One-click add-on offers shown on the checkout (classic and Checkout block) and i
 
 ## For store owners
 
-**PagaPress → Order bumps** lists every bump with honest numbers: views, accepts, conversion (accepts ÷ views), orders and revenue. Revenue is the bump line total (excluding tax) of orders that were actually placed.
+**PagaPress → Offers → Order bumps** (`pagapress-bumps`) lists every bump with honest numbers: views, accepts, conversion (accepts ÷ views), orders and revenue. Revenue is the bump line total (excluding tax) of orders that were actually placed.
 
 Each bump has:
 
@@ -23,7 +23,7 @@ Rule conditions: cart contains all of / any of products, cart contains a product
 
 When the rules stop matching (for example the customer lowers a quantity or changes country) an accepted bump is removed automatically (setting "auto remove").
 
-Settings (**PagaPress → Settings → Order bumps**): max bumps per position, line item label (default "Special offer"), lock bump quantity to 1, auto-remove.
+Settings (**PagaPress → Offers → Settings**, shared with after-purchase offers): max bumps per position, line item label (default "Special offer"), lock bump quantity to 1, auto-remove.
 
 ## For developers
 

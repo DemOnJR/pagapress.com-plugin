@@ -6,7 +6,7 @@ Checkout block support: **partial** — skin variables, focus shell and trust ba
 
 ## For store owners
 
-Settings: **PagaPress → Settings → Checkout design & layout**.
+Settings: **PagaPress → Checkout design → Layout & style** (`pagapress-checkout`).
 
 | Setting | What it does |
 |---|---|

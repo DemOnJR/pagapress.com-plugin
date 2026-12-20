@@ -120,7 +120,7 @@ final class AdminPage {
 			return;
 		}
 		$action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		echo '<div class="wrap pagapress-admin pagapress-bumps-admin">';
+		echo '<div class="pagapress-bumps-admin">';
 		if ( 'edit' === $action || 'new' === $action ) {
 			$id = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$this->render_form( 'edit' === $action ? Repository::get( $id ) : null );
@@ -148,9 +148,6 @@ final class AdminPage {
 		$stats = Repository::stats( wp_list_pluck( $bumps, 'id' ) );
 		$slots = self::slot_labels();
 
-		echo '<h1 class="wp-heading-inline">' . esc_html__( 'Order bumps', 'pagapress' ) . '</h1> ';
-		echo '<a href="' . esc_url( $this->url( array( 'action' => 'new' ) ) ) . '" class="page-title-action">' . esc_html__( 'Add bump', 'pagapress' ) . '</a>';
-		echo '<hr class="wp-header-end" />';
 		$this->notice();
 		echo '<p class="description">' . esc_html__( 'Views, accepts and revenue are measured from real visits and orders (revenue = bump line totals of placed orders, excluding tax).', 'pagapress' ) . '</p>';
 
@@ -209,7 +206,7 @@ final class AdminPage {
 		$title = $bump ? $bump['title'] : '';
 		$prod  = $c['offer_id'] ? wc_get_product( $c['offer_id'] ) : null;
 
-		echo '<h1>' . esc_html( $id ? __( 'Edit order bump', 'pagapress' ) : __( 'Add order bump', 'pagapress' ) ) . '</h1>';
+		echo '<h2>' . esc_html( $id ? __( 'Edit order bump', 'pagapress' ) : __( 'Add order bump', 'pagapress' ) ) . '</h2>';
 		echo '<p><a href="' . esc_url( $this->url() ) . '">&larr; ' . esc_html__( 'All bumps', 'pagapress' ) . '</a></p>';
 		$this->notice();
 

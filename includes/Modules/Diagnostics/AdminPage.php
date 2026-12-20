@@ -17,8 +17,7 @@ final class AdminPage {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
-		echo '<div class="wrap pagapress-admin pagapress-diagnostics">';
-		echo '<h1>' . esc_html__( 'PagaPress diagnostics', 'pagapress' ) . '</h1>';
+		echo '<div class="pagapress-diagnostics">';
 
 		echo '<nav aria-label="' . esc_attr__( 'Diagnostics sections', 'pagapress' ) . '"><ul class="pagapress-diag-toc">';
 		foreach ( array(
@@ -51,7 +50,7 @@ final class AdminPage {
 		}
 		echo '<p>' . esc_html__( 'Open the checkout without any PagaPress feature (stock WooCommerce) to check whether a problem is caused by PagaPress. Only shop managers can use the bypass unless "public bypass" is enabled in the settings.', 'pagapress' ) . '</p>';
 		echo '<p><a class="button button-primary" target="_blank" rel="noopener" href="' . esc_url( add_query_arg( 'pagapress_bypass', '1', self::checkout_url() ) ) . '">' . esc_html__( 'Open checkout in bypass mode', 'pagapress' ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'pagapress' ) . '</span></a> ';
-		echo '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=pagapress-settings&tab=diagnostics' ) ) . '">' . esc_html__( 'Safe mode & diagnostics settings', 'pagapress' ) . '</a></p>';
+		echo '<a class="button" href="' . esc_url( \PagaPress\Admin\Admin::settings_url( 'diagnostics' ) ) . '">' . esc_html__( 'Safe mode & diagnostics settings', 'pagapress' ) . '</a></p>';
 	}
 
 	private static function conflicts(): void {

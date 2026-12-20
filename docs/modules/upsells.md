@@ -17,7 +17,7 @@ Adds to the WooCommerce thank-you page **through hooks only** (`woocommerce_befo
 
 ### Post-purchase offers
 
-Manage them in **PagaPress → Upsells** (`pagapress-upsells`, CPT `pagapress_upsell`). Fields: offered product (simple product or a fully specified variation), discount (% off / amount off / fixed price), headline, description, priority (highest wins), and conditions — all filled-in conditions must match:
+Manage them in **PagaPress → Offers → After-purchase offers** (`pagapress-upsells`, CPT `pagapress_upsell`). Fields: offered product (simple product or a fully specified variation), discount (% off / amount off / fixed price), headline, description, priority (highest wins), and conditions — all filled-in conditions must match:
 
 - order contains any of these products
 - order contains a product in any of these categories (child categories count)
@@ -48,7 +48,7 @@ All forms work without JavaScript (plain POST to `wc-ajax=pagapress_upsell_*`, t
 
 ### Rule-based thank-you content
 
-**PagaPress → Upsells → Thank-you content** tab: a repeater of content blocks. Each block has an internal name, enabled, heading, HTML, position (*before* or *after* the order details), priority, and conditions: order contains product(s), category (child categories count), order total ≥, paid with, shipped with. For "shipped with", a method type such as `flat_rate` matches every zone and `flat_rate:3` matches one instance. **Every** matching block is shown, highest priority first. Merge tags: `{order_number}`, `{first_name}`, `{email}`, `{account_url}`, `{downloads_url}`. Blocks are not shown for failed, cancelled or refunded orders. Stored as JSON in the non-autoloaded option `pagapress_upsells_content_blocks`. Hooks: `woocommerce_thankyou` @7 (before; Woo prints the order details @10) and @25 (after). On the block "Order confirmation" template both positions land in the *Additional information* block, because that is where `woocommerce_thankyou` output goes.
+**PagaPress → Offers → Thank-you content** tab: a repeater of content blocks. Each block has an internal name, enabled, heading, HTML, position (*before* or *after* the order details), priority, and conditions: order contains product(s), category (child categories count), order total ≥, paid with, shipped with. For "shipped with", a method type such as `flat_rate` matches every zone and `flat_rate:3` matches one instance. **Every** matching block is shown, highest priority first. Merge tags: `{order_number}`, `{first_name}`, `{email}`, `{account_url}`, `{downloads_url}`. Blocks are not shown for failed, cancelled or refunded orders. Stored as JSON in the non-autoloaded option `pagapress_upsells_content_blocks`. Hooks: `woocommerce_thankyou` @7 (before; Woo prints the order details @10) and @25 (after). On the block "Order confirmation" template both positions land in the *Additional information* block, because that is where `woocommerce_thankyou` output goes.
 
 ## For developers
 

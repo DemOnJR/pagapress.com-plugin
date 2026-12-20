@@ -34,7 +34,11 @@ includes/
   Context.php               is_block_checkout(), is_bypassed(), current_page_type()
   Modules/ModuleInterface.php, Modules/AbstractModule.php
   Modules/<Name>/...        one folder per module (see §3)
-  Admin/Admin.php           menu + schema-driven settings screen + module pages
+  Admin/Admin.php           menu, page dispatch, settings save handler, old-URL redirects
+  Admin/Hub.php             admin map: menu groups, pages, each page's tabs (module screens + settings)
+  Admin/Shell.php           shared page layout: header, tab bar, settings forms, cards, empty states
+  Admin/Overview.php        PagaPress → Overview (figures, alerts, setup checklist, tool cards)
+  Admin/ModulesPage.php     PagaPress → Modules (switch tools on/off)
 assets/css|js/<module>/...  per-module assets (vanilla JS, ES2018, no bundler)
 templates/                  overridable templates
 tests/                      pure-PHP unit tests: `php tests/run.php` (no WP needed; tests/bootstrap.php stubs)
@@ -44,7 +48,7 @@ Autoload: `PagaPress\Foo\Bar` → `includes/Foo/Bar.php`.
 
 ## 2. Core contracts (all modules MUST use these)
 - **Module** implements `PagaPress\Modules\ModuleInterface` (extend `AbstractModule`):
-  `id()`, `title()`, `description()`, `defaults(): array`, `fields(): array` (settings schema), `tables(string $prefix, string $collate): array` (CREATE TABLE SQL for dbDelta), `boot(): void` (only called when enabled and not bypassed for front-end), `admin_boot(): void` (always in admin when enabled), `admin_pages(): array` (`[['slug'=>..,'title'=>..,'render'=>callable]]`), `block_support(): string` ('full'|'partial'|'none').
+  `id()`, `title()`, `description()`, `defaults(): array`, `fields(): array` (settings schema), `tables(string $prefix, string $collate): array` (CREATE TABLE SQL for dbDelta), `boot(): void` (only called when enabled and not bypassed for front-end), `admin_boot(): void` (always in admin when enabled), `admin_pages(): array` (`[['slug'=>..,'title'=>..,'render'=>callable]]`: the module's screens; where they sit in the menu and which tab they are is set in `Admin/Hub.php`, and the shared shell prints the page header and tabs, so a screen renders only its content), `block_support(): string` ('full'|'partial'|'none').
 - **Settings schema field**: `['key','type','label','help'?,'options'?,'min'?,'max'?,'placeholder'?,'section'?]`; types: `text,secret,textarea,html,checkbox,select,multiselect,number,color,email,url,code,products,categories,roles,json` (`secret` is write-only: never printed back, blank keeps the saved value). Sanitized centrally by `Settings::sanitize_field()`.
 - Read options: `$this->opt('key')` (merged with defaults). Global: `PagaPress\Settings::get($module, $key)`.
 - **Front AJAX**: `PagaPress\Ajax::front('bump_toggle', [$this,'ajax_toggle'])` → URL from JS `pagapressFront.ajax.replace('%%endpoint%%','pagapress_bump_toggle')`; nonce field `nonce`, action `pagapress-front` (`Ajax::verify()`); reply with `wp_send_json_success/error`.

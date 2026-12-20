@@ -8,3 +8,49 @@
 .pagapress-admin .pagapress-badge--abandoned { background: #fcf0e1; color: #8a4b00; }
 .pagapress-admin .pagapress-badge--recovered, .pagapress-admin .pagapress-badge--converted { background: #e7f5ea; color: #116329; }
 .pagapress-admin .pagapress-badge--lost, .pagapress-admin .pagapress-badge--unsubscribed { background: #fbeaea; color: #8a1f1f; }
+
+/* ---- Shared page shell (PagaPress\Admin\Shell) ---- */
+.pagapress-shell__desc { margin: 4px 0 0; color: #50575e; font-size: 13px; max-width: 760px; }
+.pagapress-shell__tabs { margin-top: 12px; }
+.pagapress-shell__body { margin-top: 16px; }
+.pagapress-shell__body > .nav-tab-wrapper:first-child { margin-top: 0; }
+.pagapress-shell__section { margin: 0 0 28px; }
+.pagapress-shell__section + .pagapress-shell__section { padding-top: 16px; border-top: 1px solid #dcdcde; }
+.pagapress-admin .pagapress-card__note { color: #50575e; font-size: 12px; margin-top: 4px; }
+.pagapress-admin ul.pagapress-cards { list-style: none; padding: 0; }
+.pagapress-empty { background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 28px; text-align: center; max-width: 640px; margin: 24px auto; }
+.pagapress-empty h2 { margin-top: 0; }
+
+/* ---- Overview ---- */
+.pagapress-checklist { background: #fff; border: 1px solid #dcdcde; border-left: 4px solid #2271b1; border-radius: 4px; padding: 12px 20px 16px; margin: 0 0 24px; max-width: 760px; }
+.pagapress-checklist h2 { margin: 4px 0 8px; font-size: 15px; }
+.pagapress-checklist progress { width: 100%; max-width: 320px; height: 8px; }
+.pagapress-checklist ul { margin: 12px 0; }
+.pagapress-checklist li { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+.pagapress-checklist li .dashicons { color: #8c8f94; }
+.pagapress-checklist li.is-done { color: #50575e; }
+.pagapress-checklist li.is-done .dashicons { color: #00a32a; }
+.pagapress-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 12px 0; padding: 0; list-style: none; }
+.pagapress-tool { margin: 0; }
+.pagapress-tool a { display: flex; flex-direction: column; gap: 4px; height: 100%; box-sizing: border-box; background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 14px 16px; text-decoration: none; color: #1d2327; }
+.pagapress-tool a:hover { border-color: #2271b1; }
+.pagapress-tool a:focus { box-shadow: 0 0 0 2px #2271b1; outline: 2px solid transparent; }
+.pagapress-tool__group { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #646970; }
+.pagapress-tool__title { font-size: 14px; color: #2271b1; }
+.pagapress-tool__desc { color: #50575e; font-size: 13px; }
+
+/* ---- Modules ---- */
+.pagapress-modules-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 16px 0; padding: 0; list-style: none; }
+.pagapress-module { margin: 0; background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 14px 16px; }
+.pagapress-module.is-on { border-color: #72aee6; }
+.pagapress-module__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pagapress-module__title { font-weight: 600; font-size: 14px; }
+.pagapress-module__desc { color: #50575e; margin: 8px 0; }
+.pagapress-module__meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.pagapress-module__meta span { background: #f0f0f1; border-radius: 10px; padding: 2px 8px; font-size: 12px; color: #3c434a; }
+.pagapress-switch[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; width: 36px; height: 20px; margin: 0; border-radius: 10px; border: 0; background: #8c8f94; cursor: pointer; flex: none; transition: background .15s; }
+.pagapress-switch[type="checkbox"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; margin: 0; border-radius: 50%; background: #fff; transition: transform .15s; }
+.pagapress-switch[type="checkbox"]:checked { background: #2271b1; }
+.pagapress-switch[type="checkbox"]:checked::before { content: ""; transform: translateX(16px); }
+.pagapress-switch[type="checkbox"]:focus { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2271b1; outline: 2px solid transparent; }
+@media (prefers-reduced-motion: reduce) { .pagapress-switch[type="checkbox"], .pagapress-switch[type="checkbox"]::before { transition: none; } }

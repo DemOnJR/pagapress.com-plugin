@@ -70,10 +70,8 @@ final class Page {
 		if ( ! current_user_can( self::CAP ) ) {
 			return;
 		}
-		echo '<div class="wrap pagapress-admin pagapress-rc">';
-		echo '<h1 class="wp-heading-inline">' . esc_html__( 'Cart recovery', 'pagapress' ) . '</h1> ';
-		echo '<a class="page-title-action" href="' . esc_url( admin_url( 'admin.php?page=pagapress-settings&tab=recovery' ) ) . '">' . esc_html__( 'Settings', 'pagapress' ) . '</a>';
-		echo '<hr class="wp-header-end" />';
+		// Header and tabs come from the shared admin shell (PagaPress\Admin\Shell).
+		echo '<div class="pagapress-rc">';
 		$this->notices();
 
 		$cart_id = isset( $_GET['cart'] ) ? absint( $_GET['cart'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -83,18 +81,7 @@ final class Page {
 			return;
 		}
 
-		$tab  = $this->tab();
-		$tabs = array(
-			'carts'    => __( 'Carts', 'pagapress' ),
-			'sequence' => __( 'Sequence', 'pagapress' ),
-			'health'   => __( 'Health', 'pagapress' ),
-		);
-		echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__( 'Cart recovery sections', 'pagapress' ) . '">';
-		foreach ( $tabs as $id => $label ) {
-			printf( '<a href="%s" class="nav-tab %s"%s>%s</a>', esc_url( $this->url( array( 'tab' => $id ) ) ), $tab === $id ? 'nav-tab-active' : '', $tab === $id ? ' aria-current="page"' : '', esc_html( $label ) );
-		}
-		echo '</nav>';
-
+		$tab = $this->tab();
 		if ( 'sequence' === $tab ) {
 			$this->render_sequence();
 		} elseif ( 'health' === $tab ) {
@@ -145,7 +132,7 @@ final class Page {
 				__( 'Incremental uplift', 'pagapress' ),
 				null === $st['uplift'] ? '—' : ( $st['uplift'] >= 0 ? '+' : '' ) . number_format_i18n( 100 * $st['uplift'], 1 ) . ' ' . __( 'pts', 'pagapress' ),
 				null === $st['uplift']
-					? __( 'Set a holdout group (Settings → Who gets reminders) to measure true uplift.', 'pagapress' )
+					? __( 'Set a holdout group (Settings tab, "Who gets reminders") to measure true uplift.', 'pagapress' )
 					/* translators: 1: mailed purchase rate, 2: holdout purchase rate */
 					: sprintf( __( 'Mailed %1$s vs holdout %2$s bought', 'pagapress' ), $pct( $st['treatment_rate'] ), $pct( $st['holdout_rate'] ) ),
 			),
@@ -344,7 +331,7 @@ final class Page {
 			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-body">' . esc_html__( 'Body (HTML)', 'pagapress' ) . '</label></th><td>';
 			$this->tag_buttons( $id . '-body' );
 			echo '<textarea class="large-text code pagapress-rc-tag-target" rows="9" id="' . esc_attr( $id ) . '-body" name="' . esc_attr( $p ) . '[body]">' . esc_textarea( $step['body'] ) . '</textarea></td></tr>';
-			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-coupon">' . esc_html__( 'Include a unique coupon', 'pagapress' ) . '</label></th><td><input type="hidden" name="' . esc_attr( $p ) . '[coupon]" value="0" /><input type="checkbox" id="' . esc_attr( $id ) . '-coupon" name="' . esc_attr( $p ) . '[coupon]" value="1"' . checked( $step['coupon'], true, false ) . ' aria-describedby="' . esc_attr( $id ) . '-coupon-help" /><p class="description" id="' . esc_attr( $id ) . '-coupon-help">' . esc_html__( 'Configured under Settings → Coupons. Use {coupon_code} and {coupon_expiry} in the body.', 'pagapress' ) . '</p></td></tr>';
+			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '-coupon">' . esc_html__( 'Include a unique coupon', 'pagapress' ) . '</label></th><td><input type="hidden" name="' . esc_attr( $p ) . '[coupon]" value="0" /><input type="checkbox" id="' . esc_attr( $id ) . '-coupon" name="' . esc_attr( $p ) . '[coupon]" value="1"' . checked( $step['coupon'], true, false ) . ' aria-describedby="' . esc_attr( $id ) . '-coupon-help" /><p class="description" id="' . esc_attr( $id ) . '-coupon-help">' . esc_html__( 'Configured on the Settings tab, under Coupons. Use {coupon_code} and {coupon_expiry} in the body.', 'pagapress' ) . '</p></td></tr>';
 			echo '<tr' . ( $sms_on ? '' : ' class="pagapress-rc-muted"' ) . '><th scope="row"><label for="' . esc_attr( $id ) . '-sms">' . esc_html__( 'Also send an SMS', 'pagapress' ) . '</label></th><td><input type="hidden" name="' . esc_attr( $p ) . '[sms]" value="0" /><input type="checkbox" id="' . esc_attr( $id ) . '-sms" name="' . esc_attr( $p ) . '[sms]" value="1"' . checked( $step['sms'], true, false ) . ' />';
 			if ( ! $sms_on ) {
 				echo ' <span class="description">' . esc_html__( 'SMS is switched off in Settings.', 'pagapress' ) . '</span>';

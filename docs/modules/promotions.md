@@ -4,7 +4,7 @@ Automatic, code-less discounts with a deterministic rule engine, promo links, "Y
 
 ## For store owners
 
-Create rules on **PagaPress → Promotions** (list with status, schedule, priority, stacking, orders, discount given and order totals, the full value of orders that used the promotion, not extra revenue it caused; add/edit form). Engine and display options live on **PagaPress → Settings → Promotions**.
+Create rules on **PagaPress → Discounts** (`pagapress-promotions`; list with status, schedule, priority, stacking, orders, discount given and order totals, the full value of orders that used the promotion, not extra revenue it caused; add/edit form). Engine and display options live on **PagaPress → Settings → Promotions**.
 
 ### Rule types and phases
 

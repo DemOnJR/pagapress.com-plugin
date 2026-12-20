@@ -113,7 +113,7 @@ final class Module extends AbstractModule {
 		$safe = (bool) $this->opt( 'safe_mode' );
 		if ( $safe ) {
 			$text = __( 'PagaPress safe mode is on — this is stock WooCommerce checkout for everyone.', 'pagapress' );
-			$link = admin_url( 'admin.php?page=pagapress-settings&tab=diagnostics' );
+			$link = \PagaPress\Admin\Admin::settings_url( 'diagnostics' );
 			$cta  = __( 'Diagnostics settings', 'pagapress' );
 		} else {
 			$text = __( 'PagaPress bypass active — this is stock WooCommerce checkout', 'pagapress' );
@@ -167,6 +167,6 @@ final class Module extends AbstractModule {
 		if ( ! $screen || false === strpos( (string) $screen->id, 'pagapress' ) ) {
 			return;
 		}
-		echo '<div class="notice notice-warning"><p>' . esc_html__( 'PagaPress safe mode is on: all PagaPress front-end features are disabled.', 'pagapress' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-settings&tab=diagnostics' ) ) . '">' . esc_html__( 'Change', 'pagapress' ) . '</a></p></div>';
+		echo '<div class="notice notice-warning"><p>' . esc_html__( 'PagaPress safe mode is on: all PagaPress front-end features are disabled.', 'pagapress' ) . ' <a href="' . esc_url( \PagaPress\Admin\Admin::settings_url( 'diagnostics' ) ) . '">' . esc_html__( 'Change', 'pagapress' ) . '</a></p></div>';
 	}
 }

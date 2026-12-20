@@ -94,6 +94,7 @@ final class Module extends AbstractModule {
 
 	public function admin_boot(): void {
 		add_action( 'pagapress_admin_dashboard', array( $this, 'render_dashboard' ) );
+		add_filter( 'pagapress_overview_cards', array( $this, 'overview_cards' ) );
 		add_action( 'pagapress_admin_enqueue', array( $this, 'admin_enqueue' ) );
 		add_action( 'admin_init', array( $this, 'schedule_purge' ) );
 	}
@@ -351,12 +352,35 @@ final class Module extends AbstractModule {
 
 	/* ------------------------------------------------------------------ admin */
 
+	/**
+	 * Overview figures for the last 30 days: what PagaPress added, then conversion.
+	 *
+	 * @param array $cards Cards so far.
+	 */
+	public function overview_cards( $cards ): array {
+		$kpis  = ( new Report( $this->repo() ) )->summary( 30 )['kpis'] ?? array();
+		$value = static function ( string $key ) use ( $kpis ) {
+			return $kpis[ $key ]['value'] ?? null;
+		};
+		$money = static function ( $v ): string {
+			return null === $v ? '—' : wp_strip_all_tags( wc_price( (float) $v ) );
+		};
+		$added = (float) $value( 'bump_revenue' ) + (float) $value( 'upsell_revenue' ) + (float) $value( 'recovered_revenue' );
+		$conv  = $value( 'conversion_rate' );
+		$cards = is_array( $cards ) ? $cards : array();
+		$cards[] = array( __( 'Added by PagaPress', 'pagapress' ), $money( $added ), __( 'Order bumps, after-purchase offers and recovered carts', 'pagapress' ) );
+		$cards[] = array( __( 'Recovered carts', 'pagapress' ), $money( $value( 'recovered_revenue' ) ) );
+		$cards[] = array( __( 'Checkout conversion', 'pagapress' ), null === $conv ? '—' : number_format_i18n( (float) $conv, 2 ) . '%' );
+		$cards[] = array( __( 'Average order value', 'pagapress' ), $money( $value( 'aov' ) ) );
+		return $cards;
+	}
+
 	public function render_dashboard(): void {
 		( new Dashboard( new Report( $this->repo() ) ) )->render();
 	}
 
 	public function admin_enqueue( $hook ): void {
-		if ( 'toplevel_page_pagapress' === $hook ) {
+		if ( false !== strpos( (string) $hook, 'pagapress-reports' ) ) {
 			wp_enqueue_style( 'pagapress-analytics-admin', Assets::url( 'css/analytics/dashboard.css' ), array( 'pagapress-admin' ), Assets::version( 'css/analytics/dashboard.css' ) );
 		}
 	}

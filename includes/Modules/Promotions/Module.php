@@ -75,7 +75,7 @@ final class Module extends AbstractModule {
 			array(
 				'type'  => 'heading',
 				'label' => __( 'Engine', 'pagapress' ),
-				'help'  => sprintf( /* translators: %s: link */ __( 'Create and edit rules on <a href="%s">PagaPress → Promotions</a>.', 'pagapress' ), esc_url( admin_url( 'admin.php?page=' . AdminPage::SLUG ) ) ),
+				'help'  => sprintf( /* translators: %s: link */ __( 'Create and edit rules on the <a href="%s">Promotions</a> tab.', 'pagapress' ), esc_url( admin_url( 'admin.php?page=' . AdminPage::SLUG ) ) ),
 			),
 			array(
 				'key'     => 'line_strategy',

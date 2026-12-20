@@ -24,9 +24,7 @@ final class Dashboard {
 		}
 		$days    = Metrics::sanitize_days( isset( $_GET['days'] ) ? absint( $_GET['days'] ) : 30 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$summary = $this->report->summary( $days );
-		$base    = admin_url( 'admin.php?page=pagapress' );
-
-		echo '<h1>' . esc_html__( 'PagaPress — Analytics', 'pagapress' ) . '</h1>';
+		$base    = admin_url( 'admin.php?page=pagapress-reports' );
 
 		echo '<nav class="pagapress-range" aria-label="' . esc_attr__( 'Date range', 'pagapress' ) . '"><ul>';
 		foreach ( Metrics::RANGES as $range ) {

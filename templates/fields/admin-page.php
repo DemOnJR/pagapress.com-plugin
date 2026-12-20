@@ -10,8 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 ?>
-<div class="wrap pagapress-admin pagapress-fields-admin">
-	<h1><?php esc_html_e( 'Checkout fields', 'pagapress' ); ?></h1>
+<div class="pagapress-fields-admin">
 
 	<?php if ( $saved ) : ?>
 		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Fields saved.', 'pagapress' ); ?></p></div>

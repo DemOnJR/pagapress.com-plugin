@@ -109,9 +109,11 @@ class AuditFixesTest extends PagaPress_TestCase {
 		$this->assertContains( 'tab=settings', $url );
 		$this->assertContains( 'saved=1', $url );
 		$fallback = Admin::return_url( 'http://evil.test/?page=pagapress-x', 'recovery' );
-		$this->assertContains( 'page=pagapress-settings', $fallback );
-		$this->assertContains( 'tab=recovery', $fallback );
-		$this->assertContains( 'page=pagapress-settings', Admin::return_url( 'http://example.test/wp-admin/admin.php?page=pagapress-settings&tab=checkout', 'checkout' ) );
+		$this->assertContains( 'page=pagapress-recovery', $fallback, 'falls back to the page holding the settings' );
+		$this->assertContains( 'tab=settings', $fallback );
+		$this->assertContains( 'saved=1', $fallback );
+		$this->assertContains( 'page=pagapress-checkout', Admin::return_url( 'http://example.test/wp-admin/admin.php?page=pagapress-settings&tab=checkout', 'checkout' ) );
+		$this->assertContains( 'page=pagapress-modules', Admin::return_url( '', 'modules' ) );
 	}
 
 	// B5: empty numbers and unknown selects fall back to the module default.

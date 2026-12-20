@@ -6,7 +6,7 @@ Checkout block support: **none** for editing (classic `[woocommerce_checkout]` o
 
 ## For store owners
 
-**PagaPress → Checkout fields** (`admin.php?page=pagapress-fields`).
+**PagaPress → Fields & address → Field editor** (`admin.php?page=pagapress-fields`).
 
 * Tabs: Billing, Shipping, Additional / order.
 * Reorder with the drag handle (mouse) or the ↑ / ↓ buttons (keyboard; the new position is announced to screen readers).
@@ -30,7 +30,7 @@ Show a field only when **all** / **any** of its rules match:
 
 Fields are toggled instantly in the browser; on submit the server re-evaluates the rules: a field hidden by its conditions is **never required**, and its value is discarded.
 
-### Settings (PagaPress → Settings → Checkout fields)
+### Settings (PagaPress → Fields & address → Settings)
 Show values on the admin order screen / in order emails / on the thank-you page; apply billing/shipping changes to My Account address forms; register custom fields on the Checkout block.
 
 ### Checkout block
