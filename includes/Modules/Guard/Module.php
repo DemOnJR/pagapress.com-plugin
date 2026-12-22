@@ -22,9 +22,10 @@ final class Module extends AbstractModule {
 	const ID         = 'guard';
 	const LOG_OPTION = 'pagapress_guard_log';
 	const ORDER_META = '_pagapress_guard_who';
+	const RETRY_META = '_pagapress_guard_retry';
 	const HEADER     = 'x_pagapress_guard';
 
-	/** @var bool An order attempt was already counted in this request. */
+	/** @var bool The classic checkout attempt of this request was already counted. */
 	private $counted = false;
 
 	public function id(): string {
@@ -87,6 +88,7 @@ final class Module extends AbstractModule {
 		}
 		add_action( 'woocommerce_checkout_process', array( $this, 'classic_attempt' ), 1 );
 		add_filter( 'rest_request_before_callbacks', array( $this, 'store_api_attempt' ), 10, 3 );
+		add_action( 'woocommerce_before_pay_action', array( $this, 'pay_page_attempt' ), 1 );
 		add_filter( 'woocommerce_add_payment_method_form_is_valid', array( $this, 'payment_method_allowed' ) );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'tag_order' ) );
 		add_action( 'woocommerce_store_api_checkout_update_order_meta', array( $this, 'tag_order' ) );
@@ -94,6 +96,7 @@ final class Module extends AbstractModule {
 		if ( $this->opt( 'token' ) ) {
 			add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_token' ), 5 );
 			add_action( 'woocommerce_after_checkout_billing_form', array( $this, 'print_token_field' ) );
+			add_action( 'woocommerce_pay_order_before_submit', array( $this, 'print_token_field' ) );
 		}
 	}
 
@@ -144,7 +147,7 @@ final class Module extends AbstractModule {
 		 * Exempt a request from checkout protection (for example a trusted headless storefront).
 		 *
 		 * @param bool   $skip  Skip all checks.
-		 * @param string $where checkout | store_api | payment_method.
+		 * @param string $where checkout | store_api | pay_page | payment_method.
 		 */
 		return (bool) apply_filters( 'pagapress_guard_skip', $skip, $where );
 	}
@@ -156,19 +159,15 @@ final class Module extends AbstractModule {
 	/**
 	 * Count an order attempt and decide. Returns '' when the request may go on, or the message to show.
 	 *
-	 * @param string $where checkout | store_api.
-	 * @param string $token Page token sent with the request ('' = none).
+	 * @param string      $where checkout | store_api | pay_page | payment_method.
+	 * @param string|null $token Page token sent with the request ('' = none, null = this form has no token).
 	 */
-	private function attempt( string $where, string $token ): string {
-		if ( $this->counted ) {
-			return '';
-		}
-		$this->counted = true;
-		$ip            = $this->ip();
+	private function attempt( string $where, ?string $token ): string {
+		$ip = $this->ip();
 		if ( $this->skip( $ip, $where ) ) {
 			return '';
 		}
-		if ( $this->opt( 'token' ) && ! Token::valid( $token, wp_salt( 'nonce' ), time() ) ) {
+		if ( null !== $token && $this->opt( 'token' ) && ! Token::valid( $token, wp_salt( 'nonce' ), time() ) ) {
 			$this->log( 'token', $where, $ip );
 			return __( 'We could not confirm this order came from our shop page. Please reload the page and try again.', 'pagapress' );
 		}
@@ -196,17 +195,44 @@ final class Module extends AbstractModule {
 
 	/** Classic checkout and the express buttons that go through it. */
 	public function classic_attempt(): void {
+		if ( $this->counted ) {
+			return; // Some express plugins run the checkout validation twice in one request.
+		}
+		$this->counted = true;
+		$message       = $this->attempt( 'checkout', $this->posted_token() );
+		if ( '' !== $message ) {
+			// WooCommerce catches this and shows it as the checkout error; nothing else runs.
+			throw new \Exception( esc_html( $message ) );
+		}
+	}
+
+	/** Page token from the request header or the form field. */
+	private function posted_token(): string {
 		$token = '';
 		if ( isset( $_SERVER['HTTP_X_PAGAPRESS_GUARD'] ) ) {
 			$token = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_PAGAPRESS_GUARD'] ) );
 		} elseif ( isset( $_POST['pagapress_guard'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the checkout nonce before this hook.
 			$token = sanitize_text_field( wp_unslash( $_POST['pagapress_guard'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		}
-		$message = $this->attempt( 'checkout', $token );
+		return $token;
+	}
+
+	/**
+	 * The pay-for-order page (My Account → Pay, invoice links): the same card can be tried there again and again.
+	 *
+	 * @param \WC_Order $order Order being paid.
+	 */
+	public function pay_page_attempt( $order ): void {
+		$message = $this->attempt( 'pay_page', $this->posted_token() );
 		if ( '' !== $message ) {
-			// WooCommerce catches this and shows it as the checkout error; nothing else runs.
-			throw new \Exception( esc_html( $message ) );
+			wc_add_notice( $message, 'error' );
+			wp_safe_redirect( is_object( $order ) ? $order->get_checkout_payment_url() : wc_get_checkout_url() );
+			exit;
 		}
+		if ( ! empty( $_POST['terms-field'] ) && empty( $_POST['terms'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the pay nonce before this hook.
+			return; // WooCommerce stops here: no payment is tried.
+		}
+		$this->tag_and_save( $order );
 	}
 
 	/**
@@ -225,37 +251,41 @@ final class Module extends AbstractModule {
 		}
 		$message = $this->attempt( 'store_api', (string) $request->get_header( self::HEADER ) );
 		if ( '' === $message ) {
+			$order_id = self::paid_order_id( (string) $request->get_route() );
+			$order    = $order_id && function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : null;
+			if ( $order instanceof \WC_Order && hash_equals( $order->get_order_key(), (string) $request->get_param( 'key' ) ) ) {
+				$this->tag_and_save( $order );
+			}
 			return $response;
 		}
 		return new \WP_Error( 'pagapress_guard_blocked', $message, array( 'status' => 429 ) );
 	}
 
-	/** Is this REST call one that places or pays an order through the Store API? Pure. */
+	/** Is this REST call one that places or pays an order through the Store API? WordPress matches routes in any letter case. Pure. */
 	public static function is_order_request( string $method, string $route ): bool {
-		return 'POST' === strtoupper( $method ) && 1 === preg_match( '#^/wc/store(/v\d+)?/checkout(/\d+)?/?$#', $route );
+		return 'POST' === strtoupper( $method ) && 1 === preg_match( '#^/wc/store(/v\d+)?/checkout(/\d+)?/?$#i', $route );
+	}
+
+	/** Order id in a Store API "pay for this order" route, 0 for the normal checkout route. Pure. */
+	public static function paid_order_id( string $route ): int {
+		return 1 === preg_match( '#/checkout/(\d+)/?$#i', $route, $m ) ? (int) $m[1] : 0;
 	}
 
 	/**
-	 * My Account → add payment method: refused while the visitor is locked (it is the other way cards are tested).
+	 * My Account → add payment method: counted and limited like an order attempt (it is the other way cards are tested).
 	 *
 	 * @param bool $valid Valid so far.
 	 */
 	public function payment_method_allowed( $valid ) {
-		$ip = $this->ip();
-		if ( ! $valid || $this->skip( $ip, 'payment_method' ) ) {
+		if ( ! $valid ) {
 			return $valid;
 		}
-		$who = $this->who( $ip );
-		if ( '' === $who ) {
+		$message = $this->attempt( 'payment_method', null );
+		if ( '' === $message ) {
 			return $valid;
 		}
-		$decision = Limiter::check( $this->state( $who ), $this->cfg(), time() );
-		if ( Limiter::REASON_LOCKED !== $decision['reason'] ) {
-			return $valid;
-		}
-		$this->log( 'locked', 'payment_method', $ip );
 		if ( function_exists( 'wc_add_notice' ) ) {
-			wc_add_notice( self::message( $decision['retry'] ), 'error' );
+			wc_add_notice( $message, 'error' );
 		}
 		return false;
 	}
@@ -275,9 +305,25 @@ final class Module extends AbstractModule {
 		if ( ! is_object( $order ) || ! method_exists( $order, 'update_meta_data' ) || $this->skip( $ip, 'checkout' ) ) {
 			return;
 		}
+		// An order that is already "Failed" does not change status when the next card is declined, so WooCommerce
+		// reports nothing. If the last retry left it "Failed", that retry was a decline: count it now.
+		if ( method_exists( $order, 'has_status' ) && $order->has_status( 'failed' ) ) {
+			if ( $order->get_meta( self::RETRY_META ) ) {
+				$this->count_failure( $order );
+			}
+			$order->update_meta_data( self::RETRY_META, '1' );
+		}
 		$who = $this->who( $ip );
 		if ( '' !== $who ) {
 			$order->update_meta_data( self::ORDER_META, $who . '|' . Limiter::mask( $ip ) );
+		}
+	}
+
+	/** @param mixed $order Existing order about to be paid. */
+	private function tag_and_save( $order ): void {
+		$this->tag_order( $order );
+		if ( is_object( $order ) && method_exists( $order, 'save_meta_data' ) ) {
+			$order->save_meta_data();
 		}
 	}
 
@@ -290,6 +336,15 @@ final class Module extends AbstractModule {
 		if ( ! $order || ! method_exists( $order, 'get_meta' ) ) {
 			return;
 		}
+		if ( $order->get_meta( self::RETRY_META ) ) {
+			$order->delete_meta_data( self::RETRY_META ); // This decline is counted below, not again at the next retry.
+			$order->save_meta_data();
+		}
+		$this->count_failure( $order );
+	}
+
+	/** Count a declined payment against the visitor who tried it. */
+	private function count_failure( $order ): void {
 		$parts = explode( '|', (string) $order->get_meta( self::ORDER_META ), 2 );
 		$who   = preg_match( '/^[a-f0-9]{32}$/', $parts[0] ) ? $parts[0] : '';
 		if ( '' === $who ) {
@@ -351,7 +406,7 @@ final class Module extends AbstractModule {
 		 * Checkout protection refused a request (reason rate | locked | token) or started a lock (reason lock).
 		 *
 		 * @param string $reason Reason.
-		 * @param string $where  checkout | store_api | payment_method.
+		 * @param string $where  checkout | store_api | pay_page | payment_method.
 		 */
 		do_action( 'pagapress_guard_blocked', $reason, $where );
 	}

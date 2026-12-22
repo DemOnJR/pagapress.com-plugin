@@ -25,6 +25,7 @@
 	var lastSent = null;
 	var inFlight = false;
 	var queued = false;
+	var queuedForce = false;
 	var retryTimer = null;
 
 	function find(list) {
@@ -58,25 +59,27 @@
 			first_name: val(FIRST),
 			last_name: val(LAST),
 			consent: consent.mode === 'checkbox' ? (cb && cb.checked ? 1 : 0) : 1,
-			sms_consent: smsCb && smsCb.checked ? 1 : 0,
+			sms_consent: smsCb ? (smsCb.checked ? 1 : 0) : '', // Empty = no checkbox on the page: consent stays as it is.
 			hp: hp ? hp.value : '',
 			source: source()
 		};
 	}
 
-	function save() {
+	/** @param {boolean} force Save even without an email or phone (a consent box was unticked). */
+	function save(force) {
+		force = force === true;
 		var data = payload();
 		var hasContact = looksLikeEmail(data.email) || (data.phone.replace(/\D/g, '').length >= 6);
-		if (!hasContact) { return; }
+		if (!hasContact && !force) { return; }
 		var signature = JSON.stringify(data);
 		if (signature === lastSent) { return; }
-		if (inFlight) { queued = true; return; }
+		if (inFlight) { queued = true; queuedForce = queuedForce || force; return; }
 
 		var elapsed = Date.now() - loadedAt;
 		var min = (cfg.minFill || 0) * 1000;
 		if (elapsed < min) {
 			window.clearTimeout(retryTimer);
-			retryTimer = window.setTimeout(save, min - elapsed + 50);
+			retryTimer = window.setTimeout(function () { save(force); }, min - elapsed + 50);
 			return;
 		}
 
@@ -95,7 +98,7 @@
 			/* Network/session error: try again on the next change. */
 		}).then(function () {
 			inFlight = false;
-			if (queued) { queued = false; save(); }
+			if (queued) { var f = queuedForce; queued = queuedForce = false; save(f); }
 		});
 	}
 
@@ -141,7 +144,7 @@
 				label.textContent = consent.checkbox || '';
 				box.appendChild(cb);
 				box.appendChild(label);
-				cb.addEventListener('change', function () { lastSent = null; save(); });
+				cb.addEventListener('change', function () { consent.given = cb.checked; lastSent = null; save(!cb.checked); });
 			} else {
 				box.textContent = consent.text || '';
 			}
@@ -166,13 +169,14 @@
 				var scb = document.createElement('input');
 				scb.type = 'checkbox';
 				scb.id = 'pagapress-rc-sms-consent';
+				scb.checked = !!sms.given;
 				var sl = document.createElement('label');
 				sl.htmlFor = 'pagapress-rc-sms-consent';
 				sl.textContent = sms.text || '';
 				s.appendChild(scb);
 				s.appendChild(sl);
 				pwrap.parentNode.insertBefore(s, pwrap.nextSibling);
-				scb.addEventListener('change', function () { save(); });
+				scb.addEventListener('change', function () { sms.given = scb.checked; save(!scb.checked); });
 			}
 		}
 	}

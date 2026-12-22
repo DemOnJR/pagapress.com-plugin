@@ -28,6 +28,7 @@ final class AdminPage {
 		return array(
 			'checkout'       => __( 'Checkout', 'pagapress' ),
 			'store_api'      => __( 'Checkout block / Store API', 'pagapress' ),
+			'pay_page'       => __( 'Pay for order page', 'pagapress' ),
 			'payment_method' => __( 'Add payment method', 'pagapress' ),
 		);
 	}

@@ -26,7 +26,8 @@ box on every order (classic and HPOS order screens).
     302 responses normally do).
 * **Coupons.** Any WooCommerce coupon can belong to an affiliate (coupon meta `_pagapress_affiliate_id`). Link one
   on the affiliate's edit screen. A new code there is created with the default affiliate discount. You can also
-  turn on "Create a coupon for each approved affiliate".
+  turn on "Create a coupon for each approved affiliate". That always makes a new coupon: when the code is taken, the
+  affiliate's number is added (`ANNA-12`).
   * Coupon attribution needs no cookie, so it works across devices and without consent.
   * When an order has both an affiliate coupon and a link cookie, the **coupon wins by default** (setting).
   * **Auto-apply:** visitors who arrived through an affiliate's link get that affiliate's auto-apply coupon added
@@ -72,7 +73,7 @@ The matched rule and rate of every line are stored with the commission, in `refe
 | `approved` | Payable. Set by the hourly Action Scheduler job `pagapress_affiliates_approve` (group `pagapress`) once the order is still processing/completed and the hold is over, or set manually. |
 | `flagged` | Fraud check hit, or flagged by an admin. **Never approved automatically**. This is the *Flagged queue* on the Commissions tab. |
 | `paid` | Included in a payout that was marked paid. Never changed afterwards. |
-| `void` | Fully refunded, cancelled or failed order. |
+| `void` | Fully refunded, cancelled or failed order. If a cancelled or failed order is paid after all, the commission goes back to `pending` (or `flagged`) with a new hold period. |
 | `rejected` | Rejected by an admin. |
 
 ### Refunds
@@ -105,7 +106,7 @@ Each one is idempotent: the adjustments ledger is unique per (refund id, commiss
    * Included rows are locked (`payout_id`) inside one DB transaction, so nothing can be paid twice.
 2. **PayPal / manual:** download the CSV. PayPal Payouts / Mass Pay format with no header row: `email, amount,
    currency, unique id (pagapress-aff-{payout id}), note`. Cells are protected against spreadsheet formulas. Then
-   *Mark paid*.
+   *Mark paid* (also available after the download).
    * *Mark failed* on one payout unlocks its commissions for the next batch.
 3. **Store credit:** issues one `fixed_cart` coupon per payout and marks it paid immediately.
    * The coupon is single use and restricted to the affiliate's email, with an optional expiry.

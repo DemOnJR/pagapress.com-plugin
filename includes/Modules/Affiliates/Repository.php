@@ -285,6 +285,15 @@ final class Repository {
 		}
 	}
 
+	public function set_line_reversal( int $line_id, float $amount ): void {
+		$this->db()->update( $this->t( 'referral_lines' ), array( 'reversed_amount' => $amount ), array( 'id' => $line_id ) );
+	}
+
+	/** Void commissions of an order, newest first. */
+	public function void_referrals( int $order_id ): array {
+		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT * FROM {$this->t('referrals')} WHERE order_id = %d AND status = 'void' ORDER BY id DESC", $order_id ), ARRAY_A );
+	}
+
 	public function add_line_reversal( int $line_id, float $amount ): void {
 		$this->db()->query( $this->db()->prepare( "UPDATE {$this->t('referral_lines')} SET reversed_amount = reversed_amount + %f WHERE id = %d", $amount, $line_id ) );
 	}
