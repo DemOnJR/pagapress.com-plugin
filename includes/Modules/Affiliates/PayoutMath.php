@@ -84,6 +84,11 @@ final class PayoutMath {
 		return $out;
 	}
 
+	/** Can a batch in this status still be marked paid? "processing" = its CSV was downloaded. */
+	public static function can_mark_paid( string $batch_status ): bool {
+		return in_array( $batch_status, array( 'draft', 'processing', 'partial' ), true );
+	}
+
 	/** Deterministic store-credit coupon code for a payout (idempotency: same payout → same code). */
 	public static function store_credit_code( int $payout_id, string $prefix, string $secret ): string {
 		$prefix = strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', $prefix ) );

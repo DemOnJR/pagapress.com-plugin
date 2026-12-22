@@ -283,7 +283,7 @@ final class Portal {
 		$aff['status'] = $status;
 		if ( 'active' === $status ) {
 			if ( $this->s->opt( 'auto_coupon', false ) && ! $this->s->coupons_for( $affiliate_id ) ) {
-				$this->s->link_coupon( $affiliate_id, strtoupper( (string) $aff['slug'] ), true );
+				$this->s->create_auto_coupon( $affiliate_id, (string) $aff['slug'] );
 			}
 			$this->s->emails()->approved( $aff );
 		} elseif ( 'rejected' === $status ) {

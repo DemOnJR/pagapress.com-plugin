@@ -89,6 +89,62 @@ final class RefundMath {
 	}
 
 	/**
+	 * Undo a void: what the commission is worth again, keeping real refunds taken back.
+	 * The refunded part is spread over the lines by commission, because a void overwrites the per-line split.
+	 *
+	 * @param array[] $lines    Lines as in reversal(), plus 'id'.
+	 * @param float   $refunded Commission taken back by real refunds (positive).
+	 * @return array{amount: float, reversed: array<int,float>} reversed: line id => new reversed amount.
+	 */
+	public static function restore( array $lines, float $refunded, int $decimals = 2 ): array {
+		$total = 0.0;
+		foreach ( $lines as $line ) {
+			$total += max( 0.0, (float) $line['commission'] );
+		}
+		$left     = min( $total, max( 0.0, $refunded ) );
+		$amount   = round( $total - $left, $decimals );
+		$rest     = $total;
+		$reversed = array();
+		foreach ( $lines as $line ) {
+			$commission                      = max( 0.0, (float) $line['commission'] );
+			$share                           = $rest > 0 ? min( $commission, round( $left * $commission / $rest, $decimals ) ) : 0.0;
+			$reversed[ (int) $line['id'] ] = $share;
+			$left                           -= $share;
+			$rest                           -= $commission;
+		}
+		return array(
+			'amount'   => $amount,
+			'reversed' => $reversed,
+		);
+	}
+
+	/**
+	 * Is this commission void only because its order failed or was cancelled (so a later payment brings it back)?
+	 *
+	 * @param array[] $adjustments Adjustments of the referral, oldest first.
+	 */
+	public static function voided_by_order( array $adjustments ): bool {
+		$last = '';
+		foreach ( $adjustments as $a ) {
+			if ( in_array( $a['type'] ?? '', array( 'void', 'restore' ), true ) ) {
+				$last = $a['type'];
+			}
+		}
+		return 'void' === $last;
+	}
+
+	/** Commission taken back by real WooCommerce refunds (positive). */
+	public static function refunded( array $adjustments ): float {
+		$sum = 0.0;
+		foreach ( $adjustments as $a ) {
+			if ( ! empty( $a['wc_refund_id'] ) ) {
+				$sum += abs( (float) $a['amount'] );
+			}
+		}
+		return $sum;
+	}
+
+	/**
 	 * Net commission amount: original + adjustments (adjustments are negative for reversals), never below 0
 	 * for the referral itself (clawbacks of paid commissions live in the balance, not on the referral).
 	 */

@@ -21,6 +21,9 @@ defined( 'ABSPATH' ) || exit;
 
 final class Module extends AbstractModule {
 
+	/** User meta: the email whose earlier guest orders may be linked once its owner proves they can read it. */
+	const UNPROVEN_EMAIL_META = '_pagapress_link_orders_email';
+
 	const META_STATE   = '_pagapress_upsell_offer';
 	const META_SESSION = '_pagapress_upsell_session';
 
@@ -316,6 +319,7 @@ final class Module extends AbstractModule {
 		Ajax::front( 'upsell_dismiss', array( $this, 'ajax_dismiss' ) );
 		Ajax::front( 'upsell_reorder', array( $this, 'ajax_reorder' ) );
 		Ajax::front( 'upsell_account', array( $this, 'ajax_account' ) );
+		add_action( 'password_reset', array( $this, 'link_past_orders' ) );
 	}
 
 	public function admin_boot(): void {
@@ -850,13 +854,11 @@ final class Module extends AbstractModule {
 			return;
 		}
 
-		// Link this and earlier guest orders with the same email (WooCommerce helper).
-		wc_update_new_customer_past_orders( $user_id );
-		$order = wc_get_order( $order->get_id() );
-		if ( $order && ! $order->get_customer_id() ) {
-			$order->set_customer_id( $user_id );
-			$order->save();
-		}
+		// Only this order is linked now. Anyone can type someone else's email at checkout, so earlier guest orders
+		// with it stay hidden until the owner sets a password through the emailed link (see link_past_orders()).
+		$order->set_customer_id( $user_id );
+		$order->save();
+		update_user_meta( $user_id, self::UNPROVEN_EMAIL_META, strtolower( $email ) );
 
 		$customer = new \WC_Customer( $user_id );
 		foreach ( array( 'billing', 'shipping' ) as $type ) {
@@ -880,6 +882,25 @@ final class Module extends AbstractModule {
 			),
 			$order->get_checkout_order_received_url()
 		);
+	}
+
+	/**
+	 * A password set through an emailed reset link proves the customer owns the address: link its earlier guest orders.
+	 *
+	 * @param \WP_User $user User.
+	 */
+	public function link_past_orders( $user ): void {
+		if ( ! is_object( $user ) || empty( $user->ID ) ) {
+			return;
+		}
+		$email = (string) get_user_meta( $user->ID, self::UNPROVEN_EMAIL_META, true );
+		if ( '' === $email ) {
+			return;
+		}
+		delete_user_meta( $user->ID, self::UNPROVEN_EMAIL_META );
+		if ( strtolower( (string) $user->user_email ) === $email && function_exists( 'wc_update_new_customer_past_orders' ) ) {
+			wc_update_new_customer_past_orders( $user->ID );
+		}
 	}
 
 	/* ------------------------------------------------------------------ revenue attribution */

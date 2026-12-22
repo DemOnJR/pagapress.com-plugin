@@ -58,7 +58,7 @@ class Module extends AbstractModule {
 			'coupon'            => 'default',
 			'inline_validation' => true,
 			'express_heading'   => __( 'Express checkout', 'paga' ),
-			'trust_badges'      => array( 'secure', 'returns' ),
+			'trust_badges'      => array( 'secure' ),
 			'guarantee_html'    => '',
 		);
 	}

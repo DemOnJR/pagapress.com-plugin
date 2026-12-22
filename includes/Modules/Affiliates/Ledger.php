@@ -257,6 +257,9 @@ final class Ledger {
 			return;
 		}
 		$ref = $this->s->repo()->referral_by_order( (int) $order->get_id(), true );
+		if ( ! $ref ) {
+			$ref = $this->revive( $order );
+		}
 		if ( ! $ref || ! empty( $ref['hold_until'] ) || ! in_array( $ref['status'], array( ReferralStatus::PENDING, ReferralStatus::FLAGGED ), true ) ) {
 			return;
 		}
@@ -270,6 +273,94 @@ final class Ledger {
 		$days  = (int) apply_filters( 'pagapress_affiliates_hold_days', $days, $ref, $order );
 		$until = ReferralStatus::hold_until( $paid, $days );
 		$this->s->repo()->update_referral( (int) $ref['id'], array( 'hold_until' => gmdate( 'Y-m-d H:i:s', $until ) ) );
+	}
+
+	/**
+	 * A failed or cancelled order that is paid after all gets its commission back (pending, or flagged when it had
+	 * flags), with a new hold period. Commissions voided by a refund, a reassignment or an admin stay void.
+	 */
+	private function revive( \WC_Order $order ): ?array {
+		$repo = $this->s->repo();
+		if ( ! $order->is_paid() ) {
+			return null;
+		}
+		foreach ( $repo->void_referrals( (int) $order->get_id() ) as $ref ) {
+			$adjustments = $repo->adjustments_for( (int) $ref['id'] );
+			if ( ! RefundMath::voided_by_order( $adjustments ) ) {
+				continue;
+			}
+			$refunded = RefundMath::refunded( $adjustments );
+			$lines    = $this->math_lines( (int) $ref['id'] );
+			$extra    = array( 'hold_until' => null );
+			if ( $refunded <= 0 && ! $this->lines_match( $order, $lines ) ) {
+				// The checkout rebuilt the order when the customer tried again: work it out from the new items.
+				$aff = $repo->affiliate( (int) $ref['affiliate_id'] );
+				if ( ! $aff ) {
+					continue;
+				}
+				$calc   = $this->calculate( $order, $aff, 'renewal' === $ref['medium'] );
+				$amount = (float) $calc['amount'];
+				$extra += array(
+					'base_amount'     => $calc['base'],
+					'original_amount' => $amount,
+					'order_total'     => (float) $order->get_total(),
+					'rule_snapshot'   => wp_json_encode( $calc['lines'] ),
+				);
+			} else {
+				$calc   = null;
+				$back   = RefundMath::restore( $lines, $refunded, $this->s->decimals() );
+				$amount = $back['amount'];
+			}
+			if ( $amount <= 0 ) {
+				continue;
+			}
+			$to = '' !== trim( (string) $ref['flags'] ) ? ReferralStatus::FLAGGED : ReferralStatus::PENDING;
+			if ( ! $repo->cas_status( (int) $ref['id'], ReferralStatus::VOID, $to, $extra + array( 'amount' => $amount ) ) ) {
+				return null; // A parallel hook did it.
+			}
+			if ( $calc ) {
+				$repo->replace_lines( (int) $ref['id'], $calc['lines'] );
+			} else {
+				$this->set_reversals( $back['reversed'] );
+			}
+			$this->log_restore( $ref, $amount, __( 'Order paid after all', 'paga' ) );
+			$order->add_order_note( __( 'The order was paid after all: its affiliate commission is active again.', 'paga' ) );
+			do_action( 'pagapress_affiliates_referral_status_changed', (int) $ref['id'], ReferralStatus::VOID, $to, ReferralStatus::ACTOR_SYSTEM );
+			return $repo->referral( (int) $ref['id'] );
+		}
+		return null;
+	}
+
+	/** Do the stored commission lines still point at product or shipping lines of the order? */
+	private function lines_match( \WC_Order $order, array $lines ): bool {
+		$items = $order->get_items( array( 'line_item', 'shipping' ) );
+		foreach ( $lines as $l ) {
+			if ( ! isset( $items[ $l['item_id'] ] ) ) {
+				return false;
+			}
+		}
+		return (bool) $lines;
+	}
+
+	/** @param array<int,float> $reversed Line id => reversed amount. */
+	private function set_reversals( array $reversed ): void {
+		foreach ( $reversed as $line_id => $amount ) {
+			$this->s->repo()->set_line_reversal( (int) $line_id, (float) $amount );
+		}
+	}
+
+	private function log_restore( array $ref, float $amount, string $note ): void {
+		$this->s->repo()->insert_adjustment(
+			array(
+				'referral_id'  => (int) $ref['id'],
+				'affiliate_id' => (int) $ref['affiliate_id'],
+				'type'         => 'restore',
+				'amount'       => $amount,
+				'currency'     => (string) $ref['currency'],
+				'wc_refund_id' => null,
+				'note'         => substr( $note, 0, 255 ),
+			)
+		);
 	}
 
 	/** Paid order statuses (an order that went back to on-hold/pending is not approved). */
@@ -323,8 +414,18 @@ final class Ledger {
 		if ( ReferralStatus::PENDING === $to && ReferralStatus::FLAGGED === $ref['status'] ) {
 			$extra['flags'] = ''; // Unflag = reviewed; the hold period still applies.
 		}
+		$back = null;
+		if ( ReferralStatus::PENDING === $to && ReferralStatus::VOID === $ref['status'] && (float) $ref['amount'] <= 0 ) {
+			// Voiding set the commission to 0: give back what real refunds did not take.
+			$back            = RefundMath::restore( $this->math_lines( $referral_id ), RefundMath::refunded( $this->s->repo()->adjustments_for( $referral_id ) ), $this->s->decimals() );
+			$extra['amount'] = $back['amount'];
+		}
 		if ( ! $this->s->repo()->cas_status( $referral_id, $ref['status'], $to, $extra ) ) {
 			return false;
+		}
+		if ( $back ) {
+			$this->set_reversals( $back['reversed'] );
+			$this->log_restore( $ref, $back['amount'], __( 'Restored by an admin', 'paga' ) );
 		}
 		do_action( 'pagapress_affiliates_referral_status_changed', $referral_id, $ref['status'], $to, $actor );
 		if ( ReferralStatus::APPROVED === $to ) {
@@ -438,10 +539,11 @@ final class Ledger {
 			$this->claw_back_remaining( $ref, sprintf( /* translators: %s: status */ __( 'Order %s', 'paga' ), (string) $to ) );
 			return;
 		}
-		$this->void_referral( $ref, sprintf( /* translators: %s: status */ __( 'Order %s', 'paga' ), (string) $to ), ReferralStatus::ACTOR_SYSTEM );
+		$this->void_referral( $ref, sprintf( /* translators: %s: status */ __( 'Order %s', 'paga' ), (string) $to ), ReferralStatus::ACTOR_SYSTEM, 'refunded' === $to ? 'refund' : 'void' );
 	}
 
-	private function void_referral( array $ref, string $note, string $actor ): void {
+	/** @param string $type Adjustment type: 'void' (order failed or cancelled: can come back) or 'refund'. */
+	private function void_referral( array $ref, string $note, string $actor, string $type = 'refund' ): void {
 		$repo  = $this->s->repo();
 		$lines = $this->math_lines( (int) $ref['id'] );
 		$left  = RefundMath::reversal( $lines, array( 'remaining' => 0 ), $this->s->decimals() );
@@ -453,7 +555,7 @@ final class Ledger {
 				array(
 					'referral_id'  => (int) $ref['id'],
 					'affiliate_id' => (int) $ref['affiliate_id'],
-					'type'         => 'refund',
+					'type'         => $type,
 					'amount'       => -1 * (float) $left['total'],
 					'currency'     => (string) $ref['currency'],
 					'wc_refund_id' => null,
