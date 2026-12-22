@@ -1,21 +1,21 @@
-# Thank-you page & upsells (`upsells`)
+# Thank-you page & after-purchase offer (`upsells`)
 
 Adds to the WooCommerce thank-you page **through hooks only** (`woocommerce_before_thankyou`, `woocommerce_thankyou`). The thank-you template is never replaced; every standard hook keeps firing. Works the same on the classic template and the block "Order confirmation" template (block support: full).
 
 ## For merchants
 
-**Paga → Offers → Settings**, section *Thank-you page & upsells*, each toggleable:
+**Paga → Offers → Settings** has three sections: *Thank-you page*, *After-purchase offer* and *Coupon for the next order*, with a status line on top. Parts of the thank-you page, each switched on or off:
 
 | Feature | Where | Notes |
 |---|---|---|
 | Order status timeline | `woocommerce_thankyou` @5 | Placed → Processing → Shipped → Delivered (orders without shippable items: Placed → Processing → Completed). Hidden for failed/cancelled/refunded. |
-| "What happens next" | `woocommerce_thankyou` @5 | Free HTML. |
+| "What happens next" | `woocommerce_thankyou` @5 | Free HTML. Not shown for failed, cancelled or refunded orders. |
 | Customer note echo | `woocommerce_thankyou` @5 | Shows the note the customer typed at checkout. |
 | Buy again | `woocommerce_thankyou` @30 | Re-adds the order's items (with variations, through Woo's `woocommerce_order_again_cart_item_data` filter) to the cart and opens the cart. |
 | Guest account prompt | `woocommerce_thankyou` @30 | Only for guest orders when guest checkout is allowed, no account exists for the email, and it is the same browser session that placed the order. Uses `wc_create_new_customer()`, links this order, copies addresses and logs the customer in. Earlier guest orders with the same email are linked (`wc_update_new_customer_past_orders()`) only after the customer sets a password through an emailed link, because the email typed at checkout is not verified. Respects "generate password" and "generate username" settings. |
-| Post-purchase offer | `woocommerce_before_thankyou` @20 | See below. |
+| After-purchase offer | `woocommerce_before_thankyou` @20; for on-hold orders `woocommerce_thankyou` @20 | On top for paid orders. An order still waiting for money (bank transfer, cheque) gets it below the order details, so payment instructions come first. |
 
-### Post-purchase offers
+### After-purchase offers
 
 Manage them in **Paga → Offers → After-purchase offers** (`pagapress-upsells`, CPT `pagapress_upsell`). Fields: offered product (simple product or a fully specified variation), discount (% off / amount off / fixed price), headline, description, priority (highest wins), and conditions — all filled-in conditions must match:
 
@@ -37,7 +37,7 @@ All forms work without JavaScript (plain POST to `wc-ajax=pagapress_upsell_*`, t
 
 ### Next-order coupon
 
-**Paga → Offers → Settings → Next-order coupon** (off by default): discount type (percentage / fixed cart / free shipping) and amount, validity in days (expires at the end of that UTC day; 0 = never), minimum spend on the next order, minimum total of the current order to qualify, exclude sale items, individual use, the order statuses that issue it (default Processing + Completed; on-hold and custom statuses are offered; cancelled/failed/refunded/pending can never issue), "no new coupon for orders that used a next-order coupon", show on the thank-you page, include in the customer "Processing order" and "Completed order" emails (HTML and plain), and a code prefix (`THANKS-7KQ2M9XP`).
+**Paga → Offers → Settings → Coupon for the next order** (off by default; discount and amount first, the rest under *More coupon options*): discount type (percentage / fixed cart / free shipping) and amount, validity in days (expires at the end of that UTC day; 0 = never), minimum spend on the next order, minimum total of the current order to qualify, exclude sale items, individual use, the order statuses that issue it (default Processing + Completed; on-hold and custom statuses are offered; cancelled/failed/refunded/pending can never issue), "no new coupon for orders that used a next-order coupon", show on the thank-you page, include in the customer "Processing order" and "Completed order" emails (HTML and plain), and a code prefix (`THANKS-7KQ2M9XP`).
 
 - Issued **exactly once per order** (order meta `_pagapress_next_coupon`, plus a short DB lock against concurrent requests) on `woocommerce_order_status_{status}` @5, so the coupon exists before WooCommerce sends the status email in the same request. The email hook also issues it if it is missing.
 - Single use (`usage_limit` and `usage_limit_per_user` = 1), restricted to the billing email. Coupon meta `_pagapress_next_coupon_order` = source order.
@@ -48,7 +48,7 @@ All forms work without JavaScript (plain POST to `wc-ajax=pagapress_upsell_*`, t
 
 ### Rule-based thank-you content
 
-**Paga → Offers → Thank-you content** tab: a repeater of content blocks. Each block has an internal name, enabled, heading, HTML, position (*before* or *after* the order details), priority, and conditions: order contains product(s), category (child categories count), order total ≥, paid with, shipped with. For "shipped with", a method type such as `flat_rate` matches every zone and `flat_rate:3` matches one instance. **Every** matching block is shown, highest priority first. Merge tags: `{order_number}`, `{first_name}`, `{email}`, `{account_url}`, `{downloads_url}`. Blocks are not shown for failed, cancelled or refunded orders. Stored as JSON in the non-autoloaded option `pagapress_upsells_content_blocks`. Hooks: `woocommerce_thankyou` @7 (before; Woo prints the order details @10) and @25 (after). On the block "Order confirmation" template both positions land in the *Additional information* block, because that is where `woocommerce_thankyou` output goes.
+**Paga → Offers → Thank-you content** tab: a repeater of content blocks. Each block has an internal name, enabled, heading, HTML, position (*before* or *after* the order details), priority, and conditions: order contains product(s), category (child categories count), order total ≥, paid with, shipped with. For "shipped with", a method type such as `flat_rate` matches every zone and `flat_rate:3` matches one instance. **Every** matching block is shown, highest priority first. Merge tags: `{order_number}`, `{first_name}`, `{email}`, `{account_url}`, `{downloads_url}`. Blocks are not shown for failed, cancelled or refunded orders. **Save and preview with my latest order** saves, then shows inside the admin screen which blocks match the latest processing, completed or on-hold order, with names and email shortened; the real thank-you page is not opened, so nothing is tracked twice. Stored as JSON in the non-autoloaded option `pagapress_upsells_content_blocks`. Hooks: `woocommerce_thankyou` @7 (before; Woo prints the order details @10) and @25 (after). On the block "Order confirmation" template both positions land in the *Additional information* block, because that is where `woocommerce_thankyou` output goes.
 
 ## For developers
 

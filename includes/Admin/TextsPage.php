@@ -20,7 +20,7 @@ final class TextsPage {
 			'sidecart' => array( __( 'Side cart', 'paga' ), false ),
 			'checkout' => array( __( 'Checkout', 'paga' ), true ),
 			'delivery' => array( __( 'Delivery & pickup', 'paga' ), false ),
-			'upsells'  => array( __( 'Offer after the purchase', 'paga' ), false ),
+			'upsells'  => array( __( 'After-purchase offer', 'paga' ), false ),
 		);
 	}
 

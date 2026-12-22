@@ -7,9 +7,14 @@
 
 namespace PagaPress\Modules\Upsells;
 
+use PagaPress\Multilingual;
+
 defined( 'ABSPATH' ) || exit;
 
 final class Offers {
+
+	/** What shoppers read of an offer. */
+	const TEXTS = array( 'headline', 'copy' );
 
 	const CPT       = 'pagapress_upsell';
 	const CACHE_KEY = 'pagapress_upsell_offers';
@@ -27,11 +32,11 @@ final class Offers {
 			self::CPT,
 			array(
 				'labels'          => array(
-					'name'          => __( 'Post-purchase offers', 'paga' ),
-					'singular_name' => __( 'Post-purchase offer', 'paga' ),
-					'add_new_item'  => __( 'Add post-purchase offer', 'paga' ),
-					'edit_item'     => __( 'Edit post-purchase offer', 'paga' ),
-					'new_item'      => __( 'New post-purchase offer', 'paga' ),
+					'name'          => __( 'After-purchase offers', 'paga' ),
+					'singular_name' => __( 'After-purchase offer', 'paga' ),
+					'add_new_item'  => __( 'Add after-purchase offer', 'paga' ),
+					'edit_item'     => __( 'Edit after-purchase offer', 'paga' ),
+					'new_item'      => __( 'New after-purchase offer', 'paga' ),
 					'search_items'  => __( 'Search offers', 'paga' ),
 					'not_found'     => __( 'No offers found.', 'paga' ),
 				),
@@ -98,6 +103,30 @@ final class Offers {
 		}
 		wp_cache_set( self::CACHE_KEY, $offers, 'pagapress', HOUR_IN_SECONDS );
 		return $offers;
+	}
+
+	/** The name a text of an offer has in WPML and Polylang. Translations hang on it: never change it. */
+	private static function text_name( int $id, string $key ): string {
+		return 'offer_' . $id . '_' . $key;
+	}
+
+	/** The words of every published offer: name => text. */
+	public static function texts(): array {
+		$texts = array();
+		foreach ( self::published() as $offer ) {
+			foreach ( self::TEXTS as $key ) {
+				$texts[ self::text_name( (int) $offer['id'], $key ) ] = (string) $offer[ $key ];
+			}
+		}
+		return $texts;
+	}
+
+	/** The offer with its words in the language of the page. */
+	public static function translated( array $offer ): array {
+		foreach ( self::TEXTS as $key ) {
+			$offer[ $key ] = Multilingual::translate( self::text_name( (int) ( $offer['id'] ?? 0 ), $key ), (string) ( $offer[ $key ] ?? '' ) );
+		}
+		return $offer;
 	}
 
 	public static function flush(): void {

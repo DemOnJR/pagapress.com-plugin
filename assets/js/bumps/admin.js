@@ -22,12 +22,18 @@
 
 	function options(select, map, selected, multiple) {
 		var sel = (Array.isArray(selected) ? selected : [selected]).map(String);
+		// Before the options go in: a select that is still single picks its first option by itself.
+		if (multiple) { select.multiple = true; }
 		Object.keys(map || {}).forEach(function (key) {
 			var o = el('option', { value: key, text: map[key] });
 			if (sel.indexOf(String(key)) !== -1) { o.selected = true; }
 			select.appendChild(o);
 		});
-		if (multiple) { select.multiple = true; select.size = Math.min(6, Object.keys(map || {}).length || 1); }
+		if (multiple) {
+			// WooCommerce's search box over the list, so a name can be typed instead of scrolled to.
+			select.className = 'wc-enhanced-select';
+			select.style.width = '100%';
+		}
 		return select;
 	}
 
@@ -41,7 +47,7 @@
 			case 'bool':
 				return options(el('select', { id: id }), { '1': t.yes, '0': t.no }, value === false || value === '0' ? '0' : '1');
 			case 'categories':
-				return options(el('select', { id: id }), cfg.categories, value || [], true);
+				return options(el('select', { id: id }), cfg.categories, (value || []), true);
 			case 'roles':
 				return options(el('select', { id: id }), cfg.roles, value || [], true);
 			case 'countries':
@@ -53,6 +59,10 @@
 			default: // products
 				return productPicker(value || [], id);
 		}
+	}
+
+	function enhance() {
+		if (window.jQuery) { window.jQuery(document.body).trigger('wc-enhanced-select-init'); }
 	}
 
 	/** Chosen products as removable chips plus a search box (WooCommerce's own product search). */
@@ -169,7 +179,7 @@
 				valueWrap.appendChild(control);
 			}
 			renderValue(cond.value);
-			typeSel.addEventListener('change', function () { renderValue(undefined); sync(); });
+			typeSel.addEventListener('change', function () { renderValue(undefined); enhance(); sync(); });
 			var remove = el('button', { type: 'button', className: 'button-link pagapress-rule-remove', text: t.remove });
 			remove.addEventListener('click', function () {
 				var group = wrap.closest('.pagapress-rule-group');
@@ -189,7 +199,7 @@
 				list.appendChild(condRow(c));
 			});
 			var add = el('button', { type: 'button', className: 'button', text: t.addCondition });
-			add.addEventListener('click', function () { list.appendChild(condRow({ type: 'subtotal_gte' })); refreshLabels(); sync(); });
+			add.addEventListener('click', function () { list.appendChild(condRow({ type: 'subtotal_gte' })); refreshLabels(); enhance(); sync(); });
 			var box = el('fieldset', { className: 'pagapress-rule-group' }, [el('legend', { text: t.group }), list, add]);
 			return box;
 		}
@@ -206,7 +216,7 @@
 		var groupsWrap = el('div', { className: 'pagapress-rule-groups' });
 		var empty = el('p', { className: 'description', text: t.empty });
 		var addGroup = el('button', { type: 'button', className: 'button button-secondary', text: t.addGroup });
-		addGroup.addEventListener('click', function () { groupsWrap.appendChild(groupBox({})); refreshLabels(); sync(); });
+		addGroup.addEventListener('click', function () { groupsWrap.appendChild(groupBox({})); refreshLabels(); enhance(); sync(); });
 
 		groups.forEach(function (g) { groupsWrap.appendChild(groupBox(g)); });
 		root.appendChild(empty);
@@ -214,7 +224,10 @@
 		root.appendChild(addGroup);
 		root.addEventListener('change', sync);
 		root.addEventListener('input', sync);
+		// The search boxes report changes through jQuery only.
+		if (window.jQuery) { window.jQuery(root).on('change', sync); }
 		refreshLabels();
+		enhance();
 
 		var form = root.closest('form');
 		if (form) { form.addEventListener('submit', sync); }
@@ -230,6 +243,8 @@
 				var att = frame.state().get('selection').first().toJSON();
 				var input = document.getElementById(btn.getAttribute('data-target'));
 				if (input) { input.value = att.id; input.dispatchEvent(new window.Event('input', { bubbles: true })); }
+				var clear = document.querySelector('.pagapress-bump-media-clear');
+				if (clear) { clear.hidden = false; }
 				var preview = document.querySelector('.pagapress-bump-image-preview');
 				if (preview && att.sizes) {
 					var size = att.sizes.thumbnail || att.sizes.full;
@@ -238,6 +253,17 @@
 				}
 			});
 			frame.open();
+		});
+		document.addEventListener('click', function (e) {
+			var clear = e.target.closest && e.target.closest('.pagapress-bump-media-clear');
+			if (!clear) { return; }
+			var input = document.getElementById('pagapress-bump-image');
+			var preview = document.querySelector('.pagapress-bump-image-preview');
+			input.value = '0';
+			if (preview) { preview.innerHTML = ''; }
+			clear.hidden = true;
+			document.getElementById('pagapress-bump-image-choose').focus();
+			input.dispatchEvent(new window.Event('input', { bubbles: true }));
 		});
 		document.addEventListener('click', function (e) {
 			var link = e.target.closest && e.target.closest('.pagapress-confirm');
@@ -326,6 +352,9 @@
 					var f = document.getElementById(id);
 					if (f) { f.value = fields[id]; }
 				});
+				// A template can set something that sits under "More options": show it.
+				var more = form.querySelector('.pagapress-bump-more');
+				if (more && fields['pagapress-bump-incart'] !== 'hide') { more.open = true; }
 				load();
 			});
 		}

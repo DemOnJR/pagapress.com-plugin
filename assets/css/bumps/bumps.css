@@ -27,13 +27,13 @@
 .pagapress-bump__text { font-size: .925em; color: var(--pagapress-muted, #57606a); }
 .pagapress-bump__text p { margin: 0 0 6px; }
 .pagapress-bump .pagapress-bump__price { margin: 4px 0 8px; font-weight: 600; }
-.pagapress-bump__price del { opacity: .7; margin-right: 6px; font-weight: 400; }
+.pagapress-bump__price del { opacity: .7; margin-inline-end: 6px; font-weight: 400; }
 .pagapress-bump__price ins { text-decoration: none; }
 
 .pagapress-bump__control { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .pagapress-bump .pagapress-bump__input[type] { appearance: auto; position: static; width: 22px; min-width: 0; height: 22px; margin: 0; flex: 0 0 auto; accent-color: var(--pagapress-primary, #1f6feb); cursor: pointer; }
 .pagapress-bump .pagapress-bump__input[type]::before, .pagapress-bump .pagapress-bump__input[type]::after { content: none; } /* A theme's own tick. */
-.pagapress-bump__label { font-weight: 600; cursor: pointer; }
+.pagapress-bump .pagapress-bump__label { display: flex; align-items: center; min-height: 44px; margin: 0; font-weight: 600; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
 	.pagapress-bump { transition: none; }

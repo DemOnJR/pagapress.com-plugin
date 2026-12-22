@@ -102,6 +102,15 @@ final class MultilingualTest extends PagaPress_TestCase {
 		$this->assertSame( 'order_pagapress_wrap', $german['key'] );
 	}
 
+	public function test_the_words_of_an_after_purchase_offer_are_translated_but_not_its_name(): void {
+		$this->wpml( array( 'offer_7_headline' => array( 'de' => 'Noch eine Tasse?' ) ), 'de' );
+		$offer = \PagaPress\Modules\Upsells\Offers::translated( array( 'id' => 7, 'title' => 'Mug offer', 'headline' => 'One more mug?', 'copy' => '' ) );
+		$this->assertSame( 'Noch eine Tasse?', $offer['headline'] );
+		$this->assertSame( 'Mug offer', $offer['title'] );
+		$this->assertSame( '', $offer['copy'] );
+		$this->assertSame( 'bump_3_checkbox_label', \PagaPress\Modules\Bumps\BumpConfig::text_name( 3, 'checkbox_label' ) );
+	}
+
 	public function test_a_reminder_is_written_in_the_language_of_its_reader(): void {
 		$this->wpml( array( 'recovery_step_1_subject' => array( 'de' => 'Dein Korb wartet' ), 'setting_recovery_button_text' => array( 'de' => 'Zur Kasse' ) ), 'en' );
 		$emails = ( new ReflectionClass( Emails::class ) )->newInstanceWithoutConstructor();

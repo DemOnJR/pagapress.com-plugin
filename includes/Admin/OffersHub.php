@@ -41,25 +41,25 @@ final class OffersHub {
 
 	/** Bumps and after-purchase offers of the tools that are on, without figures. */
 	private static function items( array $enabled ): array {
-		$items = array();
-		$now   = time();
+		$items  = array();
+		$status = array(
+			''            => __( 'Showing', 'paga' ),
+			'off'         => __( 'Off', 'paga' ),
+			'not_started' => __( 'Scheduled', 'paga' ),
+			'ended'       => __( 'Ended', 'paga' ),
+		);
 		if ( in_array( 'bumps', $enabled, true ) && class_exists( '\PagaPress\Modules\Bumps\Repository' ) ) {
-			$slots = \PagaPress\Modules\Bumps\AdminPage::slot_labels();
-			foreach ( \PagaPress\Modules\Bumps\Repository::all() as $bump ) {
+			$slots   = \PagaPress\Modules\Bumps\AdminPage::slot_labels();
+			$bumps   = \PagaPress\Modules\Bumps\Repository::all();
+			$reasons = \PagaPress\Modules\Bumps\Visibility::all( $bumps );
+			foreach ( $bumps as $bump ) {
 				$c = $bump['config'];
-				if ( ! $c['active'] ) {
-					$status = __( 'Inactive', 'paga' );
-				} elseif ( ! \PagaPress\Modules\Bumps\BumpConfig::in_schedule( $c, $now ) ) {
-					$status = $c['start'] && $now < $c['start'] ? __( 'Scheduled', 'paga' ) : __( 'Ended', 'paga' );
-				} else {
-					$status = __( 'Active', 'paga' );
-				}
 				$items[] = array(
 					'type'   => 'bump',
 					'id'     => (int) $bump['id'],
 					'title'  => $bump['title'] ? $bump['title'] : ( $c['headline'] ? $c['headline'] : __( '(no title)', 'paga' ) ),
 					'where'  => $slots[ $c['slot'] ] ?? $c['slot'],
-					'status' => $status,
+					'status' => $status[ $reasons[ $bump['id'] ] ] ?? __( 'Not showing', 'paga' ),
 					'url'    => add_query_arg( array( 'page' => 'pagapress-bumps', 'tab' => 'bumps', 'action' => 'edit', 'id' => (int) $bump['id'] ), admin_url( 'admin.php' ) ),
 				);
 			}
@@ -73,14 +73,15 @@ final class OffersHub {
 					'no_found_rows'  => true,
 				)
 			);
+			$on = (bool) \PagaPress\Settings::get( 'upsells', 'offers', true );
 			foreach ( $posts as $post ) {
-				$status  = get_post_status_object( $post->post_status );
+				$offer   = \PagaPress\Modules\Upsells\Offers::get( $post->ID );
 				$items[] = array(
 					'type'   => 'upsell',
 					'id'     => (int) $post->ID,
 					'title'  => $post->post_title ? $post->post_title : __( '(no title)', 'paga' ),
 					'where'  => __( 'Thank-you page', 'paga' ),
-					'status' => 'publish' === $post->post_status ? __( 'Active', 'paga' ) : ( $status ? $status->label : $post->post_status ),
+					'status' => 'publish' !== $post->post_status ? $status['off'] : ( $on && $offer && \PagaPress\Modules\Upsells\Module::shoppers_can_get( $offer ) ? $status[''] : __( 'Not showing', 'paga' ) ),
 					'url'    => (string) get_edit_post_link( $post->ID, 'raw' ),
 				);
 			}

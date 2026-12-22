@@ -175,7 +175,6 @@ final class OfferAdmin {
 		do_action( 'pagapress_upsells_offer_saved', $post_id );
 	}
 
-	/** Page `pagapress-upsells`: tabs "Post-purchase offers" and "Thank-you content". */
 	/**
 	 * Range switch and cards (offers, then next-order coupons). Returns per-offer figures for the range, or null
 	 * without Reports.
@@ -240,7 +239,7 @@ final class OfferAdmin {
 			echo '</div>';
 			return;
 		}
-		echo '<p>' . esc_html__( 'One offer is shown on the thank-you page of paid, processing or on-hold orders. Accepting creates a new linked order for the offered product and sends the customer to its payment page: it works with every gateway, and gateways with saved cards make it one click. It is not a charge without confirmation.', 'paga' ) . '</p>';
+		echo '<p>' . esc_html__( 'After paying, the customer sees one offer on the thank-you page. If they accept it, a second order is made and they pay for it: nobody is charged without confirming.', 'paga' ) . '</p>';
 		$by = self::render_stats();
 		$query = new \WP_Query(
 			array(
@@ -260,7 +259,7 @@ final class OfferAdmin {
 			'price'   => '= %s',
 		);
 		$cols = null === $by ? '' : '<th scope="col">' . esc_html__( 'Shown', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Accepted', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Accept rate', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Paid revenue', 'paga' ) . '</th>';
-		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Offer', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Product', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Discount', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Priority', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Status', 'paga' ) . '</th>' . $cols . '</tr></thead><tbody>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped parts.
+		echo '<div style="overflow-x:auto"><table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Offer', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Product', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Discount', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Priority', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Status', 'paga' ) . '</th>' . $cols . '</tr></thead><tbody>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped parts.
 		foreach ( $query->posts as $post ) {
 			$offer   = Offers::get( $post->ID );
 			$product = $offer['product_id'] ? wc_get_product( $offer['product_id'] ) : null;
@@ -280,6 +279,6 @@ final class OfferAdmin {
 			}
 			echo '</tr>';
 		}
-		echo '</tbody></table></div>';
+		echo '</tbody></table></div></div>';
 	}
 }

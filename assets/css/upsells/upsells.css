@@ -6,7 +6,7 @@
 /* Timeline */
 .pagapress-timeline { display: flex; gap: 0; margin: 0; padding: 0; list-style: none; counter-reset: pagapress-step; }
 .pagapress-timeline__step { position: relative; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 4px; font-size: 0.9em; color: var(--pagapress-muted); }
-.pagapress-timeline__step::before { content: ""; position: absolute; top: 13px; left: -50%; width: 100%; height: 2px; background: var(--pagapress-border); z-index: 0; }
+.pagapress-timeline__step::before { content: ""; position: absolute; top: 13px; inset-inline-start: -50%; width: 100%; height: 2px; background: var(--pagapress-border); z-index: 0; }
 .pagapress-timeline__step:first-child::before { display: none; }
 .pagapress-timeline__dot { position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--pagapress-border); background: var(--pagapress-bg); margin-bottom: 6px; box-sizing: border-box; }
 .pagapress-timeline__step.is-done, .pagapress-timeline__step.is-current { color: var(--pagapress-text); }
@@ -16,18 +16,18 @@
 .pagapress-timeline__step.is-current .pagapress-timeline__label { font-weight: 600; }
 @media (max-width: 480px) {
 	.pagapress-timeline { flex-direction: column; gap: 10px; }
-	.pagapress-timeline__step { flex-direction: row; text-align: left; gap: 10px; }
+	.pagapress-timeline__step { flex-direction: row; text-align: start; gap: 10px; }
 	.pagapress-timeline__step::before { display: none; }
 	.pagapress-timeline__dot { margin: 0; flex: 0 0 auto; }
 }
 
 .pagapress-next-steps, .pagapress-customer-note { padding: 14px 16px; border: 1px solid var(--pagapress-border); border-radius: var(--pagapress-radius); background: var(--pagapress-surface); }
-.pagapress-customer-note__text { margin: 0; padding: 0 0 0 12px; border-left: 3px solid var(--pagapress-border); font-style: normal; }
+.pagapress-customer-note__text { margin: 0; padding: 0; padding-inline-start: 12px; border: 0; border-inline-start: 3px solid var(--pagapress-border); font-style: normal; }
 
 /* Account prompt */
 .pagapress-account { padding: 14px 16px; border: 1px solid var(--pagapress-border); border-radius: var(--pagapress-radius); }
 .pagapress-account__field label { display: block; font-weight: 600; margin-bottom: 4px; }
-.pagapress-account__field input { min-height: 44px; width: 100%; max-width: 320px; box-sizing: border-box; }
+.pagapress-account__field input { min-height: 44px; width: 100%; max-width: 320px; box-sizing: border-box; font-size: max(16px, 1em); }
 .pagapress-account__message.is-error { color: var(--pagapress-danger); }
 .pagapress-account__message:not(.is-error):not(:empty) { color: var(--pagapress-success); }
 
@@ -41,12 +41,14 @@
 .pagapress-upsell__headline { margin: 0 0 6px; font-size: 1.25em; }
 .pagapress-upsell__product { margin: 0 0 4px; font-weight: 600; }
 .pagapress-upsell__price { margin: 0 0 8px; font-size: 1.1em; }
-.pagapress-upsell__price del { color: var(--pagapress-muted); margin-right: 6px; }
+.pagapress-upsell__price del { color: var(--pagapress-muted); margin-inline-end: 6px; }
 .pagapress-upsell__price ins { text-decoration: none; font-weight: 700; }
 .pagapress-upsell__shipping, .pagapress-upsell__note { color: var(--pagapress-muted); font-size: 0.9em; }
 .pagapress-upsell__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .pagapress-upsell__actions form { margin: 0; }
 .pagapress-upsell .pagapress-btn:focus-visible, .pagapress-ty .pagapress-btn:focus-visible { outline: none; box-shadow: var(--pagapress-focus); }
+/* 44px buttons, also where a theme makes its own smaller. */
+.pagapress-upsell__actions .pagapress-btn, .pagapress-ty .pagapress-btn { min-height: 44px; }
 @media (max-width: 480px) {
 	.pagapress-upsell__body { flex-direction: column; }
 	.pagapress-upsell__media { flex-basis: auto; max-width: 160px; }

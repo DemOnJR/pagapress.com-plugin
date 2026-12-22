@@ -10,24 +10,29 @@ Each bump has:
 
 | Field | Notes |
 |---|---|
-| Offer product | A simple product or a **specific** variation (all attributes set). Variable, grouped and external products cannot be one-click offers. |
+| Turned on | The switch on top of the editor. |
+| Product | A simple product or a **specific** variation (all attributes set), searched by name. Variable, grouped and external products cannot be one-click offers. |
 | Discount | None, percentage off, fixed amount off, or fixed price. The bump price is never negative and never higher than the product price. |
 | Headline / description / image / checkbox label | Headline defaults to the product name, image to the product (or parent) image. |
-| Position | Before customer details, before payment methods, after "Place order", after order review, or side cart. On the **Checkout block** every checkout position is shown in the order summary area. |
-| Priority | Lower numbers show first. Already-accepted bumps always show first. |
-| Active, start, end | Inactive or out-of-schedule bumps are hidden and removed from carts. Dates use the site time zone. |
-| Offer product in the cart | Hide the offer when it is already in the cart (default), show it either way, or show it only when it is already in the cart ("one more at half price"). For a variation offer, any variation of the same product counts as "in cart". |
+| Place | Above the address form, above the payment methods, below the "Place order" button, below the order summary, or in the side cart. On the **Checkout block** every checkout place is shown in the order summary area. |
+| Order among offers (More options) | Lower numbers show first. Already-accepted bumps always show first. |
+| Start, end (More options) | Bumps that are off or out of schedule are hidden and removed from carts. Dates use the site time zone. |
+| Product already in the cart (More options) | Hide the offer when it is already in the cart (default), show it either way, or show it only when it is already in the cart ("one more at half price"). For a variation offer, any variation of the same product counts as "in cart". |
 | Display rules | Groups are combined with **OR**; conditions inside a group with **AND**. No rules = show to everyone. |
 
-**Templates.** With no bumps yet, the list shows six ready-made bumps (small add-on with 10% off, one more at half price, protection, gift wrapping, priority handling, last-minute deal in the side cart). "Use this template" opens the form with the headline, description, checkbox label, discount and position filled in; you choose the product. The form also has a "Start from a template" menu. Nothing is saved until you press the save button.
+The editor runs in this order: on/off, what you offer, text and picture, where, when (the conditions), and a folded **More options**.
+
+**Why is my offer not showing?** The list has a column **In the shop**, and the editor a status line on top. It says "Showing", "Showing when: ..." with the conditions by name and a "See it on my store" link (it puts a matching product in the cart), or the first reason why not: turned off, safe mode, no product, product deleted, not published, cannot be added with one tick, without price or out of stock, not started or ended, side cart off or set to hide bumps, or too many other offers without conditions before it in the same place. It states what Paga's settings and your products say; it cannot see whether a theme or page builder draws the place. The Overview warns about active bumps with a product that cannot be sold, or placed in a side cart that does not show bumps.
+
+**Templates.** With no bumps yet, the list shows six ready-made bumps (small add-on with 10% off, one more at half price, protection, gift wrapping, priority handling, last-minute deal in the side cart). "Use this template" opens the form with the headline, description, checkbox label, discount and position filled in; you choose the product. A new bump also has a "Start from a template" menu (under More options when editing). Nothing is saved until you press the save button.
 
 **Live preview.** The form shows the bump card as customers get it (same template and styles, and the Paga checkout colours when that module is on). It follows the form as you change it. A note appears under the card when customers would not see the offer as set up: the product cannot be bought, the discount does not lower the price, or the product ends up free.
 
-Product conditions use a product search (by name or SKU) and show the chosen products by name. Rule conditions: cart contains all of / any of products, cart contains a product from category (child categories count for their parents), subtotal at least / at most, item count at least, logged in (or guest), role, billing country in / not in, coupon applied (empty = any coupon). Bump and free-gift lines are ignored when rules are evaluated, so accepting a bump never changes whether it qualifies. Money comparisons include equality (a €50.00 cart matches "at least 50").
+Categories, roles and countries are searched by name too. Product conditions use a product search (by name or SKU) and show the chosen products by name. Rule conditions: cart contains all of / any of products, cart contains a product from category (child categories count for their parents), subtotal at least / at most, item count at least, logged in (or guest), role, billing country in / not in, coupon applied (empty = any coupon). Bump and free-gift lines are ignored when rules are evaluated, so accepting a bump never changes whether it qualifies. Money comparisons include equality (a €50.00 cart matches "at least 50").
 
 When the rules stop matching (for example the customer lowers a quantity or changes country) an accepted bump is removed automatically (setting "auto remove").
 
-Settings (**Paga → Offers → Settings**, shared with after-purchase offers): max bumps per position, line item label (default "Special offer"), lock bump quantity to 1, auto-remove.
+Settings (**Paga → Offers → Settings**, shared with after-purchase offers): most offers in one place, label of an added offer (default "Special offer"), and under More options: only one of each offer, remove offers that no longer apply. A status line says how many offers are on and whether any cannot show.
 
 ## For developers
 
@@ -36,7 +41,7 @@ Settings (**Paga → Offers → Settings**, shared with after-purchase offers): 
 - Order line items get hidden meta `_pagapress_bump_id`; orders get `_pagapress_bumps` = `['ids'=>int[], 'items'=>[['bump_id','product_id','qty','revenue']], 'revenue'=>float]` on `woocommerce_checkout_order_processed` and `woocommerce_store_api_checkout_order_processed` (idempotent).
 - Endpoints: `wc-ajax=pagapress_bump_toggle` (`bump_id`, `add`, `source`, `fragments`), `pagapress_bump_render` (`slot`), `pagapress_bump_view` (`bump_ids`, only used when Analytics is off). Block checkout: `PagaPress.refreshCheckout({action:'bump_toggle', bump_id, add})` → `pagapress_store_api_update`.
 - Events: `bump_view` (client, once per bump per browser session), `bump_accept`, `bump_remove` (server, `reason` = `customer` | `rules`).
-- Pure classes (unit-tested): `RulesEngine`, `Pricing`, `BumpConfig`, `Selector`.
+- Pure classes (unit-tested): `RulesEngine`, `Pricing`, `BumpConfig`, `Selector`, and `Visibility::reason()`, `trigger()`, `conditions()` (the "why not showing" logic; `Visibility::all()` returns a reason code per bump).
 - Editor: `BumpConfig::templates()` / `from_template()`; admin-ajax `pagapress_bump_preview` (nonce `pagapress_bump_preview`, capability `manage_woocommerce`) renders `bumps/bump.php` for the posted form through `AdminPage::preview_data()` and saves nothing.
 - Templates: `bumps/slot.php`, `bumps/bump.php` (override in `yourtheme/pagapress/bumps/`).
 - JS API: `PagaPress.bumps.renderBlockSlot()`, `PagaPress.bumps.observe()`; DOM event `pagapress:bump-toggled` (`detail: {bump_id, add, slot}`), jQuery `pagapress_bump_toggled`.
