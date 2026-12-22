@@ -175,4 +175,34 @@ final class ConflictDetector {
 		}
 		return '';
 	}
+
+	/**
+	 * Result of requesting the checkout twice, each time with a new marker that a fresh page repeats.
+	 *
+	 * @param int    $code    HTTP status of the second response.
+	 * @param array  $headers Its headers.
+	 * @param string $body    Its body.
+	 * @param string $first   Marker sent with the first request.
+	 * @param string $second  Marker sent with the second request.
+	 * @return array{0:string,1:string} Verdict (cached|fresh|redirect|error|unknown) and detail.
+	 */
+	public static function cache_verdict( int $code, array $headers, string $body, string $first, string $second ): array {
+		$hit = self::cache_hit_header( $headers );
+		if ( '' !== $hit ) {
+			return array( 'cached', $hit );
+		}
+		if ( $code >= 300 && $code < 400 ) {
+			$headers = array_change_key_case( $headers, CASE_LOWER );
+			$to      = $headers['location'] ?? '';
+			return array( 'redirect', (string) ( is_array( $to ) ? end( $to ) : $to ) );
+		}
+		if ( 200 !== $code ) {
+			return array( 'error', 'HTTP ' . $code );
+		}
+		if ( false !== strpos( $body, $second ) ) {
+			return array( 'fresh', '' );
+		}
+		// The marker of the first request, or of an earlier test.
+		return false !== strpos( $body, $first ) || false !== strpos( $body, 'paga-cache-test' ) ? array( 'cached', '' ) : array( 'unknown', '' );
+	}
 }

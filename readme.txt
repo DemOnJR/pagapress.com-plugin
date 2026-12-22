@@ -5,7 +5,7 @@ Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -116,6 +116,11 @@ Off by default. If you switch on "Push GA4 ecommerce events" in **Analytics**, P
 6. Delivery slots on the Checkout block.
 
 == Changelog ==
+
+= 1.5.1 =
+* Address autocomplete: choosing a new address clears the apartment of the previous one. An apartment typed for the new address is kept.
+* Diagnostics: the checkout cache test now opens the checkout itself instead of the cart page, and also finds caches that send no cache headers.
+* Safe mode can always be turned off: its notice, with a "Turn off safe mode" link, also shows when the Diagnostics module is off.
 
 = 1.5.0 =
 * New: item price promotions without conditions, such as a store-wide sale, now show on shop and product pages. Turn this off in Settings, Promotions.

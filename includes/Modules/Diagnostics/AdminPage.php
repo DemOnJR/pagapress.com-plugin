@@ -101,32 +101,51 @@ final class AdminPage {
 			$result = self::cache_test();
 			echo '<div class="notice inline ' . esc_attr( $result['ok'] ? 'notice-success' : 'notice-error' ) . '"><p>' . esc_html( $result['message'] ) . '</p></div>';
 		}
-		echo '<p><a class="button" href="' . esc_url( $test_url ) . '">' . esc_html__( 'Test checkout caching', 'paga' ) . '</a> <span class="description">' . esc_html__( 'Requests the checkout page twice as a logged-out visitor and looks for cache HIT headers.', 'paga' ) . '</span></p>';
+		echo '<p><a class="button" href="' . esc_url( $test_url ) . '">' . esc_html__( 'Test checkout caching', 'paga' ) . '</a> <span class="description">' . esc_html__( 'Requests the checkout page twice as a logged-out visitor and checks that each answer is new.', 'paga' ) . '</span></p>';
 	}
 
 	/** @return array{ok:bool,message:string} */
 	private static function cache_test(): array {
-		$url  = self::checkout_url(); // Same URL twice, so a page cache can produce a HIT on the second request.
-		$args = array(
-			'timeout'     => 10,
-			'redirection' => 3,
-			'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter, applied as core does for loopback requests.
-			'cookies'     => array(),
-		);
-		wp_remote_get( $url, $args );
-		$response = wp_remote_get( $url, $args );
+		$url      = self::checkout_url(); // Same URL twice, so a page cache can answer the second request.
+		$markers  = array( 'paga' . wp_generate_password( 20, false ), 'paga' . wp_generate_password( 20, false ) );
+		$response = null;
+		foreach ( $markers as $marker ) {
+			set_transient( CacheProbe::TRANSIENT, $marker, MINUTE_IN_SECONDS );
+			$response = wp_remote_get(
+				$url,
+				array(
+					'timeout'     => 10,
+					'redirection' => 0, // Following a redirect would test another page, such as the cart.
+					'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter, applied as core does for loopback requests.
+					'cookies'     => array(),
+					'headers'     => array( CacheProbe::HEADER => $marker ),
+				)
+			);
+		}
+		delete_transient( CacheProbe::TRANSIENT );
 		if ( is_wp_error( $response ) ) {
 			/* translators: %s: error message */
 			return array( 'ok' => false, 'message' => sprintf( __( 'Could not request the checkout page: %s', 'paga' ), $response->get_error_message() ) );
 		}
 		$headers = wp_remote_retrieve_headers( $response );
 		$headers = is_object( $headers ) && method_exists( $headers, 'getAll' ) ? $headers->getAll() : (array) $headers;
-		$hit     = ConflictDetector::cache_hit_header( $headers );
-		if ( $hit ) {
-			/* translators: %s: header */
-			return array( 'ok' => false, 'message' => sprintf( __( 'The checkout (or the page it redirects to) appears to be served from a cache (%s). Exclude cart, checkout and my-account from page caching.', 'paga' ), $hit ) );
+
+		list( $verdict, $detail ) = ConflictDetector::cache_verdict( (int) wp_remote_retrieve_response_code( $response ), $headers, wp_remote_retrieve_body( $response ), $markers[0], $markers[1] );
+		switch ( $verdict ) {
+			case 'fresh':
+				return array( 'ok' => true, 'message' => __( 'The checkout page is not cached: it was built anew for each request.', 'paga' ) );
+			case 'cached':
+				$detail = '' !== $detail ? $detail : __( 'the answer was an earlier copy of the page', 'paga' );
+				/* translators: %s: how the cache was recognised, such as a response header. */
+				return array( 'ok' => false, 'message' => sprintf( __( 'The checkout page is served from a cache (%s). Exclude cart, checkout and my-account from page caching.', 'paga' ), $detail ) );
+			case 'redirect':
+				/* translators: %s: URL */
+				return array( 'ok' => false, 'message' => sprintf( __( 'The checkout could not be tested, because it redirects visitors to %s.', 'paga' ), $detail ) );
+			case 'error':
+				/* translators: %s: HTTP status, such as "HTTP 403". */
+				return array( 'ok' => false, 'message' => sprintf( __( 'The checkout could not be tested, because it answered with %s. A firewall, a password or maintenance mode may be blocking the request.', 'paga' ), $detail ) );
 		}
-		return array( 'ok' => true, 'message' => __( 'No cache HIT headers found on the checkout page.', 'paga' ) );
+		return array( 'ok' => false, 'message' => __( 'Could not tell whether the checkout is cached: the page came back without the test marker. It may come from an older cached copy. Clear your page cache and test again.', 'paga' ) );
 	}
 
 	private static function hooks(): void {
