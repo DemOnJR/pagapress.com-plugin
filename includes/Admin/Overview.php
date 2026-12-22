@@ -110,6 +110,10 @@ final class Overview {
 			$titles[ $id ]  = $module->title();
 		}
 		$alerts = self::core_alerts( $support, $titles, $enabled, \PagaPress\Context::is_block_checkout() );
+		$currency = \PagaPress\Modules\Promotions\CurrencySwitchers::problem();
+		if ( '' !== $currency ) {
+			$alerts[] = array( 'warning', $currency );
+		}
 		$alerts = (array) apply_filters( 'pagapress_overview_alerts', $alerts );
 		if ( ! $alerts ) {
 			return;

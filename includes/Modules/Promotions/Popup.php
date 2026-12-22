@@ -95,11 +95,11 @@ final class Popup {
 		Templates::render(
 			'promotions/popup',
 			array(
-				'title'        => (string) $this->module->get( 'popup_title' ),
-				'text'         => (string) $this->module->get( 'popup_text' ),
-				'button'       => (string) $this->module->get( 'popup_button' ),
+				'title'        => Settings::text( 'promotions', 'popup_title' ),
+				'text'         => Settings::text( 'promotions', 'popup_text' ),
+				'button'       => Settings::text( 'promotions', 'popup_button' ),
 				'consent_mode' => $mode,
-				'consent_text' => 'checkbox' === $mode ? (string) Settings::get( 'recovery', 'checkbox_text' ) : (string) Settings::get( 'recovery', 'consent_text' ),
+				'consent_text' => Settings::text( 'recovery', 'checkbox' === $mode ? 'checkbox_text' : 'consent_text' ),
 			)
 		);
 	}
@@ -127,7 +127,7 @@ final class Popup {
 		if ( ! $this->module->get( 'popup_enabled' ) || ! function_exists( 'WC' ) || ! WC()->session ) {
 			wp_send_json_error( array( 'message' => __( 'This offer is not available.', 'paga' ) ), 400 );
 		}
-		$fake_ok = array( 'message' => (string) $this->module->get( 'popup_success' ), 'code' => '' );
+		$fake_ok = array( 'message' => Settings::text( 'promotions', 'popup_success' ), 'code' => '' );
 
 		$recovery = $this->recovery();
 		$shield   = $recovery && Settings::module_enabled( 'recovery' ) ? $recovery->services()->shield() : new \PagaPress\Modules\Recovery\BotShield( array( 'rate_limit' => 20 ) );
@@ -200,7 +200,7 @@ final class Popup {
 			array(
 				'code'    => wc_strtoupper( $code ),
 				'applied' => $applied,
-				'message' => $applied ? (string) $this->module->get( 'popup_success' ) : __( 'Your code will be applied as soon as you add something to your cart.', 'paga' ),
+				'message' => $applied ? Settings::text( 'promotions', 'popup_success' ) : __( 'Your code will be applied as soon as you add something to your cart.', 'paga' ),
 			)
 		);
 	}

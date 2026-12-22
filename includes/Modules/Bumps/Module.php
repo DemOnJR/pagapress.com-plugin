@@ -839,8 +839,8 @@ class Module extends AbstractModule {
 	 */
 	public function on_track( $event, $props ): void {
 		$id = isset( $props['bump_id'] ) ? absint( $props['bump_id'] ) : 0;
-		if ( ! $id ) {
-			return;
+		if ( ! $id || current_user_can( 'manage_woocommerce' ) ) {
+			return; // Staff trying out their own shop would spoil the figures.
 		}
 		switch ( $event ) {
 			case 'bump_view':

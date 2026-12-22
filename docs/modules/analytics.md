@@ -6,21 +6,23 @@ Honest checkout metrics measured from real orders, stored in your own database. 
 
 **Paga → Reports** (`pagapress-reports`; settings on its *Settings* tab; range 7 / 30 / 90 days, compared with the previous period of the same length):
 
-- KPI cards: checkout views, orders, checkout conversion rate, average order value, order bump revenue, upsell revenue, recovered revenue, abandoned carts.
+- KPI cards: checkout views, orders, checkout conversion rate, average order value, order bump revenue, after-purchase revenue, recovered revenue, abandoned carts.
 - Funnel: checkout viewed → shipping step → payment step → order placed (distinct sessions). Step stages only exist in the multi-step layout.
 - Daily chart (inline SVG, no library) with a "Show data table" fallback.
-- Top order bumps and upsells (views, accepts, accept rate, revenue).
+- Top order bumps and after-purchase offers (views, accepts, accept rate, revenue).
 
 How numbers are measured:
 
 **Only paid orders count**, on the day they were placed. An order counts once its status is paid (processing, completed), or once it has a payment date and is not pending, failed, cancelled, refunded or in the trash. A bank transfer is added when you mark it as paid. Partial refunds are subtracted; fully refunded orders are left out. If a failed order is paid later, it comes back. The same rule applies to bumps, recovered carts, after-purchase offers and discounts.
+
+Visits and clicks of people who can manage the shop (`manage_woocommerce`) are not recorded: views of steps and offers, side cart openings, offer accepts and removals, recovery link clicks, typed emails and affiliate visit events (`EventSanitizer::is_browsing_event()`). Their orders count like anybody's. Every figure on the screen has one line saying what it counts.
 
 | Metric | Source |
 |---|---|
 | Checkout views | `checkout_view`, recorded server-side when a non-empty checkout renders, once per session per day (plus client events, de-duplicated). |
 | Orders / revenue / AOV | `order_placed` on `woocommerce_checkout_order_processed` and `woocommerce_store_api_checkout_order_processed`, once per order; counted only once the order is paid, value = order total minus refunds. |
 | Bump revenue | `bump_revenue` per bump, recorded at order time and counted once the order is paid, from line item meta `_pagapress_bump_id` (line total excl. tax, minus refunds). |
-| Upsell revenue | `upsell_revenue`, when a linked upsell order is paid; minus refunds. |
+| After-purchase revenue | `upsell_revenue`, when a linked upsell order is paid; minus refunds. |
 | Recovered revenue | `cart_recovered` value (Recovery module). |
 | Abandoned carts | `cart_abandoned` count (Recovery module). |
 

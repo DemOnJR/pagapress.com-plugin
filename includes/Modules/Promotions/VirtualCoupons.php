@@ -150,7 +150,7 @@ final class VirtualCoupons {
 		if ( $coupon instanceof \WC_Coupon && Api::is_pagapress_code( $coupon->get_code() ) ) {
 			$entry = $this->entry( $coupon->get_code() );
 			if ( $entry ) {
-				return esc_html( (string) apply_filters( 'pagapress_promotions_coupon_label', $entry['label'], $entry ) );
+				return esc_html( (string) apply_filters( 'pagapress_promotions_coupon_label', Display::label( (int) ( $entry['rule'] ?? 0 ), (string) $entry['label'] ), $entry ) );
 			}
 		}
 		return $label;

@@ -111,7 +111,7 @@ final class PromoLinks {
 				'ok'      => true,
 				'type'    => 'promotion',
 				'code'    => $promo,
-				'message' => (string) $this->module->get( 'link_notice' ),
+				'message' => \PagaPress\Settings::text( 'promotions', 'link_notice' ),
 			);
 		} else {
 			$coupon = wc_format_coupon_code( $raw );

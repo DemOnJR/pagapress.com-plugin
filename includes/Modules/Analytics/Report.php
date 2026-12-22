@@ -44,8 +44,9 @@ final class Report {
 		$top      = Metrics::top_objects( $this->repo->objects( $range['from'], $range['to'] ), (int) apply_filters( 'pagapress_analytics_top_limit', 10 ) );
 
 		foreach ( $top as $i => $row ) {
-			$title             = get_the_title( $row['id'] );
-			$top[ $i ]['name'] = $title ? $title : '#' . $row['id'];
+			$title = get_the_title( $row['id'] );
+			/* translators: %d: number of something that no longer exists */
+			$top[ $i ]['name'] = $title ? $title : sprintf( __( 'Deleted (#%d)', 'paga' ), $row['id'] );
 		}
 
 		$summary = array(

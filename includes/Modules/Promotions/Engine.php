@@ -338,7 +338,7 @@ final class Engine {
 					'type'    => $value >= 100 ? 'free' : 'percent',
 					'value'   => $value,
 					'methods' => $s['methods'],
-					'label'   => $this->label( $rule ),
+					'label'   => RuleSchema::label( $rule ),
 				);
 				$record && $this->apply( $rule, 'applied' );
 			} else {
@@ -362,7 +362,7 @@ final class Engine {
 				'rule'       => (int) $rule['id'],
 				'product_id' => (int) $rule['gift']['product_id'],
 				'qty'        => (int) $rule['gift']['qty'],
-				'label'      => $this->label( $rule ),
+				'label'      => RuleSchema::label( $rule ),
 			);
 			$record && $this->apply( $rule, 'applied' );
 			if ( 'exclusive_phase' === $rule['stack'] ) {
@@ -781,10 +781,6 @@ final class Engine {
 		return 'no_effect';
 	}
 
-	private function label( array $rule ): string {
-		return '' !== (string) ( $rule['label'] ?? '' ) ? (string) $rule['label'] : (string) $rule['name'];
-	}
-
 	private function skip( array $rule, string $reason ): void {
 		$this->trace[ (int) $rule['id'] ] = array(
 			'id'     => (int) $rule['id'],
@@ -862,7 +858,7 @@ final class Engine {
 			$total          = round( array_sum( $l ), $d );
 			$coupons[ $id ] = array(
 				'rule'  => $id,
-				'label' => $this->label( $rule ),
+				'label' => RuleSchema::label( $rule ),
 				'type'  => (string) $rule['type'],
 				'lines' => $l,
 				'total' => $total,
@@ -884,7 +880,7 @@ final class Engine {
 			}
 			$applied[ $id ] = array(
 				'name'   => (string) $rule['name'],
-				'label'  => $this->label( $rule ),
+				'label'  => RuleSchema::label( $rule ),
 				'phase'  => (string) $rule['phase'],
 				'type'   => (string) $rule['type'],
 				'amount' => $entry['amount'],

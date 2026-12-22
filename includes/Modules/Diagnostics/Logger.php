@@ -1,7 +1,7 @@
 <?php
 /**
  * Debug logger for every PagaPress module: writes to the WooCommerce logger (source `pagapress`) only when
- * Diagnostics → "Debug log" is on.
+ * Diagnostics → "Keep a log for support" is on.
  *
  * Usage: \PagaPress\Modules\Diagnostics\Logger::log( 'Recovery email sent', 'info' );
  *

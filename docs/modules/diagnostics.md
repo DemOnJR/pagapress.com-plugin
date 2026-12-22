@@ -4,7 +4,7 @@ Tools to find conflicts fast and to switch Paga off safely. Enabled by default; 
 
 ## For merchants
 
-**Paga → Diagnostics → Settings** (keys read by core, do not rename):
+**Paga → Diagnostics → Settings**: a status line, then "Switch Paga off in the shop (safe mode)", "Let anyone compare with the normal checkout", "Keep a log for support", and, folded under "Deleting Paga", "Also erase everything when the plugin is deleted". Keys (read by core, do not rename):
 
 | Key | Meaning |
 |---|---|
@@ -15,11 +15,12 @@ Tools to find conflicts fast and to switch Paga off safely. Enabled by default; 
 
 **Paga → Diagnostics** (`pagapress-diagnostics`):
 
-- **Bypass**: link that opens the checkout with `?pagapress_bypass=1`. While bypassed, shop managers see a small fixed banner "Paga bypass active — this is stock WooCommerce checkout" with an *Exit bypass* link.
-- **Conflict hints**: data-driven checks for LiteSpeed ESI and JS defer/combine, WP Rocket delay/defer/combine JS, SiteGround Optimizer, Autoptimize, Perfmatters delay JS, Cloudflare (plugin or `CF-Ray` header → Rocket Loader advice), page-cache plugins / `WP_CACHE`, and other checkout-replacement plugins (CheckoutWC, CartFlows, FunnelKit, Fluid Checkout, Flux). Plus a **Test checkout caching** button that requests the checkout twice as a logged-out visitor. It looks for cache HIT headers and checks that the second answer is a new page (a marker sent in the `X-Paga-Cache-Test` header comes back in the page), so it also finds caches that send no headers. The test request sees the checkout itself, not the cart page an empty cart is normally sent to.
-- **Hook inspector**: every callback on `woocommerce_checkout_*`, `woocommerce_before/after_checkout_form`, `woocommerce_review_order_*`, `woocommerce_checkout_fields`, `woocommerce_thankyou`, `woocommerce_before_thankyou`, `woocommerce_payment_complete`, `woocommerce_package_rates`, `woocommerce_cart_calculate_fees`, `woocommerce_before_calculate_totals`, with priority, callback, the plugin/theme it comes from (via Reflection → file path) and file:line. Third-party rows are highlighted. Many plugins register checkout hooks only on the front end, so use **Capture hooks on the checkout page** (opens the checkout with a nonce; the snapshot is stored for 24 h) for the complete picture.
-- **System report** (copy to clipboard): Paga version + modules on/off, WP/WC/PHP/DB versions, HPOS on/off, block or classic checkout/cart, guest checkout, active gateways, active shipping methods per zone, theme, active plugins, past-due Action Scheduler jobs.
-- **Log viewer**: last 200 lines of the `pagapress` log (file or database log handler).
+- **Compare with the normal checkout**: a button that opens the checkout with `?pagapress_bypass=1`. While bypassed, shop managers see a small fixed banner "Paga bypass active — this is stock WooCommerce checkout" with an *Exit bypass* link.
+- **Known conflicts**: data-driven checks for LiteSpeed ESI and JS defer/combine, WP Rocket delay/defer/combine JS, SiteGround Optimizer, Autoptimize, Perfmatters delay JS, Cloudflare (plugin or `CF-Ray` header → Rocket Loader advice), page-cache plugins / `WP_CACHE`, and other checkout-replacement plugins (CheckoutWC, CartFlows, FunnelKit, Fluid Checkout, Flux). Plus a **Test checkout caching** button that requests the checkout twice as a logged-out visitor. It looks for cache HIT headers and checks that the second answer is a new page (a marker sent in the `X-Paga-Cache-Test` header comes back in the page), so it also finds caches that send no headers. The test request sees the checkout itself, not the cart page an empty cart is normally sent to.
+- **Currency switchers**, among the known conflicts: when a known switcher is active and the shop uses an amount somewhere (a promotion, a side cart goal, an order bump, an after-purchase offer or a fee for a delivery time), a warning names those places. Percentages are right in every currency (see `docs/modules/promotions.md`).
+- **Report for support** (copy to clipboard): Paga version + modules on/off, WP/WC/PHP/DB versions, HPOS on/off, block or classic checkout/cart, guest checkout, active gateways, active shipping methods per zone, theme, active plugins, past-due Action Scheduler jobs.
+- **Log**: last 200 lines of the `pagapress` log (file or database log handler).
+- **Hook inspector, for developers** (folded at the end, open for ten minutes after a capture): every callback on `woocommerce_checkout_*`, `woocommerce_before/after_checkout_form`, `woocommerce_review_order_*`, `woocommerce_checkout_fields`, `woocommerce_thankyou`, `woocommerce_before_thankyou`, `woocommerce_payment_complete`, `woocommerce_package_rates`, `woocommerce_cart_calculate_fees`, `woocommerce_before_calculate_totals`, with priority, callback, the plugin/theme it comes from (via Reflection → file path) and file:line. Third-party rows are highlighted. Many plugins register checkout hooks only on the front end, so use **Capture hooks on the checkout page** (opens the checkout with a nonce; the snapshot is stored for 24 h) for the complete picture.
 
 ## For developers
 

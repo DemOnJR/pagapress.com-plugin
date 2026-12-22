@@ -10,6 +10,7 @@ Each module documents every hook it exposes in `docs/modules/<id>.md`:
 | `pagapress_loaded` | action | After all enabled modules booted (`init` priority 0). |
 | `pagapress_is_bypassed` | filter | Force/deny bypass mode (stock Woo checkout). |
 | `pagapress_template_path` / `pagapress_template_vars` | filter | Template resolution / variables. Theme override: `yourtheme/pagapress/<name>.php`. |
+| `pagapress_currency_switchers` | filter | `( string[] $names )` currency switchers found on the site. An empty list means no warning about typed amounts. |
 | `pagapress_translatable_texts` | filter | `( array $texts )` name => text that the owner typed, offered to WPML and Polylang ([texts](modules/texts.md)). |
 | `pagapress_front_data` | filter | The `window.pagapressFront` object. |
 | `pagapress_track` | action | `( $event, $props )` — every tracked event (analytics persists it). |
