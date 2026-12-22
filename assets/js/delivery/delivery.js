@@ -94,7 +94,14 @@
 			if (!res || !res.valid) { return; }
 			var fs = el('fieldset', 'pagapress-delivery__group pagapress-delivery__slots');
 			fs.setAttribute('data-date', res.date);
-			fs.appendChild(el('legend', 'pagapress-delivery__legend', i18n.chooseSlot));
+			var legend = el('legend', 'pagapress-delivery__legend', i18n.chooseSlot);
+			if (data.slotRequired && res.slots.length) {
+				var star = el('abbr', 'required', '*');
+				star.title = i18n.required;
+				legend.appendChild(document.createTextNode(' '));
+				legend.appendChild(star);
+			}
+			fs.appendChild(legend);
 			if (!res.slots.length) {
 				fs.appendChild(el('p', 'pagapress-delivery__empty', sprintf(i18n.noSlots, res.date)));
 			}
@@ -125,12 +132,15 @@
 			K.announce(res.slots.length ? sprintf(i18n.slotsFor, res.slots.length, res.date) : sprintf(i18n.noSlots, res.date));
 		}
 
+		/** The browser's date field lets any day be typed: only the days in its list can be chosen. */
+		function dateAllowed(input) {
+			try { return JSON.parse(input.getAttribute('data-dates') || '[]').indexOf(input.value) !== -1; } catch (e) { return false; }
+		}
+
 		function nativeDate(r, input) {
 			var msg = document.getElementById('pagapress-delivery-date-msg');
-			var allowed = [];
-			try { allowed = JSON.parse(input.getAttribute('data-dates') || '[]'); } catch (e) { allowed = []; }
 			var value = input.value;
-			if (value && allowed.indexOf(value) === -1) {
+			if (value && !dateAllowed(input)) {
 				input.setAttribute('aria-invalid', 'true');
 				if (msg) { msg.textContent = i18n.unavailable; }
 				K.announce(i18n.unavailable, true);
@@ -148,13 +158,22 @@
 				.catch(function (err) { K.announce((err && err.message) || '', true); });
 		}
 
-		/** The first question of the picker that needs an answer and has none. */
+		/** The first question of the picker that needs an answer and has none, or has one that cannot be chosen. */
 		function unanswered(r) {
-			var native = r.querySelector('input[type="date"][aria-required="true"]');
-			if (native && !native.value) { return native.closest('.pagapress-delivery__native') || native; }
+			var native = r.querySelector('input[type="date"][name="pagapress_delivery_date"]');
+			if (native && (native.value ? !dateAllowed(native) : native.getAttribute('aria-required') === 'true')) {
+				return native.closest('.pagapress-delivery__native') || native;
+			}
 			return Array.prototype.filter.call(r.querySelectorAll('fieldset:not([hidden])'), function (fs) {
 				return fs.querySelector('legend .required') && !fs.querySelector('input:checked:not([value=""])');
 			})[0] || null;
+		}
+
+		function missingText(group) {
+			var cls = group.classList;
+			var native = group.querySelector('input[type="date"]');
+			if (native && native.value) { return i18n.unavailable; }
+			return cls.contains('pagapress-delivery__locations') ? i18n.noLocation : (cls.contains('pagapress-delivery__slots') ? i18n.noTime : i18n.noDate);
 		}
 
 		function clearMissing(r) {
@@ -170,20 +189,31 @@
 			var group = unanswered(r);
 			if (!group) { return; }
 			e.preventDefault();
-			var cls = group.classList;
-			var text = cls.contains('pagapress-delivery__locations') ? i18n.noLocation : (cls.contains('pagapress-delivery__slots') ? i18n.noTime : i18n.noDate);
-			var msg = el('p', 'pagapress-delivery__msg pagapress-delivery__missing', text);
-			var legend = group.querySelector('legend');
-			group.insertBefore(msg, legend ? legend.nextSibling : null);
-			K.announce(text, true);
+			var text = missingText(group);
 			var input = group.querySelector('input');
+			var line = group.querySelector('.pagapress-delivery__msg'); // The browser's date field has a line for messages.
+			if (line) {
+				line.textContent = text;
+				group.classList.remove('woocommerce-validated');
+				if (input) { input.setAttribute('aria-invalid', 'true'); }
+			} else {
+				var legend = group.querySelector('legend');
+				group.insertBefore(el('p', 'pagapress-delivery__msg pagapress-delivery__missing', text), legend ? legend.nextSibling : null);
+			}
+			K.announce(text, true);
 			if (input) { input.focus(); }
 		});
 
-		// ...and show what was chosen in the last step.
+		// ...and show in the last step what was chosen, or what is still to choose after a change of shipping method.
 		document.addEventListener('pagapress:recap', function (e) {
 			var r = root();
 			if (!r || r.hidden || !r.closest('[data-pagapress-panel="shipping"]')) { return; }
+			var title = r.querySelector('.pagapress-delivery__title');
+			var group = unanswered(r);
+			if (group) {
+				e.detail.rows.push([title ? title.textContent : '', missingText(group), 'shipping']);
+				return;
+			}
 			var date = r.querySelector('input[type="date"][name="pagapress_delivery_date"], input[name="pagapress_delivery_date"]:checked');
 			if (!date || !date.value) { return; }
 			var slot = r.querySelector('input[name="pagapress_delivery_slot"]:checked:not([value=""]):not(:disabled)');
@@ -193,7 +223,6 @@
 				slot ? slot.closest('label').querySelector('.pagapress-delivery__slot-label') : null
 			].map(function (n) { return n ? n.textContent.trim() : ''; });
 			var long = date.getAttribute('data-long') || new Date(date.value + 'T12:00').toLocaleDateString(document.documentElement.lang || undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-			var title = r.querySelector('.pagapress-delivery__title');
 			e.detail.rows.push([title ? title.textContent : '', [text[0], long, text[1]].filter(Boolean).join(', '), 'shipping']);
 		});
 
@@ -235,7 +264,7 @@
 			});
 			// A capacity error from the server: bring the picker into view for keyboard / SR users.
 			$(document.body).on('checkout_error', function () {
-				var err = document.querySelector('.woocommerce-error [data-id="pagapress-delivery"], .woocommerce-error li[data-id="pagapress-delivery"]');
+				var err = document.querySelector('.woocommerce-NoticeGroup-checkout [data-id="pagapress-delivery"], .woocommerce-error [data-id="pagapress-delivery"]');
 				var r = root();
 				if (err && r) { r.scrollIntoView({ block: 'center' }); }
 			});

@@ -112,7 +112,7 @@ Off by default. If you switch on "Push GA4 ecommerce events" in **Reports**, Pag
 2. Side cart with the rewards bar and recommendations.
 3. Cart recovery: abandoned carts list and the email sequence editor.
 4. Promotions: rule editor with conditions and stacking.
-5. Analytics dashboard: conversion, bump, upsell and recovered revenue.
+5. Reports: conversion, bump, upsell and recovered revenue.
 6. Delivery slots on the Checkout block.
 
 == Changelog ==
@@ -120,10 +120,11 @@ Off by default. If you switch on "Push GA4 ecommerce events" in **Reports**, Pag
 = 1.5.2 =
 * Order bumps: the offer shows again on the Checkout block on computers. Recent WooCommerce versions draw two order summaries, and the offer was placed in the hidden one. It also shows on checkout pages made with an early version of the block.
 * Checkout block: ticking an offer or choosing a delivery date right after typing the address no longer empties the address fields.
-* Themes: the checkout, the side cart and their buttons keep their size and look in many more themes. This fixes squeezed address fields in Astra, double boxes in Astra and Blocksy, a narrow order summary in Twenty Twenty-Three, and "Place order" out of reach with WooCommerce 8.2 and a block theme. Trust badges no longer overlap "Place order".
+* Themes: the checkout, the side cart and their buttons keep their size, colours and look in many more themes. If you coloured Paga's buttons with your own CSS, look at them after this update: write `--pagapress-primary: #000` instead of `background: #000`. This fixes squeezed address fields in Astra, double boxes in Astra and Blocksy, a narrow order summary in Twenty Twenty-Three, and "Place order" out of reach with WooCommerce 8.2 and a block theme. Trust badges no longer overlap "Place order".
 * Phones: the step bar of the multi-step checkout fits, so the page no longer scrolls sideways.
 * Side cart: the Checkout and View cart buttons no longer run past the edge in block themes, and "Buy now" lines up with "Add to cart".
-* Delivery dates in the multi-step checkout: "After the address fields" puts the date picker inside the Shipping step. "Continue" asks for a required date, and the last step shows the chosen one.
+* Delivery dates in the multi-step checkout: "After the address fields" puts the date picker inside the Shipping step. "Continue" asks for a required date and time, and the last step shows what was chosen, or what is still missing after a change of shipping method.
+* Multi-step checkout: in block themes an error after "Place order" takes the shopper to the step with the field, as in other themes.
 * Delivery dates: an order is no longer refused because the shopper never saw a date picker. When a theme or page builder leaves the picker out, the order goes through, is marked, and Delivery & pickup shows a warning. When no date is free at all, the shopper is told so.
 * Checkout fields: email and country are always shown. Fields with display rules are optional on the My Account address forms. A required postcode or state is not asked for in countries without one.
 * Cart recovery: with the opt-in checkbox, an address that fails the spam check is not kept without consent.

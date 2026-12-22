@@ -14,8 +14,8 @@ php -d memory_limit=1G "$(command -v wp)" i18n make-pot . "$NEW" --slug=paga --d
 	--exclude=build,demo,dev,tests,vendor,node_modules,docs \
 	--headers='{"Report-Msgid-Bugs-To":"https://github.com/DemOnJR/pagapress.com-plugin/issues"}' --allow-root >/dev/null
 
-# The dates and versions differ on every run and mean nothing to translators.
-sed -i -e '/^"POT-Creation-Date:/d' -e '/^"X-Generator:/d' -e 's/^\("Project-Id-Version: .*\) [0-9][0-9.]*\\n"$/\1\\n"/' "$NEW"
+# The dates (a new year included) and versions differ from run to run and mean nothing to translators.
+sed -i -e '/^# Copyright (C) /d' -e '/^"POT-Creation-Date:/d' -e '/^"X-Generator:/d' -e 's/^\("Project-Id-Version: .*\) [0-9][0-9.]*\\n"$/\1\\n"/' "$NEW"
 
 if [ "${1:-}" = "--check" ]; then
 	if ! diff -u <(tr -d '\r' < "$OUT") "$NEW"; then

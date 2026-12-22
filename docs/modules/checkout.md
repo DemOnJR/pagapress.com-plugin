@@ -72,6 +72,8 @@ Order meta: `_pagapress_checkout_layout` (`one-page`, `multi-step`, `standard`, 
 
 CSS tokens: `--pagapress-bg, --pagapress-surface, --pagapress-text, --pagapress-muted, --pagapress-border, --pagapress-primary, --pagapress-primary-contrast, --pagapress-link, --pagapress-danger, --pagapress-success, --pagapress-radius, --pagapress-font, --pagapress-shadow, --pagapress-focus` on `body.pagapress-page`. Body classes: `pagapress-page`, `pagapress-skin-{skin}`, `pagapress-layout-{layout}`, `pagapress-shell`, `pagapress-coupon-inline`, `pagapress-inline-validation`.
 
+To colour one button, set the tokens on it: `.pagapress-step-next { --pagapress-primary: #111; --pagapress-primary-contrast: #fff; }`. A plain `background` with a single class does not win: Paga's own button rules are stronger than that, because themes restyle every button on the page.
+
 ### Known limitations
 * Multi-step: payment methods stay inside `#order_review` (in the summary column) because WooCommerce renders them there and we never move gateway DOM; on desktop the payment step therefore shows the recap on the left and payment on the right.
 * Collapsed panels use `display:none`. Gateways that measure their iframe only on load should re-measure when shown (Stripe, PayPal and WooPayments do).

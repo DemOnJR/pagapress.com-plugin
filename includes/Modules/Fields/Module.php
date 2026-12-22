@@ -68,7 +68,7 @@ class Module extends AbstractModule {
 
 	public function fields(): array {
 		return array(
-			array( 'type' => 'heading', 'label' => __( 'Field editor', 'paga' ), 'help' => sprintf( /* translators: %s: link */ __( 'Edit fields on the <a href="%s">Checkout fields</a> screen.', 'paga' ), esc_url( admin_url( 'admin.php?page=pagapress-fields' ) ) ) ),
+			array( 'type' => 'heading', 'label' => __( 'Field editor', 'paga' ), 'help' => sprintf( /* translators: %s: link */ __( 'Add, hide, rename and reorder fields in the <a href="%s">Field editor</a>.', 'paga' ), esc_url( admin_url( 'admin.php?page=pagapress-fields' ) ) ) ),
 			array( 'key' => 'show_admin', 'type' => 'checkbox', 'label' => __( 'Show custom field values on the admin order screen', 'paga' ) ),
 			array( 'key' => 'show_email', 'type' => 'checkbox', 'label' => __( 'Show custom field values in order emails', 'paga' ) ),
 			array( 'key' => 'show_thankyou', 'type' => 'checkbox', 'label' => __( 'Show custom field values on the thank-you / order details page', 'paga' ) ),

@@ -1,4 +1,3 @@
-# Copyright (C) 2026 Paga
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
@@ -3140,6 +3139,9 @@ msgstr ""
 msgid "Please choose a pickup location."
 msgstr ""
 
+msgid "required"
+msgstr ""
+
 msgid "Delivery / pickup slot released."
 msgstr ""
 
@@ -3501,7 +3503,7 @@ msgstr ""
 
 #. translators: %s: link
 #, php-format
-msgid "Edit fields on the <a href=\"%s\">Checkout fields</a> screen."
+msgid "Add, hide, rename and reorder fields in the <a href=\"%s\">Field editor</a>."
 msgstr ""
 
 #. translators: %s: link
@@ -6246,9 +6248,6 @@ msgid "Skip to content"
 msgstr ""
 
 msgid "Checkout progress"
-msgstr ""
-
-msgid "required"
 msgstr ""
 
 #. translators: %s: long date.

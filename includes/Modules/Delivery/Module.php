@@ -1020,13 +1020,14 @@ final class Module extends AbstractModule {
 		Assets::add_front_data(
 			'delivery',
 			array(
-				'mode'   => $block ? 'block' : 'classic',
-				'fields' => array(
+				'mode'         => $block ? 'block' : 'classic',
+				'slotRequired' => ! empty( Service::settings()['slot_required'] ),
+				'fields'       => array(
 					'date'     => self::F_DATE,
 					'slot'     => self::F_SLOT,
 					'location' => self::F_LOCATION,
 				),
-				'i18n'   => array(
+				'i18n'         => array(
 					/* translators: %1$d: number of time slots, %2$s: date. */
 					'slotsFor'   => __( '%1$d time slots available on %2$s.', 'paga' ),
 					/* translators: %s: date. */
@@ -1038,6 +1039,7 @@ final class Module extends AbstractModule {
 					'noDate'     => __( 'Please choose a date.', 'paga' ),
 					'noTime'     => __( 'Please choose a time.', 'paga' ),
 					'noLocation' => __( 'Please choose a pickup location.', 'paga' ),
+					'required'   => __( 'required', 'paga' ),
 				),
 			)
 		);
