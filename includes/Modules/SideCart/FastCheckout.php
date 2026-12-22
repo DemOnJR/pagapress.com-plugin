@@ -200,7 +200,7 @@ final class FastCheckout {
 			'sidecart/buy-now',
 			array(
 				'product' => $product,
-				'label'   => (string) $this->module->option( 'buy_now_label' ),
+				'label'   => \PagaPress\Settings::text( 'sidecart', 'buy_now_label' ),
 				'action'  => FastCheckoutRules::buy_now_url( (string) $product->get_permalink() ),
 				'drawer'  => 'drawer' === $this->mode(),
 			)

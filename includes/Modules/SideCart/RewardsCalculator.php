@@ -3,7 +3,8 @@
  * Pure multi-tier rewards calculator (no WordPress calls).
  *
  * Tier: ['index'=>1..5, 'amount'=>float threshold, 'type'=>free_shipping|percent_discount|fixed_discount|free_gift,
- *        'value'=>float (percent / amount / gift product id), 'label'=>string]
+ *        'value'=>float (percent / amount / gift product id), 'label'=>string, optional 'have'=>float (what this goal
+ *        counts, when that is not the same amount as for the others)]
  *
  * Rules:
  *  - A tier is unlocked when amount >= threshold (with a half-cent tolerance).
@@ -75,13 +76,17 @@ final class RewardsCalculator {
 			if ( 'free_shipping' !== $type && $value <= 0 ) {
 				continue;
 			}
-			$out[] = array(
+			$row = array(
 				'index'  => isset( $t['index'] ) ? (int) $t['index'] : (int) $i + 1,
 				'amount' => round( $amount, 6 ),
 				'type'   => $type,
 				'value'  => $value,
 				'label'  => trim( (string) ( $t['label'] ?? '' ) ),
 			);
+			if ( isset( $t['have'] ) && is_numeric( $t['have'] ) ) {
+				$row['have'] = (float) $t['have']; // This goal counts the cart its own way (a shipping zone's minimum).
+			}
+			$out[] = $row;
 		}
 		usort(
 			$out,
@@ -116,14 +121,17 @@ final class RewardsCalculator {
 		$tiers  = array();
 		$unlock = array();
 		$next   = null;
+		$fill   = $amount;
 		foreach ( $this->tiers as $t ) {
-			$t['unlocked']  = self::reached( $amount, $t['amount'] );
-			$t['remaining'] = $t['unlocked'] ? 0.0 : round( $t['amount'] - $amount, 6 );
+			$have           = $t['have'] ?? $amount;
+			$t['unlocked']  = self::reached( $have, $t['amount'] );
+			$t['remaining'] = $t['unlocked'] ? 0.0 : round( $t['amount'] - $have, 6 );
 			$t['position']  = $max > 0 ? round( 100 * $t['amount'] / $max, 2 ) : 0.0;
 			if ( $t['unlocked'] ) {
 				$unlock[] = $t['index'];
 			} elseif ( null === $next ) {
 				$next = $t;
+				$fill = $have; // The bar fills towards the goal the sentence above it names.
 			}
 			$tiers[] = $t;
 		}
@@ -133,7 +141,7 @@ final class RewardsCalculator {
 			'unlocked'  => $unlock,
 			'next'      => $next,
 			'remaining' => $next ? $next['remaining'] : 0.0,
-			'progress'  => $max > 0 ? round( min( 100.0, 100 * $amount / $max ), 2 ) : 0.0,
+			'progress'  => $max > 0 ? ( null === $next ? 100.0 : round( min( 100.0, 100 * $fill / $max ), 2 ) ) : 0.0,
 			'complete'  => $this->tiers && null === $next,
 			'max'       => $max,
 		);

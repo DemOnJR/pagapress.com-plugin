@@ -27,6 +27,10 @@
 	var fetching = null;
 	var suppressStoreUntil = 0;
 	var qtyTimers = {};
+	var wanted = {}; // Line key => the quantity the shopper asked for last.
+	var sent = {}; // Line key => the quantity now being saved (-1: the line is being removed).
+	var queue = Promise.resolve(); // One change at a time, so an older answer never overwrites a newer one.
+	var shown = ''; // Cart hash of what the page shows.
 
 	// Drawer checkout state.
 	var view = null;
@@ -78,6 +82,12 @@
 		return document.querySelector(FRAG);
 	}
 
+	/** The copy of the cart that the browser keeps, if it shows this cart in the language of the page. */
+	function kept(hash) {
+		var copy = session(STORE);
+		return copy && copy.fragments && copy.hash && copy.hash === hash && copy.lang === document.documentElement.lang ? copy.fragments : null;
+	}
+
 	/* ---------- fragments ---------- */
 
 	function applyFragments(fragments, hash) {
@@ -92,9 +102,10 @@
 			Array.prototype.forEach.call(nodes, function (node) { node.outerHTML = fragments[selector]; });
 		});
 
+		shown = cookie('woocommerce_cart_hash');
 		var keep = {};
-		[FRAG, 'span.pagapress-sc-count'].forEach(function (k) { if (fragments[k] !== undefined) { keep[k] = fragments[k]; } });
-		if (keep[FRAG]) { session(STORE, { hash: hash || cookie('woocommerce_cart_hash'), fragments: keep }); }
+		[FRAG, 'span.pagapress-sc-count', 'span.paga-cart-total'].forEach(function (k) { if (fragments[k] !== undefined) { keep[k] = fragments[k]; } });
+		if (keep[FRAG]) { session(STORE, { hash: hash || cookie('woocommerce_cart_hash'), lang: document.documentElement.lang, fragments: keep }); }
 
 		if (hadFocus && isOpen) {
 			var target = focusKey && root.querySelector('[data-focus-key="' + focusKey + '"]');
@@ -106,6 +117,12 @@
 	function afterRender() {
 		var c = contents();
 		if (c) { c.removeAttribute('aria-busy'); }
+		Object.keys(sent).forEach(lockLine);
+		Object.keys(wanted).forEach(function (key) {
+			var row = lineEl(key);
+			var input = row && row.querySelector('.pagapress-sc__qty-input');
+			if (input && wanted[key] !== sent[key]) { input.value = String(wanted[key]); }
+		});
 		checkRewards();
 		document.dispatchEvent(new CustomEvent('pagapress:sidecart-rendered'));
 	}
@@ -127,10 +144,10 @@
 	function ensureFilled() {
 		var c = contents();
 		if (!c || !c.hasAttribute('data-pending')) { return Promise.resolve(); }
-		var cached = session(STORE);
 		var hash = cookie('woocommerce_cart_hash');
-		if (cached && cached.fragments && cached.hash && cached.hash === hash) {
-			applyFragments(cached.fragments, cached.hash);
+		var fragments = kept(hash);
+		if (fragments) {
+			applyFragments(fragments, hash);
 			return Promise.resolve();
 		}
 		return fetchFragments();
@@ -410,18 +427,70 @@
 			});
 	}
 
+	function lineEl(key) {
+		return root && root.querySelector('.pagapress-sc__item[data-key="' + key + '"]');
+	}
+
+	/** While a line is being saved its buttons do nothing; they stay focusable. */
+	function lockLine(key) {
+		var row = lineEl(key);
+		if (!row) { return; }
+		Array.prototype.forEach.call(row.querySelectorAll('.pagapress-sc__step, .pagapress-sc__remove'), function (b) {
+			b.setAttribute('aria-disabled', 'true');
+		});
+	}
+
+	function unlockLine(key) {
+		var row = lineEl(key);
+		if (!row) { return; }
+		Array.prototype.forEach.call(row.querySelectorAll('[aria-disabled]'), function (b) { b.removeAttribute('aria-disabled'); });
+	}
+
+	function inOrder(run) {
+		queue = queue.then(run, run);
+		return queue;
+	}
+
+	function saveQty(key) {
+		if (sent[key] !== undefined || wanted[key] === undefined) { return; } // Sent again when the answer is in.
+		var qty = wanted[key];
+		sent[key] = qty;
+		lockLine(key);
+		inOrder(function () {
+			return action('sc_update_qty', { cart_key: key, qty: qty });
+		}).then(function () {
+			delete sent[key];
+			if (wanted[key] !== qty) { saveQty(key); return; }
+			delete wanted[key];
+			unlockLine(key);
+		});
+	}
+
+	function removeLine(key) {
+		if (sent[key] !== undefined) { return; }
+		window.clearTimeout(qtyTimers[key]);
+		delete wanted[key];
+		sent[key] = -1;
+		lockLine(key);
+		inOrder(function () {
+			return action('sc_remove', { cart_key: key });
+		}).then(function () {
+			delete sent[key];
+			unlockLine(key);
+		});
+	}
+
 	function scheduleQty(input) {
 		var row = input.closest('.pagapress-sc__qty');
 		var key = row && row.getAttribute('data-key');
-		if (!key) { return; }
+		if (!key || sent[key] === -1) { return; }
+		wanted[key] = Math.max(0, parseInt(input.value, 10) || 0);
 		window.clearTimeout(qtyTimers[key]);
-		qtyTimers[key] = window.setTimeout(function () {
-			var qty = Math.max(0, parseInt(input.value, 10) || 0);
-			action('sc_update_qty', { cart_key: key, qty: qty });
-		}, 450);
+		qtyTimers[key] = window.setTimeout(function () { saveQty(key); }, 450);
 	}
 
 	function step(button) {
+		if (button.getAttribute('aria-disabled') === 'true') { return; }
 		var row = button.closest('.pagapress-sc__qty');
 		var input = row && row.querySelector('.pagapress-sc__qty-input');
 		if (!input) { return; }
@@ -477,6 +546,32 @@
 		});
 	}
 
+	/* ---------- always the current cart ---------- */
+
+	/** The cart changed where this page could not see it (another tab, or the page came back from the browser's memory). */
+	function refreshIfStale() {
+		var now = cookie('woocommerce_cart_hash');
+		if (now === shown) { return; }
+		shown = now;
+		if (!now) { session(STORE, null); }
+		if (root || document.querySelector('.pagapress-sc-count, .pagapress-rewards--page')) { fetchFragments(); }
+	}
+
+	function onPageShow(e) {
+		if (!e.persisted) { return; }
+		leaving = false;
+		Array.prototype.forEach.call(document.querySelectorAll('.pagapress-buy-now[aria-busy], .pagapress-sc__rec-add[aria-busy]'), function (b) {
+			b.removeAttribute('aria-busy');
+			b.disabled = false;
+		});
+		refreshIfStale();
+	}
+
+	function zeroCounts() {
+		Array.prototype.forEach.call(document.querySelectorAll('.pagapress-sc-count'), function (n) { n.textContent = '0'; n.hidden = true; n.setAttribute('data-count', '0'); });
+		Array.prototype.forEach.call(document.querySelectorAll('.paga-cart-total'), function (n) { n.textContent = ''; });
+	}
+
 	/* ---------- wiring ---------- */
 
 	function onClick(e) {
@@ -497,9 +592,9 @@
 		var stepBtn = t.closest('.pagapress-sc__step');
 		if (stepBtn) { step(stepBtn); return; }
 		var rm = t.closest('.pagapress-sc__remove');
-		if (rm) { action('sc_remove', { cart_key: rm.getAttribute('data-key') }); return; }
+		if (rm) { removeLine(rm.getAttribute('data-key')); return; }
 		var crm = t.closest('.pagapress-sc__coupon-remove');
-		if (crm) { action('sc_remove_coupon', { coupon: crm.getAttribute('data-coupon') }); return; }
+		if (crm) { inOrder(function () { return action('sc_remove_coupon', { coupon: crm.getAttribute('data-coupon') }); }); return; }
 		var rec = t.closest('.pagapress-sc__rec-add');
 		if (rec) { addRecommendation(rec); }
 	}
@@ -533,7 +628,10 @@
 			if (!form) { return; }
 			e.preventDefault();
 			var input = form.querySelector('input[name="coupon"]');
-			if (input && input.value.trim()) { action('sc_apply_coupon', { coupon: input.value.trim() }); }
+			if (input && input.value.trim()) {
+				var code = input.value.trim();
+				inOrder(function () { return action('sc_apply_coupon', { coupon: code }); });
+			}
 		});
 		// The bumps module asks us to apply its fragments so focus is preserved inside the drawer.
 		document.addEventListener('pagapress:apply-fragments', function (e) {
@@ -554,6 +652,8 @@
 			});
 			$(document.body).on('hide_variation reset_data', 'form.variations_form', function () { setBuyNowState(this, false); });
 			$(document.body).on('updated_wc_div updated_cart_totals', PagaPress.debounce(fetchFragments, 300));
+			// A new address can change the free shipping goal without changing the cart: forget the stored drawer.
+			$(document.body).on('updated_checkout updated_shipping_method', function () { session(STORE, null); });
 		}
 		// Product blocks (All Products, Product Collection, Add to cart with options).
 		document.body.addEventListener('wc-blocks_added_to_cart', function () {
@@ -569,7 +669,8 @@
 				var cart;
 				try { cart = wp.data.select('wc/store/cart').getCartData(); } catch (err) { return; }
 				if (!cart || !cart.totals) { return; }
-				var key = JSON.stringify([cart.items && cart.items.map(function (i) { return i.key + ':' + i.quantity; }), cart.totals.total_items, cart.totals.total_discount]);
+				var to = cart.shippingAddress || {};
+				var key = JSON.stringify([cart.items && cart.items.map(function (i) { return i.key + ':' + i.quantity; }), cart.totals.total_items, cart.totals.total_discount, to.country, to.state, to.postcode]);
 				if (last && key !== last && Date.now() > suppressStoreUntil) { refresh(); }
 				last = key;
 			});
@@ -577,15 +678,23 @@
 
 		// Badge sync for cached pages: use the cached fragments when the cart hash matches, otherwise refresh lazily.
 		var hash = cookie('woocommerce_cart_hash');
-		var cached = session(STORE);
+		var fragments = kept(hash);
 		if (!hash && !cookie('woocommerce_items_in_cart')) {
 			session(STORE, null);
-			Array.prototype.forEach.call(document.querySelectorAll('.pagapress-sc-count'), function (n) { n.textContent = '0'; n.hidden = true; n.setAttribute('data-count', '0'); });
-		} else if (cached && cached.hash === hash && cached.fragments['span.pagapress-sc-count']) {
-			Array.prototype.forEach.call(document.querySelectorAll('span.pagapress-sc-count'), function (n) { n.outerHTML = cached.fragments['span.pagapress-sc-count']; });
+			zeroCounts();
+		} else if (fragments && fragments['span.pagapress-sc-count']) {
+			['span.pagapress-sc-count', 'span.paga-cart-total'].forEach(function (selector) {
+				if (fragments[selector] === undefined) { return; }
+				Array.prototype.forEach.call(document.querySelectorAll(selector), function (n) { n.outerHTML = fragments[selector]; });
+			});
 		} else if (hash) {
 			(window.requestIdleCallback || function (fn) { return window.setTimeout(fn, 1500); })(function () { fetchFragments(); });
 		}
+
+		shown = hash;
+		window.addEventListener('pageshow', onPageShow);
+		window.addEventListener('focus', refreshIfStale);
+		document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { refreshIfStale(); } });
 
 		checkRewards();
 		if (data.openOnLoad) { open(); }

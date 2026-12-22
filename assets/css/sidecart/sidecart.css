@@ -7,16 +7,19 @@
 .pagapress-sc { position: fixed; inset: 0; z-index: var(--pagapress-z, 100000); font-family: var(--pagapress-font, inherit); color: var(--pagapress-text, #1b1f24); }
 .pagapress-sc__overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, .45); opacity: 0; transition: opacity .25s ease; }
 .pagapress-sc__panel {
-	position: absolute; top: 0; bottom: 0; right: 0;
+	position: absolute; top: 0; bottom: 0; inset-inline-end: 0;
 	width: min(420px, 100vw); max-width: 100%;
 	display: flex; flex-direction: column;
 	background: var(--pagapress-bg, #fff); box-shadow: var(--pagapress-shadow, 0 8px 24px rgba(0,0,0,.12));
 	transform: translateX(100%); transition: transform .25s ease;
 	outline: none;
 }
-.pagapress-sc--left .pagapress-sc__panel { right: auto; left: 0; transform: translateX(-100%); }
+/* "Left" and "right" are the start and the end of the line: a right-to-left shop is the mirror image. */
+[dir="rtl"] .pagapress-sc__panel { transform: translateX(-100%); }
+.pagapress-sc--left .pagapress-sc__panel { inset-inline-end: auto; inset-inline-start: 0; transform: translateX(-100%); }
+[dir="rtl"] .pagapress-sc--left .pagapress-sc__panel { transform: translateX(100%); }
 .pagapress-sc.is-open .pagapress-sc__overlay { opacity: 1; }
-.pagapress-sc.is-open .pagapress-sc__panel { transform: none; }
+.pagapress-sc.pagapress-sc.is-open .pagapress-sc__panel { transform: none; }
 
 .pagapress-sc__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--pagapress-border, #d0d7de); }
 .pagapress-sc__title { margin: 0; font-size: 1.15em; line-height: 1.3; outline: none; }
@@ -48,6 +51,7 @@
 .pagapress-sc__meta { font-size: .85em; color: var(--pagapress-muted, #57606a); }
 .pagapress-sc__meta dl, .pagapress-sc__meta dd, .pagapress-sc__meta p { margin: 0; }
 .pagapress-sc__meta dt { font-weight: 600; float: left; clear: left; margin-right: 4px; }
+[dir="rtl"] .pagapress-sc__meta dt { float: right; clear: right; margin-right: 0; margin-left: 4px; }
 .pagapress-sc__price { margin: 2px 0 6px; font-size: .9em; color: var(--pagapress-muted, #57606a); }
 .pagapress-sc__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .pagapress-sc__subtotal { font-weight: 600; }
@@ -55,6 +59,7 @@
 .pagapress-sc__qty-input { width: 3.2em; min-height: 44px; border: 0; background: transparent; color: inherit; text-align: center; font: inherit; -moz-appearance: textfield; }
 .pagapress-sc__qty-input::-webkit-inner-spin-button, .pagapress-sc__qty-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .pagapress-sc__step[disabled] { opacity: .4; cursor: not-allowed; }
+.pagapress-sc .pagapress-sc__item :is(.pagapress-sc__step, .pagapress-sc__remove)[aria-disabled="true"] { opacity: .4; cursor: progress; }
 .pagapress-sc__qty-fixed { font-size: .9em; color: var(--pagapress-muted, #57606a); }
 
 .pagapress-sc__recs { margin-top: 16px; }
@@ -74,7 +79,7 @@
 .pagapress-sc__total { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; }
 .pagapress-sc__total dt, .pagapress-sc__total dd { margin: 0; }
 .pagapress-sc__total--subtotal { font-weight: 700; }
-.pagapress-sc__coupon-remove { margin-left: 6px; padding: 0 4px; min-height: 24px; border: 0; background: none; color: var(--pagapress-danger, #cf222e); text-decoration: underline; cursor: pointer; font: inherit; font-size: .85em; }
+.pagapress-sc__coupon-remove { margin-inline-start: 6px; padding: 0 4px; min-height: 24px; border: 0; background: none; color: var(--pagapress-danger, #cf222e); text-decoration: underline; cursor: pointer; font: inherit; font-size: .85em; }
 .pagapress-sc__note { margin: 4px 0 12px; font-size: .85em; color: var(--pagapress-muted, #57606a); }
 .pagapress-sc__actions { display: grid; gap: 8px; }
 .pagapress-sc__actions .pagapress-btn { width: 100%; }
@@ -91,15 +96,15 @@
 
 /* Floating button */
 .pagapress-sc-toggle {
-	position: fixed; bottom: 20px; right: 20px; z-index: calc(var(--pagapress-z, 100000) - 1);
+	position: fixed; bottom: 20px; inset-inline-end: 20px; z-index: calc(var(--pagapress-z, 100000) - 1);
 	display: inline-flex; align-items: center; justify-content: center; gap: 4px;
 	width: 56px; height: 56px; border: 0; border-radius: 50%;
 	background: var(--pagapress-primary, #1f6feb); color: var(--pagapress-primary-contrast, #fff);
 	box-shadow: var(--pagapress-shadow, 0 8px 24px rgba(0,0,0,.12)); cursor: pointer;
 }
-.pagapress-sc-toggle--left { right: auto; left: 20px; }
+.pagapress-sc-toggle--left { inset-inline-end: auto; inset-inline-start: 20px; }
 .pagapress-sc-toggle .pagapress-sc-count {
-	position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px;
+	position: absolute; top: -4px; inset-inline-end: -4px; min-width: 22px; height: 22px; padding: 0 6px;
 	border-radius: 11px; background: var(--pagapress-text, #1b1f24); color: var(--pagapress-bg, #fff);
 	font-size: 12px; font-weight: 700; line-height: 22px; text-align: center;
 }
@@ -108,6 +113,8 @@
 @media (max-width: 767px) {
 	.pagapress-sc-toggle.pagapress-sc--no-mobile { display: none; }
 	.pagapress-sc__panel { width: 100vw; }
+	/* iOS zooms the page into a field whose text is smaller than 16px. */
+	.pagapress-sc .pagapress-sc__panel[role] input:is([type="text"], [type="number"]) { font-size: max(1em, 16px); }
 }
 
 /* Rewards bar */
@@ -116,13 +123,12 @@
 .pagapress-rewards--page { margin: 0 0 var(--pagapress-gap, 16px); }
 .pagapress-rewards__msg { margin: 0 0 10px; font-size: .95em; }
 .pagapress-rewards__track { position: relative; height: 8px; margin: 0 6px 10px; border-radius: 4px; background: var(--pagapress-border, #d0d7de); }
-.pagapress-rewards__fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--pagapress-success, #1a7f37); transition: width .3s ease; }
-.pagapress-rewards__marker { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--pagapress-bg, #fff); border: 2px solid var(--pagapress-border, #d0d7de); }
+.pagapress-rewards__fill { position: absolute; inset-inline-start: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--pagapress-success, #1a7f37); transition: width .3s ease; }
+.pagapress-rewards__marker { position: absolute; top: 50%; width: 12px; height: 12px; margin-top: -6px; margin-inline-start: -6px; border-radius: 50%; background: var(--pagapress-bg, #fff); border: 2px solid var(--pagapress-border, #d0d7de); }
 .pagapress-rewards__marker.is-unlocked { border-color: var(--pagapress-success, #1a7f37); background: var(--pagapress-success, #1a7f37); }
 .pagapress-rewards__tiers { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .85em; }
 .pagapress-rewards__tier { display: inline-flex; align-items: center; gap: 4px; color: var(--pagapress-muted, #57606a); }
 .pagapress-rewards__tier.is-unlocked { color: var(--pagapress-success, #1a7f37); font-weight: 600; }
-.pagapress-rewards__at { opacity: .8; }
 
 @media (prefers-reduced-motion: reduce) {
 	.pagapress-sc__overlay, .pagapress-sc__panel, .pagapress-rewards__fill { transition: none; }
@@ -142,14 +148,15 @@
 .pagapress-sc__frame-wrap.is-loading .pagapress-sc__frame { visibility: hidden; }
 .pagapress-sc__wrap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 767px) {
-	.pagapress-sc.is-checkout .pagapress-sc__panel { width: 100vw; left: 0; right: 0; }
+	.pagapress-sc.is-checkout .pagapress-sc__panel { width: 100vw; inset-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
 	.pagapress-sc.is-checkout .pagapress-sc__panel { transition: none; }
 }
 
 /* Buy now */
-.pagapress-buy-now { margin-left: 8px; }
+.pagapress-buy-now { margin-inline-start: 8px; }
+[dir="rtl"] .pagapress-sc__back svg { transform: scaleX(-1); }
 /* In WooCommerce's block product form the button takes a row of its own. */
 .wp-block-add-to-cart-form .pagapress-buy-now { margin: 8px 0 0; }
 .pagapress-buy-now.disabled, .pagapress-buy-now[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
