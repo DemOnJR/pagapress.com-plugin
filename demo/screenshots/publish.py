@@ -16,6 +16,7 @@ SHOTS = ROOT / "build" / "shots"
 WPORG = ROOT / ".wordpress-org"
 SCREENSHOTS = ["checkout", "side-cart", "abandoned-carts", "email-sequence", "promotion-editor", "reports", "delivery-picker", "bump-editor"]
 SITE = SCREENSHOTS + ["field-editor", "affiliates", "deliveries", "overview"]
+SITE_PHONE = ["side-cart-phone"]  # Taken 390 wide: one size is enough.
 
 
 def picture(name: str, width: int = 0) -> Image.Image:
@@ -50,6 +51,8 @@ def website(folder: Path) -> None:
             path = folder / f"{name}{suffix}.webp"
             picture(name, width).save(path, quality=86, method=6)
             print(f"{path.name:28} {path.stat().st_size // 1024} KB")
+    for name in SITE_PHONE:
+        picture(name, 780).save(folder / f"{name}.webp", quality=86, method=6)
     png(picture("share", 1200), folder / "share.png")
 
 

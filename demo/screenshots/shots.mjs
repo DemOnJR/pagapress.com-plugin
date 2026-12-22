@@ -107,6 +107,9 @@ const shots = {
 	async 'side-cart'() {
 		return buyer();
 	},
+	async 'side-cart-phone'() {
+		return buyer({ width: 390, height: 844 });
+	},
 	async checkout() {
 		return checkout(true, { height: 980 });
 	},
