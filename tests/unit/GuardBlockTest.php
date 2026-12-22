@@ -30,6 +30,13 @@ class GuardBlockTest extends PagaPress_TestCase {
 		$this->assertFalse( Blocklist::same_phone( '4920517', '4920517' ), 'too short to tell people apart' );
 		$this->assertFalse( Blocklist::same_phone( '', '' ) );
 		$this->assertFalse( Blocklist::same_phone( '+4915140817263', '40817263' ), 'more than a country code apart' );
+		$this->assertTrue( Blocklist::same_phone( '+40 0722 123 456', '+40 722 123 456' ), 'the zero after the country code' );
+		$this->assertTrue( Blocklist::same_phone( '+40 0722 123 456', '0722 123 456' ) );
+		$this->assertTrue( Blocklist::same_phone( '+39 06 1234 5678', '06 1234 5678' ) );
+		$this->assertTrue( Blocklist::same_phone( '+1 202 555 0143', '(202) 555-0143' ) );
+		$this->assertTrue( Blocklist::same_phone( '+47 22 12 34 56', '22 12 34 56' ), 'eight digits after the country code' );
+		$this->assertFalse( Blocklist::same_phone( '+40 722 123 456', '22 12 34 56' ), 'only the last digits are the same' );
+		$this->assertFalse( Blocklist::same_phone( '0722 123 456', '22 12 34 56' ) );
 		foreach ( array( '11111111', '0123456789', '1234567890', '98765432' ) as $typed ) {
 			$this->assertFalse( Blocklist::same_phone( $typed, $typed ), $typed . ' is what many shoppers type' );
 		}

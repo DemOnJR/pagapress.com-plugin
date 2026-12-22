@@ -40,11 +40,20 @@ final class Blocklist {
 	 * @return array{0:string,1:bool} Digits without leading zeros ('' = too short to use), international.
 	 */
 	public static function phone_parts( string $phone ): array {
-		// "+44 (0)20 …": the bracketed zero is not dialled after a country code.
-		$phone         = trim( str_replace( '(0)', '', $phone ) );
+		$phone         = trim( $phone );
 		$international = 0 === strpos( $phone, '+' ) || 0 === strpos( $phone, '00' );
 		$digits        = ltrim( (string) preg_replace( '/\D+/', '', $phone ), '0' );
+		if ( $international ) {
+			// "+44 (0)20 …" and "+40 0722 …": the zero is not dialled after a country code.
+			$local  = self::without_country( $digits );
+			$digits = substr( $digits, 0, strlen( $digits ) - strlen( $local ) ) . ltrim( $local, '0' );
+		}
 		return array( strlen( $digits ) >= self::PHONE_DIGITS && ! self::made_up( $digits ) ? $digits : '', $international );
+	}
+
+	/** The digits after the country code (1 to 3 digits; no country code starts with another one). */
+	private static function without_country( string $digits ): string {
+		return (string) preg_replace( '/^(?:[17]|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58]|[2-9]\d\d)/', '', $digits );
 	}
 
 	/** "11111111" or "123456789": many shoppers type such a number, so blocking it would refuse strangers. */
@@ -67,8 +76,9 @@ final class Blocklist {
 		if ( strlen( $x ) < strlen( $y ) ) {
 			list( $x, $x_full, $y, $y_full ) = array( $y, $y_full, $x, $x_full );
 		}
-		// $x is longer: it may carry a country code (1 to 3 digits) that $y was written without.
-		return ! $y_full && strlen( $x ) - strlen( $y ) <= 3 && substr( $x, -strlen( $y ) ) === $y;
+		// $x is longer: it may carry the country code that $y was written without. Typed without "+", only a long number
+		// can be told from a stranger's that happens to end the same.
+		return ! $y_full && ( $x_full || strlen( $y ) > self::PHONE_DIGITS ) && ltrim( self::without_country( $x ), '0' ) === $y;
 	}
 
 	/** Does this list entry stand for the customer with this email or phone? Pure. */
