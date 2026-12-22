@@ -4,7 +4,7 @@ Automatic, code-less discounts with a deterministic rule engine, promo links, "Y
 
 ## For store owners
 
-Create rules on **Paga → Discounts** (`pagapress-promotions`; list with status, schedule, priority, stacking, orders, discount given and order totals, the full value of orders that used the promotion, not extra revenue it caused; add/edit form). Engine and display options live on **Paga → Settings → Promotions**.
+Create rules on **Paga → Discounts** (`pagapress-promotions`; list with status, schedule, priority, stacking, orders, discount given and order totals, the full value of orders that used the promotion, not extra revenue it caused; add/edit form). Those figures count paid orders only. Engine and display options live on **Paga → Discounts → Settings**.
 
 ### Rule types and phases
 
@@ -67,9 +67,9 @@ When this module is active, the rewards bar's percent/fixed tiers become the vir
 ## Data
 
 - Option `pagapress_promotions_rules` (source), `pagapress_promotions_compiled` (compiled), both not autoloaded.
-- Table `{prefix}pagapress_promo_usage` (rule_id, order_id, discount, order_total, currency; unique order+rule). Rows are removed when the order is cancelled, failed or refunded.
+- Table `{prefix}pagapress_promo_usage` (rule_id, order_id, discount, order_total, currency; unique order+rule). A row exists only while the order counts: it is added once the order is paid and removed when it is cancelled, failed or fully refunded.
 - Order meta `_pagapress_promotions` (saved total and breakdown, applied rules with amounts, API coupons, promo-link codes, compact trace) and `_pagapress_promotions_tracked`. Line meta `_pagapress_orig_price`, `_pagapress_rule_ids`, `_pagapress_line_saving`, `_pagapress_promo_gift`, `_pagapress_promo_coupons` (per-line rule-coupon amounts, so an admin order recalculation keeps them).
-- Event `promo_applied` (server-side, once per order, one per rule: `object_id` = rule id, `value` = discount; API coupons with `object_id` 0 and `code`). The popup fires `email_captured` with `source=promo_popup`.
+- Event `promo_applied` (server-side, once per order and counted only once it is paid, one per rule: `object_id` = rule id, `value` = discount; API coupons with `object_id` 0 and `code`). The popup fires `email_captured` with `source=promo_popup`.
 - Session keys: `pagapress_promo_codes`, `pagapress_promo_virtual`, `pagapress_promo_entries`, `pagapress_promo_dismissed`, `pagapress_promo_gifts_dismissed`, `pagapress_promo_state`, `pagapress_promo_pending_coupons`, `pagapress_promo_popup_code`.
 - Store API: cart extension `pagapress-promotions` → `saved`, `saved_formatted`, `label`, `show`, `coupon_labels`, `free_shipping`, `applied[]`.
 

@@ -421,7 +421,7 @@ final class Page {
 			echo '</div></div>';
 			echo '</details>';
 		}
-		submit_button( __( 'Save sequence', 'paga' ) );
+		submit_button( __( 'Save emails', 'paga' ) );
 		echo '</form>';
 	}
 
@@ -510,7 +510,7 @@ final class Page {
 		$urls = $this->s->webhooks()->urls();
 		echo '<p>' . esc_html( sprintf( /* translators: %d: count */ _n( '%d webhook URL configured.', '%d webhook URLs configured.', count( $urls ), 'paga' ), count( $urls ) ) ) . '</p>';
 		echo '<p><label for="pagapress-rc-secret">' . esc_html__( 'Signing secret', 'paga' ) . '</label><br /><input type="text" readonly class="large-text code" id="pagapress-rc-secret" value="' . esc_attr( $this->s->webhook_secret() ) . '" /></p>';
-		echo '<p class="description">' . esc_html__( 'Verify: hex(HMAC-SHA256(secret, X-Paga-Timestamp + "." + raw body)) equals the X-Paga-Signature header after "sha256=". Reject timestamps older than 5 minutes.', 'paga' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Verify: hex(HMAC-SHA256(secret, X-PagaPress-Timestamp + "." + raw body)) equals the X-PagaPress-Signature header after "sha256=". Reject timestamps older than 5 minutes.', 'paga' ) . '</p>';
 	}
 
 	/** SPF + DMARC TXT lookup, cached. */
@@ -767,9 +767,9 @@ final class Page {
 		$test = isset( $_POST['test_step'] ) ? absint( $_POST['test_step'] ) : 0;
 		if ( $test ) {
 			$res = $this->s->emails()->send_test( wp_get_current_user()->user_email, $test );
-			$this->back( $res['ok'] ? __( 'Sequence saved. Test email sent to you.', 'paga' ) : __( 'Sequence saved, but the test email failed: ', 'paga' ) . $res['error'], $res['ok'] ? 'success' : 'error', array( 'tab' => 'sequence' ) );
+			$this->back( $res['ok'] ? __( 'Emails saved. Test email sent to you.', 'paga' ) : __( 'Emails saved, but the test email failed: ', 'paga' ) . $res['error'], $res['ok'] ? 'success' : 'error', array( 'tab' => 'sequence' ) );
 		}
-		$this->back( $errors ? __( 'Sequence saved with warnings: ', 'paga' ) . implode( ' ', $errors ) : __( 'Sequence saved.', 'paga' ), $errors ? 'error' : 'success', array( 'tab' => 'sequence' ) );
+		$this->back( $errors ? __( 'Emails saved with warnings: ', 'paga' ) . implode( ' ', $errors ) : __( 'Emails saved.', 'paga' ), $errors ? 'error' : 'success', array( 'tab' => 'sequence' ) );
 	}
 
 	public function test_email(): void {

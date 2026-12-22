@@ -12,6 +12,7 @@ ENV NGINX_ENTRYPOINT_QUIET_LOGS=1
 COPY demo/nginx.conf /etc/nginx/conf.d/default.conf
 COPY demo/index.html demo/demo.css demo/blueprint.json /usr/share/nginx/html/
 COPY demo/pagapress-demo.php /usr/share/nginx/html/files/
+COPY demo/products/*.jpg /usr/share/nginx/html/files/products/
 COPY --from=zip /pagapress.zip /usr/share/nginx/html/pagapress.zip
 USER root
 RUN rm -f /usr/share/nginx/html/50x.html && nginx -t

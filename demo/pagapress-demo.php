@@ -215,7 +215,6 @@ function pagapress_demo_seed_products() {
 			'cat'      => 'coffee',
 			'short'    => 'Our house blend: dark chocolate, hazelnut and a long caramel finish. Built for espresso, lovely in a moka pot.',
 			'desc'     => 'Brazil and Guatemala with a touch of washed Ethiopia, roasted medium-dark. Whole beans, roasted every Monday.',
-			'colors'   => array( array( 92, 52, 30 ), array( 32, 18, 12 ) ),
 			'variable' => array(
 				'250 g' => '12.50',
 				'500 g' => '22.00',
@@ -223,67 +222,60 @@ function pagapress_demo_seed_products() {
 			),
 		),
 		'ethiopia'  => array(
-			'name'   => 'Ethiopia Yirgacheffe',
-			'sku'    => 'AUR-ETH',
-			'cat'    => 'coffee',
-			'price'  => '14.90',
-			'short'  => 'Washed single origin with jasmine, bergamot and lemon tea notes. Light roast for filter. 250 g.',
-			'desc'   => 'Grown at 1,900-2,100 m by smallholders around Gedeb and processed at the Worka washing station.',
-			'colors' => array( array( 196, 120, 64 ), array( 120, 58, 30 ) ),
+			'name'  => 'Ethiopia Yirgacheffe',
+			'sku'   => 'AUR-ETH',
+			'cat'   => 'coffee',
+			'price' => '14.90',
+			'short' => 'Washed single origin with jasmine, bergamot and lemon tea notes. Light roast for filter. 250 g.',
+			'desc'  => 'Grown at 1,900-2,100 m by smallholders around Gedeb and processed at the Worka washing station.',
 		),
 		'decaf'     => array(
-			'name'   => 'Colombia Huila Decaf',
-			'sku'    => 'AUR-DEC',
-			'cat'    => 'coffee',
-			'price'  => '13.50',
-			'short'  => 'Sugarcane-process decaf that still tastes like coffee: red apple, panela and cocoa. 250 g.',
-			'desc'   => 'Decaffeinated with ethyl acetate made from local sugarcane, which keeps the sweetness of the bean.',
-			'colors' => array( array( 104, 120, 84 ), array( 44, 58, 38 ) ),
+			'name'  => 'Colombia Huila Decaf',
+			'sku'   => 'AUR-DEC',
+			'cat'   => 'coffee',
+			'price' => '13.50',
+			'short' => 'Sugarcane-process decaf that still tastes like coffee: red apple, panela and cocoa. 250 g.',
+			'desc'  => 'Decaffeinated with ethyl acetate made from local sugarcane, which keeps the sweetness of the bean.',
 		),
 		'brazil'    => array(
-			'name'   => 'Brazil Cerrado',
-			'sku'    => 'AUR-BRA',
-			'cat'    => 'coffee',
-			'price'  => '11.90',
-			'short'  => 'Natural process, low acidity, roasted peanuts and milk chocolate. The everyday crowd pleaser. 250 g.',
-			'desc'   => 'From the Cerrado Mineiro plateau. Great with milk and forgiving in any brewer.',
-			'colors' => array( array( 170, 96, 48 ), array( 86, 40, 22 ) ),
+			'name'  => 'Brazil Cerrado',
+			'sku'   => 'AUR-BRA',
+			'cat'   => 'coffee',
+			'price' => '11.90',
+			'short' => 'Natural process, low acidity, roasted peanuts and milk chocolate. The everyday crowd pleaser. 250 g.',
+			'desc'  => 'From the Cerrado Mineiro plateau. Great with milk and forgiving in any brewer.',
 		),
 		'v60'       => array(
-			'name'   => 'Ceramic V60 Dripper',
-			'sku'    => 'GEAR-V60',
-			'cat'    => 'gear',
-			'price'  => '24.00',
-			'short'  => 'The classic cone dripper in white porcelain. Holds heat well and brews one or two cups.',
-			'desc'   => 'Size 02. Use with our paper filters.',
-			'colors' => array( array( 214, 220, 226 ), array( 140, 152, 166 ) ),
+			'name'  => 'Ceramic V60 Dripper',
+			'sku'   => 'GEAR-V60',
+			'cat'   => 'gear',
+			'price' => '24.00',
+			'short' => 'The classic cone dripper in white porcelain. Holds heat well and brews one or two cups.',
+			'desc'  => 'Size 02. Use with our paper filters.',
 		),
 		'kettle'    => array(
-			'name'   => 'Gooseneck Kettle',
-			'sku'    => 'GEAR-KET',
-			'cat'    => 'gear',
-			'price'  => '59.00',
-			'short'  => 'A 0.9 l stainless steel pour-over kettle with a precise gooseneck spout and built-in thermometer.',
-			'desc'   => 'Works on gas, electric and induction hobs.',
-			'colors' => array( array( 70, 84, 104 ), array( 24, 30, 42 ) ),
+			'name'  => 'Gooseneck Kettle',
+			'sku'   => 'GEAR-KET',
+			'cat'   => 'gear',
+			'price' => '59.00',
+			'short' => 'A 0.9 l stainless steel pour-over kettle with a precise gooseneck spout and built-in thermometer.',
+			'desc'  => 'Works on gas, electric and induction hobs.',
 		),
 		'filters'   => array(
-			'name'   => 'Paper Filters (100)',
-			'sku'    => 'GEAR-FIL',
-			'cat'    => 'gear',
-			'price'  => '5.90',
-			'short'  => 'Unbleached size 02 paper filters. Rinse once and brew.',
-			'desc'   => 'Pack of 100, fits most cone drippers.',
-			'colors' => array( array( 232, 214, 180 ), array( 176, 150, 110 ) ),
+			'name'  => 'Paper Filters (100)',
+			'sku'   => 'GEAR-FIL',
+			'cat'   => 'gear',
+			'price' => '5.90',
+			'short' => 'Unbleached size 02 paper filters. Rinse once and brew.',
+			'desc'  => 'Pack of 100, fits most cone drippers.',
 		),
 		'mug'       => array(
-			'name'   => 'Aurora Enamel Mug',
-			'sku'    => 'MERCH-MUG',
-			'cat'    => 'merch',
-			'price'  => '14.00',
-			'short'  => 'A 350 ml enamel camping mug with our sunrise logo. Survives drops, dishwashers and road trips.',
-			'desc'   => 'Steel with a cream enamel finish and a rolled rim.',
-			'colors' => array( array( 222, 120, 92 ), array( 150, 52, 56 ) ),
+			'name'  => 'Aurora Enamel Mug',
+			'sku'   => 'MERCH-MUG',
+			'cat'   => 'merch',
+			'price' => '14.00',
+			'short' => 'A 350 ml enamel camping mug with our sunrise logo. Survives drops, dishwashers and road trips.',
+			'desc'  => 'Steel with a cream enamel finish and a rolled rim.',
 		),
 	);
 
@@ -323,7 +315,7 @@ function pagapress_demo_seed_products() {
 			$sizes = array_keys( $p['variable'] );
 			$product->set_default_attributes( array( 'size' => $sizes[0] ) );
 		}
-		$image_id = pagapress_demo_make_image( $p['name'], 'Aurora Coffee Roasters', $p['colors'][0], $p['colors'][1], sanitize_title( $p['name'] ) );
+		$image_id = pagapress_demo_add_image( $p['name'], sanitize_title( $p['name'] ) );
 		if ( $image_id ) {
 			$product->set_image_id( $image_id );
 		}
@@ -408,62 +400,15 @@ function pagapress_demo_term( $name, $slug, $description ) {
 }
 
 /**
- * Draw an 800x800 JPEG product image with GD (gradient, a soft circle, the product name) and attach it.
+ * Attach a product's picture: products/<slug>.jpg beside this file (drawn by demo/products/make.mjs).
  *
- * @param string $title    Product name.
- * @param string $subtitle Small caption.
- * @param int[]  $from     RGB top colour.
- * @param int[]  $to       RGB bottom colour.
- * @param string $slug     File name base.
- * @return int Attachment id, 0 when GD is missing or anything fails.
+ * @param string $title Product name.
+ * @param string $slug  File name without the extension.
+ * @return int Attachment id, 0 when the file is missing or anything fails.
  */
-function pagapress_demo_make_image( $title, $subtitle, array $from, array $to, $slug ) {
-	if ( ! function_exists( 'imagecreatetruecolor' ) || ! function_exists( 'imagejpeg' ) || ! function_exists( 'imagecopyresampled' ) ) {
-		return 0;
-	}
-	$size = 800;
-	$im   = imagecreatetruecolor( $size, $size );
-	if ( ! $im ) {
-		return 0;
-	}
-	imagealphablending( $im, true );
-
-	for ( $y = 0; $y < $size; $y++ ) {
-		$t     = $y / ( $size - 1 );
-		$color = imagecolorallocate(
-			$im,
-			(int) round( $from[0] + ( $to[0] - $from[0] ) * $t ),
-			(int) round( $from[1] + ( $to[1] - $from[1] ) * $t ),
-			(int) round( $from[2] + ( $to[2] - $from[2] ) * $t )
-		);
-		imageline( $im, 0, $y, $size - 1, $y, $color );
-	}
-
-	// Pick dark or light text from the average background brightness.
-	$lum   = ( 0.299 * ( $from[0] + $to[0] ) + 0.587 * ( $from[1] + $to[1] ) + 0.114 * ( $from[2] + $to[2] ) ) / 2;
-	$light = $lum < 150;
-	$ink   = $light ? array( 255, 250, 240 ) : array( 34, 24, 18 );
-
-	$halo = imagecolorallocatealpha( $im, $light ? 255 : 0, $light ? 255 : 0, $light ? 255 : 0, 105 );
-	imagefilledellipse( $im, 400, 330, 420, 420, $halo );
-	$ring = imagecolorallocatealpha( $im, $ink[0], $ink[1], $ink[2], 80 );
-	imagesetthickness( $im, 6 );
-	imageellipse( $im, 400, 330, 300, 300, $ring );
-
-	// Monogram in the circle, name and caption below.
-	pagapress_demo_draw_text( $im, strtoupper( substr( $title, 0, 1 ) ), 400, 330, 16, $ink );
-	$lines = explode( "\n", wordwrap( $title, 16, "\n", true ) );
-	$y     = 600 - ( count( $lines ) - 1 ) * 34;
-	foreach ( $lines as $line ) {
-		pagapress_demo_draw_text( $im, $line, 400, $y, 4, $ink );
-		$y += 68;
-	}
-	pagapress_demo_draw_text( $im, strtoupper( $subtitle ), 400, 740, 2, $ink );
-
-	ob_start();
-	imagejpeg( $im, null, 88 );
-	$data = ob_get_clean();
-	imagedestroy( $im );
+function pagapress_demo_add_image( $title, $slug ) {
+	$file = __DIR__ . '/products/' . $slug . '.jpg';
+	$data = is_readable( $file ) ? file_get_contents( $file ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
 	if ( ! $data ) {
 		return 0;
 	}
@@ -491,35 +436,6 @@ function pagapress_demo_make_image( $title, $subtitle, array $from, array $to, $
 	}
 	update_post_meta( $attachment_id, '_wp_attachment_image_alt', $title );
 	return (int) $attachment_id;
-}
-
-/**
- * Draw centred text with GD's built-in font, scaled up (no TTF font is available in Playground).
- *
- * @param resource|\GdImage $im    Target image.
- * @param string            $text  ASCII text.
- * @param int               $cx    Centre x.
- * @param int               $cy    Centre y.
- * @param int               $scale Integer scale factor.
- * @param int[]             $rgb   Colour.
- */
-function pagapress_demo_draw_text( $im, $text, $cx, $cy, $scale, array $rgb ) {
-	$font = 5;
-	$w    = imagefontwidth( $font ) * strlen( $text );
-	$h    = imagefontheight( $font );
-	if ( $w < 1 ) {
-		return;
-	}
-	$scale = max( 1, min( (int) $scale, (int) floor( 740 / $w ) ) );
-	$tmp   = imagecreatetruecolor( $w, $h );
-	imagealphablending( $tmp, false );
-	imagesavealpha( $tmp, true );
-	imagefilledrectangle( $tmp, 0, 0, $w, $h, imagecolorallocatealpha( $tmp, 0, 0, 0, 127 ) );
-	imagestring( $tmp, $font, 0, 0, $text, imagecolorallocate( $tmp, $rgb[0], $rgb[1], $rgb[2] ) );
-	$dw = $w * $scale;
-	$dh = $h * $scale;
-	imagecopyresampled( $im, $tmp, (int) ( $cx - $dw / 2 ), (int) ( $cy - $dh / 2 ), 0, 0, $dw, $dh, $w, $h );
-	imagedestroy( $tmp );
 }
 
 /** One shipping zone: flat rate, free shipping over 40 EUR and pickup at the roastery. */

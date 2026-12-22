@@ -29,7 +29,7 @@ final class Module extends AbstractModule {
 	}
 
 	public function title(): string {
-		return __( 'Analytics', 'paga' );
+		return __( 'Reports', 'paga' );
 	}
 
 	public function description(): string {

@@ -530,7 +530,7 @@ final class Dispatcher {
 		echo '<p>' . esc_html__( 'Add a real server cron job that runs every 5 minutes, for example:', 'paga' ) . '</p>';
 		echo '<p><code>*/5 * * * * wget -q -O - ' . esc_html( site_url( 'wp-cron.php?doing_wp_cron' ) ) . ' &gt;/dev/null 2&gt;&amp;1</code></p>';
 		echo '<p>' . esc_html__( 'or with WP-CLI:', 'paga' ) . ' <code>*/5 * * * * cd ' . esc_html( untrailingslashit( ABSPATH ) ) . ' &amp;&amp; wp action-scheduler run --group=pagapress --quiet</code> ';
-		echo '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=health' ) ) . '">' . esc_html__( 'Open the health panel', 'paga' ) . '</a></p></div>';
+		echo '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=health' ) ) . '">' . esc_html__( 'Open the Health tab', 'paga' ) . '</a></p></div>';
 	}
 
 	// --------------------------------------------------------------- Helpers.

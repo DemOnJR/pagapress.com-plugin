@@ -32,6 +32,9 @@ class Module extends AbstractModule {
 	/** @var bool Skip our filters while collecting the raw field list in admin. */
 	private $raw = false;
 
+	/** @var array Locale overrides, per address form being edited. */
+	private $overrides = array();
+
 	/** @var string[] Keys hidden by conditions in the current checkout request. */
 	private $hidden_now = array();
 
@@ -48,7 +51,7 @@ class Module extends AbstractModule {
 	}
 
 	public function block_support(): string {
-		// Custom fields are registered on the Checkout block; edits to core fields, widths and rules are classic-only.
+		// Custom fields and their rules work on the Checkout block; edits to core fields and widths are classic-only.
 		return 'partial';
 	}
 
@@ -79,7 +82,7 @@ class Module extends AbstractModule {
 					Express::MODE_COLLECT => __( 'Let the order through and ask for the answers after payment', 'paga' ),
 					Express::MODE_STRICT  => __( 'Keep the fields required (express payments fail when they are empty)', 'paga' ),
 				),
-				'help'    => __( 'Express buttons pay from the wallet\'s own sheet and cannot show your custom fields. With the first choice the customer is asked on the order confirmation page, and the order is flagged until they answer.', 'paga' ),
+				'help'    => __( 'Express buttons pay from the wallet\'s own sheet and cannot show your custom fields. With the first choice the customer is asked on the order confirmation page, and the order is flagged until they answer. This covers the buttons of Stripe and WooPayments.', 'paga' ),
 			),
 		);
 	}
@@ -111,7 +114,7 @@ class Module extends AbstractModule {
 			 *
 			 * @param array $config Sanitized config (see FieldConfig).
 			 */
-			$this->config = (array) apply_filters( 'pagapress_fields_config', $this->config );
+			$this->config = FieldConfig::drop_protected_rules( (array) apply_filters( 'pagapress_fields_config', $this->config ) );
 		}
 		return $this->config;
 	}
@@ -119,7 +122,8 @@ class Module extends AbstractModule {
 	public function save_config( array $config ): void {
 		$clean = FieldConfig::sanitize( $config );
 		update_option( self::OPTION, wp_json_encode( $clean ), false );
-		$this->config = null;
+		$this->config    = null;
+		$this->overrides = array();
 		/**
 		 * Fired after the field editor configuration was saved.
 		 *
@@ -144,10 +148,9 @@ class Module extends AbstractModule {
 
 	public function boot(): void {
 		add_filter( 'woocommerce_checkout_fields', array( $this, 'filter_checkout_fields' ), 9999 );
-		if ( $this->opt( 'apply_account' ) ) {
-			add_filter( 'woocommerce_billing_fields', array( $this, 'filter_billing_fields' ), 9999 );
-			add_filter( 'woocommerce_shipping_fields', array( $this, 'filter_shipping_fields' ), 9999 );
-		}
+		// Also with "apply to My Account" off: the checkout needs to know which fields the country hides.
+		add_filter( 'woocommerce_billing_fields', array( $this, 'filter_billing_fields' ), 9999, 2 );
+		add_filter( 'woocommerce_shipping_fields', array( $this, 'filter_shipping_fields' ), 9999, 2 );
 		add_filter( 'woocommerce_get_country_locale', array( $this, 'filter_locale' ), 9999 );
 		add_filter( 'woocommerce_get_country_locale_default', array( $this, 'filter_locale_default' ), 9999 );
 
@@ -211,20 +214,42 @@ class Module extends AbstractModule {
 		return $fields;
 	}
 
-	public function filter_billing_fields( $fields ) {
-		return $this->filter_address( $fields, 'billing' );
+	public function filter_billing_fields( $fields, $country = '' ) {
+		return $this->filter_address( $fields, 'billing', (string) $country );
 	}
 
-	public function filter_shipping_fields( $fields ) {
-		return $this->filter_address( $fields, 'shipping' );
+	public function filter_shipping_fields( $fields, $country = '' ) {
+		return $this->filter_address( $fields, 'shipping', (string) $country );
 	}
 
-	private function filter_address( $fields, string $section ) {
+	private function filter_address( $fields, string $section, string $country ) {
 		if ( $this->raw || ! is_array( $fields ) ) {
 			return $fields;
 		}
+		if ( '' !== $country && function_exists( 'WC' ) && WC()->countries ) {
+			$locale = WC()->countries->get_country_locale();
+			$fields = FieldConfig::mark_country_hidden( $fields, (array) ( $locale[ $country ] ?? array() ), $section . '_' );
+		}
 		$entries = $this->config()[ $section ] ?? array();
-		return $entries ? FieldConfig::apply( $fields, $entries ) : $fields;
+		if ( ! $entries || ! $this->opt( 'apply_account' ) ) {
+			// The checkout applies the changes itself, in filter_checkout_fields().
+			return $fields;
+		}
+		$fields = FieldConfig::apply( $fields, $entries );
+		// Display rules do not run on My Account, so a field that may be meant to be hidden cannot be required.
+		return $section === $this->address_form() ? FieldConfig::relax_conditional( $fields, $entries ) : $fields;
+	}
+
+	/** The My Account address form of this request ('billing' or 'shipping'), else ''. */
+	private function address_form(): string {
+		if ( ! function_exists( 'is_wc_endpoint_url' ) || ! is_wc_endpoint_url( 'edit-address' ) ) {
+			return '';
+		}
+		$slug = sanitize_title( (string) ( $GLOBALS['wp']->query_vars['edit-address'] ?? '' ) );
+		if ( function_exists( 'wc_edit_address_i18n' ) ) {
+			$slug = wc_edit_address_i18n( $slug, true );
+		}
+		return 'shipping' === $slug ? 'shipping' : 'billing';
 	}
 
 	/**
@@ -246,7 +271,11 @@ class Module extends AbstractModule {
 				continue;
 			}
 			foreach ( $overrides as $key => $args ) {
-				$locale[ $country ][ $key ] = array_merge( isset( $fields[ $key ] ) && is_array( $fields[ $key ] ) ? $fields[ $key ] : array(), $args );
+				$current = isset( $fields[ $key ] ) && is_array( $fields[ $key ] ) ? $fields[ $key ] : array();
+				if ( ! empty( $current['hidden'] ) && ! empty( $args['required'] ) ) {
+					$args['required'] = false;
+				}
+				$locale[ $country ][ $key ] = array_merge( $current, $args );
 			}
 		}
 		return $locale;
@@ -262,16 +291,19 @@ class Module extends AbstractModule {
 		return $fields;
 	}
 
-	/** Unprefixed address keys => label/required overrides (billing wins, shipping as fallback). */
+	/**
+	 * Unprefixed address keys => label/required overrides (billing wins, shipping as fallback).
+	 * On a My Account address form only that form's section counts.
+	 */
 	private function locale_overrides(): array {
-		static $cache = null;
-		if ( null !== $cache ) {
-			return $cache;
+		$form = $this->address_form();
+		if ( isset( $this->overrides[ $form ] ) ) {
+			return $this->overrides[ $form ];
 		}
 		$keys   = array( 'address_1', 'address_2', 'city', 'state', 'postcode', 'company', 'country' );
 		$cache  = array();
 		$config = $this->config();
-		foreach ( array( 'shipping', 'billing' ) as $section ) {
+		foreach ( '' !== $form ? array( $form ) : array( 'shipping', 'billing' ) as $section ) {
 			foreach ( $config[ $section ] as $e ) {
 				$base = substr( (string) $e['key'], strlen( $section ) + 1 );
 				if ( ! in_array( $base, $keys, true ) || ! empty( $e['custom'] ) ) {
@@ -287,11 +319,20 @@ class Module extends AbstractModule {
 				if ( isset( $e['placeholder'] ) && '' !== $e['placeholder'] ) {
 					$args['placeholder'] = $e['placeholder'];
 				}
+				if ( '' !== $form && ! empty( $e['conditions'] ) ) {
+					// Rules do not run here: optional, or WooCommerce's own setting when our changes stay off this form.
+					if ( $this->opt( 'apply_account' ) ) {
+						$args['required'] = false;
+					} else {
+						unset( $args['required'] );
+					}
+				}
 				if ( $args ) {
 					$cache[ $base ] = $args;
 				}
 			}
 		}
+		$this->overrides[ $form ] = $cache;
 		return $cache;
 	}
 
@@ -1075,6 +1116,7 @@ class Module extends AbstractModule {
 					/* translators: %s: field label. */
 					'added'          => __( '%s added at the end of the list.', 'paga' ),
 					'conditions'     => __( 'Conditional display', 'paga' ),
+					'alwaysShown'    => __( 'This field is always shown.', 'paga' ),
 					'condHelp'       => __( 'Show this field only when the rules match. Hidden fields are never required.', 'paga' ),
 					'matchAll'       => __( 'All rules match', 'paga' ),
 					'matchAny'       => __( 'Any rule matches', 'paga' ),

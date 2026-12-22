@@ -76,7 +76,7 @@ final class Module extends AbstractModule {
 		return array(
 			'timeline'            => true,
 			'next_steps'          => true,
-			'next_steps_html'     => __( 'We have emailed your order confirmation. You will get another email as soon as your order ships, with a tracking link when available.', 'paga' ),
+			'next_steps_html'     => __( 'Keep your order number handy: you will need it if you contact us about this order.', 'paga' ),
 			'customer_note'       => true,
 			'buy_again'           => true,
 			'account_prompt'      => true,
@@ -146,7 +146,7 @@ final class Module extends AbstractModule {
 				'label' => __( 'Post-purchase offers', 'paga' ),
 				'help'  => sprintf(
 					/* translators: %s: link to offers page */
-					__( 'Manage offers on the <a href="%s">Upsells</a> page. Accepting an offer creates a new linked order and redirects to its payment page. With saved payment methods (e.g. Stripe, WooPayments) that is one click; it works with every gateway. True charge-without-confirmation needs a gateway-specific handler (filter pagapress_upsells_accept_handler).', 'paga' ),
+					__( 'Manage offers in <a href="%s">Offers → After-purchase offers</a>. Accepting an offer creates a new linked order and redirects to its payment page. With saved payment methods (e.g. Stripe, WooPayments) that is one click; it works with every gateway. True charge-without-confirmation needs a gateway-specific handler (filter pagapress_upsells_accept_handler).', 'paga' ),
 					esc_url( admin_url( 'admin.php?page=pagapress-upsells' ) )
 				),
 			),
@@ -284,7 +284,7 @@ final class Module extends AbstractModule {
 				'label' => __( 'Rule-based thank-you content', 'paga' ),
 				'help'  => sprintf(
 					/* translators: %s: link */
-					__( 'Manage content blocks (e.g. download or care instructions shown only for matching orders) on the <a href="%s">Upsells → Thank-you content</a> tab.', 'paga' ),
+					__( 'Manage content blocks (e.g. download or care instructions shown only for matching orders) in <a href="%s">Offers → Thank-you content</a>.', 'paga' ),
 					esc_url( admin_url( 'admin.php?page=pagapress-upsells&tab=content' ) )
 				),
 			),
@@ -350,7 +350,7 @@ final class Module extends AbstractModule {
 			array(
 				'slug'   => 'pagapress-upsells',
 				'title'  => __( 'Post-purchase offers', 'paga' ),
-				'menu_title' => __( 'Upsells', 'paga' ),
+				'menu_title' => __( 'After-purchase offers', 'paga' ),
 				'render' => array( OfferAdmin::class, 'render_list' ),
 			),
 		);

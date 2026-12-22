@@ -4,7 +4,7 @@ Tools to find conflicts fast and to switch Paga off safely. Enabled by default; 
 
 ## For merchants
 
-**Settings** (keys read by core, do not rename):
+**Paga → Diagnostics → Settings** (keys read by core, do not rename):
 
 | Key | Meaning |
 |---|---|

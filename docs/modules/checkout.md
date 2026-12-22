@@ -27,7 +27,7 @@ Settings: **Paga → Checkout design → Layout & style** (`pagapress-checkout`)
 
 ### Multi-step
 * Steps are shown/hidden with JavaScript on the **same** WooCommerce form: no extra requests, the order is still placed through WooCommerce (`wc-ajax=checkout`). Without JavaScript the page is a normal one-page checkout.
-* Information = billing details (+ account creation). Shipping = shipping address, order notes and other "additional" fields; it is skipped automatically when there is nothing to fill in (e.g. virtual products and no notes). Payment = a recap (contact, address, shipping method with "Change" buttons) next to the order summary with the payment methods and place-order button.
+* Information = billing details (+ account creation). Shipping = shipping address, order notes and other "additional" fields; it is skipped automatically when there is nothing to fill in (e.g. virtual products and no notes). Payment = a recap (contact and address, each with a "Change" button, and the chosen shipping method, which has none) next to the order summary with the payment methods and place-order button.
 * "Continue" validates the visible fields of the step (WooCommerce `validate-required` / `validate-email` / `validate-phone` classes + HTML5 validity). Pressing Enter in a field continues instead of submitting.
 * If WooCommerce returns an error for a field on an earlier step, the customer is taken back to that step and the field is focused.
 * Accessibility: the stepper is a `<nav>` with an ordered list; the current step has `aria-current="step"`, completed steps say "(completed)" to screen readers; focus moves to the step heading and the change is announced through an `aria-live` region; all targets are ≥ 44 px; reduced motion is respected.
@@ -49,7 +49,7 @@ Copy from `wp-content/plugins/paga/templates/checkout/` to `yourtheme/pagapress/
 | `trust.php` | Trust badges + guarantee. |
 | `shell.php`, `shell-header.php`, `shell-footer.php` | Focus shell. |
 
-Multi-step markup contract (if you override): panels carry `data-pagapress-panel="information|shipping|payment"`, step headings `id="pagapress-step-title-{step}" tabindex="-1"`, buttons `data-pagapress-next`, `data-pagapress-back`, `data-pagapress-goto`.
+Multi-step markup contract (if you override): panels carry `data-pagapress-panel="information|shipping|payment"`, step headings `id="pagapress-step-title-{step}" tabindex="-1"`, buttons `data-pagapress-next`, `data-pagapress-back`, `data-pagapress-goto`. Scripts can keep the shopper on a step by cancelling the `pagapress:leave_step` event (`detail.panel`), and add a line to the recap in `pagapress:recap` (`detail.rows`, each `[label, text, step to change it in]`).
 
 ### Hooks
 

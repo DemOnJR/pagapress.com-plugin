@@ -34,7 +34,7 @@ $pagapress_image   = $product->get_image( 'woocommerce_thumbnail', array( 'alt' 
 			<div class="pagapress-upsell__media"><?php echo wp_kses_post( $pagapress_image ); ?></div>
 		<?php endif; ?>
 		<div class="pagapress-upsell__content">
-			<h2 class="pagapress-upsell__headline" id="pagapress-upsell-title"><?php echo esc_html( $offer['headline'] ? $offer['headline'] : __( 'Add this to your order with an exclusive discount', 'paga' ) ); ?></h2>
+			<h2 class="pagapress-upsell__headline" id="pagapress-upsell-title"><?php echo esc_html( $offer['headline'] ? $offer['headline'] : __( 'Add this to your order', 'paga' ) ); ?></h2>
 			<p class="pagapress-upsell__product"><?php echo esc_html( $product->get_name() ); ?></p>
 			<p class="pagapress-upsell__price">
 				<?php if ( $regular_html ) : ?>

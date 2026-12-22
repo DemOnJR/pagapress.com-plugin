@@ -149,6 +149,14 @@
 	 * Multi-step
 	 * ---------------------------------------------------------------- */
 
+	/** A step is done when its fields are right and nothing else on it (the delivery picker) still needs an answer. */
+	function stepDone(panel) {
+		if (!validateContainer(panel)) { return false; }
+		try {
+			return document.dispatchEvent(new CustomEvent('pagapress:leave_step', { cancelable: true, detail: { panel: panel } }));
+		} catch (e) { return true; }
+	}
+
 	function MultiStep(form) {
 		this.form = form;
 		this.nav = form.querySelector('.pagapress-stepper');
@@ -237,8 +245,8 @@
 		if (to > from) {
 			for (var i = from; i < to; i++) {
 				var panel = this.panel(this.steps[i]);
-				if (panel && !validateContainer(panel)) {
-					if (i !== from) { this.current = this.steps[i]; this.render(false); validateContainer(this.panel(this.steps[i])); }
+				if (panel && !stepDone(panel)) {
+					if (i !== from) { this.current = this.steps[i]; this.render(false); stepDone(panel); }
 					return;
 				}
 			}
@@ -324,6 +332,7 @@
 			return label ? label.textContent.trim() : '';
 		}).filter(Boolean);
 		if (methods.length) { rows.push([i18n.method, methods.join('; '), null]); }
+		try { document.dispatchEvent(new CustomEvent('pagapress:recap', { detail: { rows: rows } })); } catch (e) { /* noop */ }
 
 		list.textContent = '';
 		rows.forEach(function (r) {

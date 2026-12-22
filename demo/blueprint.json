@@ -60,6 +60,74 @@
 			}
 		},
 		{
+			"step": "mkdir",
+			"path": "/wordpress/wp-content/mu-plugins/products"
+		},
+		{
+			"step": "writeFile",
+			"path": "/wordpress/wp-content/mu-plugins/products/aurora-enamel-mug.jpg",
+			"data": {
+				"resource": "url",
+				"url": "https://demo.pagapress.com/files/products/aurora-enamel-mug.jpg"
+			}
+		},
+		{
+			"step": "writeFile",
+			"path": "/wordpress/wp-content/mu-plugins/products/aurora-espresso-blend.jpg",
+			"data": {
+				"resource": "url",
+				"url": "https://demo.pagapress.com/files/products/aurora-espresso-blend.jpg"
+			}
+		},
+		{
+			"step": "writeFile",
+			"path": "/wordpress/wp-content/mu-plugins/products/brazil-cerrado.jpg",
+			"data": {
+				"resource": "url",
+				"url": "https://demo.pagapress.com/files/products/brazil-cerrado.jpg"
+			}
+		},
+		{
+			"step": "writeFile",
+			"path": "/wordpress/wp-content/mu-plugins/products/ceramic-v60-dripper.jpg",
+			"data": {
+				"resource": "url",
+				"url": "https://demo.pagapress.com/files/products/ceramic-v60-dripper.jpg"
+			}
+		},
+		{
+			"step": "writeFile",
+			"path": "/wordpress/wp-content/mu-plugins/products/colombia-huila-decaf.jpg",
+			"data": {
+				"resource": "url",
+				"url": "https://demo.pagapress.com/files/products/colombia-huila-decaf.jpg"
+			}
+		},
+		{
+			"step": "writeFile",
+			"path": "/wordpress/wp-content/mu-plugins/products/ethiopia-yirgacheffe.jpg",
+			"data": {
+				"resource": "url",
+				"url": "https://demo.pagapress.com/files/products/ethiopia-yirgacheffe.jpg"
+			}
+		},
+		{
+			"step": "writeFile",
+			"path": "/wordpress/wp-content/mu-plugins/products/gooseneck-kettle.jpg",
+			"data": {
+				"resource": "url",
+				"url": "https://demo.pagapress.com/files/products/gooseneck-kettle.jpg"
+			}
+		},
+		{
+			"step": "writeFile",
+			"path": "/wordpress/wp-content/mu-plugins/products/paper-filters-100.jpg",
+			"data": {
+				"resource": "url",
+				"url": "https://demo.pagapress.com/files/products/paper-filters-100.jpg"
+			}
+		},
+		{
 			"step": "runPHP",
 			"code": "<?php require '/wordpress/wp-load.php'; pagapress_demo_seed();"
 		},

@@ -29,10 +29,10 @@ The module is off by default. Turn it on under **Paga → Modules**.
 | Shipping methods that need a delivery date | All non-pickup methods, or only the selected method types or zone instances. |
 | Schedule local pickup | `local_pickup` (classic) and the block's `pickup_location` use the pickup locations below. |
 | Date picker | **Chips** (upcoming dates grouped by week) or the browser's native date field (min/max, slots are loaded per date). |
-| Position | After shipping methods / before payment (default), or after the address fields. |
+| Position | After shipping methods / before payment (default), or after the address fields. In the multi-step layout "after the address fields" puts the picker inside the Shipping step: "Continue" asks for a required date and time, and the last step shows what was chosen. |
 | Show remaining capacity / only at or below N | Shows "3 left" next to a slot. |
 | Slot fee label / taxable | Name and tax status of the fee line. |
-| Add date / time fields to the Checkout block | Uses WooCommerce's additional checkout fields (8.9+). |
+| Add date / time fields to the Checkout block | Uses WooCommerce's additional checkout fields (8.9+). Without the fields (switched off, or an older WooCommerce) the block checkout asks for no date and refuses no order for lacking one. When a date is required and none is free in the whole booking window, both checkouts refuse the order and say so. |
 | Orders list column | Adds a "Delivery / pickup" column. Works with HPOS and legacy order storage. |
 
 ### Paga → Delivery & pickup
@@ -48,7 +48,7 @@ Open the order. Under the shipping address there is a **Delivery / pickup date**
 * The slot fee the customer paid is not changed.
 
 ### Express pay (Apple Pay, Google Pay…)
-A wallet button pays from its own sheet and cannot show the date picker. When the date or time is required and the buyer has not chosen one, the order is accepted anyway and flagged:
+A wallet button pays from its own sheet and cannot show the date picker. Paga recognises the Apple Pay, Google Pay and similar buttons of the Stripe and WooPayments gateways (add others with the `pagapress_fields_express_gateways` filter). When the date or time is required and the buyer has not chosen one, the order is accepted anyway and flagged:
 * an order note and a red line on the order screen,
 * an alert on the Paga Overview page, linking to a list of the open orders without a date.
 
@@ -57,6 +57,9 @@ Set the date on the order screen and the flag clears. A date the buyer did choos
   * **Time slots**: start, end, capacity (orders per slot per day, 0 = unlimited), fee, an optional label, and weekdays (empty = every delivery day).
   * **Pickup locations**: name, address, enabled flag, preparation time in hours, an optional cutoff, max pickups per day, optional opening hours per weekday (off = every weekday you deliver, at any time), and the location's own slots. Slots outside opening hours are not offered.
   * **Holidays**: a single date or a range, with an "Every year" option. Recurring ranges can wrap the year end, e.g. 24 Dec – 2 Jan.
+
+### When the picker is not shown (classic checkout)
+Some themes and page builders leave out the WooCommerce hook that draws the picker. When a date or time is required and the posted checkout never had the picker, the order is accepted and flagged the same way as above, with its own note. **Paga → Delivery & pickup** then shows a warning for 14 days after the last such order. A posted date is checked as usual, and paying for an existing order is not affected.
 
 ### What the shopper sees
 * **Classic checkout**: a fieldset with a legend, date "chips" grouped by "This week / Next week / Week of …", then the slot radios for the chosen date. Each slot shows its remaining capacity and fee.
@@ -77,7 +80,8 @@ Set the date on the order screen and the flag clears. A date the buyer did choos
 * Order meta `_pagapress_delivery`: `{type: delivery|pickup, date: Y-m-d, slot_id, slot_label, slot_start, slot_end, location_id, location_label, location_address, fee, timezone}`.
   * Dates are store-local `Y-m-d` plus a slot id, never a timestamp in the visitor's timezone.
   * Slot fee items carry the meta `_pagapress_delivery_fee`.
-* Order meta `_pagapress_delivery_missing`: the wallet type, set when an express-pay order was accepted without a required date or time. Removed when the shop sets the date.
+* Order meta `_pagapress_delivery_missing`: set when an order was accepted without a required date or time. Holds the wallet type, or `no_picker`. Removed when the shop sets the date.
+* Option `pagapress_delivery_no_picker` (not autoloaded): time of the last order whose checkout did not show the picker.
 * Table `{prefix}pagapress_delivery_bookings` (`order_id` UNIQUE, `type`, `location_id`, `date`, `slot_id`, `status` reserved|released, `created`, `updated`). Index `capacity(type, location_id, date, status, slot_id)`.
 
 ### Engine
@@ -105,9 +109,10 @@ Construct it with `new Availability( $rules, DateTimeZone $tz, ?callable $capaci
   1. `woocommerce_after_checkout_validation` validates against live counts.
   2. `woocommerce_checkout_create_order` takes a MySQL `GET_LOCK` per date and location, re-counts, and throws if the slot filled in the meantime. WooCommerce shows that message as a checkout error.
   3. `woocommerce_checkout_order_created` reserves the booking and releases the lock.
+  * The picker hook also prints a hidden `pagapress_delivery_hook` field (outside the refreshed fragment). `woocommerce_checkout_process` treats a checkout with neither that field, the picker's own field nor a date as "picker not shown".
 * **Checkout block**:
-  1. `woocommerce_store_api_checkout_update_customer_from_request` syncs the posted choice to the session before totals are calculated, so the fee is correct.
-  2. `woocommerce_store_api_checkout_update_order_from_request` (POST only) takes the lock, re-checks, and throws a `RouteException`: 409 when the slot or day is full, 400 when the choice is missing or invalid.
+  1. `woocommerce_store_api_checkout_update_customer_from_request` syncs the posted choice to the session before totals are calculated, so the fee is correct. When no date field was registered, an old classic choice that is full or closed is dropped here, so its fee is not charged.
+  2. `woocommerce_store_api_checkout_update_order_from_request` (POST only) takes the lock, re-checks, and throws a `RouteException`: 409 when the slot or day is full, 400 when the choice is missing or invalid. When no date field was registered nothing is refused for a missing choice: only a still-valid date from the classic picker, or a wallet order, goes further.
   3. `woocommerce_store_api_checkout_order_processed` reserves the booking.
 * **Releasing**: `woocommerce_order_status_changed` releases capacity on cancelled, refunded, failed or trash. When an order moves from one of those statuses back to an active status, it is re-reserved. This always succeeds; if the slot is now over capacity, an order note says so. Trashing an order (HPOS `woocommerce_trash_order` or legacy `wp_trash_post`) releases capacity; untrashing re-reserves it; deleting the order deletes the row. Each change adds an order note.
 * **Endpoint**: `wc-ajax=pagapress_delivery_slots` (front nonce), with POST `date`, `slot`, `location`. It returns `{type, location, usesSlots, dates:[{date,label}], slots:[{id,label,fee,fee_text,remaining,checked}], valid}`.
@@ -139,5 +144,5 @@ Templates `delivery/picker` and `delivery/order-summary` can be overridden from 
   * The fields are registered as optional because whether they are required depends on the shipping method. The server enforces "required" and shows a clear error, but the block labels the selects "(optional)".
   * The date options are the union of every context's rule-based dates. The slot list is the union of all slots, with location slots prefixed by the location name when there are several locations. Without JavaScript, unavailable options stay in the lists and are rejected on the server.
   * Disabling options in WooCommerce's React-controlled selects is a DOM enhancement, not something the block API supports.
-* The date and slot cannot be edited from the admin order screen yet, and orders created in the admin or through the REST API get no booking.
+* Orders created in the admin or through the REST API get no booking until you set the date on the order screen.
 * There is no per-postcode or per-zone slot rule, no product-based capacity and no Subscriptions renewal carry-over (see the roadmap in `r6`).

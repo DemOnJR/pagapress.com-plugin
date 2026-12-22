@@ -2,7 +2,7 @@
 
 Field editor for billing, shipping and additional (order) fields: reorder, label, placeholder, required, width, hide, custom fields, conditional display. Values are saved on the order (HPOS-safe) and shown in the admin, emails and the thank-you page.
 
-Checkout block support: **none** for editing (classic `[woocommerce_checkout]` only). On WooCommerce 8.9+ custom fields are additionally registered on the Checkout block with `woocommerce_register_additional_checkout_field()` (feature-detected).
+Checkout block support: **partial**. Edits to WooCommerce's own fields and field widths are classic `[woocommerce_checkout]` only. On WooCommerce 8.9+ custom fields are also registered on the Checkout block with `woocommerce_register_additional_checkout_field()` (feature-detected), in the editor's order and with their default value; their display rules run there from WooCommerce 9.9 (see [Display rules on the Checkout block](#display-rules-on-the-checkout-block)).
 
 ## For store owners
 
@@ -13,8 +13,8 @@ Checkout block support: **none** for editing (classic `[woocommerce_checkout]` o
 * Per field: label, required, width (full/half — half fields pair up automatically), hide, and under **Settings**: placeholder, conditional display, and for custom fields type, options, default value and where to show the value.
 * Custom field types: text, textarea, select, radio, checkbox, date, tel, email, number. Options for select/radio: one per line, `value|Label`.
 * Fields added by **other plugins** are listed (badge "Other plugin") and are kept untouched unless you change them or tick **Hide**. Fields not in your saved configuration (e.g. a plugin installed later) are always kept.
-* `billing_email`, `billing_country` and `shipping_country` cannot be hidden (WooCommerce needs them).
-* Only what you change is stored, so WooCommerce's per-country labels (e.g. "ZIP Code" vs "Postcode") keep working for fields you did not touch. If you do change the label/required flag of an address field, it is applied to every country (also when the customer switches country).
+* `billing_email`, `billing_country` and `shipping_country` cannot be hidden or have display rules (WooCommerce needs them): they are always shown. Rules saved for them by an earlier version are ignored.
+* Only what you change is stored, so WooCommerce's per-country labels (e.g. "ZIP Code" vs "Postcode") keep working for fields you did not touch. If you do change the label/required flag of an address field, it is applied to every country (also when the customer switches country), except that a field is never required in a country where WooCommerce hides it (e.g. the postcode in the United Arab Emirates).
 * **Reset to WooCommerce defaults** deletes your configuration (values already on orders are kept).
 
 ### Conditional display
@@ -35,7 +35,7 @@ Show values on the admin order screen / in order emails / on the thank-you page;
 
 ### Checkout block
 With WooCommerce 8.9+ and "Register custom fields on the Checkout block" enabled, each custom field is registered as `pagapress/{field_key}`:
-billing fields → *Contact information* section, shipping fields → address forms (WooCommerce shows address fields in both shipping and billing address forms), order fields → *Additional order information*. Types: text (also used for textarea/tel/email/number, with validation for email/number/tel), select (also radio), checkbox, date (when the WooCommerce version supports it). Conditional rules, width, ordering and edits of core fields do not apply on the block; conditional fields are registered as optional there. WooCommerce stores and displays those values itself (`_wc_other/pagapress/…`, `_wc_billing/pagapress/…`).
+billing fields → *Contact information* section, shipping fields → address forms (WooCommerce shows address fields in both shipping and billing address forms), order fields → *Additional order information*. Types: text (also used for textarea/tel/email/number, with validation for email/number/tel), select (also radio), checkbox, date (when the WooCommerce version supports it). Width and edits of WooCommerce's own fields do not apply on the block. Below WooCommerce 9.9 display rules do not apply either: fields with rules are always shown and optional there. WooCommerce stores and displays those values itself (`_wc_other/pagapress/…`, `_wc_billing/pagapress/…`).
 
 ## For developers
 
@@ -47,8 +47,8 @@ billing fields → *Contact information* section, shipping fields → address fo
 * Order meta: `_{key}` per custom field and `_pagapress_fields` (snapshot: label, value, display value, section, visibility flags) — written with `$order->update_meta_data()` on `woocommerce_checkout_create_order`.
 
 ### How it is applied
-* `woocommerce_checkout_fields` at priority **9999**, plus `woocommerce_billing_fields` / `woocommerce_shipping_fields` (9999, when "apply to My Account" is on). The merge (`FieldConfig::apply()`) is idempotent and never removes a field unless its entry says `hidden`.
-* `woocommerce_get_country_locale` / `woocommerce_get_country_locale_default` (9999): mirrors changed labels/required flags of address fields.
+* `woocommerce_checkout_fields` at priority **9999**, plus `woocommerce_billing_fields` / `woocommerce_shipping_fields` (9999; they note which fields the country hides, and apply the changes when "apply to My Account" is on). The merge (`FieldConfig::apply()`) is idempotent and never removes a field unless its entry says `hidden`.
+* `woocommerce_get_country_locale` / `woocommerce_get_country_locale_default` (9999): mirrors changed labels/required flags of address fields (never `required` where the country hides the field).
 * `woocommerce_checkout_posted_data` (20): blanks values of fields hidden by conditions; `woocommerce_after_checkout_validation` (20): removes their `{key}_required` / `{key}_validation` errors and validates custom select/radio/number/date values.
 * Rule logic: `PagaPress\Modules\Fields\RuleEvaluator` (pure, unit-tested), mirrored in `assets/js/fields/fields.js`. Cart facts are refreshed through the `.pagapress-fields-facts` fragment on `update_order_review`.
 
@@ -69,7 +69,7 @@ Template override: `yourtheme/pagapress/fields/order-fields.php` (thank-you / My
 
 ### Known limitations
 * WooCommerce's address JS may reorder address fields for some countries (country locale priorities); those countries keep WooCommerce's order.
-* Conditional fields in My Account address forms are always shown and not required there (no cart/context).
+* Display rules do not run on the My Account address forms (there is no cart): fields with rules are always shown there and are optional.
 
 ## Express pay (Apple Pay, Google Pay) and required fields
 
@@ -79,7 +79,7 @@ Express buttons pay from the wallet's own sheet and never show your custom field
 - **Strict:** the fields stay required, so an express payment fails when they are empty.
 - The field editor shows a notice naming the required custom fields this affects.
 
-Detection: the request names its wallet in `express_payment_type` or `payment_request_type` (Stripe, WooPayments; top level or inside the Store API `payment_data`), or it is one of the older payment-request order calls (`wc_stripe_create_order`, `wcpay_create_order`). The marker only counts when the order is paid with a method that has wallet buttons (its id starts with `stripe` or `woocommerce_payments`; add others with `pagapress_fields_express_gateways`), so it cannot be added to a cash-on-delivery or bank transfer order. A customer who edits a card request by hand can still skip the fields; such an order is flagged like any express order. For other wallets use the filters below. Fields with display rules are optional on the Checkout block already, so they are not asked for after a block express order.
+Detection: the request names its wallet in `express_payment_type` or `payment_request_type` (Stripe, WooPayments; top level or inside the Store API `payment_data`), or it is one of the older payment-request order calls (`wc_stripe_create_order`, `wcpay_create_order`). The marker only counts when the order is paid with a method that has wallet buttons (its id starts with `stripe` or `woocommerce_payments`; add others with `pagapress_fields_express_gateways`), so it cannot be added to a cash-on-delivery or bank transfer order. A customer who edits a card request by hand can still skip the fields; such an order is flagged like any express order. For other wallets use the filters below. Fields with display rules are not asked for after a block express order (whether they were shown is not known).
 
 - Order meta: `_pagapress_fields_missing` (keys still owed), `_pagapress_fields_express` (wallet type).
 - Template: `fields/complete-form.php`. Form handler: `admin-post.php?action=pagapress_fields_complete` (order key + nonce).

@@ -1,0 +1,37 @@
+# A throwaway shop for the full order test (tests/e2e/run.sh). Paga is mounted from build/paga: what the zip ships.
+name: paga-e2e
+services:
+  db:
+    image: mariadb:11
+    environment: { MARIADB_DATABASE: wordpress, MARIADB_USER: wp, MARIADB_PASSWORD: wp, MARIADB_ROOT_PASSWORD: root }
+    tmpfs: [/var/lib/mysql]
+  wordpress:
+    image: wordpress:${E2E_WP_IMAGE:-php8.3-apache}
+    depends_on: [db]
+    ports: ["127.0.0.1:${E2E_PORT:-9480}:80"]
+    environment: &wp
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: wp
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DEBUG: 1
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_DEBUG_LOG', true);
+        define('WP_DEBUG_DISPLAY', false);
+        define('DISABLE_WP_CRON', true);
+    volumes: &files
+      - wp:/var/www/html
+      - ../../build/paga:/var/www/html/wp-content/plugins/paga:ro
+      - .:/e2e:ro
+  cli:
+    image: wordpress:cli-php8.3
+    depends_on: [db, wordpress]
+    user: "33:33"
+    environment:
+      <<: *wp
+      E2E_PORT: ${E2E_PORT:-9480}
+      E2E_WOO: ${E2E_WOO:-}
+    volumes: *files
+    entrypoint: ["sleep", "infinity"]
+volumes:
+  wp:

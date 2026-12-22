@@ -16,6 +16,7 @@ use PagaPress\Assets;
 use PagaPress\Context;
 use PagaPress\Modules\AbstractModule;
 use PagaPress\Modules\Fields\Express;
+use PagaPress\Settings;
 use PagaPress\Templates;
 
 defined( 'ABSPATH' ) || exit;
@@ -24,6 +25,9 @@ final class Module extends AbstractModule {
 
 	const FEE_ID   = 'pagapress-delivery-fee';
 	const BLOCK_NS = 'pagapress';
+
+	/** Option: when an order last came in without the date picker having been shown. */
+	const NO_PICKER_OPTION = 'pagapress_delivery_no_picker';
 
 	/** Block additional field ids. */
 	const F_DATE     = 'pagapress/delivery-date';
@@ -36,14 +40,17 @@ final class Module extends AbstractModule {
 	/** @var array|null Booking waiting for the order id / final step: ['order_id'=>int,'meta'=>array]. */
 	private $pending = null;
 
-	/** @var bool */
+	/** @var bool The Checkout block really has a date field to answer (or there is no date to offer at all). */
 	private $block_fields = false;
 
 	/** @var string|null Wallet type of this request ('' = normal checkout), worked out once. */
 	private $express = null;
 
-	/** @var bool This express-pay order was let through without a required date / time. */
-	private $express_missing = false;
+	/** @var bool The posted classic checkout never had the date picker. */
+	private $picker_missing = false;
+
+	/** @var bool This order was let through without a required date / time. */
+	private $date_missing = false;
 
 	public function id(): string {
 		return 'delivery';
@@ -266,8 +273,14 @@ final class Module extends AbstractModule {
 		$this->shared();
 
 		// Classic checkout.
-		$hook = 'after_customer_details' === $this->opt( 'position' ) ? 'woocommerce_checkout_after_customer_details' : 'woocommerce_review_order_before_payment';
-		add_action( (string) apply_filters( 'pagapress_delivery_classic_hook', $hook ), array( $this, 'render_classic' ) );
+		$hook = 'woocommerce_review_order_before_payment';
+		if ( 'after_customer_details' === $this->opt( 'position' ) ) {
+			// With steps, the picker is part of the shipping step, above its buttons.
+			$steps = Settings::module_enabled( 'checkout' ) && 'multi-step' === Settings::get( 'checkout', 'layout' );
+			$hook  = $steps ? 'woocommerce_checkout_shipping' : 'woocommerce_checkout_after_customer_details';
+		}
+		$hook = (string) apply_filters( 'pagapress_delivery_classic_hook', $hook );
+		add_action( $hook, array( $this, 'render_classic' ), 'woocommerce_checkout_shipping' === $hook ? 20 : 10 );
 		add_filter( 'woocommerce_update_order_review_fragments', array( $this, 'fragment' ) );
 		add_action( 'woocommerce_checkout_update_order_review', array( $this, 'capture_review_post' ) );
 		add_action( 'woocommerce_checkout_process', array( $this, 'capture_checkout_post' ) );
@@ -303,6 +316,8 @@ final class Module extends AbstractModule {
 	 * ---------------------------------------------------------------- */
 
 	public function render_classic(): void {
+		// Outside the refreshed fragment: proves the theme runs this hook, also while there is nothing to choose yet.
+		echo '<input type="hidden" name="pagapress_delivery_hook" value="1" />';
 		echo $this->picker_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- template escapes.
 	}
 
@@ -430,10 +445,25 @@ final class Module extends AbstractModule {
 
 	public function capture_checkout_post(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Woo verified the checkout nonce before this hook.
-		if ( empty( $_POST['pagapress_delivery_present'] ) ) {
+		$post = (array) wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized in sanitize_choice().
+		// Wallet requests have their own rule (express_skip()).
+		$this->picker_missing = Schedule::picker_missing( $post ) && '' === $this->express_type();
+		if ( $this->picker_missing ) {
+			$this->drop_stale_choice( $this->resumed_order_id() );
+		}
+		if ( empty( $post['pagapress_delivery_present'] ) ) {
 			return;
 		}
-		$this->store_posted_choice( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized in sanitize_choice().
+		$this->store_posted_choice( $post );
+	}
+
+	/** Without a picker the shopper cannot change an old choice that is full or closed, so forget it (and its fee). */
+	private function drop_stale_choice( int $order_id ): void {
+		$choice = Service::session_choice();
+		$code   = Service::validate( Service::current_context( $choice ), $choice, $order_id );
+		if ( '' !== $code && ! Schedule::express_skippable( $code ) ) {
+			Service::set_session_choice( array() );
+		}
 	}
 
 	private function store_posted_choice( array $data ): void {
@@ -459,7 +489,7 @@ final class Module extends AbstractModule {
 		$choice = Service::session_choice();
 		$ctx    = Service::current_context( $choice );
 		$code   = Service::validate( $ctx, $choice, $this->resumed_order_id() );
-		if ( '' !== $code && ! $this->express_skip( $code ) ) {
+		if ( '' !== $code && ! $this->can_skip( $code ) ) {
 			$errors->add( 'pagapress_delivery_' . $code, Service::error_message( $code, $ctx ), array( 'id' => 'pagapress-delivery' ) );
 		}
 	}
@@ -483,7 +513,7 @@ final class Module extends AbstractModule {
 		$choice = Service::session_choice();
 		$ctx    = Service::current_context( $choice );
 		$meta   = $this->lock_and_check( $ctx, $choice, (int) $order->get_id() );
-		$this->mark_express( $order );
+		$this->mark_missing( $order );
 		if ( null === $meta ) {
 			$order->delete_meta_data( Service::META_KEY );
 			$this->pending = array(
@@ -514,10 +544,10 @@ final class Module extends AbstractModule {
 	private function lock_and_check( array $ctx, array $choice, int $order_id ): ?array {
 		if ( 'none' === $ctx['type'] || '' === $choice['date'] ) {
 			$code = Service::validate( $ctx, $choice, $order_id );
-			if ( '' !== $code && ! $this->express_skip( $code ) ) {
+			if ( '' !== $code && ! $this->can_skip( $code ) ) {
 				throw new \Exception( esc_html( Service::error_message( $code, $ctx ) ), (int) self::http_status( $code ) );
 			}
-			$this->express_missing = '' !== $code;
+			$this->date_missing = '' !== $code;
 			return null;
 		}
 		$type = 'pickup' === $ctx['type'] ? 'pickup' : 'delivery';
@@ -526,9 +556,9 @@ final class Module extends AbstractModule {
 		}
 		Service::flush_memo();
 		$code = Service::validate( $ctx, $choice, $order_id );
-		if ( '' !== $code && $this->express_skip( $code ) ) {
-			// A wallet order with a date but no time (or no pickup location): keep what was chosen, ask for the rest later.
-			$this->express_missing = true;
+		if ( '' !== $code && $this->can_skip( $code ) ) {
+			// An order with a date but no time (or no pickup location): keep what was chosen, ask for the rest later.
+			$this->date_missing = true;
 			if ( 'slot_required' === $code ) {
 				return Service::build_meta( $ctx, $choice );
 			}
@@ -553,6 +583,11 @@ final class Module extends AbstractModule {
 		return $this->express;
 	}
 
+	/** Whether an error is waived because the shopper had no way to answer it. */
+	private function can_skip( string $code ): bool {
+		return ( $this->picker_missing && Schedule::express_skippable( $code ) ) || $this->express_skip( $code );
+	}
+
 	/** Whether a "nothing chosen" error is waived because the order comes from a wallet button. */
 	private function express_skip( string $code ): bool {
 		if ( ! Schedule::express_skippable( $code ) || '' === $this->express_type() ) {
@@ -570,9 +605,9 @@ final class Module extends AbstractModule {
 	}
 
 	/** Flag the order so the shop sets the date afterwards (the caller saves the order). */
-	private function mark_express( \WC_Order $order ): void {
-		if ( $this->express_missing ) {
-			$order->update_meta_data( OrderEditor::META_MISSING, $this->express_type() ?: 'express' );
+	private function mark_missing( \WC_Order $order ): void {
+		if ( $this->date_missing ) {
+			$order->update_meta_data( OrderEditor::META_MISSING, $this->picker_missing ? OrderEditor::NO_PICKER : ( $this->express_type() ?: 'express' ) );
 		} else {
 			$order->delete_meta_data( OrderEditor::META_MISSING );
 		}
@@ -596,7 +631,7 @@ final class Module extends AbstractModule {
 			$alerts[] = array(
 				'warning',
 				/* translators: %s: number of orders (20+ when there are more). */
-				sprintf( _n( '%s open order was paid with express pay without a delivery date. Set one on the order screen.', '%s open orders were paid with express pay without a delivery date. Set one on each order screen.', $n, 'paga' ), $n >= 20 ? '20+' : (string) $n ),
+				sprintf( _n( '%s open order came in without a delivery date. Set one on the order screen.', '%s open orders came in without a delivery date. Set one on each order screen.', $n, 'paga' ), $n >= 20 ? '20+' : (string) $n ),
 				admin_url( 'admin.php?page=' . AdminPage::SLUG . '&view=missing' ),
 			);
 		}
@@ -616,9 +651,14 @@ final class Module extends AbstractModule {
 		$meta          = $this->pending['meta'];
 		$this->pending = null;
 		$order_id      = (int) $order->get_id();
-		if ( $this->express_missing ) {
-			$this->express_missing = false;
-			$order->add_order_note( __( 'Paid with express pay before a delivery / pickup date or time was chosen. Set it on this order screen.', 'paga' ) );
+		if ( $this->date_missing ) {
+			$this->date_missing = false;
+			if ( $this->picker_missing ) {
+				update_option( self::NO_PICKER_OPTION, time(), false );
+				$order->add_order_note( __( 'The date picker was not shown at checkout, so no delivery / pickup date or time was chosen. Agree one with the customer and set it on this order screen.', 'paga' ) );
+			} else {
+				$order->add_order_note( __( 'Paid with express pay before a delivery / pickup date or time was chosen. Set it on this order screen.', 'paga' ) );
+			}
 		}
 		if ( null === $meta ) {
 			Bookings::delete( $order_id );
@@ -751,7 +791,9 @@ final class Module extends AbstractModule {
 				'hidden'   => $rules_ok ? array( 'cart' => array( 'properties' => array( 'prefers_collection' => array( 'const' => false ) ) ) ) : false,
 			);
 		}
-		if ( $date_options ) {
+		if ( ! $date_options ) {
+			$this->block_fields = true; // Nothing to choose from: a required date is refused with that message, as on the classic checkout.
+		} else {
 			$fields[] = array(
 				'id'      => self::F_DATE,
 				'label'   => $label,
@@ -789,7 +831,7 @@ final class Module extends AbstractModule {
 			$args = (array) apply_filters( 'pagapress_delivery_block_field_args', $args );
 			try {
 				woocommerce_register_additional_checkout_field( $args );
-				$this->block_fields = true;
+				$this->block_fields = $this->block_fields || self::F_DATE === $f['id'];
 			} catch ( \Throwable $e ) {
 				if ( function_exists( 'wc_get_logger' ) ) {
 					wc_get_logger()->warning( 'Paga delivery: could not register block field ' . $f['id'] . ': ' . $e->getMessage(), array( 'source' => 'pagapress' ) );
@@ -831,6 +873,9 @@ final class Module extends AbstractModule {
 		$choice = $this->request_choice( $request );
 		if ( null !== $choice ) {
 			Service::set_session_choice( $choice );
+		} elseif ( ! $this->block_fields && '' === $this->express_type() ) {
+			// No block field: an old choice from the classic picker must not add its fee once it cannot be booked.
+			$this->drop_stale_choice( function_exists( 'WC' ) && WC()->session ? absint( WC()->session->get( 'store_api_draft_order' ) ) : 0 );
 		}
 	}
 
@@ -860,6 +905,11 @@ final class Module extends AbstractModule {
 			return;
 		}
 		$ctx = Service::order_context( $order, $choice );
+		// No block fields (setting off, WooCommerce before 8.9): the buyer cannot answer here, so never
+		// refuse. A date from the classic picker that is still good is kept; wallet orders are handled as usual.
+		if ( ! $this->block_fields && '' === $this->express_type() && ( '' === $choice['date'] || '' !== Service::validate( $ctx, $choice, (int) $order->get_id() ) ) ) {
+			return;
+		}
 		try {
 			$meta = $this->lock_and_check( $ctx, $choice, (int) $order->get_id() );
 		} catch ( \Exception $e ) {
@@ -869,7 +919,7 @@ final class Module extends AbstractModule {
 			}
 			throw $e;
 		}
-		$this->mark_express( $order );
+		$this->mark_missing( $order );
 		if ( null === $meta ) {
 			$order->delete_meta_data( Service::META_KEY );
 		} else {
@@ -985,6 +1035,9 @@ final class Module extends AbstractModule {
 					'unavailable' => __( 'Not available', 'paga' ),
 					'loading'    => __( 'Loading available times…', 'paga' ),
 					'chooseSlot' => __( 'Choose a time slot', 'paga' ),
+					'noDate'     => __( 'Please choose a date.', 'paga' ),
+					'noTime'     => __( 'Please choose a time.', 'paga' ),
+					'noLocation' => __( 'Please choose a pickup location.', 'paga' ),
 				),
 			)
 		);

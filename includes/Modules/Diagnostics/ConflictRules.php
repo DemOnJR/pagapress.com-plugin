@@ -143,7 +143,7 @@ final class ConflictRules {
 				'id'       => 'checkout-replacer',
 				'severity' => 'warning',
 				'title'    => __( 'Another checkout-replacement plugin is active', 'paga' ),
-				'advice'   => __( 'Running two checkout replacements at once leads to duplicated fields, broken layouts and payment errors. Deactivate the other plugin, or disable the overlapping Paga modules (Checkout, Fields, Bumps, Upsells).', 'paga' ),
+				'advice'   => __( 'Running two checkout replacements at once leads to duplicated fields, broken layouts and payment errors. Deactivate the other plugin, or turn off the overlapping tools in Paga → Modules (Checkout design & layout, Checkout fields, Order bumps, Thank-you page & upsells).', 'paga' ),
 				'when'     => array(
 					array( 'plugins' => array_keys( self::CHECKOUT_REPLACERS ) ),
 				),

@@ -25,6 +25,47 @@
 		});
 	}
 
+	/**
+	 * Run a Store API cart update without losing the address. WooCommerce copies the address of the answer into the
+	 * form when it believes that everything typed was already sent. An answer to a request that left before the
+	 * shopper's last keystrokes then empties those fields: put them back (WooCommerce sends them again by itself).
+	 * @param {Function} update Starts the update, returns its promise.
+	 */
+	function keepingAddress(update) {
+		var data = window.wp && window.wp.data;
+		var cart = data && typeof data.subscribe === 'function' && data.select('wc/store/cart');
+		if (!cart || typeof cart.getCustomerData !== 'function' || typeof cart.getCartTotals !== 'function') { return update(); }
+		var address = cart.getCustomerData();
+		var totals = cart.getCartTotals();
+		var lost = { shippingAddress: {}, billingAddress: {} };
+		var stop = data.subscribe(function () {
+			var nextAddress = cart.getCustomerData();
+			var nextTotals = cart.getCartTotals();
+			// New totals in the same step: this address came with an answer, the shopper did not type it.
+			if (nextAddress !== address && nextTotals !== totals) {
+				Object.keys(lost).forEach(function (type) {
+					var before = address[type] || {};
+					var after = nextAddress[type] || {};
+					Object.keys(before).forEach(function (field) {
+						if (before[field] && !after[field]) { lost[type][field] = before[field]; }
+					});
+				});
+			}
+			address = nextAddress;
+			totals = nextTotals;
+		});
+		return Promise.resolve(update()).then(function (result) {
+			stop();
+			var store = data.dispatch('wc/store/cart');
+			if (Object.keys(lost.shippingAddress).length) { store.setShippingAddress(lost.shippingAddress); }
+			if (Object.keys(lost.billingAddress).length) { store.setBillingAddress(lost.billingAddress); }
+			return result;
+		}, function (error) {
+			stop();
+			throw error;
+		});
+	}
+
 	var PagaPress = {
 		cfg: cfg,
 
@@ -73,7 +114,9 @@
 		refreshCheckout: function (blockData) {
 			var wc = window.wc;
 			if (cfg.isBlock && wc && wc.blocksCheckout && typeof wc.blocksCheckout.extensionCartUpdate === 'function') {
-				return wc.blocksCheckout.extensionCartUpdate({ namespace: 'pagapress', data: blockData || { action: 'refresh' } });
+				return keepingAddress(function () {
+					return wc.blocksCheckout.extensionCartUpdate({ namespace: 'pagapress', data: blockData || { action: 'refresh' } });
+				});
 			}
 			if (window.jQuery) {
 				window.jQuery(document.body).trigger('update_checkout');

@@ -1,0 +1,8 @@
+{
+  "name": "paga-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Full order test for Paga (development only, not part of the plugin)",
+  "scripts": { "test": "node order.mjs" },
+  "dependencies": { "playwright-core": "1.66.1" }
+}

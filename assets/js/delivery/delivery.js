@@ -148,10 +148,60 @@
 				.catch(function (err) { K.announce((err && err.message) || '', true); });
 		}
 
+		/** The first question of the picker that needs an answer and has none. */
+		function unanswered(r) {
+			var native = r.querySelector('input[type="date"][aria-required="true"]');
+			if (native && !native.value) { return native.closest('.pagapress-delivery__native') || native; }
+			return Array.prototype.filter.call(r.querySelectorAll('fieldset:not([hidden])'), function (fs) {
+				return fs.querySelector('legend .required') && !fs.querySelector('input:checked:not([value=""])');
+			})[0] || null;
+		}
+
+		function clearMissing(r) {
+			var old = r.querySelector('.pagapress-delivery__missing');
+			if (old) { old.remove(); }
+		}
+
+		// Checkout in steps, with the picker inside one: ask for the date before going on.
+		document.addEventListener('pagapress:leave_step', function (e) {
+			var r = root();
+			if (!r || r.hidden || !e.detail.panel.contains(r)) { return; }
+			clearMissing(r);
+			var group = unanswered(r);
+			if (!group) { return; }
+			e.preventDefault();
+			var cls = group.classList;
+			var text = cls.contains('pagapress-delivery__locations') ? i18n.noLocation : (cls.contains('pagapress-delivery__slots') ? i18n.noTime : i18n.noDate);
+			var msg = el('p', 'pagapress-delivery__msg pagapress-delivery__missing', text);
+			var legend = group.querySelector('legend');
+			group.insertBefore(msg, legend ? legend.nextSibling : null);
+			K.announce(text, true);
+			var input = group.querySelector('input');
+			if (input) { input.focus(); }
+		});
+
+		// ...and show what was chosen in the last step.
+		document.addEventListener('pagapress:recap', function (e) {
+			var r = root();
+			if (!r || r.hidden || !r.closest('[data-pagapress-panel="shipping"]')) { return; }
+			var date = r.querySelector('input[type="date"][name="pagapress_delivery_date"], input[name="pagapress_delivery_date"]:checked');
+			if (!date || !date.value) { return; }
+			var slot = r.querySelector('input[name="pagapress_delivery_slot"]:checked:not([value=""]):not(:disabled)');
+			var place = r.querySelector('input[name="pagapress_delivery_location"]:checked');
+			var text = [
+				place ? place.closest('label').querySelector('strong') : null,
+				slot ? slot.closest('label').querySelector('.pagapress-delivery__slot-label') : null
+			].map(function (n) { return n ? n.textContent.trim() : ''; });
+			var long = date.getAttribute('data-long') || new Date(date.value + 'T12:00').toLocaleDateString(document.documentElement.lang || undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+			var title = r.querySelector('.pagapress-delivery__title');
+			e.detail.rows.push([title ? title.textContent : '', [text[0], long, text[1]].filter(Boolean).join(', '), 'shipping']);
+		});
+
 		document.addEventListener('change', function (e) {
 			var t = e.target;
 			var r = t && t.closest ? t.closest('.pagapress-delivery') : null;
 			if (!r) { return; }
+			clearMissing(r);
 			if (t.name === 'pagapress_delivery_location') {
 				refresh(r, t.id); // Other location = other dates: let Woo re-render the fragment.
 			} else if (t.name === 'pagapress_delivery_date') {

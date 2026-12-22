@@ -90,7 +90,7 @@ final class OfferAdmin {
 		echo '<input type="number" min="0" step="any" class="small-text" id="pagapress-upsell-discount" name="pagapress_upsell[discount]" value="' . esc_attr( $offer ? (string) $offer['discount'] : '10' ) . '" /></td></tr>';
 
 		echo '<tr><th scope="row"><label for="pagapress-upsell-headline">' . esc_html__( 'Headline', 'paga' ) . '</label></th><td>';
-		echo '<input type="text" class="large-text" id="pagapress-upsell-headline" name="pagapress_upsell[headline]" value="' . esc_attr( $offer ? $offer['headline'] : '' ) . '" placeholder="' . esc_attr__( 'Wait! Add this to your order with an exclusive discount', 'paga' ) . '" /></td></tr>';
+		echo '<input type="text" class="large-text" id="pagapress-upsell-headline" name="pagapress_upsell[headline]" value="' . esc_attr( $offer ? $offer['headline'] : '' ) . '" placeholder="' . esc_attr__( 'Add this to your order', 'paga' ) . '" /></td></tr>';
 
 		echo '<tr><th scope="row"><label for="pagapress-upsell-copy">' . esc_html__( 'Description', 'paga' ) . '</label></th><td>';
 		echo '<textarea class="large-text" rows="4" id="pagapress-upsell-copy" name="pagapress_upsell[copy]">' . esc_textarea( $offer ? $offer['copy'] : '' ) . '</textarea></td></tr>';

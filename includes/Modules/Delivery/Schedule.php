@@ -168,6 +168,19 @@ final class Schedule {
 	}
 
 	/**
+	 * Whether a posted classic checkout never had the date picker: the theme or page builder did not run the hook
+	 * that draws it. A posted date is checked as usual, wherever it came from.
+	 */
+	public static function picker_missing( array $post ): bool {
+		return empty( $post['pagapress_delivery_hook'] ) && empty( $post['pagapress_delivery_present'] ) && empty( $post['pagapress_delivery_date'] );
+	}
+
+	/** Whether the "picker not shown" warning is still due: 14 days from the last such order. */
+	public static function no_picker_recent( int $last, int $now ): bool {
+		return $last > 0 && $now - $last < 14 * 24 * HOUR_IN_SECONDS;
+	}
+
+	/**
 	 * Whether a checkout error may be skipped for an express-pay order: only the "nothing chosen yet" errors,
 	 * never capacity or validity errors.
 	 */

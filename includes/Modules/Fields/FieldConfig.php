@@ -111,7 +111,7 @@ final class FieldConfig {
 			}
 		}
 
-		$conditions = self::sanitize_conditions( $e['conditions'] ?? array() );
+		$conditions = in_array( $key, self::PROTECTED_KEYS, true ) ? array() : self::sanitize_conditions( $e['conditions'] ?? array() );
 		if ( $conditions ) {
 			$clean['conditions'] = $conditions;
 		}
@@ -215,9 +215,55 @@ final class FieldConfig {
 		return true === $v || 1 === $v || in_array( strtolower( (string) $v ), array( '1', 'true', 'yes', 'on' ), true );
 	}
 
+	/**
+	 * Display rules on a protected field would hide it and drop what WooCommerce needs for the order.
+	 * Older saved configurations may still have them.
+	 */
+	public static function drop_protected_rules( array $config ): array {
+		foreach ( self::SECTIONS as $section ) {
+			if ( empty( $config[ $section ] ) || ! is_array( $config[ $section ] ) ) {
+				continue;
+			}
+			foreach ( $config[ $section ] as $i => $e ) {
+				if ( isset( $e['key'] ) && in_array( $e['key'], self::PROTECTED_KEYS, true ) ) {
+					unset( $config[ $section ][ $i ]['conditions'] );
+				}
+			}
+		}
+		return $config;
+	}
+
 	/* ------------------------------------------------------------------
 	 * Merge
 	 * ---------------------------------------------------------------- */
+
+	/**
+	 * Note on each address field whether the country hides it. Older WooCommerce does not put the locale's
+	 * `hidden` flag on the field itself, so apply() could not tell.
+	 *
+	 * @param array  $fields Address fields (key => args).
+	 * @param array  $locale The country's locale entry (unprefixed key => args).
+	 * @param string $prefix billing_ | shipping_.
+	 */
+	public static function mark_country_hidden( array $fields, array $locale, string $prefix ): array {
+		foreach ( $locale as $base => $args ) {
+			if ( ! empty( $args['hidden'] ) && isset( $fields[ $prefix . $base ] ) ) {
+				$fields[ $prefix . $base ]['pagapress_country_hidden'] = true;
+			}
+		}
+		return $fields;
+	}
+
+	/** Make fields that have display rules optional, for forms where the rules do not run. */
+	public static function relax_conditional( array $fields, array $entries ): array {
+		foreach ( $entries as $e ) {
+			$key = $e['key'] ?? '';
+			if ( ! empty( $e['conditions'] ) && isset( $fields[ $key ] ) ) {
+				$fields[ $key ]['required'] = false;
+			}
+		}
+		return $fields;
+	}
 
 	/**
 	 * Apply one section's entries to a WooCommerce fields array (key => args).
@@ -252,7 +298,8 @@ final class FieldConfig {
 				$f['placeholder'] = $e['placeholder'];
 			}
 			if ( isset( $e['required'] ) ) {
-				$f['required'] = (bool) $e['required'];
+				// Never ask for a field the country hides: nobody could fill it in.
+				$f['required'] = $e['required'] && empty( $f['hidden'] ) && empty( $f['pagapress_country_hidden'] );
 			}
 			if ( isset( $e['priority'] ) ) {
 				$f['priority'] = (int) $e['priority'];

@@ -4,7 +4,7 @@ Adds to the WooCommerce thank-you page **through hooks only** (`woocommerce_befo
 
 ## For merchants
 
-**Settings → Thank-you page & upsells**, each toggleable:
+**Paga → Offers → Settings**, section *Thank-you page & upsells*, each toggleable:
 
 | Feature | Where | Notes |
 |---|---|---|
@@ -31,13 +31,13 @@ At most **one** offer is shown, only for paid / processing / on-hold orders, onl
 
 Honest note: this is *not* a charge without confirmation. It works with **every** gateway. With gateways that support saved payment methods (Stripe, WooPayments, Braintree, …) the customer only picks the saved card and clicks "Pay" — effectively one click. Gateways without tokens need the payment details again. Unpaid linked orders are cancelled after 24 h (configurable, Action Scheduler, group `pagapress`). Woo's own "cancel unpaid orders" job only handles checkout orders, so this is needed.
 
-Both orders get an order note; the new order stores `_pagapress_upsell_parent` (parent id) and `_pagapress_upsell_offer_id`; the parent stores `_pagapress_upsell_child`. Upsell revenue is recorded (event `upsell_revenue`) when the linked order is paid (`woocommerce_payment_complete` / status processing / completed), once per order.
+Both orders get an order note; the new order stores `_pagapress_upsell_parent` (parent id) and `_pagapress_upsell_offer_id`; the parent stores `_pagapress_upsell_child`. Upsell revenue is recorded (event `upsell_revenue`) when the linked order is paid (`woocommerce_payment_complete` / status processing / completed), once per order. The statistics leave it out again if that order is cancelled, failed or fully refunded, and subtract partial refunds.
 
 All forms work without JavaScript (plain POST to `wc-ajax=pagapress_upsell_*`, then redirect).
 
 ### Next-order coupon
 
-**Settings → Thank-you page & upsells → Next-order coupon** (off by default): discount type (percentage / fixed cart / free shipping) and amount, validity in days (expires at the end of that UTC day; 0 = never), minimum spend on the next order, minimum total of the current order to qualify, exclude sale items, individual use, the order statuses that issue it (default Processing + Completed; on-hold and custom statuses are offered; cancelled/failed/refunded/pending can never issue), "no new coupon for orders that used a next-order coupon", show on the thank-you page, include in the customer "Processing order" and "Completed order" emails (HTML and plain), and a code prefix (`THANKS-7KQ2M9XP`).
+**Paga → Offers → Settings → Next-order coupon** (off by default): discount type (percentage / fixed cart / free shipping) and amount, validity in days (expires at the end of that UTC day; 0 = never), minimum spend on the next order, minimum total of the current order to qualify, exclude sale items, individual use, the order statuses that issue it (default Processing + Completed; on-hold and custom statuses are offered; cancelled/failed/refunded/pending can never issue), "no new coupon for orders that used a next-order coupon", show on the thank-you page, include in the customer "Processing order" and "Completed order" emails (HTML and plain), and a code prefix (`THANKS-7KQ2M9XP`).
 
 - Issued **exactly once per order** (order meta `_pagapress_next_coupon`, plus a short DB lock against concurrent requests) on `woocommerce_order_status_{status}` @5, so the coupon exists before WooCommerce sends the status email in the same request. The email hook also issues it if it is missing.
 - Single use (`usage_limit` and `usage_limit_per_user` = 1), restricted to the billing email. Coupon meta `_pagapress_next_coupon_order` = source order.

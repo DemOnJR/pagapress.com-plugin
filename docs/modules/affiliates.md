@@ -137,7 +137,7 @@ Each one is idempotent: the adjustments ledger is unique per (refund id, commiss
 
 ### Reports
 Reports are built from the daily summary table `pagapress_aff_stats_daily`: clicks, conversions, conversion rate,
-referred revenue, commissions, top affiliates, and a per-day view. Live visit tables are never scanned. The daily
+referred revenue, commissions, top affiliates, and a per-day view. Unlike **Paga → Reports**, they count every commission that is not void or rejected, on the day the order was placed, so orders still waiting for payment are included. Live visit tables are never scanned. The daily
 job `pagapress_affiliates_daily` (group `pagapress`) rolls up visits and commissions, then deletes raw visits older than
 the retention period (default 90 days). *Refresh statistics now* runs the job on demand.
 
