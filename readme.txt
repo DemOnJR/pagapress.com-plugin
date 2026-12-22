@@ -5,7 +5,7 @@ Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -116,6 +116,13 @@ Off by default. If you switch on "Push GA4 ecommerce events" in **Analytics**, P
 6. Delivery slots on the Checkout block.
 
 == Changelog ==
+
+= 1.4.2 =
+* Statistics now count paid orders only. Orders waiting for payment are added once paid; failed, cancelled and fully refunded orders are left out, and partial refunds are subtracted. This applies to reports, order bumps, recovered carts, after-purchase offers and discounts.
+* Earlier figures are corrected once in the background, so your totals may go down after the update.
+* Cart recovery: marking an old order as completed no longer closes the shopper's new cart, and one order is never credited to two carts.
+* "Added by Paga" counts an order bump inside a recovered cart once.
+* Order bumps added on a second payment attempt are counted.
 
 = 1.4.1 =
 * The fixes of version 1.3.1, for the renamed plugin.

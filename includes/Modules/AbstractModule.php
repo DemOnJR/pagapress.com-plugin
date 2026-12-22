@@ -33,6 +33,9 @@ abstract class AbstractModule implements ModuleInterface {
 
 	public function admin_boot(): void {}
 
+	/** Listen to `pagapress_order_stats`. Runs even when the module is off or the front end is bypassed. */
+	public function boot_stats(): void {}
+
 	public function admin_pages(): array {
 		return array();
 	}

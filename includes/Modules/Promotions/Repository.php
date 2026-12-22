@@ -150,21 +150,21 @@ final class Repository {
 	 *
 	 * @param array<int,float> $amounts rule id => discount.
 	 */
-	public static function record_usage( int $order_id, array $amounts, float $order_total, string $currency ): void {
+	public static function record_usage( int $order_id, array $amounts, float $order_total, string $currency, int $created ): void {
 		global $wpdb;
 		$table = self::table();
 		foreach ( $amounts as $rule_id => $amount ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_usage; idempotent insert, stats cache flushed below.
 			$wpdb->query(
 				$wpdb->prepare(
-					'INSERT IGNORE INTO %i (rule_id, order_id, discount, order_total, currency, created_gmt) VALUES (%d, %d, %f, %f, %s, %s)',
+					'INSERT INTO %i (rule_id, order_id, discount, order_total, currency, created_gmt) VALUES (%d, %d, %f, %f, %s, %s) ON DUPLICATE KEY UPDATE discount = VALUES(discount), order_total = VALUES(order_total)',
 					$table,
 					(int) $rule_id,
 					$order_id,
 					(float) $amount,
 					$order_total,
 					substr( $currency, 0, 3 ),
-					gmdate( 'Y-m-d H:i:s' )
+					gmdate( 'Y-m-d H:i:s', $created )
 				)
 			);
 		}

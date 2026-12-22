@@ -4,7 +4,7 @@
  *
  * - Line items: `_pagapress_orig_price`, `_pagapress_rule_ids`, `_pagapress_line_saving` (display tax mode), gifts `_pagapress_promo_gift`.
  * - Order meta `_pagapress_promotions`: savings summary + applied rules + compact trace.
- * - Once per order (server-side): `promo_applied` events (one per rule, value = discount) and usage rows.
+ * - Once per order (server-side): `promo_applied` events (one per rule, value = discount). Usage rows follow once the order is paid.
  * - Admin order screen: "Promotions" meta box.
  *
  * @package PagaPress
@@ -34,9 +34,30 @@ final class Orders {
 		add_action( 'woocommerce_store_api_checkout_update_order_meta', array( $this, 'order_meta' ), 30, 1 );
 		add_action( 'woocommerce_checkout_order_processed', array( $this, 'processed' ), 30, 1 );
 		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'processed' ), 30, 1 );
-		foreach ( array( 'cancelled', 'failed', 'refunded' ) as $status ) {
-			add_action( 'woocommerce_order_status_' . $status, array( $this, 'forget' ), 10, 1 );
+	}
+
+	/**
+	 * Usage rows exist only while the order counts (Module::boot_stats()).
+	 *
+	 * @param \WC_Order $order  Order.
+	 * @param bool      $counts Whether it counts.
+	 * @param float     $net    Value after refunds.
+	 */
+	public static function sync_usage( $order, $counts, $net ): void {
+		$meta = $order->get_meta( self::META );
+		if ( ! is_array( $meta ) || empty( $meta['rules'] ) || ! $order->get_meta( self::TRACKED ) ) {
+			return;
 		}
+		if ( ! $counts ) {
+			Repository::forget_order( $order->get_id() );
+			return;
+		}
+		$amounts = array();
+		foreach ( (array) $meta['rules'] as $id => $r ) {
+			$amounts[ (int) $id ] = (float) $r['amount'];
+		}
+		$created = $order->get_date_created();
+		Repository::record_usage( $order->get_id(), $amounts, (float) $net, $order->get_currency(), $created ? $created->getTimestamp() : time() );
 	}
 
 	public function admin_hooks(): void {
@@ -140,9 +161,7 @@ final class Orders {
 		try {
 			$order->update_meta_data( self::TRACKED, time() );
 			$order->save_meta_data();
-			$amounts = array();
 			foreach ( (array) $meta['rules'] as $id => $r ) {
-				$amounts[ (int) $id ] = (float) $r['amount'];
 				Events::track(
 					'promo_applied',
 					array(
@@ -166,17 +185,10 @@ final class Orders {
 					)
 				);
 			}
-			if ( $amounts ) {
-				Repository::record_usage( $order->get_id(), $amounts, (float) $order->get_total(), $order->get_currency() );
-			}
 			do_action( 'pagapress_promotions_order_processed', $order, $meta );
 		} catch ( \Throwable $e ) {
 			Module::log( 'Promotion tracking failed: ' . $e->getMessage(), 'error' );
 		}
-	}
-
-	public function forget( $order_id ): void {
-		Repository::forget_order( (int) $order_id );
 	}
 
 	/* ------------------------------------------------------------------ admin */

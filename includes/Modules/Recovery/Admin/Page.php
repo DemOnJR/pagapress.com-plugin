@@ -138,7 +138,7 @@ final class Page {
 				ToolStats::card( __( 'Recovered orders', 'paga' ), number_format_i18n( $st['recovered'] ), $st['recovered'], $pv['recovered'] ),
 				/* translators: %s: count */
 				ToolStats::card( __( 'Recovery rate', 'paga' ), $pct( $st['rate'] ), $st['rate'], $pv['rate'], sprintf( /* translators: %s: count */ __( 'Recovered ÷ %s carts that were emailed', 'paga' ), number_format_i18n( $st['emailed'] ) ) ),
-				ToolStats::card( __( 'Recovered revenue', 'paga' ), ToolStats::money( $st['revenue'] ), $st['revenue'], $pv['revenue'], __( 'Orders placed after a recovery-link click', 'paga' ) ),
+				ToolStats::card( __( 'Recovered revenue', 'paga' ), ToolStats::money( $st['revenue'] ), $st['revenue'], $pv['revenue'], __( 'Paid orders after a recovery-link click, minus refunds', 'paga' ) ),
 				/* translators: %s: count */
 				ToolStats::card( __( 'Revenue per email', 'paga' ), ToolStats::money( $st['revenue_per_email'] ), $st['revenue_per_email'], $pv['revenue_per_email'], sprintf( /* translators: %s: count */ __( '%s emails sent', 'paga' ), number_format_i18n( $st['emails_sent'] ) ) ),
 				ToolStats::card( __( 'Discount cost', 'paga' ), ToolStats::money( $st['discount_cost'] ), $st['discount_cost'], $pv['discount_cost'], __( 'Recovery coupons used in orders from these carts', 'paga' ) ),

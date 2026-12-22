@@ -100,12 +100,12 @@ final class Stats {
 			$wpdb->prepare(
 				"SELECT
 					COUNT(*) AS abandoned,
-					SUM(c.status = 'recovered') AS recovered,
-					SUM(CASE WHEN c.status = 'recovered' THEN c.order_total ELSE 0 END) AS revenue,
-					SUM(CASE WHEN c.status IN ('recovered','converted') THEN c.discount_cost ELSE 0 END) AS discount,
-					SUM(c.holdout = 0 AND (c.meta IS NULL OR c.meta NOT LIKE %s) AND c.status IN ('recovered','converted')) AS t_bought,
+					SUM(c.status = 'recovered' AND c.order_counts = 1) AS recovered,
+					SUM(CASE WHEN c.status = 'recovered' AND c.order_counts = 1 THEN c.order_total ELSE 0 END) AS revenue,
+					SUM(CASE WHEN c.status IN ('recovered','converted') AND c.order_counts = 1 THEN c.discount_cost ELSE 0 END) AS discount,
+					SUM(c.holdout = 0 AND (c.meta IS NULL OR c.meta NOT LIKE %s) AND c.status IN ('recovered','converted') AND c.order_counts = 1) AS t_bought,
 					SUM(c.holdout = 0 AND (c.meta IS NULL OR c.meta NOT LIKE %s)) AS t_total,
-					SUM(c.holdout = 1 AND c.status IN ('recovered','converted')) AS h_bought,
+					SUM(c.holdout = 1 AND c.status IN ('recovered','converted') AND c.order_counts = 1) AS h_bought,
 					SUM(c.holdout = 1) AS h_total,
 					SUM(c.status = 'lost') AS lost,
 					SUM(EXISTS (SELECT 1 FROM %i m WHERE m.cart_id = c.id AND m.channel = 'email' AND m.status IN ('sent','clicked','opened'))) AS emailed
@@ -313,7 +313,7 @@ final class Stats {
 			$wpdb->prepare(
 				"SELECT x.step, COUNT(*) AS recovered, SUM(c.order_total) AS revenue
 				FROM %i c INNER JOIN (SELECT cart_id, MAX(step) AS step FROM %i WHERE clicked_gmt IS NOT NULL GROUP BY cart_id) x ON x.cart_id = c.id
-				WHERE c.status = 'recovered' AND c.abandoned_at_gmt BETWEEN %s AND %s
+				WHERE c.status = 'recovered' AND c.order_counts = 1 AND c.abandoned_at_gmt BETWEEN %s AND %s
 				GROUP BY x.step",
 				$carts,
 				$msgs,
@@ -331,7 +331,7 @@ final class Stats {
 		global $wpdb;
 		list( $a, $b ) = self::day_bounds_gmt( $from, $to, self::site_tz() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_carts; admin report.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT cart_contents, status, meta, holdout FROM %i WHERE abandoned_at_gmt BETWEEN %s AND %s AND status NOT IN ('anonymous','blocked') ORDER BY id DESC LIMIT 2000", $this->s->repo()->carts_table(), $a, $b ), ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT cart_contents, CASE WHEN status = 'recovered' AND order_counts = 0 THEN 'unpaid' ELSE status END AS status, meta, holdout FROM %i WHERE abandoned_at_gmt BETWEEN %s AND %s AND status NOT IN ('anonymous','blocked') ORDER BY id DESC LIMIT 2000", $this->s->repo()->carts_table(), $a, $b ), ARRAY_A );
 		$out  = array();
 		foreach ( (array) $rows as $r ) {
 			$items = json_decode( (string) $r['cart_contents'], true );

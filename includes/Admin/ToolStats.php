@@ -4,6 +4,7 @@
  *
  * - Date range: the last 7, 30 or 90 local calendar days (today included), chosen with `?days=`, compared with the
  *   period of the same length just before it.
+ * - Orders count once paid, minus refunds (PagaPress\OrderStats).
  * - Source: the `pagapress_events` table that Reports (the Analytics module) writes. Each figure counts the events
  *   recorded in the range; revenue is what that event recorded (bump line totals, paid after-purchase orders,
  *   recovered orders). Without Reports there are no dated events, so pages show all-time counters instead.
@@ -122,6 +123,36 @@ final class ToolStats {
 		return $out;
 	}
 
+	/**
+	 * Total of the "added" rows. A bump inside a recovered order is in both rows, so it is taken off once.
+	 *
+	 * @param array $rows    Output of revenue_by_tool().
+	 * @param float $overlap Bump revenue inside recovered orders.
+	 */
+	public static function added( array $rows, float $overlap ): float {
+		$sum  = 0.0;
+		$keys = array();
+		foreach ( $rows as $r ) {
+			if ( 'added' === $r['kind'] ) {
+				$sum               += $r['value'];
+				$keys[ $r['key'] ] = true;
+			}
+		}
+		return round( max( 0.0, $sum - ( isset( $keys['bumps'], $keys['recovery'] ) ? $overlap : 0.0 ) ), 2 );
+	}
+
+	const OVERVIEW_EVENTS = array( 'bump_revenue', 'upsell_revenue', 'cart_recovered', 'next_coupon_redeemed', 'affiliate_conversion', 'promo_applied' );
+
+	/** @return string[] Ids of the tools that are on. */
+	private static function enabled_tools(): array {
+		return array_values( array_filter( array( 'bumps', 'upsells', 'recovery', 'affiliates', 'promotions' ), array( Settings::class, 'module_enabled' ) ) );
+	}
+
+	public static function added_last_days( int $days ): float {
+		$p = self::period( self::OVERVIEW_EVENTS, $days );
+		return self::added( self::revenue_by_tool( $p['cur'], self::enabled_tools() ), self::overlap( $p['range']['from'], $p['range']['to'] ) );
+	}
+
 	// ---- Queries ---------------------------------------------------------------------------------------------
 
 	/** Dated stats exist only while Reports records events. */
@@ -179,6 +210,13 @@ final class ToolStats {
 			);
 		}
 		return $out;
+	}
+
+	/** Bump revenue inside orders that also count as recovered carts. */
+	public static function overlap( string $from, string $to ): float {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; admin overview.
+		return (float) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(b.value),0) FROM %i b WHERE b.event = 'bump_revenue' AND b.created_at BETWEEN %s AND %s AND EXISTS (SELECT 1 FROM %i r WHERE r.order_id = b.order_id AND r.event = 'cart_recovered' AND r.created_at BETWEEN %s AND %s)", self::table(), $from, $to, self::table(), $from, $to ) );
 	}
 
 	/** @return array [event => [object_id => ['count' => int, 'sum' => float]]] */

@@ -13,6 +13,7 @@
 namespace PagaPress\Modules\Recovery;
 
 use PagaPress\Events;
+use PagaPress\OrderStats;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -310,7 +311,7 @@ final class Dispatcher {
 				$this->s->conversion()->handle( $order ); // Missed conversion hook: close the cart now.
 				$fresh = $repo->find( (int) $cart['id'] );
 				if ( $fresh && Status::ABANDONED === $fresh['status'] ) {
-					$repo->transition( $fresh, Status::CONVERTED, array( 'order_id' => $order_id, 'order_total' => (float) $order->get_total(), 'next_send_gmt' => null ) );
+					$repo->transition( $fresh, Status::CONVERTED, array( 'order_id' => $order_id, 'order_total' => OrderStats::order_net( $order ), 'order_counts' => OrderStats::order_counts( $order ) ? 1 : 0, 'next_send_gmt' => null ) );
 				}
 				return 'ordered';
 			}

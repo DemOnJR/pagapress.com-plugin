@@ -200,6 +200,10 @@ final class Module extends AbstractModule {
 		do_action( 'pagapress_promotions_booted', $this );
 	}
 
+	public function boot_stats(): void {
+		add_action( 'pagapress_order_stats', array( Orders::class, 'sync_usage' ), 10, 3 );
+	}
+
 	public function admin_boot(): void {
 		Repository::maybe_install();
 		$this->rest_hooks();
