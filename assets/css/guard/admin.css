@@ -1,0 +1,16 @@
+/* Checkout protection screen: the two lists, stacked on phones. */
+.pagapress-guard-admin .pagapress-guard-table { max-width: 1100px; }
+.pagapress-guard-admin .pagapress-guard-table td { vertical-align: middle; overflow-wrap: anywhere; }
+.pagapress-guard-admin .pagapress-fold ul { margin-block: 12px; }
+
+@media (max-width: 782px) {
+	.pagapress-guard-admin .pagapress-guard-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+	.pagapress-guard-admin .pagapress-guard-table,
+	.pagapress-guard-admin .pagapress-guard-table tbody,
+	.pagapress-guard-admin .pagapress-guard-table tr,
+	.pagapress-guard-admin .pagapress-guard-table td { display: block; }
+	.pagapress-guard-admin .pagapress-guard-table tr { padding-block: 6px; border-block-end: 1px solid #c3c4c7; }
+	.pagapress-guard-admin .pagapress-guard-table td { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; padding-block: 4px; text-align: end; }
+	.pagapress-guard-admin .pagapress-guard-table td::before { content: attr(data-label); flex: 0 0 auto; color: #50575e; text-align: start; }
+	.pagapress-guard-admin .pagapress-guard-table td .button { min-height: 44px; line-height: 2.8; }
+}
