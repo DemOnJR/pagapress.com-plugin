@@ -233,6 +233,11 @@ final class Repository {
 		return $row ? $row : null;
 	}
 
+	/** The commission of an order that counts, or else the most recent one that was cancelled or rejected. */
+	public function referral_of_order( int $order_id ): ?array {
+		return $this->referral_by_order( $order_id, true ) ?? $this->referral_by_order( $order_id );
+	}
+
 	/** Most recent referral for an order (any status). */
 	public function referral_by_order( int $order_id, bool $open_only = false ): ?array {
 		$extra = $open_only ? " AND status NOT IN ('void','rejected')" : '';
@@ -399,6 +404,10 @@ final class Repository {
 		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT * FROM {$this->t('adjustments')} WHERE referral_id = %d ORDER BY id ASC", $referral_id ), ARRAY_A );
 	}
 
+	public function update_adjustment( int $id, array $data ): void {
+		$this->db()->update( $this->t( 'adjustments' ), $data, array( 'id' => $id ) );
+	}
+
 	public function has_refund_adjustment( int $refund_id, int $referral_id ): bool {
 		return (bool) $this->db()->get_var( $this->db()->prepare( "SELECT id FROM {$this->t('adjustments')} WHERE wc_refund_id = %d AND referral_id = %d", $refund_id, $referral_id ) );
 	}
@@ -515,6 +524,15 @@ final class Repository {
 
 	public function payouts_for_affiliate( int $affiliate_id, int $limit = 50 ): array {
 		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT * FROM {$this->t('payouts')} WHERE affiliate_id = %d ORDER BY id DESC LIMIT %d", $affiliate_id, $limit ), ARRAY_A );
+	}
+
+	/** @return array<string,float> Payout status => amount, for one affiliate. */
+	public function payout_totals( int $affiliate_id ): array {
+		$out = array();
+		foreach ( (array) $this->db()->get_results( $this->db()->prepare( "SELECT status, SUM(amount) amount FROM {$this->t('payouts')} WHERE affiliate_id = %d GROUP BY status", $affiliate_id ), ARRAY_A ) as $r ) {
+			$out[ (string) $r['status'] ] = (float) $r['amount'];
+		}
+		return $out;
 	}
 
 	public function payout( int $id ): ?array {

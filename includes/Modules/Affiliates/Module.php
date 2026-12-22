@@ -180,7 +180,7 @@ final class Module extends AbstractModule {
 					array( 'type' => 'heading', 'label' => __( 'Subscription renewals', 'paga' ), 'fold' => true ),
 					array( 'key' => 'renewals', 'type' => 'checkbox', 'label' => __( 'Pay commission on renewals', 'paga' ), 'help' => __( 'Goes to the affiliate of the first order.', 'paga' ), 'default' => $d['renewals'] ),
 					array( 'key' => 'renewal_rate_type', 'type' => 'select', 'label' => __( 'Renewal commission is', 'paga' ), 'options' => $types, 'default' => $d['renewal_rate_type'], 'when' => array( 'key' => 'renewals' ) ),
-					array( 'key' => 'renewal_rate', 'type' => 'text', 'label' => __( 'Renewal rate', 'paga' ), 'help' => __( 'Leave empty to pay renewals like first orders.', 'paga' ), 'default' => '', 'when' => array( 'key' => 'renewals' ) ),
+					array( 'key' => 'renewal_rate', 'type' => 'number', 'label' => __( 'Renewal rate', 'paga' ), 'help' => __( 'Leave empty to pay renewals like first orders.', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => '', 'when' => array( 'key' => 'renewals' ) ),
 				)
 			);
 		}
@@ -320,6 +320,11 @@ final class Module extends AbstractModule {
 
 	public function boot(): void {
 		$this->services()->boot();
+	}
+
+	/** What is kept about an affiliate can be exported and erased while this tool is off, too. */
+	public function boot_stats(): void {
+		$this->services()->privacy()->hooks();
 	}
 
 	public function admin_boot(): void {

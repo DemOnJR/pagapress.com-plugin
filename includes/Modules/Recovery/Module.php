@@ -268,6 +268,8 @@ final class Module extends AbstractModule {
 	}
 
 	public function boot_stats(): void {
+		// Saved carts can be exported and erased while this tool is off, too.
+		$this->services()->privacy()->hooks();
 		add_action(
 			'pagapress_order_stats',
 			function ( $order, $counts, $net ) {

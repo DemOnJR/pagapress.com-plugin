@@ -90,6 +90,9 @@ class AffiliatesExplainTest extends PagaPress_TestCase {
 		$this->assertSame( 'partial', Explain::batch_status( array( 'paid', 'queued' ) ) );
 		$this->assertSame( 'completed', Explain::batch_status( array( 'paid', 'failed' ) ) );
 		$this->assertSame( 'failed', Explain::batch_status( array( 'failed' ) ) );
+		$this->assertSame( 'processing', Explain::batch_status( array( 'failed', 'queued' ), 'processing' ), 'nobody is paid yet' );
+		$this->assertSame( 'draft', Explain::batch_status( array( 'failed', 'sent' ) ) );
+		$this->assertSame( 'partial', Explain::batch_status( array( 'failed', 'queued', 'paid' ), 'processing' ) );
 	}
 
 	public function test_status_lines() {

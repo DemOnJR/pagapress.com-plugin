@@ -11,6 +11,7 @@
 namespace PagaPress\Modules\Affiliates;
 
 use PagaPress\Admin\Status;
+use PagaPress\Decimal;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -273,11 +274,12 @@ final class AdminPage {
 		if ( $a['website'] || $a['promotion'] ) {
 			echo '<p><strong>' . esc_html__( 'Application:', 'paga' ) . '</strong> ' . ( $a['website'] ? '<a href="' . esc_url( $a['website'] ) . '" rel="noopener noreferrer" target="_blank">' . esc_html( $a['website'] ) . '</a> — ' : '' ) . esc_html( (string) $a['promotion'] ) . '</p>';
 		}
-		$this->form_open( 'aff_save', array( 'id' => $id ) );
+		$this->form_open( 'aff_save', array( 'id' => $id ), 'pagapress-settings-form' );
 		echo '<table class="form-table" role="presentation">';
 		echo '<tr><th scope="row"><label for="pagapress-aff-slug">' . esc_html__( 'Name in the link', 'paga' ) . '</label></th><td><input type="text" class="regular-text" id="pagapress-aff-slug" name="slug" value="' . esc_attr( $a['slug'] ) . '" pattern="[a-z0-9_-]+" /></td></tr>';
-		echo '<tr><th scope="row"><label for="pagapress-aff-rate-type">' . esc_html__( 'Commission is', 'paga' ) . '</label></th><td><select id="pagapress-aff-rate-type" name="rate_type"><option value="">' . esc_html__( 'As the rules and settings say', 'paga' ) . '</option><option value="percent" ' . selected( $a['rate_type'], 'percent', false ) . '>' . esc_html__( 'A percentage of the price', 'paga' ) . '</option><option value="flat" ' . selected( $a['rate_type'], 'flat', false ) . '>' . esc_html__( 'An amount for each item', 'paga' ) . '</option></select> ';
-		echo '<label class="screen-reader-text" for="pagapress-aff-rate">' . esc_html__( 'Rate', 'paga' ) . '</label><input type="number" step="0.01" min="0" class="small-text" id="pagapress-aff-rate" name="rate" value="' . esc_attr( null === $a['rate'] ? '' : (string) (float) $a['rate'] ) . '" /><p class="description">' . esc_html__( 'A rule for this affiliate on one product or category still counts first.', 'paga' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="pagapress-aff-rate-type">' . esc_html__( 'Commission is', 'paga' ) . '</label></th><td><select id="pagapress-aff-rate-type" name="rate_type"><option value="">' . esc_html__( 'As the rules and settings say', 'paga' ) . '</option><option value="percent" ' . selected( $a['rate_type'], 'percent', false ) . '>' . esc_html__( 'A percentage of the price', 'paga' ) . '</option><option value="flat" ' . selected( $a['rate_type'], 'flat', false ) . '>' . esc_html__( 'A fixed amount for each item', 'paga' ) . '</option></select> ';
+		echo '<span class="pagapress-when' . ( in_array( $a['rate_type'], array( 'percent', 'flat' ), true ) ? '' : ' hide-if-js' ) . '" data-pagapress-when="rate_type" data-pagapress-value="' . esc_attr( (string) wp_json_encode( array( 'percent', 'flat' ) ) ) . '"><label class="screen-reader-text" for="pagapress-aff-rate">' . esc_html__( 'Rate', 'paga' ) . '</label>' . Decimal::box( 'pagapress-aff-rate', 'rate', null === $a['rate'] ? '' : (float) $a['rate'] ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
+		echo '<p class="description">' . esc_html__( 'A rule for this affiliate on one product or category still counts first.', 'paga' ) . '</p></td></tr>';
 		echo '<tr><th scope="row"><label for="pagapress-aff-group">' . esc_html__( 'Group', 'paga' ) . '</label></th><td><select id="pagapress-aff-group" name="group_id"><option value="0">—</option>';
 		foreach ( $groups as $g ) {
 			echo '<option value="' . (int) $g['id'] . '" ' . selected( (int) $a['group_id'], (int) $g['id'], false ) . '>' . esc_html( $g['name'] ) . '</option>';
@@ -313,7 +315,7 @@ final class AdminPage {
 		echo '<h3>' . esc_html__( 'Correct the balance', 'paga' ) . '</h3>';
 		echo '<p>' . esc_html__( 'Balance now:', 'paga' ) . ' ' . self::money( $this->s->payouts()->balance( $id ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		$this->form_open( 'adjust', array( 'affiliate_id' => $id ) );
-		echo '<p><label for="pagapress-aff-adj">' . esc_html__( 'Amount (with a minus to take off)', 'paga' ) . '</label> <input type="number" step="0.01" id="pagapress-aff-adj" name="amount" class="small-text" required /> <label for="pagapress-aff-adj-note">' . esc_html__( 'Note', 'paga' ) . '</label> <input type="text" id="pagapress-aff-adj-note" name="note" class="regular-text" /> <button class="button">' . esc_html__( 'Save correction', 'paga' ) . '</button></p></form>';
+		echo '<p><label for="pagapress-aff-adj">' . esc_html__( 'Amount (with a minus to take off)', 'paga' ) . '</label> ' . Decimal::box( 'pagapress-aff-adj', 'amount', '', 'required', true ) . ' <label for="pagapress-aff-adj-note">' . esc_html__( 'Note', 'paga' ) . '</label> <input type="text" id="pagapress-aff-adj-note" name="note" class="regular-text" /> <button class="button">' . esc_html__( 'Save correction', 'paga' ) . '</button></p></form>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
 		$adj = $this->s->repo()->adjustments_for_affiliate( $id, 20 );
 		if ( $adj ) {
 			echo '<div class="pagapress-aff-scroll"><table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Date', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Type', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Amount', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Note', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Payout', 'paga' ) . '</th></tr></thead><tbody>';
@@ -369,7 +371,7 @@ final class AdminPage {
 		$total = $this->s->repo()->count_referrals( $f );
 		$rows  = $this->s->repo()->list_referrals( $f, self::PER, ( $paged - 1 ) * self::PER );
 		$this->form_open( 'ref_bulk' );
-		echo '<p><label class="screen-reader-text" for="pagapress-aff-bulk">' . esc_html__( 'Bulk action', 'paga' ) . '</label><select id="pagapress-aff-bulk" name="to"><option value="approved">' . esc_html__( 'Approve', 'paga' ) . '</option><option value="flagged">' . esc_html__( 'Mark as to check', 'paga' ) . '</option><option value="pending">' . esc_html__( 'Back to pending', 'paga' ) . '</option><option value="rejected">' . esc_html__( 'Reject', 'paga' ) . '</option></select> <button class="button">' . esc_html__( 'Apply to selected', 'paga' ) . '</button></p>';
+		echo '<p><label class="screen-reader-text" for="pagapress-aff-bulk">' . esc_html__( 'Bulk action', 'paga' ) . '</label><select id="pagapress-aff-bulk" name="to"><option value="approved">' . esc_html__( 'Approve', 'paga' ) . '</option><option value="flagged">' . esc_html__( 'Hold for checking', 'paga' ) . '</option><option value="pending">' . esc_html__( 'Back to pending', 'paga' ) . '</option><option value="rejected">' . esc_html__( 'Reject', 'paga' ) . '</option></select> <button class="button">' . esc_html__( 'Apply to selected', 'paga' ) . '</button></p>';
 		echo '<div class="pagapress-aff-scroll"><table class="widefat striped pagapress-aff-table"><caption class="screen-reader-text">' . esc_html__( 'Commissions', 'paga' ) . '</caption><thead><tr><td class="check-column"><span class="screen-reader-text">' . esc_html__( 'Select', 'paga' ) . '</span></td>';
 		foreach ( array( __( 'Date', 'paga' ), __( 'Order', 'paga' ), __( 'Affiliate', 'paga' ), __( 'Came through', 'paga' ), __( 'Order total', 'paga' ), __( 'Commission', 'paga' ), __( 'Status', 'paga' ), __( 'Payable from', 'paga' ), __( 'Please check', 'paga' ) ) as $h ) {
 			echo '<th scope="col">' . esc_html( $h ) . '</th>';
@@ -561,9 +563,9 @@ final class AdminPage {
 		echo '<th scope="row"><label for="pagapress-rule-category">' . esc_html__( 'Category', 'paga' ) . '</label></th><td>';
 		\PagaPress\Admin\Fields::render_picker( 'categories', 'pagapress-rule-category', 'category_id', 0, array( 'single' => true ) );
 		echo '</td></tr>';
-		echo '<tr><th scope="row"><label for="pagapress-rule-type">' . esc_html__( 'Commission is', 'paga' ) . '</label></th><td><select id="pagapress-rule-type" name="rate_type"><option value="percent">' . esc_html__( 'A percentage of the price', 'paga' ) . '</option><option value="flat">' . esc_html__( 'An amount for each item', 'paga' ) . '</option><option value="none">' . esc_html__( 'No commission', 'paga' ) . '</option></select></td></tr>';
+		echo '<tr><th scope="row"><label for="pagapress-rule-type">' . esc_html__( 'Commission is', 'paga' ) . '</label></th><td><select id="pagapress-rule-type" name="rate_type"><option value="percent">' . esc_html__( 'A percentage of the price', 'paga' ) . '</option><option value="flat">' . esc_html__( 'A fixed amount for each item', 'paga' ) . '</option><option value="none">' . esc_html__( 'No commission', 'paga' ) . '</option></select></td></tr>';
 		self::row_when( 'rate_type', array( 'percent', 'flat' ), true );
-		echo '<th scope="row"><label for="pagapress-rule-rate">' . esc_html__( 'Rate', 'paga' ) . '</label></th><td><input type="number" step="0.01" min="0" id="pagapress-rule-rate" name="rate" class="small-text" /></td></tr>';
+		echo '<th scope="row"><label for="pagapress-rule-rate">' . esc_html__( 'Rate', 'paga' ) . '</label></th><td>' . Decimal::box( 'pagapress-rule-rate', 'rate', '' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
 		echo '<tr><th scope="row"><label for="pagapress-rule-applies">' . esc_html__( 'Orders', 'paga' ) . '</label></th><td><select id="pagapress-rule-applies" name="applies_to">';
 		foreach ( $orders as $k => $l ) {
 			echo '<option value="' . esc_attr( $k ) . '">' . esc_html( $l ) . '</option>';
@@ -597,8 +599,8 @@ final class AdminPage {
 		$this->form_open( 'group_save' );
 		echo '<table class="form-table" role="presentation">';
 		echo '<tr><th scope="row"><label for="pagapress-g-name">' . esc_html__( 'Name', 'paga' ) . '</label></th><td><input type="text" id="pagapress-g-name" name="name" class="regular-text" required /></td></tr>';
-		echo '<tr><th scope="row"><label for="pagapress-g-type">' . esc_html__( 'Commission is', 'paga' ) . '</label></th><td><select id="pagapress-g-type" name="rate_type"><option value="percent">' . esc_html__( 'A percentage of the price', 'paga' ) . '</option><option value="flat">' . esc_html__( 'An amount for each item', 'paga' ) . '</option></select></td></tr>';
-		echo '<tr><th scope="row"><label for="pagapress-g-rate">' . esc_html__( 'Rate', 'paga' ) . '</label></th><td><input type="number" step="0.01" min="0" id="pagapress-g-rate" name="rate" class="small-text" /><p class="description">' . esc_html__( 'Leave empty to use the one from the settings.', 'paga' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="pagapress-g-type">' . esc_html__( 'Commission is', 'paga' ) . '</label></th><td><select id="pagapress-g-type" name="rate_type"><option value="percent">' . esc_html__( 'A percentage of the price', 'paga' ) . '</option><option value="flat">' . esc_html__( 'A fixed amount for each item', 'paga' ) . '</option></select></td></tr>';
+		echo '<tr><th scope="row"><label for="pagapress-g-rate">' . esc_html__( 'Rate', 'paga' ) . '</label></th><td>' . Decimal::box( 'pagapress-g-rate', 'rate', '' ) . '<p class="description">' . esc_html__( 'Leave empty to use the one from the settings.', 'paga' ) . '</p></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
 		echo '<tr><th scope="row"><label for="pagapress-g-hold">' . esc_html__( 'Payable after', 'paga' ) . '</label></th><td><input type="number" min="0" id="pagapress-g-hold" name="hold_days" class="small-text" /> ' . esc_html__( 'days', 'paga' ) . '<p class="description">' . esc_html__( 'Leave empty to use the one from the settings.', 'paga' ) . '</p></td></tr>';
 		echo '</table>';
 		submit_button( __( 'Add group', 'paga' ), 'secondary' );
@@ -628,7 +630,7 @@ final class AdminPage {
 		foreach ( Payouts::METHODS as $m ) {
 			echo '<option value="' . esc_attr( $m ) . '">' . esc_html( Explain::method_label( $m, true ) ) . '</option>';
 		}
-		echo '</select> <label for="pagapress-b-min">' . esc_html__( 'to everybody with at least', 'paga' ) . '</label> <input type="number" step="0.01" min="0" id="pagapress-b-min" name="threshold" value="' . esc_attr( (string) $min ) . '" class="small-text" /> <button class="button button-primary">' . esc_html__( 'Make the list', 'paga' ) . '</button></p>';
+		echo '</select> <label for="pagapress-b-min">' . esc_html__( 'to everybody with at least', 'paga' ) . '</label> ' . Decimal::box( 'pagapress-b-min', 'threshold', $min ) . ' <button class="button button-primary">' . esc_html__( 'Make the list', 'paga' ) . '</button></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
 		echo '<p class="description">' . esc_html__( 'It has every approved commission that is not paid yet, minus what was taken back after refunds. What is on a list cannot get on another one, so nothing is paid twice.', 'paga' ) . '</p></form>';
 
 		echo '<h2>' . esc_html__( 'Payout lists', 'paga' ) . '</h2>';
@@ -762,6 +764,24 @@ final class AdminPage {
 		exit;
 	}
 
+	/** A number from the form, or null. */
+	private static function number( string $key ): ?float {
+		return Decimal::parse( isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked in handle().
+	}
+
+	/** The filters of the commissions list a button was used on, so that the same list comes back. */
+	private static function list_filters(): array {
+		$query = array();
+		wp_parse_str( (string) wp_parse_url( (string) wp_get_referer(), PHP_URL_QUERY ), $query );
+		$out = array();
+		foreach ( array( 'status', 'affiliate', 'affiliate_id', 'order_id', 'from', 'to', 'paged' ) as $key ) {
+			if ( isset( $query[ $key ] ) && is_string( $query[ $key ] ) && '' !== $query[ $key ] ) {
+				$out[ $key ] = rawurlencode( sanitize_text_field( $query[ $key ] ) );
+			}
+		}
+		return $out;
+	}
+
 	public function handle(): void {
 		if ( ! current_user_can( self::CAP ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'paga' ), 403 );
@@ -795,13 +815,12 @@ final class AdminPage {
 					)
 				);
 				$coupon = isset( $_POST['coupon'] ) ? sanitize_text_field( wp_unslash( $_POST['coupon'] ) ) : '';
-				if ( $new && '' !== $coupon ) {
-					$this->s->link_coupon( $new, $coupon, true );
+				if ( ! $new ) {
+					$this->back( 'affiliates', __( 'Could not add the affiliate.', 'paga' ), true );
 				}
-				if ( $new ) {
-					$this->s->portal()->change_status( $new, 'active' );
-				}
-				$this->back( 'affiliates', $new ? __( 'Affiliate added.', 'paga' ) : __( 'Could not add the affiliate.', 'paga' ), ! $new, $new ? array( 'edit' => $new ) : array() );
+				$linked = '' === $coupon || $this->s->link_coupon( $new, $coupon, true );
+				$this->s->portal()->change_status( $new, 'active' );
+				$this->back( 'affiliates', $linked ? __( 'Affiliate added.', 'paga' ) : __( 'Affiliate added, but the coupon belongs to another affiliate.', 'paga' ), ! $linked, array( 'edit' => $new ) );
 				break;
 
 			case 'aff_save':
@@ -810,12 +829,13 @@ final class AdminPage {
 					$this->back( 'affiliates', __( 'Affiliate not found.', 'paga' ), true );
 				}
 				$type  = isset( $_POST['rate_type'] ) ? sanitize_key( wp_unslash( $_POST['rate_type'] ) ) : '';
-				$rate  = isset( $_POST['rate'] ) ? sanitize_text_field( wp_unslash( $_POST['rate'] ) ) : '';
+				$own   = in_array( $type, array( 'percent', 'flat' ), true );
+				$rate  = $own ? self::number( 'rate' ) : null;
 				$slug  = isset( $_POST['slug'] ) ? sanitize_key( wp_unslash( $_POST['slug'] ) ) : $a['slug'];
 				$email = isset( $_POST['payout_email'] ) ? sanitize_email( wp_unslash( $_POST['payout_email'] ) ) : '';
 				$data  = array(
-					'rate_type'    => in_array( $type, array( 'percent', 'flat' ), true ) && is_numeric( $rate ) ? $type : '',
-					'rate'         => in_array( $type, array( 'percent', 'flat' ), true ) && is_numeric( $rate ) ? max( 0, (float) $rate ) : null,
+					'rate_type'    => null !== $rate ? $type : '',
+					'rate'         => null !== $rate ? max( 0, $rate ) : null,
 					'group_id'     => isset( $_POST['group_id'] ) ? absint( $_POST['group_id'] ) : 0,
 					'payout_email' => $email,
 					'notes'        => isset( $_POST['notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['notes'] ) ) : '',
@@ -826,8 +846,8 @@ final class AdminPage {
 					$this->s->unlink_coupon( $cid );
 				}
 				$coupon = isset( $_POST['coupon'] ) ? sanitize_text_field( wp_unslash( $_POST['coupon'] ) ) : '';
-				$msg    = __( 'Affiliate saved.', 'paga' );
-				$err    = false;
+				$err    = $own && null === $rate;
+				$msg    = $err ? __( 'Saved, but without a commission of their own: the rate was empty.', 'paga' ) : __( 'Affiliate saved.', 'paga' );
 				if ( '' !== $coupon && ! $this->s->link_coupon( $id, $coupon, ! empty( $_POST['auto_apply'] ) ) ) {
 					$msg = __( 'Saved, but the coupon belongs to another affiliate.', 'paga' );
 					$err = true;
@@ -837,7 +857,7 @@ final class AdminPage {
 
 			case 'adjust':
 				$aid    = isset( $_POST['affiliate_id'] ) ? absint( $_POST['affiliate_id'] ) : 0;
-				$amount = isset( $_POST['amount'] ) ? (float) wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['amount'] ) ) ) : 0.0;
+				$amount = (float) self::number( 'amount' );
 				$note   = isset( $_POST['note'] ) ? sanitize_text_field( wp_unslash( $_POST['note'] ) ) : '';
 				$ok     = $aid && 0.0 !== $amount && $this->s->ledger()->manual_adjustment( $aid, $amount, $note );
 				$this->back( 'affiliates', $ok ? __( 'Adjustment added.', 'paga' ) : __( 'Enter a non-zero amount.', 'paga' ), ! $ok, array( 'edit' => $aid ) );
@@ -853,13 +873,13 @@ final class AdminPage {
 					}
 				}
 				/* translators: 1: changed, 2: selected */
-				$this->back( 'commissions', sprintf( __( '%1$d of %2$d commissions updated.', 'paga' ), $n, count( $ids ) ), 0 === $n && $ids );
+				$this->back( 'commissions', $ids ? sprintf( __( '%1$d of %2$d commissions updated.', 'paga' ), $n, count( $ids ) ) : __( 'Select at least one commission.', 'paga' ), ! $n, self::list_filters() );
 				break;
 
 			case 'run_approve':
 				$n = $this->s->ledger()->approve_due();
 				/* translators: %d: count */
-				$this->back( 'commissions', sprintf( __( '%d commissions approved.', 'paga' ), $n ) );
+				$this->back( 'commissions', sprintf( _n( '%d commission approved.', '%d commissions approved.', $n, 'paga' ), $n ), false, self::list_filters() );
 				break;
 
 			case 'rule_save':
@@ -880,7 +900,7 @@ final class AdminPage {
 				$obj      = $needs['product'] ? $product : ( $needs['category'] ? $category : 0 );
 				$kind     = isset( $_POST['rate_type'] ) ? sanitize_key( wp_unslash( $_POST['rate_type'] ) ) : '';
 				$type     = 'flat' === $kind ? 'flat' : 'percent';
-				$rate     = 'none' === $kind || ! isset( $_POST['rate'] ) ? 0 : max( 0, (float) wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['rate'] ) ) ) );
+				$rate     = 'none' === $kind ? 0 : max( 0, (float) self::number( 'rate' ) );
 				// For everybody a hard stop, before every other rule. For one affiliate or group simply nothing.
 				$exclude = 'none' === $kind && in_array( $scope, array( 'product', 'category' ), true );
 				$problem = '';
@@ -928,13 +948,13 @@ final class AdminPage {
 				if ( '' === $name ) {
 					$this->back( 'rules', __( 'Enter a group name.', 'paga' ), true );
 				}
-				$rate = isset( $_POST['rate'] ) ? sanitize_text_field( wp_unslash( $_POST['rate'] ) ) : '';
+				$rate = self::number( 'rate' );
 				$hold = isset( $_POST['hold_days'] ) ? sanitize_text_field( wp_unslash( $_POST['hold_days'] ) ) : '';
 				$repo->save_group(
 					array(
 						'name'      => $name,
 						'rate_type' => isset( $_POST['rate_type'] ) && 'flat' === $_POST['rate_type'] ? 'flat' : 'percent',
-						'rate'      => is_numeric( $rate ) ? max( 0, (float) $rate ) : null,
+						'rate'      => null === $rate ? null : max( 0, $rate ),
 						'hold_days' => is_numeric( $hold ) ? max( 0, (int) $hold ) : null,
 					)
 				);
@@ -947,10 +967,9 @@ final class AdminPage {
 				break;
 
 			case 'batch_create':
-				$method    = isset( $_POST['method'] ) ? sanitize_key( wp_unslash( $_POST['method'] ) ) : 'paypal';
-				$threshold = isset( $_POST['threshold'] ) ? (float) wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['threshold'] ) ) ) : null;
+				$method = isset( $_POST['method'] ) ? sanitize_key( wp_unslash( $_POST['method'] ) ) : 'paypal';
 				try {
-					$res = $this->s->payouts()->create_batch( $method, $threshold );
+					$res = $this->s->payouts()->create_batch( $method, self::number( 'threshold' ) );
 				} catch ( \Throwable $e ) {
 					Services::log( 'Batch failed: ' . $e->getMessage(), 'error' );
 					$this->back( 'payouts', __( 'The payout list could not be made. Nothing was changed.', 'paga' ), true );
@@ -1017,7 +1036,7 @@ final class AdminPage {
 			return;
 		}
 		$meta = $order->get_meta( Services::ORDER_META );
-		$ref  = $this->s->repo()->referral_by_order( (int) $order->get_id() );
+		$ref  = $this->s->repo()->referral_of_order( (int) $order->get_id() );
 		wp_nonce_field( 'pagapress_aff_order', 'pagapress_aff_order_nonce' );
 		if ( is_array( $meta ) && ! empty( $meta['affiliate_id'] ) ) {
 			$aff = $this->s->repo()->affiliate( (int) $meta['affiliate_id'] );

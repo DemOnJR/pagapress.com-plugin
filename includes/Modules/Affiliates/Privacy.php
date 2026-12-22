@@ -22,6 +22,9 @@ final class Privacy {
 	public function hooks(): void {
 		add_filter( 'wp_privacy_personal_data_exporters', array( $this, 'register_exporter' ) );
 		add_filter( 'wp_privacy_personal_data_erasers', array( $this, 'register_eraser' ) );
+	}
+
+	public function admin_hooks(): void {
 		add_action( 'admin_init', array( $this, 'policy_text' ) );
 	}
 

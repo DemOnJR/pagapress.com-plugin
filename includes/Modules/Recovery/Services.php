@@ -36,7 +36,6 @@ final class Services {
 		$this->conversion()->hooks();
 		$this->dispatcher()->hooks();
 		$this->link()->hooks();
-		$this->privacy()->hooks();
 		$this->rest()->hooks();
 		do_action( 'pagapress_recovery_booted', $this );
 	}

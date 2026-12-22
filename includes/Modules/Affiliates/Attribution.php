@@ -260,7 +260,7 @@ final class Attribution {
 		if ( ! is_array( $meta ) || empty( $meta['affiliate_id'] ) || ! $this->s->active_affiliate( (int) $meta['affiliate_id'] ) ) {
 			return $renewal;
 		}
-		$ref = $this->s->repo()->referral_by_order( $parent->get_id() );
+		$ref = $this->s->repo()->referral_for( $parent->get_id(), (int) $meta['affiliate_id'] );
 		if ( $ref && in_array( $ref['status'], array( ReferralStatus::VOID, ReferralStatus::REJECTED ), true ) ) {
 			return $renewal; // Parent commission was voided/rejected: don't keep paying on it.
 		}

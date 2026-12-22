@@ -68,7 +68,7 @@ whether it was counted. A counted test is a real visit: it shows in that affilia
 ### Commissions
 Commissions are computed per order line on the **line subtotal after discounts, excluding tax and shipping**.
 Tax and shipping can be included (settings). Fees, such as reward discounts, are never commissionable. Rates
-are a percentage or a flat amount per item; a flat rate never exceeds the line amount.
+are a percentage of the price or a fixed amount for each item; a fixed amount never exceeds the line amount.
 
 Resolution order per line. The first match wins (the *Rules* tab lists it too, and asks only for what the chosen kind
 of rule needs):
@@ -181,7 +181,7 @@ the retention period (default 90 days). *Count again now* runs the job on demand
   * Server side, it checks `wp_has_consent( $category )` (WP Consent API), or the `wp_has_consent` filter used by
     consent plugins.
   * Coupon attribution keeps working without consent.
-* **Personal data:** a WordPress personal-data exporter and eraser for affiliates, including the payment text. The eraser anonymises the
+* **Personal data:** a WordPress personal-data exporter and eraser for affiliates, including the payment text. Both also work while the tool is switched off. The eraser anonymises the
   profile, unlinks coupons and deletes visits. Commission and payout rows are kept as financial records.
 * **Privacy policy:** suggested privacy policy text is registered.
 

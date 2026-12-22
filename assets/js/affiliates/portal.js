@@ -80,6 +80,22 @@
 		return section(title, rows.length ? [table(title, headers, rows)] : [el('p', { text: empty })]);
 	}
 
+	/*
+	 * The page of this shop that was typed: "shop.com/shirts", "/shirts" or the full address, with or without "www.".
+	 * Null for any other address.
+	 */
+	function pageOf(text, home) {
+		var plain = function (host) { return host.toLowerCase().replace(/^www\./, ''); };
+		var start = text.split(/[\/?#]/)[0];
+		var url;
+		if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text) && (start.indexOf('.') > 0 || plain(start) === plain(home.host))) { text = home.protocol + '//' + text; }
+		try { url = new URL(text || home.href, home.href); } catch (e) { return null; }
+		if (plain(url.host) !== plain(home.host) || !/^https?:$/.test(url.protocol)) { return null; }
+		url.protocol = home.protocol;
+		url.host = home.host;
+		return url;
+	}
+
 	function generator(data) {
 		var urlId = 'pagapress-aff-g-url', campId = 'pagapress-aff-g-camp', subId = 'pagapress-aff-g-sub', errId = 'pagapress-aff-g-err';
 		var url = el('input', { type: 'url', id: urlId, className: 'input-text', dir: 'ltr', placeholder: data.home, 'aria-describedby': errId });
@@ -98,9 +114,8 @@
 		form.addEventListener('submit', function (e) {
 			e.preventDefault();
 			err.textContent = '';
-			var base, home = new URL(data.home);
-			try { base = new URL(url.value.trim() || data.home, data.home); } catch (ex) { base = null; }
-			if (!base || base.host !== home.host || !/^https?:$/.test(base.protocol)) {
+			var base = pageOf(url.value.trim(), new URL(data.home));
+			if (!base) {
 				err.textContent = t.badUrl;
 				url.setAttribute('aria-invalid', 'true');
 				url.focus();
@@ -165,11 +180,12 @@
 			[t.conversions, String(s.conversions || 0)],
 			[t.pending, money.pending],
 			[t.approved, money.approved],
+			s.being_paid > 0 ? [t.beingPaid, money.being_paid] : null,
 			[t.paid, money.paid]
-		];
+		].filter(Boolean);
 		body.appendChild(section(t.stats, [el('dl', { className: 'pagapress-aff-stats' }, stats.map(function (p) {
 			return el('div', { className: 'pagapress-aff-stat' }, [el('dt', { text: p[0] }), el('dd', {}, [bdi(p[1])])]);
-		})), el('p', { className: 'pagapress-aff-note' }, [t.minPayout + ' ', bdi(data.min_payout_text)])]));
+		})), money.owed ? el('p', { className: 'pagapress-aff-note', text: money.owed }) : null, el('p', { className: 'pagapress-aff-note' }, [t.minPayout + ' ', bdi(data.min_payout_text)])]));
 
 		body.appendChild(listOr(t.commissions, (data.commissions || []).map(function (c) {
 			return [

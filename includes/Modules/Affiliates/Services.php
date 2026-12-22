@@ -42,13 +42,13 @@ final class Services {
 		$this->attribution()->hooks();
 		$this->ledger()->hooks();
 		$this->portal()->hooks();
-		$this->privacy()->hooks();
 		add_action( 'pagapress_settings_saved_' . Module::ID, array( $this, 'on_settings_saved' ) );
 		do_action( 'pagapress_affiliates_booted', $this );
 	}
 
 	public function admin_boot(): void {
 		$this->boot();
+		$this->privacy()->admin_hooks();
 		$this->admin()->hooks();
 		$this->product_fields()->hooks();
 	}

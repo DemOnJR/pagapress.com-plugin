@@ -169,6 +169,7 @@ final class Portal {
 					'conversions'    => __( 'Orders', 'paga' ),
 					'pending'        => __( 'Waiting', 'paga' ),
 					'approved'       => __( 'Ready to be paid', 'paga' ),
+					'beingPaid'      => __( 'On its way', 'paga' ),
 					'paid'           => __( 'Paid', 'paga' ),
 					'commissions'    => __( 'Your commissions', 'paga' ),
 					'noCommission'   => __( 'No commissions yet.', 'paga' ),
@@ -398,6 +399,19 @@ final class Portal {
 				'discount' => 'percent' === $c['type'] ? wc_format_localized_decimal( $c['amount'] ) . '%' : wp_strip_all_tags( wc_price( $c['amount'] ) ),
 			);
 		}
+		// The same sums as the shop's payout page: after refunds, corrections and what is already on its way.
+		$balance = $this->s->payouts()->balance( (int) $aff['id'] );
+		$sent    = $repo->payout_totals( (int) $aff['id'] );
+		$money   = array(
+			'pending'    => $sum( array( ReferralStatus::PENDING, ReferralStatus::FLAGGED ) ),
+			'approved'   => max( 0.0, $balance ),
+			'being_paid' => ( $sent['queued'] ?? 0.0 ) + ( $sent['sent'] ?? 0.0 ),
+			'paid'       => $sent['paid'] ?? 0.0,
+		);
+		$texts   = array_map( array( __CLASS__, 'price' ), $money );
+		/* translators: %s: amount of money */
+		$texts['owed'] = $balance < 0 ? sprintf( __( '%s was taken back after you were paid. It comes off your next commissions.', 'paga' ), self::price( - $balance ) ) : '';
+
 		$data = array(
 			'status'       => 'active',
 			'slug'         => (string) $aff['slug'],
@@ -409,10 +423,7 @@ final class Portal {
 			'stats'        => array(
 				'clicks'      => $repo->clicks( (int) $aff['id'] ),
 				'conversions' => $conv,
-				'pending'     => $sum( array( ReferralStatus::PENDING, ReferralStatus::FLAGGED ) ),
-				'approved'    => $sum( array( ReferralStatus::APPROVED ) ),
-				'paid'        => $sum( array( ReferralStatus::PAID ) ),
-			),
+			) + $money,
 			'currency'     => array(
 				'code'     => $this->s->currency(),
 				'symbol'   => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES ),
@@ -426,11 +437,7 @@ final class Portal {
 			'payment_details' => $this->s->payment_details( (int) $aff['user_id'] )['text'],
 			'min_payout'   => (float) $this->s->opt( 'min_payout', 50 ),
 			'min_payout_text' => self::price( (float) $this->s->opt( 'min_payout', 50 ) ),
-			'stats_text'   => array(
-				'pending'  => self::price( $sum( array( ReferralStatus::PENDING, ReferralStatus::FLAGGED ) ) ),
-				'approved' => self::price( $sum( array( ReferralStatus::APPROVED ) ) ),
-				'paid'     => self::price( $sum( array( ReferralStatus::PAID ) ) ),
-			),
+			'stats_text'   => $texts,
 		);
 		return $this->no_store( new \WP_REST_Response( apply_filters( 'pagapress_affiliates_portal_data', $data, $aff ), 200 ) );
 	}

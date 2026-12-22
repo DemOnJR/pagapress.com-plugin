@@ -104,6 +104,16 @@ class AffiliatesLedgerTest extends PagaPress_TestCase {
 		$this->assertSame( 0.0, RefundMath::net( 2.0, array( -5.0 ) ) );
 	}
 
+	public function test_a_failed_payout_takes_what_was_refunded_meanwhile_off_the_commission_once() {
+		$refund = array( 'id' => 7, 'type' => 'clawback', 'amount' => '-4.0000', 'payout_id' => 0, 'wc_refund_id' => 91 );
+		$this->assertSame( array( 'amount' => 6.0, 'types' => array( 7 => 'partial_refund' ) ), RefundMath::fold( 10.0, array( $refund ), 3 ) );
+		$this->assertSame( array( 'amount' => 6.0, 'types' => array( 7 => 'partial_refund' ) ), RefundMath::fold( 10.0, array( array( 'payout_id' => 3 ) + $refund ), 3 ), 'it was on the same list' );
+		$this->assertSame( array( 'amount' => 10.0, 'types' => array() ), RefundMath::fold( 10.0, array( array( 'payout_id' => 2 ) + $refund ), 3 ), 'another payout settled it' );
+		$this->assertSame( array( 'amount' => 0.0, 'types' => array( 7 => 'refund' ) ), RefundMath::fold( 10.0, array( array( 'amount' => '-10' ) + $refund ), 3 ) );
+		$this->assertSame( array( 'amount' => 0.0, 'types' => array( 7 => 'void' ) ), RefundMath::fold( 10.0, array( array( 'amount' => '-10', 'wc_refund_id' => 0 ) + $refund ), 3 ), 'the order was cancelled' );
+		$this->assertSame( array( 'amount' => 10.0, 'types' => array() ), RefundMath::fold( 10.0, array( array( 'type' => 'partial_refund' ) + $refund ), 3 ), 'already part of the amount' );
+	}
+
 	// ---- Cookie ------------------------------------------------------------------------------------------------
 
 	public function test_cookie_sign_verify() {

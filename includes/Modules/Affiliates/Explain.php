@@ -222,10 +222,11 @@ final class Explain {
 	 *
 	 * @param string[] $statuses Statuses of its payouts.
 	 */
-	public static function batch_status( array $statuses ): string {
+	public static function batch_status( array $statuses, string $before = 'draft' ): string {
+		$paid = in_array( 'paid', $statuses, true );
 		if ( array_intersect( array( 'queued', 'sent' ), $statuses ) ) {
-			return 'partial';
+			return $paid ? 'partial' : $before;
 		}
-		return in_array( 'paid', $statuses, true ) ? 'completed' : 'failed';
+		return $paid ? 'completed' : 'failed';
 	}
 }
