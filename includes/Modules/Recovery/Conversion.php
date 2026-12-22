@@ -13,6 +13,7 @@ namespace PagaPress\Modules\Recovery;
 
 use PagaPress\Context;
 use PagaPress\Events;
+use PagaPress\OrderStats;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,7 +26,7 @@ final class Conversion {
 	/** @var Services */
 	private $s;
 
-	/** @var array<int, true> Orders handled in this request. */
+	/** @var array<int, bool> Orders handled in this request; true once handled as being placed. */
 	private $seen = array();
 
 	public function __construct( Services $s ) {
@@ -33,23 +34,36 @@ final class Conversion {
 	}
 
 	public function hooks(): void {
-		add_action( 'woocommerce_checkout_order_processed', array( $this, 'on_order_id' ), 5, 1 );
-		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'on_order' ), 5, 1 );
+		add_action( 'woocommerce_checkout_order_processed', array( $this, 'on_placed' ), 5, 1 );
+		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'on_placed' ), 5, 1 );
 		add_action( 'woocommerce_new_order', array( $this, 'on_new_order' ), 20, 2 );
 		add_action( 'woocommerce_order_status_changed', array( $this, 'on_status_changed' ), 5, 4 );
 		add_action( 'woocommerce_payment_complete', array( $this, 'on_order_id' ), 5, 1 );
 	}
 
-	/** @param int|\WC_Order $order_id */
-	public function on_order_id( $order_id ): void {
-		$order = $order_id instanceof \WC_Order ? $order_id : wc_get_order( $order_id );
+	/**
+	 * May an order that is not being placed right now (paid later, marked completed, imported) close this cart?
+	 * Only when the cart was there before the order and has not been used since: anything newer is new shopping.
+	 *
+	 * @param int $created  Cart created (Unix time).
+	 * @param int $activity Last cart activity (Unix time).
+	 * @param int $ordered  Order created (Unix time).
+	 */
+	public static function cart_precedes_order( int $created, int $activity, int $ordered ): bool {
+		return $created <= $ordered + MINUTE_IN_SECONDS && $activity <= $ordered + HOUR_IN_SECONDS;
+	}
+
+	/** The shopper places the order in this request. @param int|\WC_Order $order Order or id. */
+	public function on_placed( $order ): void {
+		$order = $order instanceof \WC_Order ? $order : wc_get_order( $order );
 		if ( $order instanceof \WC_Order ) {
-			$this->handle( $order );
+			$this->handle( $order, true );
 		}
 	}
 
-	/** @param \WC_Order $order */
-	public function on_order( $order ): void {
+	/** @param int|\WC_Order $order_id */
+	public function on_order_id( $order_id ): void {
+		$order = $order_id instanceof \WC_Order ? $order_id : wc_get_order( $order_id );
 		if ( $order instanceof \WC_Order ) {
 			$this->handle( $order );
 		}
@@ -65,17 +79,22 @@ final class Conversion {
 	public function on_status_changed( $order_id, $from, $to, $order = null ): void {
 		$order = $order instanceof \WC_Order ? $order : wc_get_order( $order_id );
 		if ( $order instanceof \WC_Order ) {
-			$this->handle( $order );
+			$this->handle( $order, 'checkout-draft' === $from );
 		}
 	}
 
-	/** Close every open cart of this shopper. Idempotent. */
-	public function handle( \WC_Order $order ): void {
+	/**
+	 * Close every open cart of this shopper. Idempotent.
+	 *
+	 * @param \WC_Order $order  Order.
+	 * @param bool      $placed The order is being placed right now (its date can be older: drafts, second attempts).
+	 */
+	public function handle( \WC_Order $order, bool $placed = false ): void {
 		$order_id = (int) $order->get_id();
-		if ( ! $order_id || isset( $this->seen[ $order_id ] ) || ! $this->counts( $order ) ) {
+		if ( ! $order_id || ( isset( $this->seen[ $order_id ] ) && ( $this->seen[ $order_id ] || ! $placed ) ) || ! $this->counts( $order ) ) {
 			return;
 		}
-		$this->seen[ $order_id ] = true;
+		$this->seen[ $order_id ] = $placed;
 
 		$session_key = '';
 		$session_cart = 0;
@@ -106,14 +125,32 @@ final class Conversion {
 		}
 		krsort( $unique );
 
+		$created  = $order->get_date_created() ? $order->get_date_created()->getTimestamp() : Services::now();
+		$order_ts = $placed ? Services::now() : $created;
+		if ( ! $placed ) {
+			$unique = array_filter(
+				$unique,
+				static function ( $c ) use ( $order_ts ) {
+					return Conversion::cart_precedes_order( Services::ts( $c['created_gmt'] ), Services::ts( $c['last_activity_gmt'] ), $order_ts );
+				}
+			);
+			if ( ! $unique ) {
+				return;
+			}
+		}
+
 		$window       = max( 1, (int) $this->s->opt( 'attribution_days', 7 ) ) * DAY_IN_SECONDS;
-		$order_ts     = $order->get_date_created() ? $order->get_date_created()->getTimestamp() : Services::now();
+		// A second payment attempt can close another cart with the same order: the order is credited once.
+		$credited     = (int) $order->get_meta( self::ORDER_META_RECOVERED );
 		$recovered_id = 0;
 		$total        = (float) $order->get_total();
+		$net          = OrderStats::order_net( $order );
+		$counts       = OrderStats::order_counts( $order ) ? 1 : 0;
+		$discount     = $repo->has_order( $order_id ) ? 0.0 : $this->recovery_discount( $order );
 
 		foreach ( $unique as $id => $cart ) {
 			$click   = $repo->last_click_ts( $id );
-			$clicked = $click > 0 && $click >= $order_ts - $window && 0 === $recovered_id;
+			$clicked = $click > 0 && $click <= $order_ts + MINUTE_IN_SECONDS && $click >= $order_ts - $window && 0 === $recovered_id && 0 === $credited;
 			// Clicks attribute only the shopper's own cart (session / meta / email), first match wins.
 			$target = Status::conversion_target( (string) $cart['status'], $clicked );
 			if ( ! $target ) {
@@ -121,14 +158,16 @@ final class Conversion {
 			}
 			$data = array(
 				'order_id'      => $order_id,
-				'order_total'   => $total,
+				'order_total'   => $net,
+				'order_counts'  => $counts,
 				'next_send_gmt' => null,
 			);
 			// A recovery coupon can be used without a click (code typed in), so record the cost on converted carts too.
-			$data['discount_cost'] = $this->recovery_discount( $order );
+			$data['discount_cost'] = $discount;
 			if ( ! $repo->transition( $cart, $target, $data ) ) {
 				continue;
 			}
+			$discount = 0.0; // One order, one cost, however many carts it closed.
 			// Cancel queued messages.
 			global $wpdb;
 			$wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'skipped', error = 'converted' WHERE cart_id = %d AND status = 'scheduled'", $repo->messages_table(), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_cart_messages; write path.

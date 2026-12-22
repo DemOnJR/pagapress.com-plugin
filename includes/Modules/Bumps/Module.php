@@ -17,6 +17,7 @@ use PagaPress\Assets;
 use PagaPress\Context;
 use PagaPress\Events;
 use PagaPress\Modules\AbstractModule;
+use PagaPress\OrderStats;
 use PagaPress\Settings;
 use PagaPress\Templates;
 
@@ -25,6 +26,8 @@ defined( 'ABSPATH' ) || exit;
 class Module extends AbstractModule {
 
 	const CART_KEY = 'pagapress_bump_id';
+	/** Order meta: bump id => revenue this order currently adds to the counters. */
+	const COUNTED_META = '_pagapress_bumps_counted';
 
 	/** @var Selector|null */
 	private $selector = null;
@@ -822,15 +825,17 @@ class Module extends AbstractModule {
 	}
 
 	/**
-	 * Store `_pagapress_bumps` = ['ids'=>[], 'items'=>[[bump_id, product_id, qty, revenue]], 'revenue'=>float]. Idempotent.
+	 * Store `_pagapress_bumps` = ['ids'=>[], 'items'=>[[bump_id, product_id, qty, revenue]], 'revenue'=>float]. Idempotent;
+	 * a second payment attempt with another cart replaces it. The counters follow in sync_counters(), once paid.
 	 *
 	 * @param \WC_Order|int $order Order.
 	 */
 	public function attribute_order( $order ): void {
 		$order = is_numeric( $order ) ? wc_get_order( (int) $order ) : $order;
-		if ( ! $order || ! is_a( $order, 'WC_Order' ) || $order->get_meta( '_pagapress_bumps' ) ) {
+		if ( ! $order || ! is_a( $order, 'WC_Order' ) ) {
 			return;
 		}
+		$old  = $order->get_meta( '_pagapress_bumps' );
 		$data = array(
 			'ids'     => array(),
 			'items'   => array(),
@@ -851,19 +856,65 @@ class Module extends AbstractModule {
 			);
 			$data['revenue'] += $revenue;
 		}
-		if ( ! $data['ids'] ) {
-			return;
-		}
 		$data['ids']     = array_values( array_unique( $data['ids'] ) );
 		$data['revenue'] = round( $data['revenue'], wc_get_price_decimals() );
+		if ( $data === $old || ( ! $data['ids'] && ! $old ) ) {
+			return;
+		}
+		if ( ! is_array( $order->get_meta( self::COUNTED_META ) ) ) {
+			$order->update_meta_data( self::COUNTED_META, self::counted_before( $old ) );
+		}
 		$order->update_meta_data( '_pagapress_bumps', $data );
-		$order->save();
-		foreach ( $data['items'] as $row ) {
-			Repository::increment( $row['bump_id'], Repository::META_REVENUE, $row['revenue'] );
+		$order->save_meta_data();
+		if ( $data['ids'] ) {
+			do_action( 'pagapress_bumps_order_attributed', $order, $data );
 		}
-		foreach ( $data['ids'] as $id ) {
-			Repository::increment( $id, Repository::META_ORDERS );
+	}
+
+	/**
+	 * What an order recorded before 1.4.2 added to the counters: everything, as soon as it was placed.
+	 *
+	 * @param mixed $bumps `_pagapress_bumps` meta, empty for a new order.
+	 * @return array<int,float>
+	 */
+	public static function counted_before( $bumps ): array {
+		$out = array();
+		foreach ( is_array( $bumps ) ? (array) ( $bumps['items'] ?? array() ) : array() as $row ) {
+			$id         = (int) ( $row['bump_id'] ?? 0 );
+			$out[ $id ] = ( $out[ $id ] ?? 0.0 ) + (float) ( $row['revenue'] ?? 0 );
 		}
-		do_action( 'pagapress_bumps_order_attributed', $order, $data );
+		return $out;
+	}
+
+	public function boot_stats(): void {
+		add_action( 'pagapress_order_stats', array( $this, 'sync_counters' ), 10, 2 );
+	}
+
+	/**
+	 * All-time orders and revenue of each bump: add the order when it is paid, take it off when it fails or is refunded.
+	 *
+	 * @param \WC_Order $order  Order.
+	 * @param bool      $counts Whether it counts.
+	 */
+	public function sync_counters( $order, $counts ): void {
+		$bumps = $order->get_meta( '_pagapress_bumps' );
+		if ( ! is_array( $bumps ) ) {
+			return;
+		}
+		$before = $order->get_meta( self::COUNTED_META );
+		if ( ! is_array( $before ) ) {
+			$before = self::counted_before( $bumps );
+		}
+		$after  = $counts ? OrderStats::order_bumps( $order ) : array();
+		$deltas = Repository::deltas( $before, $after );
+		if ( ! $deltas ) {
+			return;
+		}
+		$order->update_meta_data( self::COUNTED_META, $after );
+		$order->save_meta_data();
+		foreach ( $deltas as $id => $delta ) {
+			Repository::increment( $id, Repository::META_ORDERS, (float) $delta[0] );
+			Repository::increment( $id, Repository::META_REVENUE, $delta[1] );
+		}
 	}
 }

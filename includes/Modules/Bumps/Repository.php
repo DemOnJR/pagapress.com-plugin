@@ -209,6 +209,25 @@ final class Repository {
 		return $slots;
 	}
 
+	/**
+	 * Counter changes between what an order added before and what it should add now (pure).
+	 *
+	 * @param array<int,float> $before bump id => revenue counted so far.
+	 * @param array<int,float> $after  bump id => revenue it should count for.
+	 * @return array<int,array{0:int,1:float}> bump id => [orders, revenue].
+	 */
+	public static function deltas( array $before, array $after ): array {
+		$out = array();
+		foreach ( array_unique( array_merge( array_keys( $before ), array_keys( $after ) ) ) as $id ) {
+			$orders  = ( isset( $after[ $id ] ) ? 1 : 0 ) - ( isset( $before[ $id ] ) ? 1 : 0 );
+			$revenue = round( (float) ( $after[ $id ] ?? 0 ) - (float) ( $before[ $id ] ?? 0 ), 4 );
+			if ( $orders || abs( $revenue ) >= 0.00005 ) {
+				$out[ (int) $id ] = array( $orders, $revenue );
+			}
+		}
+		return $out;
+	}
+
 	public static function increment( int $id, string $key, float $by = 1.0 ): void {
 		if ( ! self::exists( $id ) ) {
 			return;

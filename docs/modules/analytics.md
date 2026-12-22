@@ -13,11 +13,13 @@ Honest checkout metrics measured from real orders, stored in your own database. 
 
 How numbers are measured:
 
+**Only paid orders count**, on the day they were placed. An order counts once its status is paid (processing, completed), or once it has a payment date and is not pending, failed, cancelled, refunded or in the trash. A bank transfer is added when you mark it as paid. Partial refunds are subtracted; fully refunded orders are left out. If a failed order is paid later, it comes back. The same rule applies to bumps, recovered carts, after-purchase offers and discounts.
+
 | Metric | Source |
 |---|---|
 | Checkout views | `checkout_view`, recorded server-side when a non-empty checkout renders, once per session per day (plus client events, de-duplicated). |
-| Orders / revenue / AOV | `order_placed` on `woocommerce_checkout_order_processed` and `woocommerce_store_api_checkout_order_processed`, value = order total, once per order (includes unpaid orders such as bank transfer). |
-| Bump revenue | `bump_revenue` per bump at order time, from line item meta `_pagapress_bump_id` (line total excl. tax). |
+| Orders / revenue / AOV | `order_placed` on `woocommerce_checkout_order_processed` and `woocommerce_store_api_checkout_order_processed`, value = order total minus refunds, once per order. |
+| Bump revenue | `bump_revenue` per bump at order time, from line item meta `_pagapress_bump_id` (line total excl. tax, minus refunds). |
 | Upsell revenue | `upsell_revenue`, when a linked upsell order is paid. |
 | Recovered revenue | `cart_recovered` value (Recovery module). |
 | Abandoned carts | `cart_abandoned` count (Recovery module). |
@@ -36,7 +38,7 @@ Table `{prefix}pagapress_events`: `id, event varchar(40), session varchar(64), o
 
 Any module records events with `PagaPress\Events::track( $event, $props )`; the module listens on `pagapress_track`. Props `order_id`, `value`, `object_id` (fallbacks `bump_id`, `upsell_id`, `offer_id`, `product_id`) become columns, other scalars go to `meta` (max 20 keys, 190 chars).
 
-Rules: events ending in `_view` are de-duplicated per session + object (+ `step`) per day and dropped when there is no session; `order_placed`, `bump_revenue`, `upsell_revenue`, `cart_recovered` are unique per order + object.
+Rules: events ending in `_view` are de-duplicated per session + object (+ `step`) per day and dropped when there is no session; `order_placed`, `bump_revenue`, `upsell_revenue`, `cart_recovered` are unique per order + object. Rows of an order that does not count are kept under the event name with the prefix `off_`, and renamed back when it does.
 
 Front: sets `pagapressFront.modules.analytics.enabled` (core JS then persists `PagaPress.track()` calls). DOM events `pagapress:*` are emitted by core JS; GA4 pushes are also emitted as `pagapress:ga4`.
 
@@ -44,9 +46,12 @@ REST: `GET /wp-json/pagapress/v1/analytics/summary?days=7|30|90` (capability `ma
 
 Code: SQL in `Repository`, math (rates, AOV, deltas, ranges, series) in `Metrics` (unit-tested), `Chart` (SVG), `Ga4` (payload builders), `EventSanitizer` (PII rules).
 
+**Order rule**: `PagaPress\OrderStats` decides whether an order counts and its value after refunds, and runs `pagapress_order_stats( $order, $counts, $net )` whenever that may have changed. Set absolute values in listeners: it can run several times. Version 1.4.2 corrects earlier figures once with the background job `pagapress_stats_rebuild`.
+
 ### Filters
 | Filter | Args | Purpose |
 |---|---|---|
+| `pagapress_order_counts` | `bool $counts, WC_Order` | Whether an order counts in the statistics. |
 | `pagapress_analytics_event_props` | `array $props, string $event` | Change props before storing; return `false` to skip. |
 | `pagapress_analytics_order_unique_events` | `string[]` | Events unique per order. |
 | `pagapress_analytics_order_bumps` | `array<int,float> $bumps, WC_Order` | Bump id → revenue for an order. |
@@ -68,7 +73,7 @@ the last 7, 30 or 90 local days (today included, `?days=`), compared with the pe
 - **Offers → After-purchase offers**: offers shown, accepted, accept rate, paid revenue (cards and per-offer columns), and next-order coupons issued, used, use rate and the totals of orders that used one.
 - **Discounts**: orders with a discount, discount given, average discount and order totals, and the same figures per promotion in the list. These come from the promotions' own usage table, so they work with Reports off too; an order that used two promotions counts once in the cards.
 - **Cart recovery → Overview**: abandoned carts, recovered orders, recovery rate, recovered revenue, revenue per email, discount cost and holdout uplift, all for the carts abandoned in the range (from the recovery tables, so Reports is not needed). Below: each email's sent, clicked and recovered figures (a recovered order counts for the last email clicked), the most abandoned products, and why carts were not emailed (cart rules, holdout, and emails skipped on send).
-- **Overview**: what each tool did in the last 30 days. *Added* rows (bump lines, paid after-purchase orders, recovered orders) add up to "Added by Paga"; *Influenced* rows (whole orders with a next-order coupon or an affiliate referral) overlap and are not added; *Cost* is discounts given.
+- **Overview**: what each tool did in the last 30 days. *Added* rows (bump lines, paid after-purchase orders, recovered orders) add up to "Added by Paga", with a bump inside a recovered order counted once; *Influenced* rows (whole orders with a next-order coupon or an affiliate referral) overlap and are not added; *Cost* is discounts given.
 
 With Reports off there are no dated events: the bump list shows its all-time counters, All offers shows the list without figures, and the offer pages say how to turn Reports on.
 

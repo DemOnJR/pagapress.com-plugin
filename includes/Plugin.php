@@ -90,10 +90,15 @@ final class Plugin {
 		Assets::init();
 		Ajax::init();
 		Events::init();
+		OrderStats::init();
 
 		$bypassed = Context::is_bypassed();
 
 		foreach ( $this->modules() as $id => $module ) {
+			// Also for tools that are off, and in safe mode: what they recorded must stay right when an order fails later.
+			if ( method_exists( $module, 'boot_stats' ) ) {
+				$module->boot_stats();
+			}
 			if ( ! Settings::module_enabled( $id ) ) {
 				continue;
 			}

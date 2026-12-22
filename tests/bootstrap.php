@@ -8,6 +8,8 @@ define( 'ABSPATH', __DIR__ . '/' );
 define( 'PAGAPRESS_DIR', dirname( __DIR__ ) . '/' );
 define( 'PAGAPRESS_URL', 'http://example.test/wp-content/plugins/paga/' );
 define( 'PAGAPRESS_VERSION', 'test' );
+define( 'MINUTE_IN_SECONDS', 60 );
+define( 'HOUR_IN_SECONDS', 3600 );
 define( 'PAGAPRESS_SUPPORT_URL', 'https://example.test/support' );
 define( 'PAGAPRESS_FILE', PAGAPRESS_DIR . 'paga.php' );
 

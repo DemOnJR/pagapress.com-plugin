@@ -217,7 +217,7 @@ final class AdminPage {
 		} else {
 			\PagaPress\Admin\ToolStats::unavailable_note();
 		}
-		echo '<p class="description">' . esc_html__( 'Views, accepts and revenue are measured from real visits and orders (revenue = bump line totals of placed orders, excluding tax).', 'paga' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Views, accepts and revenue are measured from real visits and orders (revenue = bump line totals of paid orders, excluding tax and minus refunds).', 'paga' ) . '</p>';
 
 		echo '<table class="widefat striped pagapress-bumps-table"><thead><tr>';
 		foreach ( array( __( 'Bump', 'paga' ), __( 'Offer', 'paga' ), __( 'Position', 'paga' ), __( 'Status', 'paga' ), __( 'Priority', 'paga' ), __( 'Views', 'paga' ), __( 'Accepts', 'paga' ), __( 'Conversion', 'paga' ), __( 'Orders', 'paga' ), __( 'Revenue', 'paga' ) ) as $col ) {
@@ -307,7 +307,7 @@ final class AdminPage {
 				$ts::card( __( 'Bump views', 'paga' ), number_format_i18n( $ts::get( $c, 'bump_view' ) ), $ts::get( $c, 'bump_view' ), $ts::get( $v, 'bump_view' ) ),
 				$ts::card( __( 'Accepts', 'paga' ), number_format_i18n( $ts::get( $c, 'bump_accept' ) ), $ts::get( $c, 'bump_accept' ), $ts::get( $v, 'bump_accept' ) ),
 				$ts::card( __( 'Accept rate', 'paga' ), $ts::pct( $rate_c ), (float) $rate_c, (float) $rate_p, __( 'Accepts ÷ views', 'paga' ) ),
-				$ts::card( __( 'Bump revenue', 'paga' ), $ts::money( $ts::get( $c, 'bump_revenue', 'sum' ) ), $ts::get( $c, 'bump_revenue', 'sum' ), $ts::get( $v, 'bump_revenue', 'sum' ), __( 'Bump lines of placed orders, excluding tax', 'paga' ) ),
+				$ts::card( __( 'Bump revenue', 'paga' ), $ts::money( $ts::get( $c, 'bump_revenue', 'sum' ) ), $ts::get( $c, 'bump_revenue', 'sum' ), $ts::get( $v, 'bump_revenue', 'sum' ), __( 'Bump lines of paid orders, excluding tax', 'paga' ) ),
 			),
 			__( 'Order bump results', 'paga' ),
 			$days

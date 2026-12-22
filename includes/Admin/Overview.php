@@ -131,9 +131,8 @@ final class Overview {
 		if ( ! ToolStats::available() ) {
 			return;
 		}
-		$events = array( 'bump_revenue', 'upsell_revenue', 'cart_recovered', 'next_coupon_redeemed', 'affiliate_conversion', 'promo_applied' );
-		$p      = ToolStats::period( $events, 30 );
-		$rows   = ToolStats::revenue_by_tool( $p['cur'], $enabled );
+		$p    = ToolStats::period( ToolStats::OVERVIEW_EVENTS, 30 );
+		$rows = ToolStats::revenue_by_tool( $p['cur'], $enabled );
 		if ( ! $rows ) {
 			return;
 		}
@@ -142,18 +141,20 @@ final class Overview {
 			'influenced' => __( 'Influenced', 'paga' ),
 			'cost'       => __( 'Cost', 'paga' ),
 		);
-		$added = 0.0;
+		$both  = ToolStats::overlap( $p['range']['from'], $p['range']['to'] );
+		$added = ToolStats::added( $rows, $both );
+		$tools = array_column( $rows, 'key' );
 		echo '<section class="pagapress-shell__section" aria-labelledby="pagapress-by-tool"><h2 id="pagapress-by-tool">' . esc_html__( 'What each tool did, last 30 days', 'paga' ) . '</h2>';
 		echo '<table class="widefat striped pagapress-revenue-table"><thead><tr><th scope="col">' . esc_html__( 'Tool', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Type', 'paga' ) . '</th><th scope="col" class="num">' . esc_html__( 'Orders', 'paga' ) . '</th><th scope="col" class="num">' . esc_html__( 'Amount', 'paga' ) . '</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
-			if ( 'added' === $r['kind'] ) {
-				$added += $r['value'];
-			}
 			$url = add_query_arg( array_merge( array( 'page' => $r['page'] ), $r['args'] ), admin_url( 'admin.php' ) );
 			echo '<tr><th scope="row"><a href="' . esc_url( $url ) . '">' . esc_html( $r['label'] ) . '</a></th><td>' . esc_html( $kinds[ $r['kind'] ] ) . '</td><td class="num">' . esc_html( number_format_i18n( $r['orders'] ) ) . '</td><td class="num">' . esc_html( ( 'cost' === $r['kind'] && $r['value'] > 0 ? '−' : '' ) . ToolStats::money( $r['value'] ) ) . '</td></tr>';
 		}
+		if ( $both > 0 && in_array( 'bumps', $tools, true ) && in_array( 'recovery', $tools, true ) ) {
+			echo '<tr><th scope="row">' . esc_html__( 'Order bumps inside recovered carts', 'paga' ) . '</th><td>' . esc_html__( 'Counted once', 'paga' ) . '</td><td class="num"></td><td class="num">' . esc_html( '−' . ToolStats::money( $both ) ) . '</td></tr>';
+		}
 		echo '</tbody><tfoot><tr><th scope="row" colspan="3">' . esc_html__( 'Added by Paga', 'paga' ) . '</th><th class="num">' . esc_html( ToolStats::money( $added ) ) . '</th></tr></tfoot></table>';
-		echo '<p class="description">' . esc_html__( 'Added: revenue that exists because of the tool (bump lines, paid after-purchase orders, recovered orders). Influenced: whole orders where the tool played a part, so they overlap with other rows and are not added up. Cost: discounts you gave.', 'paga' ) . '</p></section>';
+		echo '<p class="description">' . esc_html__( 'Added: revenue that exists because of the tool (bump lines, paid after-purchase orders, recovered orders). Influenced: whole orders where the tool played a part, so they overlap with other rows and are not added up. Cost: discounts you gave. Only paid orders count, minus refunds.', 'paga' ) . '</p></section>';
 	}
 
 	private static function render_checklist( array $enabled ): void {

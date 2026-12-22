@@ -57,6 +57,7 @@ final class Repository {
   holdout tinyint(1) NOT NULL DEFAULT 0,
   order_id bigint(20) unsigned NOT NULL DEFAULT 0,
   order_total decimal(19,4) NOT NULL DEFAULT 0,
+  order_counts tinyint(1) NOT NULL DEFAULT 1,
   discount_cost decimal(19,4) NOT NULL DEFAULT 0,
   created_gmt datetime NULL DEFAULT NULL,
   updated_gmt datetime NULL DEFAULT NULL,
@@ -69,7 +70,8 @@ final class Repository {
   KEY status_send (status,paused,holdout,next_send_gmt),
   KEY token_hash (token_hash),
   KEY abandoned_at (abandoned_at_gmt),
-  KEY updated_gmt (updated_gmt)
+  KEY updated_gmt (updated_gmt),
+  KEY order_id (order_id)
 ) {$collate};";
 
 		$messages = "CREATE TABLE {$prefix}pagapress_cart_messages (
@@ -242,6 +244,18 @@ final class Repository {
 			do_action( 'pagapress_recovery_status_changed', (int) $cart['id'], $from, $to, $cart );
 		}
 		return (bool) $updated;
+	}
+
+	/** Whether a cart was already closed by this order. */
+	public function has_order( int $order_id ): bool {
+		global $wpdb;
+		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE order_id = %d LIMIT 1', $this->carts_table(), $order_id ) );
+	}
+
+	/** Value of the order that closed a cart, and whether it counts (paid, not refunded). */
+	public function sync_order( int $order_id, bool $counts, float $net ): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET order_counts = %d, order_total = %f WHERE order_id = %d', $this->carts_table(), $counts ? 1 : 0, $net, $order_id ) );
 	}
 
 	public function delete( int $id ): void {
@@ -566,7 +580,7 @@ final class Repository {
 		if ( isset( $data['email'] ) ) {
 			$data['email'] = strtolower( trim( (string) $data['email'] ) );
 		}
-		$allowed = array( 'session_key', 'user_id', 'email', 'phone', 'first_name', 'last_name', 'cart_contents', 'cart_hash', 'coupons', 'totals', 'total', 'currency', 'locale', 'country', 'status', 'consent_source', 'consent_gmt', 'consent_hash', 'sms_consent_gmt', 'token_hash', 'token_expires_gmt', 'ip_hash', 'user_agent', 'utm', 'meta', 'last_activity_gmt', 'abandoned_at_gmt', 'next_step', 'next_send_gmt', 'locked_until_gmt', 'paused', 'holdout', 'order_id', 'order_total', 'discount_cost', 'created_gmt', 'updated_gmt' );
+		$allowed = array( 'session_key', 'user_id', 'email', 'phone', 'first_name', 'last_name', 'cart_contents', 'cart_hash', 'coupons', 'totals', 'total', 'currency', 'locale', 'country', 'status', 'consent_source', 'consent_gmt', 'consent_hash', 'sms_consent_gmt', 'token_hash', 'token_expires_gmt', 'ip_hash', 'user_agent', 'utm', 'meta', 'last_activity_gmt', 'abandoned_at_gmt', 'next_step', 'next_send_gmt', 'locked_until_gmt', 'paused', 'holdout', 'order_id', 'order_total', 'order_counts', 'discount_cost', 'created_gmt', 'updated_gmt' );
 		return array_intersect_key( $data, array_flip( $allowed ) );
 	}
 }

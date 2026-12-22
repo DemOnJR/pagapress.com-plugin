@@ -11,6 +11,8 @@ use PagaPress\Assets;
 use PagaPress\Context;
 use PagaPress\Events;
 use PagaPress\Modules\AbstractModule;
+use PagaPress\Admin\ToolStats;
+use PagaPress\OrderStats;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -92,6 +94,31 @@ final class Module extends AbstractModule {
 		add_action( 'rest_api_init', array( $this, 'register_rest' ) );
 	}
 
+	public function boot_stats(): void {
+		add_action( 'pagapress_order_stats', array( $this, 'sync_order' ), 10, 3 );
+	}
+
+	/**
+	 * Bring an order's rows in line with the order: paid, failed, refunded, or changed on a second payment attempt.
+	 *
+	 * @param \WC_Order $order  Order.
+	 * @param bool      $counts Whether it counts.
+	 * @param float     $net    Value after refunds.
+	 */
+	public function sync_order( $order, $counts, $net ): void {
+		$rows = $this->repo()->order_rows( $order->get_id() );
+		if ( ! $rows ) {
+			return;
+		}
+		$plan = Repository::plan( $rows, (bool) $counts, (float) $net, $this->order_bumps( $order ) );
+		foreach ( $plan['update'] as $id => $change ) {
+			$this->repo()->update_row( $id, $change[0], $change[1] );
+		}
+		foreach ( $plan['insert'] as $row ) {
+			$this->repo()->insert( $row['event'], array_merge( $row, array( 'order_id' => $order->get_id(), 'meta' => array() ) ), $row['created_at'] );
+		}
+	}
+
 	public function admin_boot(): void {
 		add_action( 'pagapress_admin_dashboard', array( $this, 'render_dashboard' ) );
 		add_filter( 'pagapress_overview_cards', array( $this, 'overview_cards' ) );
@@ -144,6 +171,12 @@ final class Module extends AbstractModule {
 			return;
 		}
 		if ( $repo->insert( $event, $row, current_time( 'mysql', true ) ) ) {
+			if ( $row['order_id'] > 0 && in_array( $event, Repository::ORDER_MONEY, true ) ) {
+				$order = wc_get_order( $row['order_id'] );
+				if ( $order instanceof \WC_Order ) {
+					$this->sync_order( $order, OrderStats::order_counts( $order ), OrderStats::order_net( $order ) );
+				}
+			}
 			do_action( 'pagapress_analytics_event_stored', $event, $row );
 		}
 	}
@@ -219,25 +252,19 @@ final class Module extends AbstractModule {
 	/**
 	 * Revenue per bump id for an order, from order attribution meta.
 	 *
-	 * Reads line item meta `_pagapress_bump_id` (preferred: exact line total excl. tax), else the order meta
+	 * Reads line item meta `_pagapress_bump_id` (preferred: exact line total excl. tax, minus refunds), else the order meta
 	 * `_pagapress_bumps` (Bumps shape ['items'=>[[bump_id, revenue]]], a list of ids, or arrays with id/value).
 	 *
 	 * @param \WC_Order $order Order.
 	 * @return array<int,float> bump id => revenue.
 	 */
 	private function order_bumps( \WC_Order $order ): array {
-		$bumps = array();
+		$bumps  = OrderStats::order_bumps( $order ); // Excluding tax, the same figures as the Bumps module.
+		$marked = false;
 		foreach ( $order->get_items() as $item ) {
-			$id = (int) $item->get_meta( '_pagapress_bump_id' );
-			if ( $id <= 0 ) {
-				$id = (int) $item->get_meta( '_pagapress_bump' );
-			}
-			if ( $id > 0 ) {
-				// Excluding tax, same basis as the Bumps module's own revenue stats.
-				$bumps[ $id ] = ( $bumps[ $id ] ?? 0.0 ) + (float) $item->get_total();
-			}
+			$marked = $marked || $item->get_meta( '_pagapress_bump_id' );
 		}
-		if ( ! $bumps ) {
+		if ( ! $marked ) {
 			$meta = $order->get_meta( '_pagapress_bumps' );
 			if ( is_array( $meta ) && isset( $meta['items'] ) && is_array( $meta['items'] ) ) {
 				$meta = $meta['items']; // Bumps module shape: ['ids'=>[], 'items'=>[[bump_id, product_id, qty, revenue]], 'revenue'].
@@ -365,7 +392,7 @@ final class Module extends AbstractModule {
 		$money = static function ( $v ): string {
 			return null === $v ? '—' : wp_strip_all_tags( wc_price( (float) $v ) );
 		};
-		$added = (float) $value( 'bump_revenue' ) + (float) $value( 'upsell_revenue' ) + (float) $value( 'recovered_revenue' );
+		$added = ToolStats::added_last_days( 30 );
 		$conv  = $value( 'conversion_rate' );
 		$cards = is_array( $cards ) ? $cards : array();
 		$cards[] = array( __( 'Added by Paga', 'paga' ), $money( $added ), __( 'Order bumps, after-purchase offers and recovered carts', 'paga' ) );

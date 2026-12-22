@@ -230,6 +230,17 @@ final class Module extends AbstractModule {
 		$this->services()->boot();
 	}
 
+	public function boot_stats(): void {
+		add_action(
+			'pagapress_order_stats',
+			function ( $order, $counts, $net ) {
+				$this->services()->repo()->sync_order( $order->get_id(), (bool) $counts, (float) $net );
+			},
+			10,
+			3
+		);
+	}
+
 	public function admin_boot(): void {
 		$this->services()->admin_boot();
 		add_filter( 'pagapress_overview_alerts', array( $this, 'overview_alerts' ) );

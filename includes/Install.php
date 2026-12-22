@@ -12,13 +12,13 @@ defined( 'ABSPATH' ) || exit;
 final class Install {
 
 	const DB_VERSION_OPTION = 'pagapress_db_version';
-	const DB_VERSION        = '1.1.0';
+	const DB_VERSION        = '1.2.0';
 	const SCHEDULE_FLAGS    = array( 'pagapress_rc_sched_ok', 'pagapress_aff_sched_ok', 'pagapress_analytics_purge_checked' );
 
 	public static function activate(): void {
 		self::keep_address_on_existing_stores();
+		self::maybe_upgrade();
 		self::create_tables();
-		update_option( self::DB_VERSION_OPTION, self::DB_VERSION, false );
 		do_action( 'pagapress_activated' );
 	}
 
@@ -36,8 +36,12 @@ final class Install {
 
 	public static function maybe_upgrade(): void {
 		self::keep_address_on_existing_stores();
-		if ( get_option( self::DB_VERSION_OPTION ) !== self::DB_VERSION ) {
+		$installed = get_option( self::DB_VERSION_OPTION );
+		if ( $installed !== self::DB_VERSION ) {
 			self::create_tables();
+			if ( false !== $installed && version_compare( (string) $installed, '1.2.0', '<' ) ) {
+				OrderStats::request_rebuild(); // Figures recorded earlier included unpaid, failed and refunded orders.
+			}
 			update_option( self::DB_VERSION_OPTION, self::DB_VERSION, false );
 		}
 	}

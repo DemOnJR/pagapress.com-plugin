@@ -40,7 +40,7 @@ final class Dashboard {
 		$this->render_chart( $summary['daily'] );
 		$this->render_top( $summary['top'] );
 
-		echo '<p class="description">' . esc_html__( 'Revenue figures come from real orders: order totals at checkout, bump lines attributed via order meta, linked upsell orders once paid, and recovered carts reported by the Recovery module. Orders include unpaid orders (e.g. bank transfer awaiting payment). Days follow the site timezone.', 'paga' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Only paid orders count, on the day they were placed. Orders waiting for payment (a bank transfer, for example) are added once paid; failed, cancelled and fully refunded orders are left out, and partial refunds are subtracted. Days follow the site timezone.', 'paga' ) . '</p>';
 		do_action( 'pagapress_analytics_dashboard_after', $summary );
 	}
 

@@ -14,6 +14,10 @@ final class Repository {
 	/** Event names whose rows are unique per order (+ object). */
 	const ORDER_UNIQUE = array( 'order_placed', 'bump_revenue', 'upsell_revenue', 'cart_recovered' );
 
+	/** Events whose value depends on an order. When the order does not count, the row is parked under OFF . event. */
+	const ORDER_MONEY = array( 'order_placed', 'bump_revenue', 'upsell_revenue', 'cart_recovered', 'next_coupon_redeemed', 'affiliate_conversion', 'promo_applied' );
+	const OFF         = 'off_';
+
 	public static function table(): string {
 		global $wpdb;
 		return $wpdb->prefix . 'pagapress_events';
@@ -90,7 +94,74 @@ KEY session (session)
 		global $wpdb;
 		$table = self::table();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; de-duplication check must see rows written moments ago.
-		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE order_id = %d AND event = %s AND object_id = %d LIMIT 1', $table, $order_id, $event, $object_id ) );
+		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE order_id = %d AND event IN (%s, %s) AND object_id = %d LIMIT 1', $table, $order_id, $event, self::OFF . $event, $object_id ) );
+	}
+
+	/** Order-bound rows of one order, counted or parked. */
+	public function order_rows( int $order_id ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; must see rows written moments ago.
+		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, event, session, object_id, value, created_at FROM %i WHERE order_id = %d', self::table(), $order_id ), ARRAY_A );
+	}
+
+	public function update_row( int $id, string $event, float $value ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; write path.
+		$wpdb->update( self::table(), array( 'event' => $event, 'value' => $value ), array( 'id' => $id ), array( '%s', '%f' ), array( '%d' ) );
+	}
+
+	/**
+	 * What must change so an order's rows match the order (pure).
+	 *
+	 * @param array            $rows   Output of order_rows().
+	 * @param bool             $counts The order counts.
+	 * @param float            $net    Order value after refunds.
+	 * @param array<int,float> $bumps  Revenue per bump after refunds.
+	 * @return array{update:array<int,array{0:string,1:float}>,insert:array<int,array{object_id:int,value:float,session:string,created_at:string,event:string}>}
+	 */
+	public static function plan( array $rows, bool $counts, float $net, array $bumps ): array {
+		$update = array();
+		$insert = array();
+		$placed = null;
+		$seen   = array();
+		foreach ( $rows as $row ) {
+			$event = (string) $row['event'];
+			$base  = 0 === strpos( $event, self::OFF ) ? substr( $event, strlen( self::OFF ) ) : $event;
+			if ( ! in_array( $base, self::ORDER_MONEY, true ) ) {
+				continue;
+			}
+			$on    = $counts;
+			$value = $net;
+			if ( 'promo_applied' === $base ) {
+				$value = (float) $row['value'];
+			} elseif ( 'bump_revenue' === $base ) {
+				$id          = (int) $row['object_id'];
+				$seen[ $id ] = true;
+				$on          = $on && isset( $bumps[ $id ] );
+				$value       = $bumps[ $id ] ?? 0.0;
+			} elseif ( 'order_placed' === $base ) {
+				$placed = $row;
+			}
+			$name = $on ? $base : self::OFF . $base;
+			if ( $name !== $event || abs( $value - (float) $row['value'] ) >= 0.00005 ) {
+				$update[ (int) $row['id'] ] = array( $name, (float) $value );
+			}
+		}
+		if ( $placed ) {
+			foreach ( array_diff_key( $bumps, $seen ) as $id => $value ) {
+				$insert[] = array(
+					'event'      => $counts ? 'bump_revenue' : self::OFF . 'bump_revenue',
+					'object_id'  => (int) $id,
+					'value'      => (float) $value,
+					'session'    => (string) $placed['session'],
+					'created_at' => (string) $placed['created_at'],
+				);
+			}
+		}
+		return array(
+			'update' => $update,
+			'insert' => $insert,
+		);
 	}
 
 	/**
