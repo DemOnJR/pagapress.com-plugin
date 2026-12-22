@@ -83,6 +83,7 @@ final class Config {
 			'day_capacity'  => 0,
 			'slot_buffer'   => 0,
 			'hours'         => array(),
+			'extra_days'    => 0,
 		);
 	}
 
@@ -106,6 +107,7 @@ final class Config {
 			'day_capacity'  => max( 0, (int) $r['day_capacity'] ),
 			'slot_buffer'   => max( 0, (int) $r['slot_buffer'] ),
 			'hours'         => self::sanitize_hours( (array) $r['hours'] ),
+			'extra_days'    => min( 365, max( 0, (int) $r['extra_days'] ) ),
 		);
 		if ( '24:00' === $out['cutoff'] ) {
 			$out['cutoff'] = '';
@@ -153,6 +155,8 @@ final class Config {
 			array(
 				'lead_value'   => $location['lead_hours'] ?? 0,
 				'lead_unit'    => 'hours',
+				// Only matters for extra preparation days: a lead time in hours counts every hour.
+				'business_days' => ! empty( $settings['business_days'] ),
 				'cutoff'       => '' !== (string) ( $location['cutoff'] ?? '' ) ? $location['cutoff'] : ( $settings['cutoff'] ?? '' ),
 				'max_days'     => $settings['max_days'] ?? 14,
 				'weekdays'     => $hours ? array_keys( $hours ) : ( $settings['weekdays'] ?? array() ),

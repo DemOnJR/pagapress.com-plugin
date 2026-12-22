@@ -57,8 +57,8 @@ final class Availability {
 		$now   = $now->setTimezone( $this->tz );
 		$out   = array();
 		$day   = $now->setTime( 0, 0 );
-		$total = $this->rules['max_days'];
-		for ( $i = 0; $i <= $total; $i++ ) {
+		$last  = $this->last_date( $now );
+		while ( $day->format( 'Y-m-d' ) <= $last ) {
 			$date = $day->format( 'Y-m-d' );
 			$info = $this->date_info( $date, $now, $booked );
 			if ( $info['available'] ) {
@@ -163,9 +163,103 @@ final class Availability {
 
 	/**
 	 * Earliest allowed moment for a delivery / pickup, in the store timezone.
-	 * Applies the same-day cutoff, then the lead time (hours = elapsed hours; days = calendar or business days).
+	 * Applies the same-day cutoff, then the lead time (hours = elapsed hours; days = calendar or business days),
+	 * then the extra preparation days of the products in the cart.
 	 */
 	public function earliest( \DateTimeImmutable $now ): \DateTimeImmutable {
+		$at    = $this->after_lead( $now );
+		$extra = $this->rules['extra_days'];
+		if ( $extra <= 0 ) {
+			return $at;
+		}
+		// Whole days: only an hours lead keeps its time of day.
+		if ( $this->rules['business_days'] || 'days' === $this->rules['lead_unit'] ) {
+			$at = $at->setTime( 0, 0 );
+		}
+		if ( ! $this->rules['business_days'] ) {
+			return $at->modify( '+' . $extra . ' days' );
+		}
+		$guard = 0;
+		while ( $extra > 0 && $guard++ < 1830 ) {
+			$at = $at->modify( '+1 day' );
+			if ( $this->is_working_day( $at->format( 'Y-m-d' ) ) ) {
+				--$extra;
+			}
+		}
+		return $at;
+	}
+
+	/**
+	 * The last date that can be chosen. Extra preparation days push the window along with the first date, so a
+	 * slow product never leaves the shopper without a date to choose.
+	 */
+	public function last_date( \DateTimeImmutable $now ): string {
+		$now  = $now->setTimezone( $this->tz );
+		$last = $now->setTime( 12, 0 )->modify( '+' . $this->rules['max_days'] . ' days' );
+		if ( $this->rules['extra_days'] > 0 ) {
+			$from  = $this->after_lead( $now )->setTime( 12, 0 );
+			$to    = $this->earliest( $now )->setTime( 12, 0 );
+			$shift = (int) round( ( $to->getTimestamp() - $from->getTimestamp() ) / 86400 );
+			$last  = $last->modify( '+' . max( 0, $shift ) . ' days' );
+		}
+		return $last->format( 'Y-m-d' );
+	}
+
+	/**
+	 * Why dates() is empty.
+	 *
+	 * @return string 'weekdays' | 'full' | 'times' | 'closed' | 'lead' | ''.
+	 */
+	public function blocked_reason( \DateTimeImmutable $now, array $booked ): string {
+		if ( ! $this->rules['weekdays'] ) {
+			return 'weekdays';
+		}
+		$now  = $now->setTimezone( $this->tz );
+		$last = $this->last_date( $now );
+		$seen = array();
+		for ( $day = $now->setTime( 12, 0 ); $day->format( 'Y-m-d' ) <= $last; $day = $day->modify( '+1 day' ) ) {
+			$info                    = $this->date_info( $day->format( 'Y-m-d' ), $now, $booked );
+			$seen[ $info['reason'] ] = true;
+			foreach ( $info['slots'] as $slot ) {
+				if ( 'full' === $slot['reason'] ) {
+					$seen['day_full'] = true;
+				}
+			}
+		}
+		if ( isset( $seen['day_full'] ) ) {
+			return 'full';
+		}
+		if ( isset( $seen['no_slots'] ) ) {
+			return 'times';
+		}
+		// Closed days and holidays are only reported for days after the lead time: the lead time is not the problem then.
+		if ( isset( $seen['weekday'] ) || isset( $seen['holiday'] ) ) {
+			return 'closed';
+		}
+		return isset( $seen['lead_time'] ) || isset( $seen['slots_unavailable'] ) ? 'lead' : '';
+	}
+
+	/**
+	 * Which of the two things that delay the first date is worth telling the shopper.
+	 *
+	 * @param string $first  First date offered.
+	 * @param string $normal First date without the cutoff and without extra days.
+	 * @param string $cutoff First date with the cutoff only.
+	 * @param string $extra  First date with the extra days only.
+	 * @return string '' | 'extra' | 'cutoff'.
+	 */
+	public static function delay_reason( string $first, string $normal, string $cutoff, string $extra ): string {
+		if ( '' === $first || '' === $normal || $first <= $normal ) {
+			return '';
+		}
+		if ( $extra > $normal && $extra >= $cutoff ) {
+			return 'extra';
+		}
+		return $cutoff > $normal ? 'cutoff' : '';
+	}
+
+	/** Cutoff and lead time, without the extra days. */
+	private function after_lead( \DateTimeImmutable $now ): \DateTimeImmutable {
 		$now  = $now->setTimezone( $this->tz );
 		$base = $now;
 		$r    = $this->rules;
@@ -274,7 +368,7 @@ final class Availability {
 		$noon    = new \DateTimeImmutable( $date . ' 12:00', $this->tz );
 		$weekday = (int) $noon->format( 'N' );
 		$today   = $now->format( 'Y-m-d' );
-		$last    = $now->setTime( 12, 0 )->modify( '+' . $r['max_days'] . ' days' )->format( 'Y-m-d' );
+		$last    = $this->last_date( $now );
 
 		$day_booked = 0;
 		$prefix     = $date . '|';

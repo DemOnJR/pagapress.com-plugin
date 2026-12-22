@@ -2,6 +2,19 @@
  * PagaPress → Delivery editor: repeaters for time slots, pickup locations (with hours + own slots) and holidays.
  * Vanilla JS; saves JSON to REST pagapress/v1/delivery/config (X-WP-Nonce, manage_woocommerce).
  */
+/* Settings: the lead time and its unit on one line ("How soon [2] days"). Without JavaScript they stay two rows. */
+(function (document) {
+	'use strict';
+	var value = document.getElementById('pagapress-delivery-lead_value');
+	var unit = document.getElementById('pagapress-delivery-lead_unit');
+	if (!value || !unit) { return; }
+	var row = unit.closest('tr');
+	unit.setAttribute('aria-label', row.querySelector('label').textContent);
+	value.parentNode.insertBefore(unit, value.nextSibling);
+	value.parentNode.insertBefore(document.createTextNode(' '), unit);
+	row.hidden = true;
+})(document);
+
 (function (window, document) {
 	'use strict';
 

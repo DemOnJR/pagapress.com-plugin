@@ -54,7 +54,8 @@
 .pagapress-delivery__fee { color: var(--pagapress-muted); }
 .pagapress-delivery__hint, .pagapress-delivery__empty, .pagapress-delivery__msg { margin: 0 0 8px; color: var(--pagapress-muted); }
 .pagapress-delivery__msg:not(:empty) { display: block; color: var(--pagapress-danger); }
-.pagapress-delivery__native input[type="date"] { min-height: 44px; }
+.pagapress-delivery__native input[type="date"] { min-height: 44px; font-size: 1em; font-size: max(16px, 1em); }
+.pagapress-delivery__why { margin: 0 0 12px; font-size: 0.875em; color: var(--pagapress-muted); }
 
 .pagapress-delivery-hint { margin: 4px 0 0; font-size: 0.875em; color: var(--pagapress-muted); }
 .pagapress-delivery-hint:empty { display: none; }

@@ -282,7 +282,7 @@
 
 	function initBlock() {
 		var f = data.fields || {};
-		var state = { dates: null, slots: null, key: '' };
+		var state = { dates: null, slots: null, why: '', key: '' };
 		var pending = null;
 
 		function sel(fieldId) {
@@ -311,9 +311,11 @@
 			if (d && state.dates) {
 				Array.prototype.forEach.call(d.options, function (o) {
 					o.disabled = !!o.value && state.dates.indexOf(o.value) === -1;
+					// The list also holds days for slower products: hide what is outside this cart's days.
+					o.hidden = !!o.value && (!state.dates.length || o.value < state.dates[0] || o.value > state.dates[state.dates.length - 1]);
 				});
 				var dh = hint(d);
-				dh.textContent = d.value && state.dates.indexOf(d.value) === -1 ? i18n.unavailable : '';
+				dh.textContent = d.value && state.dates.indexOf(d.value) === -1 ? i18n.unavailable : state.why;
 			}
 			if (s && state.slots) {
 				var byId = {};
@@ -343,6 +345,7 @@
 				pending = null;
 				state.dates = (res.dates || []).map(function (x) { return x.date; });
 				state.slots = payload.date ? (res.slots || []) : null;
+				state.why = res.why || '';
 				state.key = key;
 				apply();
 				if (announce && payload.date && s) {

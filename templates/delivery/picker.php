@@ -18,6 +18,7 @@
  * @var string $min            First available date.
  * @var string $max            Last available date.
  * @var string $title          Section title.
+ * @var string $why            Why the first date is later than usual, or ''.
  *
  * @package PagaPress
  */
@@ -109,6 +110,9 @@ $render_slots = static function ( array $d, bool $active ) use ( $pickup, $slot_
 			<input type="date" class="input-text" id="pagapress-delivery-date-input" name="pagapress_delivery_date" value="<?php echo esc_attr( $selected_date ); ?>" min="<?php echo esc_attr( $min ); ?>" max="<?php echo esc_attr( $max ); ?>" data-dates="<?php echo esc_attr( wp_json_encode( array_column( $dates, 'date' ) ) ); ?>" aria-describedby="pagapress-delivery-date-msg" <?php echo $date_required ? 'aria-required="true"' : ''; ?> />
 			<span class="pagapress-delivery__msg" id="pagapress-delivery-date-msg"></span>
 		</p>
+		<?php if ( ! empty( $why ) ) : ?>
+			<p class="pagapress-delivery__why"><?php echo esc_html( $why ); ?></p>
+		<?php endif; ?>
 		<?php if ( $uses_slots ) : ?>
 			<div class="pagapress-delivery__native-slots" data-pagapress-native-slots>
 				<?php
@@ -150,6 +154,9 @@ $render_slots = static function ( array $d, bool $active ) use ( $pickup, $slot_
 				</div>
 			<?php endforeach; ?>
 		</fieldset>
+		<?php if ( ! empty( $why ) ) : ?>
+			<p class="pagapress-delivery__why"><?php echo esc_html( $why ); ?></p>
+		<?php endif; ?>
 		<?php if ( $uses_slots ) : ?>
 			<?php if ( '' === $selected_date ) : ?>
 				<p class="pagapress-delivery__hint" data-pagapress-slot-hint><?php esc_html_e( 'Choose a date to see the available times.', 'paga' ); ?></p>

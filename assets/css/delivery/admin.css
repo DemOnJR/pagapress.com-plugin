@@ -13,15 +13,17 @@
 .pagapress-dl-wide input, .pagapress-dl-wide textarea { width: 100%; }
 .pagapress-dl-weekdays { margin: 4px 0 8px; border: 0; padding: 0; }
 .pagapress-dl-weekdays legend { font-weight: 400; margin-bottom: 4px; }
-.pagapress-dl-day { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; min-height: 32px; }
+.pagapress-dl-day { display: inline-flex; align-items: center; gap: 4px; margin-inline-end: 12px; min-height: 32px; }
 .pagapress-dl-hours { max-width: 480px; margin: 8px 0 12px; }
-.pagapress-dl-hours caption { text-align: left; font-weight: 600; padding: 4px 0; }
+.pagapress-dl-hours caption { text-align: start; font-weight: 600; padding: 4px 0; }
 .pagapress-dl-remove { min-height: 32px; }
-.pagapress-dl-status { display: inline-block; margin-left: 8px; }
+.pagapress-dl-status { display: inline-block; margin-inline-start: 8px; }
+#pagapress-delivery-weekdays .pagapress-choice, #pagapress-delivery-methods .pagapress-choice { display: inline-block; margin-inline-end: 16px; }
+.form-table #pagapress-delivery-lead_unit { width: auto; display: inline-block; vertical-align: middle; }
 .pagapress-delivery-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
 .pagapress-delivery-nav__title { margin: 0 8px; font-size: 16px; }
 .pagapress-delivery-calendar { table-layout: fixed; border-collapse: collapse; }
-.pagapress-delivery-calendar th { text-align: left; }
+.pagapress-delivery-calendar th { text-align: start; }
 .pagapress-delivery-calendar td { padding: 0; border: 1px solid #dcdcde; vertical-align: top; }
 .pagapress-delivery-calendar__day { display: flex; flex-direction: column; gap: 4px; min-height: 84px; padding: 8px; color: #1d2327; text-decoration: none; }
 .pagapress-delivery-calendar__day:hover, .pagapress-delivery-calendar__day:focus { background: #f0f6fc; }
@@ -40,5 +42,5 @@
 }
 @media print {
 	#adminmenumain, #wpadminbar, #wpfooter, .pagapress-shell__head, .pagapress-shell__tabs, .pagapress-delivery-nav .button, .pagapress-delivery-views, .notice { display: none !important; }
-	#wpcontent { margin-left: 0 !important; }
+	#wpcontent { margin-inline-start: 0 !important; }
 }
