@@ -91,7 +91,7 @@ final class Display {
 	}
 
 	/**
-	 * Side cart contents fragment: add the savings row, readable labels for our coupons, no remove button.
+	 * Side cart contents fragment: add the savings row.
 	 *
 	 * @param array $fragments Fragments.
 	 */
@@ -101,12 +101,6 @@ final class Display {
 		}
 		$html  = $fragments['div.pagapress-sc__contents'];
 		$state = $this->state();
-		foreach ( (array) ( $state['codes'] ?? array() ) as $code => $c ) {
-			$code = (string) $code;
-			/* translators: %s: coupon code */
-			$html = str_replace( esc_html( sprintf( __( 'Coupon: %s', 'paga' ), $code ) ), esc_html( (string) $c['label'] ), $html );
-			$html = (string) preg_replace( '#<button[^>]*class="pagapress-sc__coupon-remove"[^>]*data-coupon="' . preg_quote( esc_attr( $code ), '#' ) . '"[^>]*>.*?</button>#s', '', $html );
-		}
 		$total = (float) ( $state['total'] ?? 0 );
 		if ( $total > 0 ) {
 			$row   = Templates::render(
@@ -323,7 +317,9 @@ final class Display {
 			if ( 'tiers' !== $rule['type'] || ! $rule['display']['table'] || ! $rule['tiers']['tiers'] ) {
 				continue;
 			}
-			$price = (float) $product->get_price();
+			// Quantity tiers start from the price after item promotions, as in the cart.
+			$item  = $this->module->get( 'catalog_prices' ) && ! $product->is_type( 'variable' ) ? $this->module->catalog()->unit_price( $product ) : null;
+			$price = null === $item ? (float) $product->get_price() : $item;
 			$rows  = array();
 			foreach ( $rule['tiers']['tiers'] as $t ) {
 				$v = (float) $t['value'];

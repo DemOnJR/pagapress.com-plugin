@@ -442,7 +442,8 @@
 
 	function initCoupon() {
 		var box = document.querySelector('.pagapress-coupon');
-		if (!box) { return; }
+		// A theme template without our box: give WooCommerce's own coupon form back.
+		if (!box) { document.body.classList.remove('pagapress-coupon-inline'); return; }
 		var toggle = box.querySelector('.pagapress-coupon__toggle');
 		var panel = box.querySelector('.pagapress-coupon__panel');
 		var input = box.querySelector('.pagapress-coupon__input');
@@ -512,10 +513,10 @@
 	K.ready(function () {
 		if (cfg.page === 'checkout') { K.track('checkout_view', { layout: cfg.layout }); }
 		var form = document.querySelector('form.checkout.pagapress-form');
+		initCoupon(); // Also with the theme's own checkout layout.
 		if (!form) { return; }
 		initSummary(form);
 		initInlineValidation(form);
-		initCoupon();
 		if (form.getAttribute('data-pagapress-layout') === 'multi-step') {
 			K.checkoutSteps = new MultiStep(form);
 		}

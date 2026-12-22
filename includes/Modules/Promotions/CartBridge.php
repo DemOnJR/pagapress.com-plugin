@@ -8,7 +8,7 @@
  * - Coupon-phase rules (BOGO, cart): VirtualCoupons.
  * - Free shipping: `woocommerce_package_rates`.
  * - Free gifts: zero-price lines (`pagapress_promo_gift` = rule id), added/removed after the pass.
- * - Safety valve: an exception or a run over 50 ms applies no promotions for that pass (logged), and nothing
+ * - Safety valve: an exception applies no promotions for that pass (logged), and nothing
  *   here may fatal the Store API.
  *
  * @package PagaPress
@@ -27,7 +27,7 @@ final class CartBridge {
 	const S_CODES    = 'pagapress_promo_codes';
 	const S_STATE    = 'pagapress_promo_state';
 	const S_GIFTS_NO = 'pagapress_promo_gifts_dismissed';
-	const BUDGET_MS  = 50.0;
+	const SLOW_MS    = 50.0;
 
 	/** @var Module */
 	private $module;
@@ -40,6 +40,9 @@ final class CartBridge {
 
 	/** @var array<string,array> memo signature => result */
 	private $memo = array();
+
+	/** @var bool A slow evaluation was logged in this request. */
+	private $slow_logged = false;
 
 	/** @var bool */
 	private $running = false;
@@ -95,8 +98,9 @@ final class CartBridge {
 				$t0     = microtime( true );
 				$result = ( new Engine( $this->engine_options() ) )->run( $ctx, (array) ( Repository::compiled()['rules'] ?? array() ) );
 				$ms     = ( microtime( true ) - $t0 ) * 1000;
-				if ( $ms > (float) apply_filters( 'pagapress_promotions_budget_ms', self::BUDGET_MS ) ) {
-					throw new \RuntimeException( sprintf( 'Promotions evaluation took %.1f ms (budget %.0f ms); no promotions applied for this pass.', $ms, self::BUDGET_MS ) );
+				if ( ! $this->slow_logged && $ms > (float) apply_filters( 'pagapress_promotions_budget_ms', self::SLOW_MS ) ) {
+					$this->slow_logged = true; // The customer still gets the discount: a busy server must not change prices.
+					Module::log( sprintf( 'Promotions took %.1f ms to work out.', $ms ), 'warning' );
 				}
 				$result               = (array) apply_filters( 'pagapress_promotions_result', $result, $ctx, $cart );
 				$this->memo[ $sig ] = $result;
@@ -113,7 +117,7 @@ final class CartBridge {
 		}
 	}
 
-	private function engine_options(): array {
+	public function engine_options(): array {
 		return (array) apply_filters(
 			'pagapress_promotions_engine_options',
 			array(

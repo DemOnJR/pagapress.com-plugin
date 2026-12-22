@@ -45,6 +45,7 @@ final class BumpConfig {
 			'start'           => 0,
 			'end'             => 0,
 			'exclude_in_cart' => true,
+			'require_in_cart' => false,
 			'rules'           => array(),
 		);
 	}
@@ -70,7 +71,8 @@ final class BumpConfig {
 			'active'          => ! empty( $raw['active'] ),
 			'start'           => max( 0, (int) ( $raw['start'] ?? 0 ) ),
 			'end'             => max( 0, (int) ( $raw['end'] ?? 0 ) ),
-			'exclude_in_cart' => ! empty( $raw['exclude_in_cart'] ),
+			'exclude_in_cart' => ! empty( $raw['exclude_in_cart'] ) && empty( $raw['require_in_cart'] ),
+			'require_in_cart' => ! empty( $raw['require_in_cart'] ),
 			'rules'           => RulesEngine::sanitize( $raw['rules'] ?? array() ),
 		);
 		if ( 'percent' === $out['discount_type'] ) {
@@ -111,13 +113,15 @@ final class BumpConfig {
 			),
 			'second'    => array(
 				'label'          => __( 'One more at half price', 'paga' ),
-				'hint'           => __( 'Offer a second unit of something the customer is already buying.', 'paga' ),
+				'hint'           => __( 'Offer a second unit of a product. Shown only when that product is in the cart.', 'paga' ),
 				'headline'       => __( 'Get one more at half price', 'paga' ),
 				'description'    => __( 'Stock up now: a second one for 50% less, added to this order.', 'paga' ),
 				'checkbox_label' => __( 'Yes, add one more at half price', 'paga' ),
 				'discount_type'  => 'percent',
 				'discount_value' => 50.0,
 				'slot'           => 'after_order_review',
+				'exclude_in_cart' => false,
+				'require_in_cart' => true,
 			),
 			'protection' => array(
 				'label'          => __( 'Protection or extended warranty', 'paga' ),

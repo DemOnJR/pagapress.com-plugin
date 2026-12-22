@@ -79,7 +79,7 @@ Express buttons pay from the wallet's own sheet and never show your custom field
 - **Strict:** the fields stay required, so an express payment fails when they are empty.
 - The field editor shows a notice naming the required custom fields this affects.
 
-Detection: the request names its wallet in `express_payment_type` or `payment_request_type` (Stripe, WooPayments; top level or inside the Store API `payment_data`), or it is one of the older payment-request order calls (`wc_stripe_create_order`, `wcpay_create_order`). For other wallets use the filter below. Fields with display rules are optional on the Checkout block already, so they are not asked for after a block express order.
+Detection: the request names its wallet in `express_payment_type` or `payment_request_type` (Stripe, WooPayments; top level or inside the Store API `payment_data`), or it is one of the older payment-request order calls (`wc_stripe_create_order`, `wcpay_create_order`). The marker only counts when the order is paid with a method that has wallet buttons (its id starts with `stripe` or `woocommerce_payments`; add others with `pagapress_fields_express_gateways`), so it cannot be added to a cash-on-delivery or bank transfer order. A customer who edits a card request by hand can still skip the fields; such an order is flagged like any express order. For other wallets use the filters below. Fields with display rules are optional on the Checkout block already, so they are not asked for after a block express order.
 
 - Order meta: `_pagapress_fields_missing` (keys still owed), `_pagapress_fields_express` (wallet type).
 - Template: `fields/complete-form.php`. Form handler: `admin-post.php?action=pagapress_fields_complete` (order key + nonce).
@@ -87,6 +87,7 @@ Detection: the request names its wallet in `express_payment_type` or `payment_re
 | Hook | Type | Args | Purpose |
 |---|---|---|---|
 | `pagapress_fields_express_type` | filter | `string $type, array $params` | Mark a request as express pay (return a non-empty type) or not (`''`). |
+| `pagapress_fields_express_gateways` | filter | `string[] $gateways` | Starts of payment method ids that have wallet buttons. |
 | `pagapress_fields_completed` | action | `WC_Order $order, string[] $left` | The customer answered fields after an express payment. |
 
 ## Display rules on the Checkout block

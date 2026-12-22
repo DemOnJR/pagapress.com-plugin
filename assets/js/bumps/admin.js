@@ -314,7 +314,8 @@
 					'pagapress-bump-cblabel': tpl.checkbox_label,
 					'pagapress-bump-dtype': tpl.discount_type,
 					'pagapress-bump-dvalue': tpl.discount_value,
-					'pagapress-bump-slot': tpl.slot
+					'pagapress-bump-slot': tpl.slot,
+					'pagapress-bump-incart': tpl.require_in_cart ? 'only' : (tpl.exclude_in_cart === false ? 'show' : 'hide')
 				};
 				var written = ['pagapress-bump-headline', 'pagapress-bump-desc', 'pagapress-bump-cblabel'].some(function (id) {
 					var f = document.getElementById(id);

@@ -599,7 +599,8 @@ class Module extends AbstractModule {
 	public function ajax_remove_coupon(): void {
 		Ajax::verify();
 		$code = isset( $_POST['coupon'] ) ? wc_format_coupon_code( sanitize_text_field( wp_unslash( $_POST['coupon'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$ok   = '' !== $code && WC()->cart->remove_coupon( $code );
+		// Automatic discounts are not the customer's to remove: removing one would keep it off for the whole session.
+		$ok   = '' !== $code && ! \PagaPress\Modules\Promotions\Api::is_pagapress_code( $code ) && WC()->cart->remove_coupon( $code );
 		wc_clear_notices();
 		$this->reply( $ok ? __( 'Coupon removed.', 'paga' ) : __( 'This coupon is not applied.', 'paga' ), (bool) $ok );
 	}

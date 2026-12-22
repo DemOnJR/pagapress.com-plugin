@@ -20,6 +20,7 @@
 				var copy = Object.assign({}, l);
 				copy.slots = (l.slots || []).slice();
 				copy.hours = Object.assign({}, l.hours || {});
+				copy.set_hours = Object.keys(copy.hours).length > 0;
 				return copy;
 			}),
 			holidays: (c.holidays || []).slice()
@@ -140,9 +141,11 @@
 			h('thead', {}, [h('tr', {}, [h('th', { scope: 'col', text: '' }), h('th', { scope: 'col', text: t.open }), h('th', { scope: 'col', text: t.close }), h('th', { scope: 'col', text: t.closed })])])
 		]);
 		var body = h('tbody');
+		var fresh = !Object.keys(loc.hours).length; // Nothing set yet: start with every day open.
 		Object.keys(cfg.weekdays).forEach(function (d) {
+			// Saved hours are [open, close]; after the first draw they are the row being edited.
 			var cur = loc.hours[d];
-			var row = { open: cur ? cur[0] : '09:00', close: cur ? cur[1] : '17:00', closed: !cur };
+			var row = Array.isArray(cur) ? { open: cur[0], close: cur[1], closed: false } : (cur || { open: '09:00', close: '17:00', closed: !fresh });
 			loc.hours[d] = row;
 			var open = h('input', { type: 'time', value: row.open, 'aria-label': cfg.weekdays[d] + ' ' + t.open, on: { input: function (e) { row.open = e.target.value; } } });
 			var close = h('input', { type: 'time', value: row.close, 'aria-label': cfg.weekdays[d] + ' ' + t.close, on: { input: function (e) { row.close = e.target.value; } } });
@@ -155,6 +158,23 @@
 		});
 		table.appendChild(body);
 		return table;
+	}
+
+	/** Opening hours are optional: without them the location follows the delivery weekdays, which is what gets saved. */
+	function hoursBox(loc) {
+		var box = h('div', { 'class': 'pagapress-dl-hours-box' });
+		var slot = h('div');
+		function draw() {
+			slot.textContent = '';
+			if (loc.set_hours) { slot.appendChild(hoursTable(loc)); }
+		}
+		var toggle = input(loc, 'set_hours', 'checkbox');
+		toggle.addEventListener('change', draw);
+		box.appendChild(field(t.setHours, toggle));
+		box.appendChild(h('p', { 'class': 'description', text: t.setHoursHelp }));
+		box.appendChild(slot);
+		draw();
+		return box;
 	}
 
 	function locationRows(container) {
@@ -183,7 +203,7 @@
 						ta.value = loc.address || '';
 						return ta;
 					})(), 'pagapress-dl-wide'),
-					hoursTable(loc),
+					hoursBox(loc),
 					h('h4', { text: t.slots }),
 					slotsBox,
 					addSlot,
@@ -199,7 +219,7 @@
 		}
 		var add = h('button', {
 			type: 'button', 'class': 'button', text: t.addLocation,
-			on: { click: function () { list.push({ id: '', name: '', address: '', enabled: true, lead_hours: 2, cutoff: '', day_capacity: 0, hours: {}, slots: [] }); render(true); announce(t.added); } }
+			on: { click: function () { list.push({ id: '', name: '', address: '', enabled: true, lead_hours: 2, cutoff: '', day_capacity: 0, hours: {}, set_hours: false, slots: [] }); render(true); announce(t.added); } }
 		});
 		render(false);
 		return add;
@@ -247,13 +267,31 @@
 			holidays: state.holidays,
 			locations: state.locations.map(function (l) {
 				var hours = {};
-				Object.keys(l.hours || {}).forEach(function (d) {
+				Object.keys(l.set_hours ? l.hours : {}).forEach(function (d) {
 					var r = l.hours[d];
 					if (r && !r.closed) { hours[d] = { open: r.open, close: r.close }; }
 				});
-				return Object.assign({}, l, { hours: hours });
+				var out = Object.assign({}, l, { hours: hours });
+				delete out.set_hours;
+				return out;
 			})
 		};
+	}
+
+	/** Hours that cannot be saved as shown: '' when all is well. */
+	function hoursProblem() {
+		var msg = '';
+		state.locations.forEach(function (l, i) {
+			if (msg || !l.set_hours || l.enabled === false) { return; }
+			var name = l.name || sprintf(t.locationN, i + 1);
+			var openDays = Object.keys(l.hours).filter(function (d) { return !l.hours[d].closed; });
+			if (!openDays.length) { msg = String(t.allClosed).replace('%s', name); return; }
+			openDays.forEach(function (d) {
+				var r = l.hours[d];
+				if (!msg && !(r.open && r.close && r.close > r.open)) { msg = String(t.badHours).replace('%1$s', name).replace('%2$s', cfg.weekdays[d]); }
+			});
+		});
+		return msg;
 	}
 
 	function build() {
@@ -278,6 +316,8 @@
 
 		form.addEventListener('submit', function (e) {
 			e.preventDefault();
+			var problem = hoursProblem();
+			if (problem) { status.textContent = problem; return; }
 			save.disabled = true;
 			status.textContent = t.saving;
 			fetch(cfg.rest, {

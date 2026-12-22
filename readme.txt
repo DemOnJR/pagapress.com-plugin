@@ -5,7 +5,7 @@ Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.2
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -116,6 +116,17 @@ Off by default. If you switch on "Push GA4 ecommerce events" in **Analytics**, P
 6. Delivery slots on the Checkout block.
 
 == Changelog ==
+
+= 1.5.0 =
+* New: item price promotions without conditions, such as a store-wide sale, now show on shop and product pages. Turn this off in Settings, Promotions.
+* New: an order bump can show only when its product is already in the cart. "One more at half price" uses this and now appears.
+* Promotions: a slow server no longer makes customers lose their discount, and prices without a discount are no longer rounded.
+* Side cart: percentage rewards are right in every tax setup, also with the Promotions module off. Automatic discounts show their name and no Remove button.
+* Checkout fields: changed address labels are kept when you save again.
+* Checkout: the collapsible coupon field works with the theme's own layout.
+* Cart recovery: an automatic discount no longer blocks the recovery coupon.
+* Pickup locations: opening hours are optional and saved as shown. Adding a location no longer clears the hours of the others.
+* Express pay: the marker that lets wallet orders skip required fields and dates only counts for payment methods with wallet buttons.
 
 = 1.4.2 =
 * Statistics now count paid orders only. Orders waiting for payment are added once paid; failed, cancelled and fully refunded orders are left out, and partial refunds are subtracted. This applies to reports, order bumps, recovered carts, after-purchase offers and discounts.

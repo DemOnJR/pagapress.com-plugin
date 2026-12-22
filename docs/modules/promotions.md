@@ -37,7 +37,8 @@ Phases always run in this order, each seeing the result of the previous one:
 
 ### How discounts appear
 
-- Coupon-phase rules become one Paga-managed **virtual coupon per promotion** (`pagapress-promo-{id}`, no coupon post), labelled with the rule label. They are added/removed automatically, cannot be typed by customers, and have no remove link in the classic cart/checkout. If a customer removes one anyway (Cart/Checkout block chip, side cart), it stays removed for the rest of their session. Gifts removed in the block cart are not re-added that session either.
+- Coupon-phase rules become one Paga-managed **virtual coupon per promotion** (`pagapress-promo-{id}`, no coupon post), labelled with the rule label. They are added/removed automatically, cannot be typed by customers, and have no remove link in the classic cart/checkout. If a customer removes one anyway (Cart/Checkout block chip), it stays removed for the rest of their session. Gifts removed in the block cart are not re-added that session either.
+- **Shop and product pages** show item price promotions without conditions (a store-wide sale, for example) as a crossed-out price and the new price, also for variations and in the data search engines read (setting). Promotions with conditions show from the cart on, because they depend on the cart or the customer. Grouped products keep their own price text. With a page cache, clear it when a promotion starts or ends.
 - **"You saved $X"** (rule savings + regular sale savings, setting): classic cart and checkout, side cart, Cart/Checkout blocks (order-meta slot), thank-you page, My Account and emails (`woocommerce_get_order_item_totals`).
 - **Strikethrough**: native in the blocks; classic cart and side cart via `woocommerce_cart_item_price`; order lines show the original subtotal struck through.
 - Shop managers can enable a "Why this price?" trace in the classic cart/checkout; every order has a **Promotions** meta box with applied rules, amounts and why others were skipped.
@@ -60,7 +61,7 @@ When this module is active, the rewards bar's percent/fixed tiers become the vir
 
 - Rules are compiled on save (sorted, ID maps, cheap-first conditions) into one non-autoloaded option + object cache; evaluating a cart needs no query once warm (customer history only when a rule uses it, then cached).
 - One evaluation per totals pass, memoized by cart/customer/currency signature within the request. Item prices are always recomputed from the original price kept in cart item data (`pagapress_promo_orig`), so repeated `calculate_totals()` calls never compound.
-- **Safety valve**: if evaluation throws or takes more than 50 ms (`pagapress_promotions_budget_ms`), no promotions are applied for that pass (original prices, no rule coupons), the error is logged (Diagnostics debug log, or the WC logger `pagapress` for errors) and a notice is shown on Paga admin screens for a day. Every hook is wrapped so the Store API never fatals.
+- **Safety valve**: if evaluation throws, no promotions are applied for that pass (original prices, no rule coupons), the error is logged (Diagnostics debug log, or the WC logger `pagapress` for errors) and a notice is shown on Paga admin screens for a day. Every hook is wrapped so the Store API never fatals. A slow evaluation (over 50 ms, `pagapress_promotions_budget_ms`) is only logged: customers keep their discount.
 - Multi-currency: prices are captured with `get_price('edit')` after other plugins have run, so filter-based currency switchers convert the discounted price like any price. For switchers that write converted prices into the cart, return the rate from `pagapress_promotions_currency_rate` to convert fixed amounts and thresholds.
 
 ## Data
@@ -90,7 +91,7 @@ Pure classes (no WordPress): `RuleSchema` (normalize/validate/compile), `Conditi
 | `pagapress_promotions_context` | `$data, $cart` | Engine input array before `CartContext::from_array()`. |
 | `pagapress_promotions_engine_options` | `$opts` | `line_strategy`, `floor_percent`, `max_order_percent`. |
 | `pagapress_promotions_result` | `$result, $ctx, $cart` | Engine output before it is applied. |
-| `pagapress_promotions_budget_ms` | `$ms` | Safety-valve budget (default 50). |
+| `pagapress_promotions_budget_ms` | `$ms` | Evaluations slower than this are logged (default 50). |
 | `pagapress_promotions_currency_rate` | `$rate, $currency` | Multiplier for fixed amounts/thresholds. |
 | `pagapress_promotions_customer_history` | `$history, $user_id, $email` | `order_count`, `total_spent`. |
 | `pagapress_promotions_history_statuses` | `$statuses` | Order statuses counted as history. |

@@ -8,6 +8,8 @@
 
 namespace PagaPress\Modules\Recovery;
 
+use PagaPress\Modules\Promotions\Api;
+
 defined( 'ABSPATH' ) || exit;
 
 final class Coupons {
@@ -28,7 +30,7 @@ final class Coupons {
 		if ( '' === (string) $cart['email'] ) {
 			return 'no_email';
 		}
-		if ( ! empty( $cart['coupons'] ) ) {
+		if ( self::own_codes( (array) $cart['coupons'] ) ) {
 			return 'cart_has_coupon';
 		}
 		$days = (int) $this->s->opt( 'coupon_per_email_days', 30 );
@@ -36,6 +38,23 @@ final class Coupons {
 			return 'coupon_recently_issued';
 		}
 		return (string) apply_filters( 'pagapress_recovery_coupon_block_reason', '', $cart );
+	}
+
+	/**
+	 * Coupons the shopper entered: without the codes of automatic discounts, which come back by themselves (pure).
+	 *
+	 * @param array $codes Applied codes.
+	 * @return string[]
+	 */
+	public static function own_codes( array $codes ): array {
+		return array_values(
+			array_filter(
+				array_map( 'strval', $codes ),
+				static function ( $code ) {
+					return '' !== $code && ! Api::is_pagapress_code( $code );
+				}
+			)
+		);
 	}
 
 	/**

@@ -39,7 +39,7 @@ carts are never counted in statistics.
   Emails always go out in step order; a step set earlier than the one before it is sent after it, with a warning.
 * **Coupons**: created only when a coupon step is actually sent; unique, single use, locked to the shopper's email,
   expiring, optional minimum spend / free shipping / individual use. One coupon per email per N days (default 30);
-  carts that already use a coupon never get one. Applied automatically by the recovery link. Expired unused
+  carts that already use a coupon never get one (automatic discounts do not count). Applied automatically by the recovery link. Expired unused
   recovery coupons are deleted daily.
 * **Recovery link**: restores the exact cart (variations, add-on data, coupons) into the shopper's current cart
   without removing what is already there (a line already in the cart is raised to the saved quantity, never doubled), prefills email/name/phone and opens

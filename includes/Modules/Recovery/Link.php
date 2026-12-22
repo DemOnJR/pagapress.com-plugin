@@ -220,7 +220,7 @@ final class Link {
 			}
 
 			// Coupons: the cart's own, then the recovery coupon of the clicked message (or latest issued).
-			$codes = (array) $cart['coupons'];
+			$codes = Coupons::own_codes( (array) $cart['coupons'] );
 			$rc    = $message && ! empty( $message['coupon_code'] ) ? (string) $message['coupon_code'] : $this->latest_coupon( (int) $cart['id'] );
 			if ( '' !== $rc ) {
 				$codes[] = $rc;

@@ -47,6 +47,7 @@ final class Module extends AbstractModule {
 			'savings_label'            => __( 'You saved', 'paga' ),
 			'savings_include_sale'     => true,
 			'strikethrough'            => true,
+			'catalog_prices'           => true,
 			'admin_trace'              => false,
 			'pretty_links'             => false,
 			'pretty_base'              => 'go',
@@ -96,6 +97,7 @@ final class Module extends AbstractModule {
 			array( 'key' => 'savings_label', 'type' => 'text', 'label' => __( 'Savings label', 'paga' ), 'default' => $d['savings_label'] ),
 			array( 'key' => 'savings_include_sale', 'type' => 'checkbox', 'label' => __( 'Include regular sale prices in the savings', 'paga' ), 'default' => true ),
 			array( 'key' => 'strikethrough', 'type' => 'checkbox', 'label' => __( 'Strike through the original price of discounted lines (classic cart, side cart, orders)', 'paga' ), 'help' => __( 'The Cart and Checkout blocks always show it.', 'paga' ), 'default' => true ),
+			array( 'key' => 'catalog_prices', 'type' => 'checkbox', 'label' => __( 'Show item price promotions on shop and product pages', 'paga' ), 'help' => __( 'Only promotions without conditions, such as a store-wide sale. If you use a page cache, clear it when a promotion starts or ends.', 'paga' ), 'default' => true ),
 			array( 'key' => 'admin_trace', 'type' => 'checkbox', 'label' => __( 'Show a "Why this price?" panel to shop managers in the classic cart and checkout', 'paga' ), 'default' => false ),
 
 			array( 'type' => 'heading', 'label' => __( 'Promo links', 'paga' ), 'help' => __( 'Share any page URL with <code>?pagapress_promo=CODE</code>. CODE is a promotion code (a rule with the "Arrived via promo link" condition) or a normal coupon code. The visitor is redirected to the clean URL and the code stays in their session. Works on cached pages: page caches do not cache URLs with a query string (WP Super Cache default) and the redirect itself is never cached.', 'paga' ) ),
@@ -163,6 +165,9 @@ final class Module extends AbstractModule {
 				case 'links':
 					$this->parts[ $name ] = new PromoLinks( $this );
 					break;
+				case 'catalog':
+					$this->parts[ $name ] = new CatalogPrices( $this );
+					break;
 				case 'display':
 					$this->parts[ $name ] = new Display( $this );
 					break;
@@ -187,12 +192,17 @@ final class Module extends AbstractModule {
 		return $this->part( 'bridge' );
 	}
 
+	public function catalog(): CatalogPrices {
+		return $this->part( 'catalog' );
+	}
+
 	public function boot(): void {
 		Api::enable( true );
 		CustomerHistory::hooks();
 		$this->part( 'coupons' )->hooks();
 		$this->part( 'bridge' )->hooks();
 		$this->part( 'links' )->hooks();
+		$this->part( 'catalog' )->hooks();
 		$this->part( 'display' )->hooks();
 		$this->part( 'orders' )->hooks();
 		$this->part( 'popup' )->hooks();
