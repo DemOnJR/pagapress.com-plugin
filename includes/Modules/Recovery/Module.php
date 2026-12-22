@@ -24,11 +24,15 @@ final class Module extends AbstractModule {
 	}
 
 	public function description(): string {
-		return __( 'Captures carts on classic and block checkout, sends a reliable email/SMS sequence with unique coupons, restores the exact cart from a secure link and reports honest recovered revenue against a holdout group.', 'paga' );
+		return __( 'Saves carts that are not finished and emails the shopper a link that brings the cart back.', 'paga' );
 	}
 
 	public function block_support(): string {
 		return 'full';
+	}
+
+	public function texts(): array {
+		return array( 'popup_title', 'popup_text', 'popup_button', 'consent_text', 'checkbox_text', 'button_text', 'sms_consent_text' );
 	}
 
 	public function defaults(): array {
@@ -108,117 +112,150 @@ final class Module extends AbstractModule {
 	}
 
 	public function fields(): array {
-		$d = $this->defaults();
+		$d       = $this->defaults();
+		$heading = static function ( string $label, string $help = '', bool $fold = false ): array {
+			return array( 'type' => 'heading', 'label' => $label, 'help' => $help, 'fold' => $fold );
+		};
+		$when    = static function ( string $key, $value = null ): array {
+			return null === $value ? array( 'key' => $key ) : array( 'key' => $key, 'value' => $value );
+		};
+		$amounts = $when( 'coupon_type', array( 'percent', 'fixed_cart' ) );
 		return array(
-			array( 'type' => 'heading', 'label' => __( 'Capture', 'paga' ), 'help' => sprintf( /* translators: %s: link */ __( 'Carts are tracked server-side from WooCommerce cart hooks, so every add-to-cart button works. Edit emails on the <a href="%s">Emails tab</a>.', 'paga' ), esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=sequence' ) ) ) ),
-			array( 'key' => 'capture_logged_in', 'type' => 'checkbox', 'label' => __( 'Capture logged-in customers automatically', 'paga' ), 'default' => $d['capture_logged_in'] ),
-			array( 'key' => 'capture_phone', 'type' => 'checkbox', 'label' => __( 'Capture phone number', 'paga' ), 'default' => $d['capture_phone'] ),
-			array( 'key' => 'anonymous_carts', 'type' => 'checkbox', 'label' => __( 'Store anonymous carts (no email yet)', 'paga' ), 'help' => __( 'Kept with status "anonymous" for a short time, never emailed and never counted in statistics.', 'paga' ), 'default' => $d['anonymous_carts'] ),
-			array( 'key' => 'anonymous_ttl_hours', 'type' => 'number', 'label' => __( 'Delete anonymous carts after (hours)', 'paga' ), 'min' => 1, 'max' => 720, 'default' => $d['anonymous_ttl_hours'] ),
-			array( 'key' => 'popup_enabled', 'type' => 'checkbox', 'label' => __( 'Email capture popup', 'paga' ), 'help' => __( 'Accessible dialog asking guests with a cart for their email. Never shown to logged-in customers or when the email is already known.', 'paga' ), 'default' => $d['popup_enabled'] ),
-			array(
-				'key'     => 'popup_trigger',
-				'type'    => 'select',
-				'label'   => __( 'Show popup', 'paga' ),
-				'options' => array(
-					'exit'        => __( 'On exit intent (desktop) / after 30 s idle (mobile)', 'paga' ),
-					'add_to_cart' => __( 'After adding to cart', 'paga' ),
-					'both'        => __( 'Both', 'paga' ),
-				),
-				'default' => $d['popup_trigger'],
-			),
-			array( 'key' => 'popup_title', 'type' => 'text', 'label' => __( 'Popup title', 'paga' ), 'default' => $d['popup_title'] ),
-			array( 'key' => 'popup_text', 'type' => 'textarea', 'label' => __( 'Popup text', 'paga' ), 'default' => $d['popup_text'] ),
-			array( 'key' => 'popup_button', 'type' => 'text', 'label' => __( 'Popup button', 'paga' ), 'default' => $d['popup_button'] ),
-			array( 'key' => 'popup_frequency_days', 'type' => 'number', 'label' => __( 'Show the popup at most once every (days)', 'paga' ), 'min' => 0, 'max' => 365, 'default' => $d['popup_frequency_days'] ),
+			$heading( __( 'Which carts are saved', 'paga' ), __( 'A cart is saved as soon as the shopper\'s email address is known.', 'paga' ) ),
+			array( 'key' => 'capture_logged_in', 'type' => 'checkbox', 'label' => __( 'Save carts of signed-in customers right away', 'paga' ), 'default' => $d['capture_logged_in'] ),
+			array( 'key' => 'capture_phone', 'type' => 'checkbox', 'label' => __( 'Save the phone number too', 'paga' ), 'default' => $d['capture_phone'] ),
 
-			array( 'type' => 'heading', 'label' => __( 'Timing', 'paga' ) ),
-			array( 'key' => 'abandon_minutes', 'type' => 'number', 'label' => __( 'Cart is abandoned after (minutes of inactivity)', 'paga' ), 'min' => 5, 'max' => 1440, 'default' => $d['abandon_minutes'] ),
-			array( 'key' => 'lost_days', 'type' => 'number', 'label' => __( 'Mark lost after the last step (days)', 'paga' ), 'min' => 1, 'max' => 90, 'default' => $d['lost_days'] ),
-			array( 'key' => 'token_days', 'type' => 'number', 'label' => __( 'Recovery links expire after (days)', 'paga' ), 'min' => 1, 'max' => 90, 'default' => $d['token_days'] ),
-			array( 'key' => 'attribution_days', 'type' => 'number', 'label' => __( 'Attribution window after a link click (days)', 'paga' ), 'help' => __( 'An order is counted as "recovered" only if the shopper clicked a recovery link within this window.', 'paga' ), 'min' => 1, 'max' => 60, 'default' => $d['attribution_days'] ),
-			array( 'key' => 'recheck_hours', 'type' => 'number', 'label' => __( 'Skip sending if the shopper ordered in the last (hours)', 'paga' ), 'help' => __( 'Checked against live orders (any status) right before every message.', 'paga' ), 'min' => 1, 'max' => 720, 'default' => $d['recheck_hours'] ),
-
-			array( 'type' => 'heading', 'label' => __( 'Consent', 'paga' ) ),
+			$heading( __( 'Consent', 'paga' ) ),
 			array(
 				'key'     => 'consent_mode',
 				'type'    => 'select',
-				'label'   => __( 'Consent mode', 'paga' ),
+				'label'   => __( 'What shoppers see at checkout', 'paga' ),
+				'help'    => __( 'The notice ends with a "Don\'t save my cart" link.', 'paga' ),
 				'options' => array(
-					'notice'   => __( 'Notice under the email field (default)', 'paga' ),
-					'checkbox' => __( 'Opt-in checkbox required before tracking (strict EU)', 'paga' ),
-					'none'     => __( 'None', 'paga' ),
+					'notice'   => __( 'A notice under the email field', 'paga' ),
+					'checkbox' => __( 'A checkbox: nothing is saved until it is ticked (strict EU)', 'paga' ),
+					'none'     => __( 'Nothing', 'paga' ),
 				),
 				'default' => $d['consent_mode'],
 			),
-			array( 'key' => 'consent_text', 'type' => 'textarea', 'label' => __( 'Notice text', 'paga' ), 'default' => $d['consent_text'] ),
-			array( 'key' => 'checkbox_text', 'type' => 'text', 'label' => __( 'Checkbox label', 'paga' ), 'default' => $d['checkbox_text'] ),
+			array( 'key' => 'consent_text', 'type' => 'textarea', 'label' => __( 'Notice text', 'paga' ), 'default' => $d['consent_text'], 'when' => $when( 'consent_mode', 'notice' ) ),
+			array( 'key' => 'checkbox_text', 'type' => 'text', 'label' => __( 'Checkbox text', 'paga' ), 'default' => $d['checkbox_text'], 'when' => $when( 'consent_mode', 'checkbox' ) ),
 
-			array( 'type' => 'heading', 'label' => __( 'Bot & spam shield', 'paga' ), 'help' => __( 'Honeypot, user-agent (incl. Google Storebot) and fill-time checks are always on.', 'paga' ) ),
-			array( 'key' => 'min_fill_seconds', 'type' => 'number', 'label' => __( 'Minimum seconds on page before capture', 'paga' ), 'min' => 0, 'max' => 30, 'default' => $d['min_fill_seconds'] ),
-			array( 'key' => 'rate_limit', 'type' => 'number', 'label' => __( 'Max captures per IP per 10 minutes', 'paga' ), 'help' => __( '0 disables the limit.', 'paga' ), 'min' => 0, 'max' => 1000, 'default' => $d['rate_limit'] ),
-			array( 'key' => 'block_disposable', 'type' => 'checkbox', 'label' => __( 'Block disposable email domains', 'paga' ), 'default' => $d['block_disposable'] ),
-			array( 'key' => 'mx_check', 'type' => 'checkbox', 'label' => __( 'Check that the email domain can receive mail (DNS MX, cached)', 'paga' ), 'default' => $d['mx_check'] ),
-			array( 'key' => 'block_emails', 'type' => 'textarea', 'label' => __( 'Blocked emails', 'paga' ), 'help' => __( 'One per line.', 'paga' ), 'default' => '' ),
-			array( 'key' => 'block_domains', 'type' => 'textarea', 'label' => __( 'Blocked domains', 'paga' ), 'help' => __( 'One per line; subdomains are blocked too.', 'paga' ), 'default' => '' ),
-			array( 'key' => 'block_countries', 'type' => 'text', 'label' => __( 'Blocked countries', 'paga' ), 'help' => __( 'ISO codes, comma separated (e.g. RU, CN). Uses billing country or WooCommerce geolocation.', 'paga' ), 'default' => '' ),
-			array( 'key' => 'extra_disposable', 'type' => 'textarea', 'label' => __( 'Extra disposable domains', 'paga' ), 'default' => '' ),
+			$heading( __( 'Reminders', 'paga' ), sprintf( /* translators: %s: link */ __( 'What the emails say and when they go out is set in the <a href="%s">email sequence</a>.', 'paga' ), esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=sequence' ) ) ) ),
+			array( 'key' => 'abandon_minutes', 'type' => 'number', 'label' => __( 'A cart counts as left after', 'paga' ), 'after' => __( 'minutes without activity', 'paga' ), 'min' => 5, 'max' => 1440, 'default' => $d['abandon_minutes'] ),
+			array( 'key' => 'min_total', 'type' => 'number', 'label' => __( 'Smallest cart that gets reminders', 'paga' ), 'help' => __( '0 means every cart.', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => 0 ),
 
-			array( 'type' => 'heading', 'label' => __( 'Who gets reminders', 'paga' ) ),
-			array( 'key' => 'min_total', 'type' => 'number', 'label' => __( 'Minimum cart total', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => 0 ),
-			array( 'key' => 'exclude_roles', 'type' => 'roles', 'label' => __( 'Exclude roles', 'paga' ), 'default' => array() ),
-			array( 'key' => 'exclude_products', 'type' => 'products', 'label' => __( 'Exclude carts containing products', 'paga' ), 'default' => array() ),
-			array( 'key' => 'exclude_categories', 'type' => 'categories', 'label' => __( 'Exclude carts containing categories', 'paga' ), 'default' => array() ),
-			array( 'key' => 'include_categories', 'type' => 'categories', 'label' => __( 'Only carts containing categories', 'paga' ), 'help' => __( 'Leave empty for all.', 'paga' ), 'default' => array() ),
-			array( 'key' => 'holdout_percent', 'type' => 'number', 'label' => __( 'Holdout control group (%)', 'paga' ), 'help' => __( 'This share of eligible carts receives no messages, so the Overview tab can show the true incremental uplift of your reminders. 10% is a good start; 0 disables.', 'paga' ), 'min' => 0, 'max' => 50, 'default' => 0 ),
-
-			array( 'type' => 'heading', 'label' => __( 'Coupons', 'paga' ), 'help' => __( 'Created only when a step with "coupon" is actually sent: unique, single use, locked to the shopper email, auto-applied by the recovery link and deleted once expired and unused.', 'paga' ) ),
+			$heading( __( 'Coupon in the reminders', 'paga' ), __( 'Only emails with the coupon box ticked get one: a single-use code for that shopper, made when the email is sent.', 'paga' ) ),
 			array(
 				'key'     => 'coupon_type',
 				'type'    => 'select',
-				'label'   => __( 'Discount type', 'paga' ),
+				'label'   => __( 'Discount', 'paga' ),
 				'options' => array(
-					'percent'       => __( 'Percentage', 'paga' ),
-					'fixed_cart'    => __( 'Fixed cart amount', 'paga' ),
+					'percent'       => __( 'Percentage off', 'paga' ),
+					'fixed_cart'    => __( 'Fixed amount off', 'paga' ),
 					'free_shipping' => __( 'Free shipping only', 'paga' ),
 				),
 				'default' => $d['coupon_type'],
 			),
-			array( 'key' => 'coupon_amount', 'type' => 'number', 'label' => __( 'Amount', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => $d['coupon_amount'] ),
-			array( 'key' => 'coupon_free_shipping', 'type' => 'checkbox', 'label' => __( 'Also grant free shipping', 'paga' ), 'default' => false ),
-			array( 'key' => 'coupon_expiry_days', 'type' => 'number', 'label' => __( 'Coupon valid for (days)', 'paga' ), 'min' => 1, 'max' => 90, 'default' => $d['coupon_expiry_days'] ),
-			array( 'key' => 'coupon_min_spend', 'type' => 'number', 'label' => __( 'Minimum spend', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => 0 ),
-			array( 'key' => 'coupon_individual_use', 'type' => 'checkbox', 'label' => __( 'Individual use only', 'paga' ), 'default' => true ),
-			array( 'key' => 'coupon_prefix', 'type' => 'text', 'label' => __( 'Code prefix', 'paga' ), 'default' => $d['coupon_prefix'] ),
-			array( 'key' => 'coupon_per_email_days', 'type' => 'number', 'label' => __( 'One recovery coupon per email every (days)', 'paga' ), 'help' => __( 'Stops shoppers from abandoning on purpose to farm coupons. Carts that already use a coupon never get another one.', 'paga' ), 'min' => 0, 'max' => 365, 'default' => $d['coupon_per_email_days'] ),
+			array( 'key' => 'coupon_amount', 'type' => 'number', 'label' => __( 'How much off', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => $d['coupon_amount'], 'when' => $amounts ),
+			array( 'key' => 'coupon_free_shipping', 'type' => 'checkbox', 'label' => __( 'Free shipping as well', 'paga' ), 'default' => false, 'when' => $amounts ),
+			array( 'key' => 'coupon_expiry_days', 'type' => 'number', 'label' => __( 'Coupon works for', 'paga' ), 'after' => __( 'days', 'paga' ), 'min' => 1, 'max' => 90, 'default' => $d['coupon_expiry_days'] ),
+			array( 'key' => 'coupon_min_spend', 'type' => 'number', 'label' => __( 'Smallest order it works on', 'paga' ), 'help' => __( '0 means any order.', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => 0 ),
+			array( 'key' => 'coupon_individual_use', 'type' => 'checkbox', 'label' => __( 'Cannot be combined with other coupons', 'paga' ), 'default' => true ),
+			array( 'key' => 'coupon_prefix', 'type' => 'text', 'label' => __( 'Codes start with', 'paga' ), 'default' => $d['coupon_prefix'] ),
+			array( 'key' => 'coupon_per_email_days', 'type' => 'number', 'label' => __( 'One coupon per shopper every', 'paga' ), 'after' => __( 'days', 'paga' ), 'help' => __( 'Stops shoppers from leaving carts just to collect coupons.', 'paga' ), 'min' => 0, 'max' => 365, 'default' => $d['coupon_per_email_days'] ),
 
-			array( 'type' => 'heading', 'label' => __( 'Emails', 'paga' ), 'help' => __( 'Sent with your WooCommerce email template, From name and address (WooCommerce → Settings → Emails).', 'paga' ) ),
+			$heading( __( 'Email look', 'paga' ), __( 'Emails use your WooCommerce email design and sender (WooCommerce → Settings → Emails).', 'paga' ) ),
 			array( 'key' => 'button_text', 'type' => 'text', 'label' => __( 'Button text', 'paga' ), 'default' => $d['button_text'] ),
-			array( 'key' => 'button_color', 'type' => 'color', 'label' => __( 'Button color', 'paga' ), 'default' => $d['button_color'] ),
-			array( 'key' => 'show_sku', 'type' => 'checkbox', 'label' => __( 'Show SKU in the item table', 'paga' ), 'default' => false ),
-			array( 'key' => 'show_images', 'type' => 'checkbox', 'label' => __( 'Show product images in the item table', 'paga' ), 'default' => true ),
-			array( 'key' => 'passwordless_login', 'type' => 'checkbox', 'label' => __( 'Log registered customers in from the recovery link', 'paga' ), 'help' => __( 'Off by default. Only for the cart owner\'s own customer account (never staff accounts), first click only.', 'paga' ), 'default' => false ),
+			array( 'key' => 'button_color', 'type' => 'color', 'label' => __( 'Button colour', 'paga' ), 'default' => $d['button_color'] ),
+			array( 'key' => 'show_images', 'type' => 'checkbox', 'label' => __( 'Show product pictures', 'paga' ), 'default' => true ),
+			array( 'key' => 'show_sku', 'type' => 'checkbox', 'label' => __( 'Show product codes (SKU)', 'paga' ), 'default' => false ),
 
-			array( 'type' => 'heading', 'label' => __( 'SMS (Twilio)', 'paga' ), 'help' => __( 'Optional. Shoppers must tick an SMS consent checkbox. Max one SMS per cart, never during quiet hours (store timezone). Turn on SMS for each step on the Emails tab.', 'paga' ) ),
-			array( 'key' => 'sms_enabled', 'type' => 'checkbox', 'label' => __( 'Enable SMS reminders', 'paga' ), 'default' => false ),
-			array( 'key' => 'twilio_sid', 'type' => 'text', 'label' => __( 'Twilio Account SID', 'paga' ), 'default' => '' ),
-			array( 'key' => 'twilio_token', 'type' => 'secret', 'label' => __( 'Twilio Auth token', 'paga' ), 'default' => '' ),
-			array( 'key' => 'twilio_from', 'type' => 'text', 'label' => __( 'From number / Messaging Service SID', 'paga' ), 'placeholder' => '+15550100000', 'default' => '' ),
-			array( 'key' => 'sms_consent_text', 'type' => 'text', 'label' => __( 'SMS consent checkbox label', 'paga' ), 'default' => $d['sms_consent_text'] ),
-			array( 'key' => 'sms_quiet_start', 'type' => 'number', 'label' => __( 'Quiet hours start (0-23)', 'paga' ), 'min' => 0, 'max' => 23, 'default' => 21 ),
-			array( 'key' => 'sms_quiet_end', 'type' => 'number', 'label' => __( 'Quiet hours end (0-23)', 'paga' ), 'min' => 0, 'max' => 23, 'default' => 9 ),
+			$heading( __( 'Email popup', 'paga' ), __( 'A small window that asks visitors with a cart for their email.', 'paga' ), true ),
+			array( 'key' => 'popup_enabled', 'type' => 'checkbox', 'label' => __( 'Show the popup', 'paga' ), 'help' => __( 'Not shown to signed-in customers or when the email is already known.', 'paga' ), 'default' => $d['popup_enabled'] ),
+			array(
+				'key'     => 'popup_trigger',
+				'type'    => 'select',
+				'label'   => __( 'When', 'paga' ),
+				'options' => array(
+					'exit'        => __( 'When the visitor is about to leave (on phones: after 30 seconds without a tap)', 'paga' ),
+					'add_to_cart' => __( 'After adding a product to the cart', 'paga' ),
+					'both'        => __( 'Both', 'paga' ),
+				),
+				'default' => $d['popup_trigger'],
+				'when'    => $when( 'popup_enabled' ),
+			),
+			array( 'key' => 'popup_title', 'type' => 'text', 'label' => __( 'Heading', 'paga' ), 'default' => $d['popup_title'], 'when' => $when( 'popup_enabled' ) ),
+			array( 'key' => 'popup_text', 'type' => 'textarea', 'label' => __( 'Text', 'paga' ), 'default' => $d['popup_text'], 'when' => $when( 'popup_enabled' ) ),
+			array( 'key' => 'popup_button', 'type' => 'text', 'label' => __( 'Button text', 'paga' ), 'default' => $d['popup_button'], 'when' => $when( 'popup_enabled' ) ),
+			array( 'key' => 'popup_frequency_days', 'type' => 'number', 'label' => __( 'Show it to the same visitor at most every', 'paga' ), 'after' => __( 'days', 'paga' ), 'min' => 0, 'max' => 365, 'default' => $d['popup_frequency_days'], 'when' => $when( 'popup_enabled' ) ),
 
-			array( 'type' => 'heading', 'label' => __( 'Owner alert', 'paga' ) ),
-			array( 'key' => 'owner_alert', 'type' => 'checkbox', 'label' => __( 'Email me when a high-value cart is abandoned', 'paga' ), 'default' => false ),
-			array( 'key' => 'owner_alert_threshold', 'type' => 'number', 'label' => __( 'Cart value threshold', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => 200 ),
-			array( 'key' => 'owner_alert_email', 'type' => 'email', 'label' => __( 'Alert recipient', 'paga' ), 'help' => __( 'Defaults to the site admin email.', 'paga' ), 'default' => '' ),
+			$heading( __( 'Text messages (Twilio)', 'paga' ), __( 'Shoppers must tick a box first. One message per cart at most.', 'paga' ), true ),
+			array( 'key' => 'sms_enabled', 'type' => 'checkbox', 'label' => __( 'Send text messages too', 'paga' ), 'help' => __( 'Tick "Also send a text message" on the emails in the sequence.', 'paga' ), 'default' => false ),
+			array( 'key' => 'twilio_sid', 'type' => 'text', 'label' => __( 'Twilio Account SID', 'paga' ), 'default' => '', 'when' => $when( 'sms_enabled' ) ),
+			array( 'key' => 'twilio_token', 'type' => 'secret', 'label' => __( 'Twilio Auth token', 'paga' ), 'default' => '', 'when' => $when( 'sms_enabled' ) ),
+			array( 'key' => 'twilio_from', 'type' => 'text', 'label' => __( 'Sender number or Messaging Service SID', 'paga' ), 'placeholder' => '+15550100000', 'default' => '', 'when' => $when( 'sms_enabled' ) ),
+			array( 'key' => 'sms_consent_text', 'type' => 'text', 'label' => __( 'Checkbox text at checkout', 'paga' ), 'default' => $d['sms_consent_text'], 'when' => $when( 'sms_enabled' ) ),
+			array( 'key' => 'sms_quiet_start', 'type' => 'number', 'label' => __( 'No messages from (hour, 0-23)', 'paga' ), 'min' => 0, 'max' => 23, 'default' => 21, 'when' => $when( 'sms_enabled' ) ),
+			array( 'key' => 'sms_quiet_end', 'type' => 'number', 'label' => __( 'Until (hour, 0-23)', 'paga' ), 'min' => 0, 'max' => 23, 'default' => 9, 'when' => $when( 'sms_enabled' ) ),
 
-			array( 'type' => 'heading', 'label' => __( 'Webhooks', 'paga' ), 'help' => __( 'POST JSON for cart.abandoned, cart.recovered, cart.lost and message.sent (Zapier, Make, n8n, WhatsApp tools). Signed with HMAC-SHA256: header X-PagaPress-Signature = sha256=HMAC(secret, timestamp + "." + body), header X-PagaPress-Timestamp.', 'paga' ) ),
-			array( 'key' => 'webhook_urls', 'type' => 'textarea', 'label' => __( 'Webhook URLs', 'paga' ), 'help' => __( 'One HTTPS URL per line.', 'paga' ), 'default' => '' ),
-			array( 'key' => 'webhook_secret', 'type' => 'text', 'label' => __( 'Signing secret', 'paga' ), 'help' => __( 'Leave empty to generate one automatically (shown on the Health tab).', 'paga' ), 'default' => '' ),
+			$heading( __( 'Tell me about big carts', 'paga' ), '', true ),
+			array( 'key' => 'owner_alert', 'type' => 'checkbox', 'label' => __( 'Email me when a big cart is left', 'paga' ), 'default' => false ),
+			array( 'key' => 'owner_alert_threshold', 'type' => 'number', 'label' => __( 'A big cart is worth at least', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => 200, 'when' => $when( 'owner_alert' ) ),
+			array( 'key' => 'owner_alert_email', 'type' => 'email', 'label' => __( 'Send it to', 'paga' ), 'help' => __( 'Empty means the site\'s admin email.', 'paga' ), 'default' => '', 'when' => $when( 'owner_alert' ) ),
 
-			array( 'type' => 'heading', 'label' => __( 'Privacy', 'paga' ) ),
-			array( 'key' => 'retention_days', 'type' => 'number', 'label' => __( 'Delete cart data after (days)', 'paga' ), 'min' => 7, 'max' => 730, 'default' => 90 ),
+			$heading( __( 'Who gets no reminders', 'paga' ), '', true ),
+			array( 'key' => 'exclude_roles', 'type' => 'roles', 'label' => __( 'Customers with these roles', 'paga' ), 'default' => array() ),
+			array( 'key' => 'exclude_products', 'type' => 'products', 'label' => __( 'Carts with these products', 'paga' ), 'default' => array() ),
+			array( 'key' => 'exclude_categories', 'type' => 'categories', 'label' => __( 'Carts with products from these categories', 'paga' ), 'default' => array() ),
+			array( 'key' => 'include_categories', 'type' => 'categories', 'label' => __( 'Remind only carts from these categories', 'paga' ), 'help' => __( 'Leave empty for all.', 'paga' ), 'default' => array() ),
+			array( 'key' => 'holdout_percent', 'type' => 'number', 'label' => __( 'Control group', 'paga' ), 'after' => '%', 'help' => __( 'Do not remind this share of carts, to measure what reminders bring. 0 turns it off.', 'paga' ), 'min' => 0, 'max' => 50, 'default' => 0 ),
+
+			$heading( __( 'Spam protection', 'paga' ), __( 'Hidden checks against bots are always on.', 'paga' ), true ),
+			array( 'key' => 'min_fill_seconds', 'type' => 'number', 'label' => __( 'Save nothing typed faster than', 'paga' ), 'after' => __( 'seconds after the page opens', 'paga' ), 'min' => 0, 'max' => 30, 'default' => $d['min_fill_seconds'] ),
+			array( 'key' => 'rate_limit', 'type' => 'number', 'label' => __( 'Saves allowed from one address in 10 minutes', 'paga' ), 'help' => __( '0 means no limit.', 'paga' ), 'min' => 0, 'max' => 1000, 'default' => $d['rate_limit'] ),
+			array( 'key' => 'block_disposable', 'type' => 'checkbox', 'label' => __( 'Refuse throw-away email addresses', 'paga' ), 'default' => $d['block_disposable'] ),
+			array( 'key' => 'extra_disposable', 'type' => 'textarea', 'label' => __( 'More throw-away domains', 'paga' ), 'help' => __( 'One per line.', 'paga' ), 'default' => '', 'when' => $when( 'block_disposable' ) ),
+			array( 'key' => 'mx_check', 'type' => 'checkbox', 'label' => __( 'Check that the email domain can receive mail', 'paga' ), 'default' => $d['mx_check'] ),
+			array( 'key' => 'block_emails', 'type' => 'textarea', 'label' => __( 'Blocked email addresses', 'paga' ), 'help' => __( 'One per line.', 'paga' ), 'default' => '' ),
+			array( 'key' => 'block_domains', 'type' => 'textarea', 'label' => __( 'Blocked email domains', 'paga' ), 'help' => __( 'One per line; subdomains are blocked too.', 'paga' ), 'default' => '' ),
+			array( 'key' => 'block_countries', 'type' => 'text', 'label' => __( 'Blocked countries', 'paga' ), 'help' => __( 'Two-letter codes with commas, for example: RU, CN.', 'paga' ), 'default' => '' ),
+
+			$heading( __( 'Timing details', 'paga' ), '', true ),
+			array( 'key' => 'lost_days', 'type' => 'number', 'label' => __( 'Give up on a cart after the last email', 'paga' ), 'after' => __( 'days', 'paga' ), 'min' => 1, 'max' => 90, 'default' => $d['lost_days'] ),
+			array( 'key' => 'token_days', 'type' => 'number', 'label' => __( 'Links to a cart work for', 'paga' ), 'after' => __( 'days', 'paga' ), 'min' => 1, 'max' => 90, 'default' => $d['token_days'] ),
+			array( 'key' => 'passwordless_login', 'type' => 'checkbox', 'label' => __( 'Sign registered customers in from the emailed link', 'paga' ), 'help' => __( 'Only the cart\'s own customer account, never staff, first click only.', 'paga' ), 'default' => false ),
+			array( 'key' => 'attribution_days', 'type' => 'number', 'label' => __( 'Count an order as recovered within', 'paga' ), 'after' => __( 'days of clicking a link', 'paga' ), 'min' => 1, 'max' => 60, 'default' => $d['attribution_days'] ),
+			array( 'key' => 'recheck_hours', 'type' => 'number', 'label' => __( 'Send nothing to shoppers who ordered in the last', 'paga' ), 'after' => __( 'hours', 'paga' ), 'min' => 1, 'max' => 720, 'default' => $d['recheck_hours'] ),
+			array( 'key' => 'retention_days', 'type' => 'number', 'label' => __( 'Delete saved carts after', 'paga' ), 'after' => __( 'days', 'paga' ), 'min' => 7, 'max' => 730, 'default' => 90 ),
+
+			$heading( __( 'Carts without an email', 'paga' ), '', true ),
+			array( 'key' => 'anonymous_carts', 'type' => 'checkbox', 'label' => __( 'Also save carts with no email yet', 'paga' ), 'help' => __( 'Listed for a short time, never emailed and not counted in statistics.', 'paga' ), 'default' => $d['anonymous_carts'] ),
+			array( 'key' => 'anonymous_ttl_hours', 'type' => 'number', 'label' => __( 'Delete them after', 'paga' ), 'after' => __( 'hours', 'paga' ), 'min' => 1, 'max' => 720, 'default' => $d['anonymous_ttl_hours'], 'when' => $when( 'anonymous_carts' ) ),
+
+			$heading( __( 'Connect other tools (webhooks)', 'paga' ), __( 'Tells Zapier, Make, n8n or your own tool when a cart is left, recovered or lost, or a message is sent.', 'paga' ), true ),
+			array( 'key' => 'webhook_urls', 'type' => 'textarea', 'label' => __( 'Send to these addresses', 'paga' ), 'help' => __( 'One HTTPS address per line.', 'paga' ), 'default' => '' ),
+			array( 'key' => 'webhook_secret', 'type' => 'text', 'label' => __( 'Signing secret', 'paga' ), 'help' => __( 'Leave empty to have one made for you (shown in Health).', 'paga' ), 'default' => '' ),
+		);
+	}
+
+	public function status(): array {
+		$s     = $this->services();
+		$steps = $s->steps();
+		$first = Sequence::next_enabled( $steps, 1 );
+		$last  = $s->repo()->latest_message( Services::gmt( Services::now() - 30 * DAY_IN_SECONDS ) );
+		$base  = admin_url( 'admin.php?page=pagapress-recovery' );
+		return Progress::status_items(
+			array(
+				'enabled'       => Sequence::enabled_count( $steps ),
+				'stale'         => $s->dispatcher()->is_stale(),
+				'failed'        => $last && 'failed' === $last['status'],
+				'first_minutes' => $first ? max( 5, (int) $this->opt( 'abandon_minutes', 15 ) ) + (int) $steps[ $first ]['delay_minutes'] : 0,
+			),
+			array(
+				'health'   => add_query_arg( 'tab', 'health', $base ),
+				'sequence' => add_query_arg( 'tab', 'sequence', $base ),
+			)
 		);
 	}
 

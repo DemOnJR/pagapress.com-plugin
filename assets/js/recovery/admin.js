@@ -1,6 +1,6 @@
 /**
- * PagaPress cart recovery admin: merge-tag insertion at the cursor, email editor live preview and templates,
- * confirm destructive actions.
+ * PagaPress cart recovery admin: merge-tag insertion at the cursor, email editor (WordPress's own) with live preview
+ * and templates, the "Copy recovery link" button, confirm destructive actions.
  */
 (function (window, document) {
 	'use strict';
@@ -14,32 +14,130 @@
 		}
 	}
 
+	// ---- The email text: WordPress's editor, in Visual or Text mode.
+	function editorOf(area) {
+		var ed = window.tinymce ? window.tinymce.get(area.id) : null;
+		return ed && !ed.isHidden() ? ed : null; // Hidden means Text mode: the textarea holds the text.
+	}
+
+	/** The text as it is now; the stored one when nothing was edited, so saving never rewrites an email. */
+	function bodyValue(area) {
+		var ed = editorOf(area);
+		var v = ed ? ed.getContent() : area.value;
+		return v === area.defaultValue || v === area.pagapressBaseline ? area.defaultValue : v;
+	}
+
+	function bodyOf(stepNode) {
+		return stepNode ? stepNode.querySelector('textarea.pagapress-rc-editor-body') : null;
+	}
+
+	function inBody(node) {
+		return node && node.classList && node.classList.contains('pagapress-rc-editor-body');
+	}
+
+	if (window.jQuery) {
+		window.jQuery(document).on('tinymce-editor-init', function (event, ed) {
+			var area = ed.getElement();
+			if (!inBody(area)) { return; }
+			// What the visual editor makes of an untouched email, to tell an edit from its own reformatting.
+			if (area.value === area.defaultValue) { area.pagapressBaseline = ed.getContent(); }
+			ed.on('focus', function () { lastFocused = area; });
+			ed.on('input change keyup undo redo', function () {
+				var pane = paneOf(area);
+				if (pane) { schedulePreview(pane, 600); }
+			});
+		});
+	}
+
 	document.addEventListener('focusin', function (e) {
 		if (e.target && e.target.classList && e.target.classList.contains('pagapress-rc-tag-target')) {
 			lastFocused = e.target;
 		}
 	});
 
+	function insertInto(field, text) {
+		var start = field.selectionStart || 0;
+		var end = field.selectionEnd || 0;
+		var v = field.value;
+		field.value = v.slice(0, start) + text + v.slice(end);
+		var caret = start + (text.indexOf('{/') > 0 ? text.indexOf('{/') : text.length);
+		field.focus();
+		field.setSelectionRange(caret, caret);
+	}
+
+	function insertTag(btn) {
+		var target = document.getElementById(btn.getAttribute('data-target'));
+		var step = target ? target.closest('.pagapress-rc-step') : null;
+		if (!step) { return; }
+		// The subject, preview text or heading of the same email when that was used last, else the email text.
+		if (lastFocused && lastFocused !== target && step.contains(lastFocused)) {
+			target = lastFocused;
+		}
+		var text = btn.getAttribute('data-insert') || '';
+		var ed = inBody(target) ? editorOf(target) : null;
+		if (ed) {
+			ed.focus();
+			ed.execCommand('mceInsertContent', false, text.replace('{/', '{$caret}{/'));
+		} else {
+			insertInto(target, text);
+		}
+		announce(cfg.inserted || 'Inserted');
+		var pane = paneOf(target);
+		if (pane) { loadPreview(pane); }
+	}
+
+	// ---- "Copy recovery link".
+	function copyText(input, said) {
+		function done(ok) { said.textContent = ok ? cfg.copied : cfg.copyManually; }
+		function fallback() {
+			input.focus();
+			input.select();
+			var ok = false;
+			try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+			done(ok);
+		}
+		if (window.navigator.clipboard && window.isSecureContext) {
+			window.navigator.clipboard.writeText(input.value).then(function () { input.select(); done(true); }, fallback);
+		} else {
+			fallback();
+		}
+	}
+
+	function makeLink(button) {
+		var wrap = button.closest('.pagapress-rc-copy');
+		var box = wrap.querySelector('.pagapress-rc-copy__box');
+		var said = wrap.querySelector('.pagapress-rc-copy__said');
+		var input = box.querySelector('input');
+		var data = new window.FormData();
+		data.append('action', 'pagapress_rc_copy_link');
+		data.append('cart', wrap.getAttribute('data-cart'));
+		data.append('nonce', wrap.getAttribute('data-nonce'));
+		button.disabled = true;
+		said.textContent = '';
+		window.fetch(cfg.ajax, { method: 'POST', credentials: 'same-origin', body: data })
+			.then(function (r) { return r.json(); })
+			.then(function (res) {
+				if (!res || !res.success) { throw new Error((res && res.data && res.data.message) || cfg.linkFailed); }
+				input.value = res.data.url;
+				box.querySelector('.pagapress-rc-copy__note').textContent = res.data.note;
+				box.hidden = false;
+				copyText(input, said);
+			})
+			.catch(function (err) { said.textContent = (err && err.message) || cfg.linkFailed; })
+			.then(function () { button.disabled = false; });
+	}
+
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest ? e.target.closest('.pagapress-rc-tag') : null;
 		if (btn) {
 			e.preventDefault();
-			var target = document.getElementById(btn.getAttribute('data-target'));
-			// Insert into the last focused field of the same step if it was a subject/heading, else the body.
-			if (lastFocused && lastFocused.id && lastFocused.id.split('-').slice(0, 4).join('-') === target.id.split('-').slice(0, 4).join('-')) {
-				target = lastFocused;
-			}
-			var text = btn.getAttribute('data-insert') || '';
-			var start = target.selectionStart || 0;
-			var end = target.selectionEnd || 0;
-			var v = target.value;
-			target.value = v.slice(0, start) + text + v.slice(end);
-			var caret = start + (text.indexOf('{/') > 0 ? text.indexOf('{/') : text.length);
-			target.focus();
-			target.setSelectionRange(caret, caret);
-			announce(cfg.inserted || 'Inserted');
-			var tagPane = target.closest('.pagapress-rc-step') ? target.closest('.pagapress-rc-step').querySelector('.pagapress-rc-preview') : null;
-			if (tagPane) { loadPreview(tagPane); }
+			insertTag(btn);
+			return;
+		}
+		var copy = e.target.closest ? e.target.closest('.pagapress-rc-copy__button') : null;
+		if (copy) {
+			e.preventDefault();
+			makeLink(copy);
 			return;
 		}
 		var danger = e.target.closest ? e.target.closest('.pagapress-confirm') : null;
@@ -57,7 +155,7 @@
 		var out = {};
 		['subject', 'preheader', 'heading', 'body'].forEach(function (k) {
 			var f = form.querySelector('[name="' + prefix + '[' + k + ']"]');
-			out[k] = f ? f.value : '';
+			out[k] = f ? (k === 'body' ? bodyValue(f) : f.value) : '';
 		});
 		var coupon = form.querySelector('input[type="checkbox"][name="' + prefix + '[coupon]"]');
 		out.coupon = coupon && coupon.checked ? '1' : '';
@@ -126,10 +224,12 @@
 			var prefix = pane.getAttribute('data-prefix');
 			var form = pane.closest('form');
 			var body = form.querySelector('[name="' + prefix + '[body]"]');
-			if (tpl && (!body.value.trim() || window.confirm(cfg.replace || 'Replace this email?'))) {
+			if (tpl && (!bodyValue(body).trim() || window.confirm(cfg.replace || 'Replace this email?'))) {
 				['subject', 'preheader', 'heading', 'body'].forEach(function (k) {
 					form.querySelector('[name="' + prefix + '[' + k + ']"]').value = tpl[k] || '';
 				});
+				var ed = editorOf(body);
+				if (ed) { ed.setContent(tpl.body || ''); }
 				if (tpl.coupon) { form.querySelector('input[type="checkbox"][name="' + prefix + '[coupon]"]').checked = true; }
 				loadPreview(pane);
 			}
@@ -149,8 +249,15 @@
 		pane.classList.toggle('is-phone', size.getAttribute('data-size') === 'phone');
 	});
 
+	// Runs after the editor has written its text back into the textarea.
 	document.addEventListener('submit', function (e) {
 		var form = e.target;
+		if (form.classList && form.classList.contains('pagapress-rc-sequence')) {
+			Array.prototype.forEach.call(form.querySelectorAll('textarea.pagapress-rc-editor-body'), function (area) {
+				area.value = bodyValue(area);
+			});
+			return;
+		}
 		if (!form.querySelector || !form.querySelector('input[name="pagapress_rc_bulk"]')) { return; }
 		var sel = form.querySelector('select[name="action"]');
 		var sel2 = form.querySelector('select[name="action2"]');

@@ -30,6 +30,12 @@
 		return Date.now() - seen < days * 86400000;
 	}
 
+	// "Don't save my cart" at checkout: asked in the browser, because shop pages may come from a cache.
+	function saidNo() {
+		var cookie = cfg.cookie || {};
+		return !!cfg.optedOut || document.cookie.indexOf((cookie.name || 'pagapress_rc_optout') + '=1') !== -1;
+	}
+
 	function markSeen() {
 		var s = store();
 		try {
@@ -39,7 +45,7 @@
 	}
 
 	function open() {
-		if (opened || !root || cfg.known || recentlySeen()) { return; }
+		if (opened || !root || cfg.known || saidNo() || recentlySeen()) { return; }
 		opened = true;
 		markSeen();
 		root.hidden = false;

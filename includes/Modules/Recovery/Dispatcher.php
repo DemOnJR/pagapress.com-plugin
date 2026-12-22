@@ -14,6 +14,7 @@ namespace PagaPress\Modules\Recovery;
 
 use PagaPress\Events;
 use PagaPress\OrderStats;
+use PagaPress\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -379,9 +380,16 @@ final class Dispatcher {
 		$locale   = (string) apply_filters( 'pagapress_recovery_locale', (string) $cart['locale'], $cart );
 		$switched = '' !== $locale && function_exists( 'switch_to_locale' ) && $locale !== determine_locale() && switch_to_locale( $locale );
 		try {
-			$vars   = $this->s->emails()->vars( $cart, $recovery_url, $unsub_url, $coupon );
+			if ( $switched && ! isset( Settings::all()['recovery']['sequence'] ) ) {
+				// Emails nobody has changed are Paga's own: they exist in the shopper's language too.
+				$own               = $this->s->steps()[ $n ] ?? $step;
+				$own['translated'] = $own['subject'] . $own['body'] !== $step['subject'] . $step['body'];
+				$step              = $own;
+			}
+			$reader = array( 'locale' => $locale ) + $cart;
+			$vars   = $this->s->emails()->vars( $reader, $recovery_url, $unsub_url, $coupon );
 			$result = $channel->send(
-				$cart,
+				$reader,
 				$step,
 				array(
 					'vars'            => $vars,
@@ -440,6 +448,9 @@ final class Dispatcher {
 		$update['status'] = null === $retry ? 'failed' : ( 'email' === $channel_id ? 'failed' : 'scheduled' );
 		if ( null !== $retry && 'email' !== $channel_id ) {
 			$update['scheduled_gmt'] = Services::gmt( $retry );
+		}
+		if ( 'failed' === $update['status'] ) {
+			$update['scheduled_gmt'] = Services::gmt(); // When it failed: shown as "Last problem".
 		}
 		$repo->update_message( (int) $row['id'], $update );
 		Services::log( sprintf( 'Cart #%d step %d %s failed (attempt %d): %s', $cart['id'], $n, $channel_id, $attempts, $update['error'] ), 'warning' );

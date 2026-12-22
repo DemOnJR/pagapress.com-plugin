@@ -230,6 +230,17 @@ final class Sequence {
 		);
 	}
 
+	/**
+	 * The stored text when the posted one is the same apart from line endings, so that opening an email and saving it
+	 * never rewrites it (the HTML filter would otherwise touch tables or links).
+	 */
+	public static function same_text( string $posted, string $stored ): bool {
+		$plain = static function ( string $s ): string {
+			return trim( str_replace( array( "\r\n", "\r" ), "\n", $s ) );
+		};
+		return $plain( $posted ) === $plain( $stored );
+	}
+
 	/** Lost after the sequence is over: last scheduled point + $lost_days. */
 	public static function lost_at( array $steps, int $abandoned_ts, int $lost_days ): int {
 		$last = 0;

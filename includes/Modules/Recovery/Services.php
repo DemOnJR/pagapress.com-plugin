@@ -52,6 +52,11 @@ final class Services {
 		return $this->module->get( $key, $default );
 	}
 
+	/** One of the module's texts() in the shopper's language. */
+	public function text( string $key ): string {
+		return \PagaPress\Settings::text( 'recovery', $key );
+	}
+
 	public function repo(): Repository {
 		return $this->get( Repository::class );
 	}

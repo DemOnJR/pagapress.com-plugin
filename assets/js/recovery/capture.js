@@ -3,7 +3,8 @@
  *
  * One debounced, change-detected, serialized save to wc-ajax=pagapress_rc_capture. Delegated listeners on
  * document survive block re-renders. Adds the consent notice/checkbox, SMS consent, a honeypot and an
- * accessible "did you mean …?" typo suggestion under the email field.
+ * accessible "did you mean …?" typo suggestion under the email field. The notice ends in "Don't save my cart": it is
+ * remembered in a cookie (and on the server in the session), so it holds on cached pages too.
  */
 (function (window, document) {
 	'use strict';
@@ -27,6 +28,9 @@
 	var queued = false;
 	var queuedForce = false;
 	var retryTimer = null;
+	var cookie = cfg.cookie || { name: 'pagapress_rc_optout', path: '/' };
+	var optedOut = !!cfg.optedOut || document.cookie.indexOf(cookie.name + '=1') !== -1;
+	var optQueued = false; // A choice made while a save was on its way: sent right after it.
 
 	function find(list) {
 		for (var i = 0; i < list.length; i++) {
@@ -68,6 +72,7 @@
 	/** @param {boolean} force Save even without an email or phone (a consent box was unticked). */
 	function save(force) {
 		force = force === true;
+		if (optedOut) { return; }
 		var data = payload();
 		var hasContact = looksLikeEmail(data.email) || (data.phone.replace(/\D/g, '').length >= 6);
 		if (!hasContact && !force) { return; }
@@ -98,11 +103,67 @@
 			/* Network/session error: try again on the next change. */
 		}).then(function () {
 			inFlight = false;
+			if (optQueued) { optQueued = false; queued = queuedForce = false; sendChoice(); return; }
 			if (queued) { var f = queuedForce; queued = queuedForce = false; save(f); }
 		});
 	}
 
 	var debouncedSave = PagaPress.debounce(save, cfg.debounce || 900);
+
+	// ----- "Don't save my cart" (notice mode) -----
+
+	function setCookie(on) {
+		// The server sets the lasting one; this covers requests made before it answers.
+		document.cookie = cookie.name + '=' + (on ? '1' : '; max-age=0') + '; path=' + cookie.path + '; samesite=lax';
+	}
+
+	function sendChoice() {
+		var wanted = optedOut;
+		inFlight = true;
+		PagaPress.post('rc_optout', wanted ? {} : { undo: 1 }).then(function () {
+			lastSent = null;
+		}).catch(function () {
+			// Nothing changed on the server: show the choice as it was.
+			optedOut = !wanted;
+			setCookie(optedOut);
+			renderNotice(true);
+			PagaPress.announce((window.pagapressFront && window.pagapressFront.i18n.error) || '');
+		}).then(function () {
+			inFlight = false;
+			if (optQueued) { optQueued = false; sendChoice(); return; }
+			if (!optedOut) { save(); }
+		});
+	}
+
+	function choose(out) {
+		if (out === optedOut) { return; }
+		optedOut = out;
+		window.clearTimeout(retryTimer);
+		showSuggestion('');
+		setCookie(out);
+		renderNotice(true);
+		if (inFlight) { optQueued = true; } else { sendChoice(); }
+	}
+
+	/** The notice under the email field, in its present state. */
+	function renderNotice(focus) {
+		var box = document.getElementById('pagapress-rc-consent-wrap');
+		if (!box || consent.mode !== 'notice') { return; }
+		box.textContent = '';
+		var button = document.createElement('button');
+		button.type = 'button';
+		button.className = 'pagapress-rc-optout';
+		button.textContent = optedOut ? (i18n.undo || '') : (i18n.optOut || '');
+		button.addEventListener('click', function () { choose(!optedOut); });
+		var words = document.createElement('span');
+		words.textContent = optedOut ? (i18n.optedOut || '') : (consent.text || '');
+		box.appendChild(words);
+		box.appendChild(document.createTextNode(' '));
+		box.appendChild(button);
+		if (focus) { button.focus(); }
+		var sms = document.getElementById('pagapress-rc-sms-wrap');
+		if (sms) { sms.hidden = optedOut; }
+	}
 
 	// ----- UI (consent, sms consent, honeypot, suggestion) -----
 
@@ -146,9 +207,10 @@
 				box.appendChild(label);
 				cb.addEventListener('change', function () { consent.given = cb.checked; lastSent = null; save(!cb.checked); });
 			} else {
-				box.textContent = consent.text || '';
+				box.setAttribute('aria-live', 'polite');
 			}
 			anchor.parentNode.insertBefore(box, anchor.nextSibling);
+			renderNotice(false);
 		}
 
 		if (!document.getElementById('pagapress-rc-hp')) {
@@ -175,6 +237,7 @@
 				sl.textContent = sms.text || '';
 				s.appendChild(scb);
 				s.appendChild(sl);
+				s.hidden = optedOut;
 				pwrap.parentNode.insertBefore(s, pwrap.nextSibling);
 				scb.addEventListener('change', function () { sms.given = scb.checked; save(!scb.checked); });
 			}

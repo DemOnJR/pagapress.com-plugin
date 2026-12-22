@@ -61,7 +61,7 @@ class StatsFinishTest extends PagaPress_TestCase {
 		$this->assertSame( array( 4, 3, 2, 1, 1 ), array_column( $rows, 'count' ) );
 		$this->assertSame( 'email', $rows[0]['kind'] );
 		$this->assertSame( 'cart', $rows[1]['kind'] );
-		$this->assertContains( 'holdout', strtolower( $rows[1]['label'] ) );
+		$this->assertContains( 'control group', strtolower( $rows[1]['label'] ) );
 		$this->assertCount( 0, Stats::reasons( array(), 0, array() ) );
 	}
 

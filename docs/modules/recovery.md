@@ -1,15 +1,32 @@
 # Cart recovery (`recovery`)
 
 Cart abandonment recovery that lives entirely inside WordPress: capture on classic and block checkout, a reliable
-email (and optional SMS) sequence, unique coupons, an exact-cart recovery link and honest stats with a holdout
-control group. Block checkout support: **full**.
+email (and optional SMS) sequence, unique coupons, an exact-cart recovery link and honest stats with a control
+group ("holdout"). Block checkout support: **full**.
 
 Admin: **Paga → Cart recovery** (tabs *Overview*, *Carts*, *Emails*, *Health*, *Settings*).
 
 ## For store owners
 
+### The settings screen
+A status line comes first: **On** ("Reminders go out. The first one is sent 1 hour 15 minutes after a cart is
+left."), or a warning with a link when every email is switched off, the scheduler is late, or the last message
+could not be sent. Open sections: *Which carts are saved*, *Consent*, *Reminders*, *Coupon in the reminders*,
+*Email look*. Folded: *Email popup*, *Text messages (Twilio)*, *Tell me about big carts*, *Who gets no reminders*,
+*Spam protection*, *Timing details*, *Carts without an email*, *Connect other tools (webhooks)*. Settings that
+depend on a switch or a choice only show when it is on.
+
+### Carts list and cart page
+One *Status* column: Shopping, Abandoned, Ordered, Recovered, Not recovered, Unsubscribed, Blocked or No email yet,
+with a line such as "2 of 3 emails sent, next in 5 hours".
+
+**Copy recovery link** (cart page, only for carts that can still be recovered) makes a new link with its own expiry
+(the "links expire" setting). Links already emailed keep working. A copied link never signs anybody in and is not
+counted as an email click. Shop staff who open it get the items in their own cart and the shopper's row is not
+touched.
+
 ### How a cart moves
-`anonymous` (no email yet, only if enabled) → `active` (contact known) → `abandoned` (idle for N minutes, default 15)
+Internal statuses: `anonymous` (no email yet, only if enabled) → `active` (contact known) → `abandoned` (idle for N minutes, default 15)
 → `recovered` (ordered after clicking a recovery link) / `converted` (ordered without a click) / `lost` (sequence
 finished + N days) / `unsubscribed`. Bot-shield hits get `blocked` and are never emailed. Anonymous and blocked
 carts are never counted in statistics.
@@ -30,10 +47,14 @@ carts are never counted in statistics.
   Each email has a **live preview** beside the form (sample cart, your WooCommerce email template, desktop or phone
   width) that updates as you type, and **starter templates** (friendly reminder, cart is waiting, discount, last
   chance, personal note) that fill the subject, heading and text. Nothing is saved until you save.
-  Each step: delay, subject, preheader, heading, HTML body, coupon toggle, optional SMS.
+  Each step: delay, subject, preheader, heading, text, coupon toggle, optional SMS. The text uses WordPress's own
+  editor (Visual and Code); the buttons above it insert a merge tag at the cursor in both. Preview and test email
+  use what is in the editor now. A text that was not changed is saved exactly as it was (the Visual editor would
+  otherwise rewrite hand-made HTML).
   Merge tags: `{first_name} {cart_items} {cart_total} {recovery_link} {coupon_code} {coupon_expiry} {store_name}
   {unsubscribe_link} {checkout_button}` and `{if_coupon}…{/if_coupon}` / `{if_no_coupon}…{/if_no_coupon}`.
-  Emails use your WooCommerce template, From name/address and tax display (incl./excl.), in the shopper's language.
+  Emails use your WooCommerce template, From name/address and tax display (incl./excl.), in the shopper's language,
+  and read right to left when the language they are written in does.
   Steps keep their slot when you save, so carts already in the sequence get the next email they were waiting for.
   A step with no subject or no `{recovery_link}` / `{checkout_button}` is switched off on save (its text is kept).
   Emails always go out in step order; a step set earlier than the one before it is sent after it, with a warning.
@@ -50,14 +71,18 @@ carts are never counted in statistics.
   `Storebot-Google`, Google Merchant checkout addresses (`storebotmail.joonix.net`), disposable domains, syntax check,
   optional MX check, per-IP rate limit, email/domain/country blocklists, inline "Did you mean …@gmail.com?" fix.
 * **Rules**: minimum cart total, exclude roles / products / categories, include-only categories.
-* **Holdout**: X % of eligible carts get no messages. The stats header compares the purchase rate of eligible carts
+* **Control group** (holdout): X % of eligible carts get no messages. The stats header compares the purchase rate of eligible carts
   outside the holdout with the holdout group ("incremental uplift"), shown once the holdout has at least 10 carts.
   Ineligible carts (no email, below the minimum, excluded) are in neither group. The recovery rate is recovered carts
   divided by carts that were actually emailed. All figures count the carts abandoned in the chosen range, in site time.
 * **Overview tab**: those figures for the last 7, 30 or 90 days with the change against the period before, then
   results per email (sent, clicked, recovered, revenue; a recovered order counts for the last email clicked), the
-  most abandoned products, and why carts were not emailed (cart rules, holdout, emails skipped when due). The
+  most abandoned products, and why carts were not emailed (cart rules, control group, emails skipped when due). The
   **Carts** tab is the list with filters, search and bulk actions.
+* **"Don't save my cart"** (notice mode, both checkouts): a link at the end of the notice under the email field. It
+  deletes what was saved for this visitor (also the rows of the signed-in account), stops every kind of capture,
+  popup included, for as long as WooCommerce's cart cookie lives, and offers *Undo*. The order is never touched.
+  In checkbox mode nothing changes: not ticking the box already does this.
 * **Privacy**: consent modes *notice* (default), *checkbox* (nothing that identifies the shopper is stored until ticked: the bot shield
   still applies, but a rejected address is not listed among the blocked carts) or *none*. Consent time,
   source and a text-version hash are stored per cart. IPs are stored only as salted hashes. Data is deleted after
@@ -68,8 +93,10 @@ carts are never counted in statistics.
 * **SMS (Twilio)**: requires the shopper's SMS consent checkbox. Max 1 SMS per cart, deferred out of quiet hours
   (store timezone).
 * **Owner alert**: email when a cart above a threshold is abandoned.
-* **Health tab**: last capture / dispatcher run / send, queued, failed, skipped and suppressed counts, "Run the
-  dispatcher now", "Send a test email", SPF/DMARC lookup of the From domain, webhook signing secret.
+* **Health tab**: first row **Last problem** (the latest message of the last 30 days that could not be sent: when,
+  the reason in plain words with addresses, keys and links removed, and a link to the cart; "None" otherwise), then
+  last cart saved / scheduler run / message sent, waiting, sent, could not be sent (links to those carts), not sent
+  on purpose and do-not-email counts, "Send what is due now", "Send a test email", SPF/DMARC lookup of the From domain, webhook signing secret.
 
 ### Server cron (recommended on low-traffic sites)
 ```
@@ -93,7 +120,11 @@ Events (`PagaPress\Events::track`): `email_captured`, `cart_abandoned`, `recover
 
 ### Endpoints
 * Front: `wc-ajax=pagapress_rc_capture` (nonce `pagapress-front`): `email, phone, first_name, last_name, consent, sms_consent, hp, t, source`. Returns `{stored, suggestion, retry}`.
-* Links: `/?pagapress_rc={token}&s={step}`, `/?pagapress_unsub={cart_id}.{signature}` (GET confirm page, POST one-click).
+* Front: `wc-ajax=pagapress_rc_optout` (same nonce): `undo=1` reverses. Sets the session value and the cookie
+  `pagapress_rc_optout` (the cached page stays the same; the browser decides what to show).
+* Links: `/?pagapress_rc={token}&s={step}` (a copied link is `m_{cart}_{expires}_{signature}` with `s=0`), `/?pagapress_unsub={cart_id}.{signature}` (GET confirm page, POST one-click).
+* Admin AJAX: `pagapress_rc_copy_link` (nonce `pagapress_rc_link_{id}`, `manage_woocommerce`).
+* Carts list: `&failed=1` shows carts with a message that could not be sent.
 * REST (`manage_woocommerce`): `GET pagapress/v1/recovery/carts?status=&search=&after=&before=&page=&per_page=`, `GET|DELETE pagapress/v1/recovery/carts/{id}`.
 
 ### Webhooks
@@ -151,5 +182,6 @@ POST JSON `{event, id, timestamp, site, data}` for `cart.abandoned` (includes `r
 
 ### Pure classes (unit-tested, no WordPress)
 `Status` (state machine), `Token` (token hashing, signatures), `Sequence` (normalization, `next_send`, holdout,
-quiet hours, retries), `MergeTags` (renderer, item table, button), `BotShield` (bot/spam/typo), `Rules` (eligibility).
+quiet hours, retries), `MergeTags` (renderer, item table, button, direction), `BotShield` (bot/spam/typo), `Rules`
+(eligibility), `Problem` (mail errors in plain words, cleaned), `Progress` (status line and per-cart wording).
 Tests: `tests/unit/Recovery*Test.php`.
