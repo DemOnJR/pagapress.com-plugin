@@ -299,6 +299,13 @@ final class Admin {
 				'nonce' => wp_create_nonce( 'wp_rest' ),
 			)
 		);
+		$at = Hub::locate( self::pages(), self::current_slug(), self::query() );
+		foreach ( $at && 'settings' === $at['tab']['kind'] ? $at['tab']['modules'] : array() as $id ) {
+			$module = self::$plugin->module( $id );
+			if ( $module && array_intersect( array_column( $module->fields(), 'type' ), Fields::PICKERS ) ) {
+				Fields::enqueue_pickers();
+			}
+		}
 		do_action( 'pagapress_admin_enqueue', $hook );
 	}
 

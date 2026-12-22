@@ -59,6 +59,15 @@ abstract class AbstractModule implements ModuleInterface {
 		return Settings::get( $this->id(), $key, $default );
 	}
 
+	/**
+	 * The status line above this module's settings: is it showing in the shop, and if not, why.
+	 *
+	 * @return array[] See PagaPress\Admin\Status::render().
+	 */
+	public function status(): array {
+		return array();
+	}
+
 	/** Absolute path inside this plugin. */
 	protected function path( string $rel = '' ): string {
 		return PAGAPRESS_DIR . ltrim( $rel, '/' );

@@ -148,10 +148,13 @@ final class Settings {
 				return 'roles' === $type ? array_values( array_map( 'sanitize_key', $value ) ) : array_values( array_intersect( $value, $options ) );
 			case 'products':
 			case 'categories':
+			case 'pages':
 				if ( is_string( $value ) ) {
 					$value = explode( ',', $value );
 				}
-				return array_values( array_filter( array_map( 'absint', (array) $value ) ) );
+				return array_values( array_unique( array_filter( array_map( 'absint', (array) $value ) ) ) );
+			case 'product':
+				return is_scalar( $value ) ? absint( $value ) : 0;
 			case 'color':
 				$color = is_string( $value ) ? sanitize_hex_color( $value ) : '';
 				return $color ? $color : '';
