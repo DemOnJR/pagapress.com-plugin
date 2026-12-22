@@ -8,26 +8,30 @@ Checkout block support: **partial** — skin variables, focus shell and trust ba
 
 Settings: **Paga → Checkout design → Layout & style** (`pagapress-checkout`).
 
+The screen starts with a status line (block or classic checkout, "See my checkout") and follows this order. Settings marked "Classic checkout only" on the screen do nothing on the Checkout block.
+
 | Setting | What it does |
 |---|---|
-| Skin | Clean, Bold, Minimal, Dark, Soft. Every skin passes WCAG AA (text 4.5:1, borders 3:1); this is checked by unit tests. |
-| Logo URL | Shown in the focus shell header. Empty = theme custom logo, then site name. |
-| Primary colour | Optional. The button text colour is picked automatically (white or near-black) and the link colour is darkened/lightened until it reaches 4.5:1 on the skin background. |
-| Font | Inherit (theme), System UI, Serif. No web fonts are downloaded. |
-| Corner radius | Skin default or 0–20 px. |
-| Custom CSS | Only loaded on checkout, thank-you and order-pay pages. |
-| Focus shell | Replaces the theme header/footer on checkout / thank-you / order-pay (choose which) with: logo, "Secure checkout" badge, back-to-cart (or continue-shopping) link, footer with privacy/terms links. `wp_head()`, `wp_body_open()` and `wp_footer()` still run, and the page content is printed with `the_content()`, so the Checkout block, shortcodes, tracking, chat widgets and gateway scripts keep working. |
-| Checkout layout | **One page** (two columns, sticky order summary), **Multi-step** (Information → Shipping → Payment) or **Keep the WooCommerce/theme layout**. |
-| Sticky order summary | Desktop only, and only when the summary fits on the screen (otherwise it scrolls normally so the place-order button is always reachable). |
-| Collapsible order summary on mobile | A "Show order summary · total" toggle above the order table on small screens. Payment methods stay visible. |
-| Coupon field | WooCommerce default, or a "Have a coupon?" disclosure inside the order summary (uses WooCommerce's own `apply_coupon` request). |
-| Inline validation | Red/green field states and the error message next to the field, on blur. |
-| Express checkout heading | Heading of the express area, which only appears when something hooks into `pagapress_checkout_express`. Gateway buttons (Apple Pay, Google Pay, PayPal…) are **never moved**; they stay where the gateway renders them. |
-| Trust badges / Guarantee text | Shown below the place-order button. |
+| **Style** | |
+| Look | Clean, Bold, Minimal, Dark, Soft. Every look passes WCAG AA (text 4.5:1, borders 3:1); this is checked by unit tests. |
+| Main colour | Optional. The button text colour is picked automatically (white or near-black) and the link colour is darkened/lightened until it reaches 4.5:1 on the background. |
+| Font | The theme's, the shopper's device font, or serif. No web fonts are downloaded. |
+| Corners | The look's own, or a rounder or squarer choice. |
+| Logo | Shown on the page without your theme's menu. Empty = theme custom logo, then site name. |
+| **Layout** (classic only) | |
+| Checkout layout | **One page** (two columns, sticky order summary), **Three steps** (Information, Shipping, Payment) or **Keep the WooCommerce/theme layout**. |
+| Order summary stays in view / folds away on phones / mistakes next to the field | Shown only for the One page and Three steps layouts. The summary stays in view only when it fits on the screen; on phones it folds behind "Show order summary". |
+| Coupon box | WooCommerce's default, or a "Have a coupon?" link inside the order summary (uses WooCommerce's own `apply_coupon` request). |
+| **Page around the checkout** | |
+| Leave out your theme's menu and footer | The focus shell: replaces the theme header/footer on checkout / thank-you / order-pay (choose which) with logo, "Secure checkout", a back-to-cart link and a footer with privacy/terms links. `wp_head()`, `wp_body_open()` and `wp_footer()` still run, and the page content is printed with `the_content()`, so the Checkout block, shortcodes, tracking, chat widgets and gateway scripts keep working. Its settings show only while it is on. |
+| **Trust** | |
+| Badges under the order button / Guarantee | Shown below the place-order button. |
+| Fold "Express pay" (classic only) | Heading of the express area, which only appears when something hooks into `pagapress_checkout_express`. Gateway buttons (Apple Pay, Google Pay, PayPal) are **never moved**; they stay where the gateway renders them. |
+| Fold "Custom CSS" | Only loaded on checkout, thank-you and order-pay pages. |
 
 ### Multi-step
 * Steps are shown/hidden with JavaScript on the **same** WooCommerce form: no extra requests, the order is still placed through WooCommerce (`wc-ajax=checkout`). Without JavaScript the page is a normal one-page checkout.
-* Information = billing details (+ account creation). Shipping = shipping address, order notes and other "additional" fields; it is skipped automatically when there is nothing to fill in (e.g. virtual products and no notes). Payment = a recap (contact and address, each with a "Change" button, and the chosen shipping method, which has none) next to the order summary with the payment methods and place-order button.
+* Information = billing details (+ account creation). Shipping = shipping address, order notes and other "additional" fields; it is skipped automatically when there is nothing to fill in (e.g. virtual products and no notes). Payment = a recap (contact, address and the chosen shipping method, each with a "Change" button; the method's button appears when there is a choice to make, and opens the order summary at it) next to the order summary with the payment methods and place-order button.
 * "Continue" validates the visible fields of the step (WooCommerce `validate-required` / `validate-email` / `validate-phone` classes + HTML5 validity). Pressing Enter in a field continues instead of submitting.
 * If WooCommerce returns an error for a field on an earlier step, the customer is taken back to that step and the field is focused.
 * Accessibility: the stepper is a `<nav>` with an ordered list; the current step has `aria-current="step"`, completed steps say "(completed)" to screen readers; focus moves to the step heading and the change is announced through an `aria-live` region; all targets are ≥ 44 px; reduced motion is respected.

@@ -2,7 +2,7 @@
 
 Field editor for billing, shipping and additional (order) fields: reorder, label, placeholder, required, width, hide, custom fields, conditional display. Values are saved on the order (HPOS-safe) and shown in the admin, emails and the thank-you page.
 
-Checkout block support: **partial**. Edits to WooCommerce's own fields and field widths are classic `[woocommerce_checkout]` only. On WooCommerce 8.9+ custom fields are also registered on the Checkout block with `woocommerce_register_additional_checkout_field()` (feature-detected), in the editor's order and with their default value; their display rules run there from WooCommerce 9.9 (see [Display rules on the Checkout block](#display-rules-on-the-checkout-block)).
+Checkout block support: **partial**. On the block, a changed label or Required works on WooCommerce's address fields (company, street, apartment, city, state, postcode; the Billing entry counts for both addresses). Everything else about WooCommerce's own fields, and field widths, is classic `[woocommerce_checkout]` only; the editor marks it. On WooCommerce 8.9+ custom fields are also registered on the Checkout block with `woocommerce_register_additional_checkout_field()` (feature-detected), in the editor's order and with their default value; their display rules run there from WooCommerce 9.9 (see [Display rules on the Checkout block](#display-rules-on-the-checkout-block)).
 
 ## For store owners
 
@@ -24,18 +24,20 @@ Show a field only when **all** / **any** of its rules match:
 |---|---|
 | Another field | equals, does not equal, is empty, is not empty (checkboxes: compare with `1`/`yes`) |
 | Country (billing or shipping) | is one of / is not one of (`DE, AT`) |
-| Cart contains product | contains / does not contain (product or variation IDs) |
-| Cart contains category | contains / does not contain (category IDs, parents included) |
+| Cart contains product | contains / does not contain (searched by name; saved as product or variation IDs) |
+| Cart contains category | contains / does not contain (searched by name; saved as category IDs, parents included) |
 | Cart subtotal | is at least / is less than |
 
 Fields are toggled instantly in the browser; on submit the server re-evaluates the rules: a field hidden by its conditions is **never required**, and its value is discarded.
 
 ### Settings (Paga → Fields & address → Settings)
-Show values on the admin order screen / in order emails / on the thank-you page; apply billing/shipping changes to My Account address forms; register custom fields on the Checkout block.
+**Ask for less when nothing needs shipping** (off by default): for a cart of downloads and services the checkout asks for name, email and country only. Postcode and state stay where your tax rates depend on them; fields you made required in the editor and your own fields stay. The buyer's saved address is not erased, and carts with anything to ship are unchanged. Works on the classic checkout and the Checkout block (on the block, a cart that starts to need shipping reloads the page once; WooCommerce 8 blocks may still show the phone, which they draw by themselves). On the classic checkout the fields are hidden rather than removed, and postcode/state stay when any country's rates need them.
+
+Answers to your own fields: show them on the order screen / in order emails / on the thank-you page (classic checkout; WooCommerce shows block answers itself). Fold "More": apply changes to My Account address forms; register custom fields on the Checkout block; what express pay does with required fields.
 
 ### Checkout block
 With WooCommerce 8.9+ and "Register custom fields on the Checkout block" enabled, each custom field is registered as `pagapress/{field_key}`:
-billing fields → *Contact information* section, shipping fields → address forms (WooCommerce shows address fields in both shipping and billing address forms), order fields → *Additional order information*. Types: text (also used for textarea/tel/email/number, with validation for email/number/tel), select (also radio), checkbox, date (when the WooCommerce version supports it). Width and edits of WooCommerce's own fields do not apply on the block. Below WooCommerce 9.9 display rules do not apply either: fields with rules are always shown and optional there. WooCommerce stores and displays those values itself (`_wc_other/pagapress/…`, `_wc_billing/pagapress/…`).
+billing fields → *Contact information* section, shipping fields → address forms (WooCommerce shows address fields in both shipping and billing address forms), order fields → *Additional order information*. Types: text (also used for textarea/tel/email/number, with validation for email/number/tel), select (also radio), checkbox, date (when the WooCommerce version supports it). Width does not apply on the block, and of WooCommerce's own fields only the address labels and Required do. Below WooCommerce 9.9 display rules do not apply either: fields with rules are always shown and optional there. WooCommerce stores and displays those values itself (`_wc_other/pagapress/…`, `_wc_billing/pagapress/…`).
 
 ## For developers
 
@@ -61,11 +63,14 @@ billing fields → *Contact information* section, shipping fields → address fo
 | `pagapress_fields_cart_facts` | filter `( array $facts )` | `products`, `categories`, `subtotal` used by cart rules. |
 | `pagapress_fields_order_saved` | action `( WC_Order $order, array $snapshot )` | After custom values were added to the order (before save). |
 | `pagapress_fields_display_values` | filter `( array $values, WC_Order $order, string $where )` | Values shown in admin (`show_admin`), emails (`show_email`), thank-you (`show_thankyou`). |
+| `pagapress_fields_cart_is_digital` | filter `( bool $digital )` | Whether nothing in the cart needs shipping (for "Ask for less"). |
 | `pagapress_fields_block_field_args` | filter `( array $args, array $entry )` | Args passed to `woocommerce_register_additional_checkout_field()`. |
 
 JS: `document` receives `pagapress:field_toggle` (`detail.key`, `detail.visible`).
 
 Template override: `yourtheme/pagapress/fields/order-fields.php` (thank-you / My Account order view), `fields/admin-page.php`.
+
+Checkout block: the Store API cart carries `extensions.pagapress-fields.digital` while "Ask for less" is on.
 
 ### Known limitations
 * WooCommerce's address JS may reorder address fields for some countries (country locale priorities); those countries keep WooCommerce's order.
@@ -102,4 +107,4 @@ From WooCommerce 9.9, a custom field's display rules also run on the Checkout bl
 | Field equals / not equals / empty / not empty | Works for WooCommerce's address fields, the payment method, the order note and other Paga custom fields. "Equals" matches the value as typed, lower case, upper case or capitalised. |
 | Cart contains category | Not possible (WooCommerce exposes product ids, not categories). The field stays visible and optional on the block, and the editor names it. |
 
-Also carried to the block: the order of fields (by position in the editor), a dropdown's placeholder and a field's default value. Still classic-only by WooCommerce's design: field width, radio buttons (shown as a dropdown), text areas (shown as a one-line field) and edits to WooCommerce's own fields.
+Also carried to the block: the order of fields (by position in the editor), a dropdown's placeholder and a field's default value. Still classic-only by WooCommerce's design: field width, radio buttons (shown as a dropdown), text areas (shown as a one-line field) and most edits to WooCommerce's own fields (see the top of this page).

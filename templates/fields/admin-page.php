@@ -36,10 +36,12 @@ defined( 'ABSPATH' ) || exit;
 	<?php endif; ?>
 
 	<?php if ( \PagaPress\Context::is_block_checkout() ) : ?>
-		<div class="notice notice-info inline"><p>
+		<div class="notice notice-info inline pagapress-fe__legend"><p>
 			<?php
 			if ( function_exists( 'woocommerce_register_additional_checkout_field' ) ) {
-				esc_html_e( 'Your checkout page uses the Checkout block. Edits to WooCommerce\'s own fields and field widths only apply to the classic checkout. Your custom fields are added to the block (billing fields appear in the Contact section, shipping fields in the address forms, order fields in Additional information), in the order set here and with their display rules. On the block, a subtotal rule compares the order total with shipping and tax, radio buttons show as a dropdown and a text area as a one-line field.', 'paga' );
+				echo '<strong>' . esc_html__( 'Your checkout page uses the Checkout block.', 'paga' ) . '</strong> ';
+				echo '<span class="pagapress-fe__only" aria-hidden="true">&dagger;</span> ';
+				esc_html_e( 'marks what it ignores. On WooCommerce\'s address fields it follows the label and Required (the Billing tab counts for both addresses). Your own fields are added to it.', 'paga' );
 				if ( ! empty( $block_unsupported ) ) {
 					echo ' <strong>';
 					/* translators: %s: list of field labels */

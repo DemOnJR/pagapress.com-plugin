@@ -20,10 +20,10 @@
 .pagapress-fe__badge--custom { background: #e7f0f9; color: #0a4b78; }
 .pagapress-fe__badge--plugin { background: #fcf0e3; color: #6e3f00; }
 .pagapress-fe__check { white-space: nowrap; }
-.pagapress-fe__moves { display: inline-flex; gap: 4px; }
+.pagapress-fe__moves { display: inline-flex; align-items: center; gap: 4px; }
 .pagapress-fe__move { min-width: 36px; }
-.pagapress-fe__details { border-top: 1px solid #dcdcde; padding: 8px 12px 12px 52px; }
-.pagapress-fe__flags label { display: inline-block; margin-right: 16px; }
+.pagapress-fe__details { border-top: 1px solid #dcdcde; padding-block: 8px 12px; padding-inline: 52px 12px; }
+.pagapress-fe__flags label { display: inline-block; margin-inline-end: 16px; }
 .pagapress-fe__conditions { margin: 12px 0 0; padding: 8px 12px; border: 1px solid #dcdcde; }
 .pagapress-fe__conditions legend { font-weight: 600; padding: 0 4px; }
 .pagapress-fe__rules { margin: 8px 0; padding: 0; list-style: none; }
@@ -33,3 +33,12 @@
 .pagapress-fe__add legend { font-weight: 600; padding: 0 4px; }
 .pagapress-fe button:focus-visible, .pagapress-fe input:focus-visible, .pagapress-fe select:focus-visible { outline: 2px solid #2271b1; outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .pagapress-fe * { transition: none !important; } }
+/* Marks a control the Checkout block ignores; the line above the list says what it means. */
+.pagapress-fe__only { display: inline-block; margin-inline-start: 2px; padding: 0 5px; border-radius: 8px; background: #fcf0e1; color: #8a4b00; font-size: 11px; line-height: 1.6; cursor: help; vertical-align: text-top; }
+.pagapress-fe__legend { margin: 8px 0; }
+/* The search boxes of a rule: a set width, also while the settings are still closed. */
+.pagapress-fe__rule-slot .select2-container { min-width: 280px; max-width: 100%; }
+@media (max-width: 600px) { .pagapress-fe__details { padding-inline: 12px; } .pagapress-fe__rule-slot, .pagapress-fe__rule-slot .select2-container { width: 100% !important; min-width: 0; } }
+/* A fieldset never shrinks below its content unless told to: keep "Add custom field" on a phone screen. */
+.pagapress-fe__add { min-width: 0; }
+.pagapress-fe__add input[type="text"] { max-width: 100%; }

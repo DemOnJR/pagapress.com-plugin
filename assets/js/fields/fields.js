@@ -1,5 +1,5 @@
 /**
- * PagaPress conditional checkout fields (classic checkout).
+ * PagaPress conditional checkout fields (classic checkout) and the shorter form for downloads and services.
  * Mirrors includes/Modules/Fields/RuleEvaluator.php. The server re-evaluates on submit and never
  * requires a field that is hidden by its conditions.
  */
@@ -99,16 +99,45 @@
 		try { facts = JSON.parse(el.getAttribute('data-facts') || '{}'); } catch (e) { /* keep previous */ }
 	}
 
+	/** Address rows a cart of downloads and services does without: shown again as soon as something needs shipping. */
+	function applyDigital() {
+		var flag = document.querySelector('.pagapress-digital-flag');
+		if (!flag) { return; }
+		var digital = flag.getAttribute('data-digital') === '1';
+		Array.prototype.forEach.call(document.querySelectorAll('.pagapress-digital-row'), function (row) {
+			row.classList.toggle('pagapress-digital-hidden', digital);
+		});
+	}
+
+	/** The Checkout block builds its form from data printed with the page: load it again when a shipped item turns up. */
+	function watchBlockCart() {
+		var wp = window.wp && window.wp.data;
+		if (!wp || !wp.subscribe) { return; }
+		var stop = wp.subscribe(function () {
+			var cart = wp.select('wc/store/cart');
+			var all = cart && cart.getCartData ? cart.getCartData() : null;
+			var ours = all && all.extensions ? all.extensions['pagapress-fields'] : null;
+			// An emptied cart is the order just placed (or removed goods): WooCommerce moves on by itself.
+			if (ours && ours.digital === false && all.itemsCount > 0) {
+				stop();
+				window.location.reload();
+			}
+		});
+	}
+
 	K.ready(function () {
+		if (data.blockDigital) { watchBlockCart(); return; }
 		var form = document.querySelector('form.checkout');
 		if (!form) { return; }
 		readFacts();
+		applyDigital();
 		apply();
 		form.addEventListener('change', apply);
 		form.addEventListener('input', K.debounce(apply, 120));
 		if (window.jQuery) {
 			window.jQuery(document.body).on('updated_checkout country_to_state_changed', function () {
 				readFacts();
+				applyDigital();
 				// Woo's address-i18n may re-show rows after a country change; re-apply afterwards.
 				window.setTimeout(apply, 0);
 			});

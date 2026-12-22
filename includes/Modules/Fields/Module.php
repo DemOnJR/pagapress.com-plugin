@@ -12,9 +12,11 @@
 namespace PagaPress\Modules\Fields;
 
 use PagaPress\Admin\Admin;
+use PagaPress\Admin\Fields as AdminFields;
 use PagaPress\Assets;
 use PagaPress\Context;
 use PagaPress\Modules\AbstractModule;
+use PagaPress\Multilingual;
 use PagaPress\Templates;
 
 defined( 'ABSPATH' ) || exit;
@@ -29,11 +31,20 @@ class Module extends AbstractModule {
 	/** @var array|null */
 	private $config = null;
 
+	/** @var array<string,array> Language => configuration with the texts in that language. */
+	private $spoken = array();
+
 	/** @var bool Skip our filters while collecting the raw field list in admin. */
 	private $raw = false;
 
-	/** @var array Locale overrides, per address form being edited. */
+	/** @var array Locale overrides, per address form being edited and language. */
 	private $overrides = array();
+
+	/** @var array{id:int,values:array} Saved address of the buyer of a block order with nothing to ship. */
+	private $kept = array(
+		'id'     => 0,
+		'values' => array(),
+	);
 
 	/** @var string[] Keys hidden by conditions in the current checkout request. */
 	private $hidden_now = array();
@@ -47,7 +58,7 @@ class Module extends AbstractModule {
 	}
 
 	public function description(): string {
-		return __( 'Edit, reorder, hide and add checkout fields with conditional logic. Fields from other plugins are kept unless you hide them.', 'paga' );
+		return __( 'Rename, reorder, hide and add checkout fields, and show some only when needed. Fields from other plugins stay unless you hide them.', 'paga' );
 	}
 
 	public function block_support(): string {
@@ -63,28 +74,52 @@ class Module extends AbstractModule {
 			'apply_account'  => true,
 			'block_register' => true,
 			'express_mode'   => Express::MODE_COLLECT,
+			'digital_minimal' => false,
 		);
 	}
 
 	public function fields(): array {
 		return array(
-			array( 'type' => 'heading', 'label' => __( 'Field editor', 'paga' ), 'help' => sprintf( /* translators: %s: link */ __( 'Add, hide, rename and reorder fields in the <a href="%s">Field editor</a>.', 'paga' ), esc_url( admin_url( 'admin.php?page=pagapress-fields' ) ) ) ),
-			array( 'key' => 'show_admin', 'type' => 'checkbox', 'label' => __( 'Show custom field values on the admin order screen', 'paga' ) ),
-			array( 'key' => 'show_email', 'type' => 'checkbox', 'label' => __( 'Show custom field values in order emails', 'paga' ) ),
-			array( 'key' => 'show_thankyou', 'type' => 'checkbox', 'label' => __( 'Show custom field values on the thank-you / order details page', 'paga' ) ),
-			array( 'key' => 'apply_account', 'type' => 'checkbox', 'label' => __( 'Also apply billing/shipping changes to My Account address forms', 'paga' ) ),
-			array( 'key' => 'block_register', 'type' => 'checkbox', 'label' => __( 'Register custom fields on the Checkout block', 'paga' ), 'help' => __( 'Uses WooCommerce\'s additional checkout fields API (WooCommerce 8.9+). Display rules follow there from WooCommerce 9.9, except rules on cart categories. Width is not supported, and values are stored and shown by WooCommerce itself.', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'At checkout', 'paga' ) ),
+			array( 'key' => 'digital_minimal', 'type' => 'checkbox', 'label' => __( 'Ask for less when nothing needs shipping', 'paga' ), 'help' => $this->digital_help() ),
+
+			array( 'type' => 'heading', 'label' => __( 'Answers to your own fields', 'paga' ) ),
+			array( 'key' => 'show_admin', 'type' => 'checkbox', 'label' => __( 'Show them on the order screen', 'paga' ), 'classic' => true ),
+			array( 'key' => 'show_email', 'type' => 'checkbox', 'label' => __( 'Show them in order emails', 'paga' ), 'classic' => true ),
+			array( 'key' => 'show_thankyou', 'type' => 'checkbox', 'label' => __( 'Show them on the thank-you and order pages', 'paga' ), 'classic' => true ),
+
+			array( 'type' => 'heading', 'label' => __( 'More', 'paga' ), 'fold' => true ),
+			array( 'key' => 'apply_account', 'type' => 'checkbox', 'label' => __( 'Use your billing and shipping changes on My Account too', 'paga' ) ),
+			array( 'key' => 'block_register', 'type' => 'checkbox', 'label' => __( 'Add your own fields to the Checkout block', 'paga' ), 'help' => __( 'Needs WooCommerce 8.9 or newer. There WooCommerce itself saves and shows the answers.', 'paga' ) ),
 			array(
 				'key'     => 'express_mode',
 				'type'    => 'select',
-				'label'   => __( 'Express pay (Apple Pay, Google Pay) and required custom fields', 'paga' ),
+				'label'   => __( 'Required fields and Apple Pay or Google Pay', 'paga' ),
 				'options' => array(
-					Express::MODE_COLLECT => __( 'Let the order through and ask for the answers after payment', 'paga' ),
-					Express::MODE_STRICT  => __( 'Keep the fields required (express payments fail when they are empty)', 'paga' ),
+					Express::MODE_COLLECT => __( 'Take the order, ask for the answers after payment', 'paga' ),
+					Express::MODE_STRICT  => __( 'Keep them required (the payment fails when they are empty)', 'paga' ),
 				),
-				'help'    => __( 'Express buttons pay from the wallet\'s own sheet and cannot show your custom fields. With the first choice the customer is asked on the order confirmation page, and the order is flagged until they answer. This covers the buttons of Stripe and WooPayments.', 'paga' ),
+				'help'    => __( 'These buttons cannot show your own fields (Stripe and WooPayments).', 'paga' ),
 			),
 		);
+	}
+
+	/** WooCommerce 8's Checkout block draws the phone by itself, outside the settings this switch changes. */
+	private function digital_help(): string {
+		$help = __( 'Downloads and services: name, email and country only. Postcode and state stay when your tax rates need them.', 'paga' );
+		if ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '9.0', '<' ) && Context::is_block_checkout() ) {
+			$help .= ' ' . __( 'With your version of WooCommerce, the Checkout block may still show the phone.', 'paga' );
+		}
+		return $help;
+	}
+
+	public function status(): array {
+		$changed = count( FieldConfig::index( $this->config() ) );
+		$editor  = admin_url( 'admin.php?page=pagapress-fields' );
+		if ( $changed ) {
+			return array( array( 'on', __( 'Checkout follows what you saved in the field editor.', 'paga' ), $editor, __( 'Open the field editor', 'paga' ) ) );
+		}
+		return array( array( 'off', __( 'Checkout shows WooCommerce\'s own fields. Add, rename or hide them in the field editor.', 'paga' ), $editor, __( 'Open the field editor', 'paga' ), __( 'No changes yet', 'paga' ) ) );
 	}
 
 	public function admin_pages(): array {
@@ -123,6 +158,7 @@ class Module extends AbstractModule {
 		$clean = FieldConfig::sanitize( $config );
 		update_option( self::OPTION, wp_json_encode( $clean ), false );
 		$this->config    = null;
+		$this->spoken    = array();
 		$this->overrides = array();
 		/**
 		 * Fired after the field editor configuration was saved.
@@ -132,10 +168,41 @@ class Module extends AbstractModule {
 		do_action( 'pagapress_fields_saved', $clean );
 	}
 
-	/** Custom entries keyed by field key. */
-	private function custom_entries(): array {
+	/** The configuration as shoppers read it: names, hints and choices in the language of the page. */
+	private function shopper_config(): array {
+		$language = Multilingual::language();
+		if ( '' === $language ) {
+			return $this->config();
+		}
+		if ( ! isset( $this->spoken[ $language ] ) ) {
+			$config = $this->config();
+			foreach ( FieldConfig::SECTIONS as $section ) {
+				foreach ( $config[ $section ] as $i => $e ) {
+					$config[ $section ][ $i ] = FieldConfig::translated( $e, array( Multilingual::class, 'translate' ) );
+				}
+			}
+			$this->spoken[ $language ] = $config;
+		}
+		return $this->spoken[ $language ];
+	}
+
+	/** Names, hints and choices for WPML and Polylang. */
+	public function translatable_texts( $texts ): array {
+		$texts = (array) $texts;
+		foreach ( FieldConfig::index( $this->config() ) as $e ) {
+			$texts += FieldConfig::texts( $e );
+		}
+		return $texts;
+	}
+
+	/**
+	 * Custom entries keyed by field key.
+	 *
+	 * @param bool $for_shopper In the language of the page; else in the owner's own words, as orders keep them.
+	 */
+	private function custom_entries( bool $for_shopper = false ): array {
 		return array_filter(
-			FieldConfig::index( $this->config() ),
+			FieldConfig::index( $for_shopper ? $this->shopper_config() : $this->config() ),
 			static function ( $e ) {
 				return ! empty( $e['custom'] ) && empty( $e['hidden'] );
 			}
@@ -161,6 +228,9 @@ class Module extends AbstractModule {
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue' ), 20 );
 		add_action( 'woocommerce_checkout_before_customer_details', array( $this, 'print_facts' ) );
 		add_filter( 'woocommerce_update_order_review_fragments', array( $this, 'facts_fragment' ) );
+		if ( $this->opt( 'digital_minimal' ) ) {
+			$this->boot_digital();
+		}
 
 		add_action( 'woocommerce_order_details_after_customer_details', array( $this, 'render_thankyou' ) );
 		add_filter( 'woocommerce_email_order_meta_fields', array( $this, 'email_fields' ), 10, 3 );
@@ -181,6 +251,7 @@ class Module extends AbstractModule {
 	}
 
 	public function admin_boot(): void {
+		add_filter( 'pagapress_translatable_texts', array( $this, 'translatable_texts' ) );
 		add_action( 'admin_post_pagapress_save_fields', array( $this, 'handle_save' ) );
 		add_action( 'pagapress_admin_enqueue', array( $this, 'admin_enqueue' ) );
 		add_action( 'woocommerce_admin_order_data_after_order_details', array( $this, 'render_admin_missing' ), 5 );
@@ -199,7 +270,7 @@ class Module extends AbstractModule {
 		if ( $this->raw || ! is_array( $fields ) ) {
 			return $fields;
 		}
-		$config = $this->config();
+		$config = $this->shopper_config();
 		foreach ( FieldConfig::SECTIONS as $section ) {
 			if ( empty( $config[ $section ] ) ) {
 				continue;
@@ -230,7 +301,7 @@ class Module extends AbstractModule {
 			$locale = WC()->countries->get_country_locale();
 			$fields = FieldConfig::mark_country_hidden( $fields, (array) ( $locale[ $country ] ?? array() ), $section . '_' );
 		}
-		$entries = $this->config()[ $section ] ?? array();
+		$entries = $this->shopper_config()[ $section ] ?? array();
 		if ( ! $entries || ! $this->opt( 'apply_account' ) ) {
 			// The checkout applies the changes itself, in filter_checkout_fields().
 			return $fields;
@@ -266,6 +337,12 @@ class Module extends AbstractModule {
 		if ( ! $overrides ) {
 			return $locale;
 		}
+		if ( $this->block_request() ) {
+			// The block falls back to its own labels for a country without settings, so give every country one.
+			foreach ( $this->sold_to() as $code ) {
+				$locale[ $code ] = $locale[ $code ] ?? array();
+			}
+		}
 		foreach ( $locale as $country => $fields ) {
 			if ( ! is_array( $fields ) ) {
 				continue;
@@ -297,12 +374,13 @@ class Module extends AbstractModule {
 	 */
 	private function locale_overrides(): array {
 		$form = $this->address_form();
-		if ( isset( $this->overrides[ $form ] ) ) {
-			return $this->overrides[ $form ];
+		$at   = $form . '|' . Multilingual::language();
+		if ( isset( $this->overrides[ $at ] ) ) {
+			return $this->overrides[ $at ];
 		}
 		$keys   = array( 'address_1', 'address_2', 'city', 'state', 'postcode', 'company', 'country' );
 		$cache  = array();
-		$config = $this->config();
+		$config = $this->shopper_config();
 		foreach ( '' !== $form ? array( $form ) : array( 'shipping', 'billing' ) as $section ) {
 			foreach ( $config[ $section ] as $e ) {
 				$base = substr( (string) $e['key'], strlen( $section ) + 1 );
@@ -332,7 +410,7 @@ class Module extends AbstractModule {
 				}
 			}
 		}
-		$this->overrides[ $form ] = $cache;
+		$this->overrides[ $at ] = $cache;
 		return $cache;
 	}
 
@@ -410,7 +488,7 @@ class Module extends AbstractModule {
 			$errors->remove( $key . '_validation' );
 		}
 		$fields = function_exists( 'WC' ) ? WC()->checkout()->get_checkout_fields() : array();
-		foreach ( $this->custom_entries() as $key => $e ) {
+		foreach ( $this->custom_entries( true ) as $key => $e ) {
 			if ( in_array( $key, $this->hidden_now, true ) || ! isset( $data[ $key ] ) || '' === (string) $data[ $key ] ) {
 				continue;
 			}
@@ -590,7 +668,7 @@ class Module extends AbstractModule {
 			return;
 		}
 		$fields = array();
-		foreach ( $todo as $key => $e ) {
+		foreach ( array_intersect_key( $this->custom_entries( true ), $todo ) as $key => $e ) {
 			$args             = FieldConfig::build_custom( $e );
 			$args['required'] = true;
 			$fields[ $key ]   = $args;
@@ -701,9 +779,12 @@ class Module extends AbstractModule {
 	 * @param \WC_Order $order   Order.
 	 * @param string    $where   show_admin | show_email | show_thankyou.
 	 * @param string    $section billing | shipping | order | '' (all).
+	 * @param bool|null $for_shopper In the language of the page, else in the owner's own words. By default everywhere but
+	 *                               on the order screen.
 	 * @return array key => [label, display]
 	 */
-	public function order_values( $order, string $where, string $section = '' ): array {
+	public function order_values( $order, string $where, string $section = '', ?bool $for_shopper = null ): array {
+		$for_shopper = $for_shopper ?? 'show_admin' !== $where;
 		if ( ! is_object( $order ) || ! method_exists( $order, 'get_meta' ) ) {
 			return array();
 		}
@@ -720,8 +801,18 @@ class Module extends AbstractModule {
 			if ( 'date' === ( $row['type'] ?? '' ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $display ) ) {
 				$display = date_i18n( get_option( 'date_format' ), strtotime( $display ) );
 			}
+			$label = (string) ( $row['label'] ?? $key );
+			if ( 'checkbox' === ( $row['type'] ?? '' ) ) {
+				$display = FieldConfig::display_value( $row, $row['value'] ?? '', __( 'Yes', 'paga' ), __( 'No', 'paga' ) );
+			}
+			if ( $for_shopper ) {
+				$label = Multilingual::translate( FieldConfig::text_name( (string) $key, 'label' ), $label );
+				if ( in_array( $row['type'] ?? '', array( 'select', 'radio' ), true ) ) {
+					$display = Multilingual::translate( FieldConfig::text_name( (string) $key, 'choice', (string) ( $row['value'] ?? '' ) ), $display );
+				}
+			}
 			$out[ $key ] = array(
-				'label' => (string) ( $row['label'] ?? $key ),
+				'label' => $label,
 				'value' => $display,
 			);
 		}
@@ -794,14 +885,200 @@ class Module extends AbstractModule {
 		if ( ! $this->opt( 'show_email' ) || ! is_array( $fields ) ) {
 			return $fields;
 		}
-		foreach ( $this->order_values( $order, 'show_email' ) as $key => $row ) {
+		foreach ( $this->order_values( $order, 'show_email', '', ! $sent_to_admin ) as $key => $row ) {
 			$fields[ 'pagapress_' . $key ] = $row;
 		}
 		return $fields;
 	}
 
 	/* ------------------------------------------------------------------
-	 * Front assets (classic checkout only)
+	 * Less to fill in when nothing needs shipping
+	 *
+	 * Classic checkout: the address rows stay in the form, so the buyer's saved address is not wiped, but are hidden
+	 * and left out of the order. Checkout block: the country settings it reads say "hidden, not required".
+	 * ---------------------------------------------------------------- */
+
+	private function boot_digital(): void {
+		add_filter( 'woocommerce_checkout_fields', array( $this, 'digital_checkout_fields' ), 10000 );
+		add_filter( 'woocommerce_checkout_posted_data', array( $this, 'digital_posted_data' ), 30 );
+		add_filter( 'woocommerce_get_country_locale', array( $this, 'digital_locale' ), 10000 );
+		add_action( 'woocommerce_checkout_before_customer_details', array( $this, 'print_digital_flag' ) );
+		add_filter( 'woocommerce_update_order_review_fragments', array( $this, 'digital_fragment' ) );
+		// WooCommerce builds the country settings once: build them again once the cart and the page are known.
+		add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'reset_locale' ) );
+		add_action( 'wp', array( $this, 'reset_locale' ), 1 );
+		add_action( 'woocommerce_store_api_checkout_update_customer_from_request', array( $this, 'keep_saved_address' ) );
+		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'restore_saved_address' ), 20, 0 );
+		if ( did_action( 'woocommerce_blocks_loaded' ) ) {
+			$this->register_digital_data();
+		} else {
+			add_action( 'woocommerce_blocks_loaded', array( $this, 'register_digital_data' ) );
+		}
+	}
+
+	/** Tells the Checkout block's page whether the cart still has nothing to ship. */
+	public function register_digital_data(): void {
+		if ( ! function_exists( 'woocommerce_store_api_register_endpoint_data' ) ) {
+			return;
+		}
+		woocommerce_store_api_register_endpoint_data(
+			array(
+				'endpoint'        => 'cart',
+				'namespace'       => 'pagapress-fields',
+				'data_callback'   => static function () {
+					return array( 'digital' => Digital::cart_is_digital() );
+				},
+				'schema_callback' => static function () {
+					return array(
+						'digital' => array(
+							'type'     => 'boolean',
+							'readonly' => true,
+						),
+					);
+				},
+			)
+		);
+	}
+
+	public function reset_locale(): void {
+		if ( function_exists( 'WC' ) && WC()->countries ) {
+			WC()->countries->locale = array();
+		}
+	}
+
+	/** Codes of the countries the shop sells or ships to. */
+	private function sold_to(): array {
+		if ( ! function_exists( 'WC' ) || ! WC()->countries ) {
+			return array();
+		}
+		return array_map( 'strval', array_keys( array_merge( (array) WC()->countries->get_allowed_countries(), (array) WC()->countries->get_shipping_countries() ) ) );
+	}
+
+	/** The address fields left out for one country ('' = whatever the country). */
+	private function digital_strip( string $country = '' ): array {
+		return Digital::strip( Digital::required_by_owner( $this->config() ), Digital::shop_tax_needs( $country ), 'required' === get_option( 'woocommerce_checkout_company_field' ) );
+	}
+
+	public function digital_checkout_fields( $fields ) {
+		if ( $this->raw || ! is_array( $fields ) ) {
+			return $fields;
+		}
+		$digital = Digital::cart_is_digital();
+		foreach ( $this->digital_strip() as $base ) {
+			foreach ( array( 'billing', 'shipping' ) as $section ) {
+				$key = $section . '_' . $base;
+				if ( ! isset( $fields[ $section ][ $key ] ) ) {
+					continue;
+				}
+				$class                              = (array) ( $fields[ $section ][ $key ]['class'] ?? array() );
+				$class[]                            = 'pagapress-digital-row';
+				$class                              = $digital ? array_merge( $class, array( 'pagapress-digital-hidden' ) ) : $class;
+				$fields[ $section ][ $key ]['class'] = $class;
+			}
+		}
+		return $fields;
+	}
+
+	/** Left out of the data altogether: WooCommerce then neither checks them nor saves them anywhere. */
+	public function digital_posted_data( $data ) {
+		if ( ! is_array( $data ) || ! Digital::cart_is_digital() ) {
+			return $data;
+		}
+		foreach ( $this->digital_strip() as $base ) {
+			unset( $data[ 'billing_' . $base ], $data[ 'shipping_' . $base ] );
+		}
+		return $data;
+	}
+
+	/** A request of the Checkout block: its page, or the Store API it talks to. The classic form is handled above. */
+	private function block_request(): bool {
+		if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+			return isset( $GLOBALS['wp']->query_vars['rest_route'] ) && false !== strpos( (string) $GLOBALS['wp']->query_vars['rest_route'], '/wc/store' );
+		}
+		return did_action( 'wp' ) && function_exists( 'is_checkout' ) && is_checkout() && ! is_wc_endpoint_url() && Context::is_block_checkout_request();
+	}
+
+	public function digital_locale( $locale ) {
+		if ( $this->raw || ! is_array( $locale ) || ! $this->block_request() || ! Digital::cart_is_digital() ) {
+			return $locale;
+		}
+		// Every country the shop sells to: countries without settings of their own would ask for everything.
+		foreach ( $this->sold_to() as $code ) {
+			foreach ( $this->digital_strip( $code ) as $base ) {
+				$locale[ $code ][ $base ] = array_merge(
+					(array) ( $locale[ $code ][ $base ] ?? array() ),
+					array(
+						'hidden'   => true,
+						'required' => false,
+					)
+				);
+			}
+		}
+		return $locale;
+	}
+
+	/**
+	 * The Checkout block writes the order's address over the buyer's account. An order with nothing to ship has none:
+	 * note what is saved now...
+	 *
+	 * @param \WC_Customer $customer Customer of the request.
+	 */
+	public function keep_saved_address( $customer ): void {
+		$this->kept = array(
+			'id'     => 0,
+			'values' => array(),
+		);
+		if ( ! is_object( $customer ) || ! $customer->get_id() || ! Digital::cart_is_digital() ) {
+			return;
+		}
+		$stored = new \WC_Customer( $customer->get_id() );
+		foreach ( array( 'billing', 'shipping' ) as $section ) {
+			foreach ( Digital::OPTIONAL as $base ) {
+				$getter = 'get_' . $section . '_' . $base;
+				$value  = is_callable( array( $stored, $getter ) ) ? (string) $stored->$getter( 'edit' ) : '';
+				if ( '' !== $value ) {
+					$this->kept['values'][ $section . '_' . $base ] = $value;
+				}
+			}
+		}
+		$this->kept['id'] = (int) $customer->get_id();
+	}
+
+	/** ...and put back what the order emptied. */
+	public function restore_saved_address(): void {
+		if ( ! $this->kept['id'] || ! $this->kept['values'] ) {
+			return;
+		}
+		$customer = new \WC_Customer( $this->kept['id'] );
+		$changed  = false;
+		foreach ( $this->kept['values'] as $key => $value ) {
+			if ( '' === (string) $customer->{'get_' . $key}( 'edit' ) ) {
+				$customer->{'set_' . $key}( $value );
+				$changed = true;
+			}
+		}
+		if ( $changed ) {
+			$customer->save();
+		}
+	}
+
+	private function digital_flag_html(): string {
+		return '<div class="pagapress-digital-flag" hidden data-digital="' . ( Digital::cart_is_digital() ? '1' : '0' ) . '"></div>';
+	}
+
+	public function print_digital_flag(): void {
+		echo $this->digital_flag_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup with a 1 or 0.
+	}
+
+	public function digital_fragment( $fragments ) {
+		if ( is_array( $fragments ) ) {
+			$fragments['.pagapress-digital-flag'] = $this->digital_flag_html();
+		}
+		return $fragments;
+	}
+
+	/* ------------------------------------------------------------------
+	 * Front assets
 	 * ---------------------------------------------------------------- */
 
 	private function conditional_map(): array {
@@ -815,11 +1092,20 @@ class Module extends AbstractModule {
 	}
 
 	public function enqueue(): void {
-		if ( 'checkout' !== Context::page_type() || Context::is_block_checkout() ) {
+		if ( 'checkout' !== Context::page_type() ) {
+			return;
+		}
+		$digital = (bool) $this->opt( 'digital_minimal' );
+		if ( Context::is_block_checkout() ) {
+			// Only a page built without the address needs watching.
+			if ( $digital && Digital::cart_is_digital() ) {
+				Assets::script( 'pagapress-fields', 'js/fields/fields.js', array( 'wp-data' ) );
+				Assets::add_front_data( self::ID, array( 'blockDigital' => true ) );
+			}
 			return;
 		}
 		$map = $this->conditional_map();
-		if ( ! $map ) {
+		if ( ! $map && ! $digital ) {
 			return;
 		}
 		Assets::style( 'pagapress-fields', 'css/fields/fields.css' );
@@ -827,7 +1113,7 @@ class Module extends AbstractModule {
 		Assets::add_front_data(
 			self::ID,
 			array(
-				'conditions' => $map,
+				'conditions' => (object) $map,
 				'facts'      => $this->cart_facts(),
 			)
 		);
@@ -864,7 +1150,7 @@ class Module extends AbstractModule {
 			return;
 		}
 		$has_date = class_exists( '\Automattic\WooCommerce\Blocks\Domain\Services\CheckoutFieldTypes\DateFieldType' );
-		$entries  = $this->custom_entries();
+		$entries  = $this->custom_entries( true );
 		// WooCommerce shows fields of a location in the order they are registered: follow the editor's order.
 		uasort(
 			$entries,
@@ -1072,7 +1358,8 @@ class Module extends AbstractModule {
 			return;
 		}
 		wp_enqueue_style( 'pagapress-fields-admin', PAGAPRESS_URL . 'assets/css/fields/admin.css', array(), Assets::version( 'css/fields/admin.css' ) );
-		wp_enqueue_script( 'pagapress-fields-admin', PAGAPRESS_URL . 'assets/js/fields/admin.js', array(), Assets::version( 'js/fields/admin.js' ), true );
+		AdminFields::enqueue_pickers();
+		wp_enqueue_script( 'pagapress-fields-admin', PAGAPRESS_URL . 'assets/js/fields/admin.js', array( 'jquery', 'wc-enhanced-select' ), Assets::version( 'js/fields/admin.js' ), true );
 		$countries = function_exists( 'WC' ) && WC()->countries ? WC()->countries->get_allowed_countries() : array();
 		wp_localize_script(
 			'pagapress-fields-admin',
@@ -1088,6 +1375,10 @@ class Module extends AbstractModule {
 				),
 				'countries' => $countries,
 				'blockApi'  => function_exists( 'woocommerce_register_additional_checkout_field' ),
+				// The controls the shop's checkout ignores are marked in the editor.
+				'classic'   => Context::is_block_checkout(),
+				'blockOwn'  => function_exists( 'woocommerce_register_additional_checkout_field' ) && $this->opt( 'block_register' ),
+				'names'     => $this->rule_names(),
 				'i18n'      => array(
 					'billing'        => __( 'Billing', 'paga' ),
 					'shipping'       => __( 'Shipping', 'paga' ),
@@ -1142,7 +1433,9 @@ class Module extends AbstractModule {
 					'gte'            => __( 'is at least', 'paga' ),
 					'lt'             => __( 'is less than', 'paga' ),
 					'countryHint'    => __( 'Country codes, comma separated (e.g. DE, AT)', 'paga' ),
-					'idsHint'        => __( 'IDs, comma separated', 'paga' ),
+					'searchProduct'  => __( 'Search for a product…', 'paga' ),
+					'searchCategory' => __( 'Search for a category…', 'paga' ),
+					'classicOnly'    => __( 'Classic checkout only', 'paga' ),
 					'showAdmin'      => __( 'Show on admin order screen', 'paga' ),
 					'showEmail'      => __( 'Show in emails', 'paga' ),
 					'showThankyou'   => __( 'Show on thank-you page', 'paga' ),
@@ -1157,6 +1450,36 @@ class Module extends AbstractModule {
 				),
 			)
 		);
+	}
+
+	/** Names of the products and categories the saved rules point at, for the search boxes: type => id => name. */
+	private function rule_names(): array {
+		$names = array(
+			'cart_product'  => array(),
+			'cart_category' => array(),
+		);
+		foreach ( FieldConfig::index( $this->config() ) as $entry ) {
+			foreach ( (array) ( $entry['conditions']['rules'] ?? array() ) as $rule ) {
+				$type = (string) ( $rule['type'] ?? '' );
+				if ( ! isset( $names[ $type ] ) ) {
+					continue;
+				}
+				foreach ( RuleEvaluator::to_list( $rule['value'] ?? array() ) as $id ) {
+					$id   = (int) $id;
+					$name = '';
+					if ( 'cart_product' === $type ) {
+						$product = function_exists( 'wc_get_product' ) ? wc_get_product( $id ) : null;
+						$name    = $product ? $product->get_formatted_name() : '';
+					} else {
+						$term = get_term( $id, 'product_cat' );
+						$name = $term instanceof \WP_Term ? $term->name : '';
+					}
+					/* translators: %d: number of a product, category or page that no longer exists */
+					$names[ $type ][ $id ] = '' !== $name ? html_entity_decode( wp_strip_all_tags( $name ), ENT_QUOTES, 'UTF-8' ) : sprintf( __( 'Deleted (#%d)', 'paga' ), $id );
+				}
+			}
+		}
+		return $names;
 	}
 
 	public function render_admin_page(): void {

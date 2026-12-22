@@ -141,7 +141,8 @@ final class Skins {
 			'--pagapress-border'           => $t['border'],
 			'--pagapress-primary'          => $primary,
 			'--pagapress-primary-contrast' => $pc,
-			'--pagapress-link'             => Contrast::ensure( $primary, $t['bg'], Contrast::AA_TEXT ),
+			// Links are on the page and on the order summary: readable on both.
+			'--pagapress-link'             => Contrast::ensure( Contrast::ensure( $primary, $t['bg'], Contrast::AA_TEXT ), $t['surface'], Contrast::AA_TEXT ),
 			'--pagapress-danger'           => $t['danger'],
 			'--pagapress-success'          => $t['success'],
 			'--pagapress-radius'           => $radius,

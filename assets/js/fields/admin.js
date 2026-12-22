@@ -58,6 +58,63 @@
 		return el;
 	}
 
+	/** Turns the new search boxes into WooCommerce's ones. */
+	function initPickers() {
+		if (window.jQuery) { window.jQuery(document.body).trigger('wc-enhanced-select-init'); }
+	}
+
+	/** Search box for products or categories by name; the saved value is the list of ids, as before. */
+	function picker(type, value) {
+		var product = type === 'cart_product';
+		var el = h('select', {
+			multiple: true,
+			class: 'pagapress-fe__rule-value ' + (product ? 'wc-product-search' : 'wc-category-search'),
+			'aria-label': product ? t.tProduct : t.tCategory,
+			'data-placeholder': product ? t.searchProduct : t.searchCategory,
+			'data-action': product ? 'woocommerce_json_search_products_and_variations' : null,
+			'data-return_id': product ? null : 'id'
+		});
+		(Array.isArray(value) ? value : String(value || '').split(',')).forEach(function (id) {
+			id = String(id).trim();
+			if (!id) { return; }
+			var opt = h('option', { value: id, text: (D.names && D.names[type] && D.names[type][id]) || '#' + id });
+			opt.selected = true;
+			el.appendChild(opt);
+		});
+		return el;
+	}
+
+	/* ------------------------------------------------------------------
+	 * What the Checkout block ignores (the shop's checkout page uses it)
+	 * ---------------------------------------------------------------- */
+
+	var ADDRESS = ['company', 'address_1', 'address_2', 'city', 'state', 'postcode', 'country'];
+
+	/** Whether the block ignores one control (label, required, width, hide, order, placeholder, conditions, flags) of a field. */
+	function ignored(it, part) {
+		if (!D.classic) { return false; }
+		if (it.custom) {
+			if (!D.blockOwn) { return true; }
+			if (part === 'placeholder') { return it.type !== 'select' && it.type !== 'radio'; }
+			return part === 'width' || part === 'flags';
+		}
+		var address = ADDRESS.indexOf(it.key.replace(/^(billing|shipping)_/, '')) !== -1 && /^(billing|shipping)_/.test(it.key);
+		return !(address && (part === 'label' || part === 'required'));
+	}
+
+	/** Nothing about this field reaches the block: one tag on the row is clearer than a mark on each control. */
+	function ignoredWhole(it) {
+		return ignored(it, 'label') && ignored(it, 'required') && ignored(it, 'hide');
+	}
+
+	function mark(it, part) {
+		if (ignoredWhole(it) || !ignored(it, part)) { return null; }
+		return h('span', { class: 'pagapress-fe__only', title: t.classicOnly }, [
+			h('span', { 'aria-hidden': 'true', text: '\u2020' }),
+			h('span', { class: 'screen-reader-text', text: ' (' + t.classicOnly + ')' })
+		]);
+	}
+
 	function nextId(prefix) { uid += 1; return 'pagapress-fe-' + prefix + '-' + uid; }
 
 	function select(attrs, options, current) {
@@ -163,12 +220,12 @@
 			var opSel = select({ class: 'pagapress-fe__rule-op', 'aria-label': t.ruleOperator }, OPS[type].map(function (o) { return [o, t[o] || o]; }), r.operator);
 			slot.appendChild(opSel);
 			var val = Array.isArray(r.value) ? r.value.join(', ') : (r.value === undefined ? '' : String(r.value));
-			var input = h('input', {
+			var input = (type === 'cart_product' || type === 'cart_category') ? picker(type, r.value) : h('input', {
 				type: type === 'subtotal' ? 'number' : 'text',
 				step: type === 'subtotal' ? 'any' : null,
 				class: 'pagapress-fe__rule-value regular-text',
 				'aria-label': t.ruleValue,
-				placeholder: type === 'country' ? t.countryHint : (type === 'cart_product' || type === 'cart_category' ? t.idsHint : ''),
+				placeholder: type === 'country' ? t.countryHint : '',
 				value: val
 			});
 			slot.appendChild(input);
@@ -176,7 +233,10 @@
 			opSel.addEventListener('change', toggleValue);
 			toggleValue();
 		}
-		typeSel.addEventListener('change', function () { build({ type: typeSel.value, operator: OPS[typeSel.value][0], value: '' }); });
+		typeSel.addEventListener('change', function () {
+			build({ type: typeSel.value, operator: OPS[typeSel.value][0], value: '' });
+			initPickers();
+		});
 		li.appendChild(typeSel);
 		li.appendChild(slot);
 		li.appendChild(remove);
@@ -197,6 +257,7 @@
 			h('button', { type: 'button', class: 'button', text: t.addRule, onclick: function () {
 				var row = ruleRow();
 				rules.appendChild(row);
+				initPickers();
 				row.querySelector('select').focus();
 			} })
 		]);
@@ -208,10 +269,13 @@
 		var rules = Array.prototype.map.call(box.querySelectorAll('.pagapress-fe__rule'), function (row) {
 			var type = row.querySelector('.pagapress-fe__rule-type').value;
 			var field = row.querySelector('.pagapress-fe__rule-field');
-			var value = row.querySelector('.pagapress-fe__rule-value').value.trim();
+			var box2 = row.querySelector('.pagapress-fe__rule-value');
+			var value = String(box2.value || '').trim();
 			var r = { type: type, operator: row.querySelector('.pagapress-fe__rule-op').value };
 			if (field) { r.field = field.value; }
-			if (type === 'country' || type === 'cart_product' || type === 'cart_category') {
+			if (type === 'cart_product' || type === 'cart_category') {
+				r.value = Array.prototype.filter.call(box2.options, function (o) { return o.selected; }).map(function (o) { return o.value; });
+			} else if (type === 'country') {
 				r.value = value.split(',').map(function (v) { return v.trim(); }).filter(Boolean);
 			} else {
 				r.value = value;
@@ -243,22 +307,23 @@
 		var badges = h('span', { class: 'pagapress-fe__badges' }, [
 			h('code', { text: it.key }),
 			h('span', { class: 'pagapress-fe__badge pagapress-fe__badge--' + it.source, text: t[it.source] || it.source }),
-			it.conditions ? h('span', { class: 'pagapress-fe__badge', text: t.conditionalBadge }) : null
+			it.conditions ? h('span', { class: 'pagapress-fe__badge', text: t.conditionalBadge }) : null,
+			ignoredWhole(it) && D.classic ? h('span', { class: 'pagapress-fe__only', text: t.classicOnly }) : null
 		]);
 
 		var row = h('div', { class: 'pagapress-fe__row' }, [
 			handle,
-			h('div', { class: 'pagapress-fe__main' }, [labelInput, badges]),
-			h('label', { class: 'pagapress-fe__check' }, [req, ' ' + t.required]),
-			width,
-			h('label', { class: 'pagapress-fe__check' }, [hide, ' ' + t.hide]),
-			h('span', { class: 'pagapress-fe__moves' }, [up, down]),
+			h('div', { class: 'pagapress-fe__main' }, [labelInput, mark(it, 'label'), badges]),
+			h('label', { class: 'pagapress-fe__check' }, [req, ' ' + t.required, mark(it, 'required')]),
+			h('span', { class: 'pagapress-fe__check' }, [width, mark(it, 'width')]),
+			h('label', { class: 'pagapress-fe__check' }, [hide, ' ' + t.hide, mark(it, 'hide')]),
+			h('span', { class: 'pagapress-fe__moves' }, [up, down, mark(it, 'order')]),
 			settings
 		]);
 
 		var details = h('div', { class: 'pagapress-fe__details', id: detailsId, hidden: true });
 		var phId = nextId('ph');
-		details.appendChild(h('p', {}, [h('label', { for: phId, text: t.placeholder }), h('br'), h('input', { type: 'text', id: phId, class: 'regular-text pagapress-fe__placeholder', value: it.placeholder || '' })]));
+		details.appendChild(h('p', {}, [h('label', { for: phId, text: t.placeholder }), mark(it, 'placeholder'), h('br'), h('input', { type: 'text', id: phId, class: 'regular-text pagapress-fe__placeholder', value: it.placeholder || '' })]));
 
 		if (it.custom) {
 			var typeId = nextId('type');
@@ -280,12 +345,20 @@
 				h('label', {}, [h('input', { type: 'checkbox', class: 'pagapress-fe__show_admin', checked: it.show_admin }), ' ' + t.showAdmin]),
 				h('label', {}, [h('input', { type: 'checkbox', class: 'pagapress-fe__show_email', checked: it.show_email }), ' ' + t.showEmail]),
 				h('label', {}, [h('input', { type: 'checkbox', class: 'pagapress-fe__show_thankyou', checked: it.show_thankyou }), ' ' + t.showThankyou]),
+				mark(it, 'flags'),
 				D.blockApi ? h('label', {}, [h('input', { type: 'checkbox', class: 'pagapress-fe__block', checked: it.block }), ' ' + t.blockField]) : null
 			]);
 			details.appendChild(flags);
 		}
 		// A field WooCommerce needs cannot have display rules.
-		details.appendChild(it.protected ? h('p', { class: 'description', text: t.alwaysShown }) : conditionsBox(it));
+		if (it.protected) {
+			details.appendChild(h('p', { class: 'description', text: t.alwaysShown }));
+		} else {
+			var rulesBox = conditionsBox(it);
+			var only = mark(it, 'conditions');
+			if (only) { rulesBox.firstChild.appendChild(only); }
+			details.appendChild(rulesBox);
+		}
 		if (it.custom) {
 			details.appendChild(h('p', {}, [h('button', { type: 'button', class: 'button-link button-link-delete pagapress-fe__remove', text: t.remove })]));
 		}
@@ -451,6 +524,7 @@
 	root.textContent = '';
 	root.appendChild(tablist);
 	root.appendChild(panels);
+	initPickers();
 
 	/* ------------------------------------------------------------------
 	 * Serialize

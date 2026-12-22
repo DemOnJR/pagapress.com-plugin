@@ -436,6 +436,48 @@ final class FieldConfig {
 		return $hidden;
 	}
 
+	/**
+	 * The name a text of a field has in WPML and Polylang. Translations hang on it: never change it.
+	 *
+	 * @param string $key   Field key.
+	 * @param string $what  'label', 'placeholder' or 'choice'.
+	 * @param string $value The stored value of the choice.
+	 */
+	public static function text_name( string $key, string $what, string $value = '' ): string {
+		return 'field_' . $key . '_' . $what . ( 'choice' === $what ? '_' . ( strlen( $value ) > 60 ? md5( $value ) : $value ) : '' );
+	}
+
+	/** The texts of a field that shoppers read: name => text. */
+	public static function texts( array $e ): array {
+		$texts = array();
+		self::translated(
+			$e,
+			static function ( $name, $text ) use ( &$texts ) {
+				$texts[ $name ] = $text;
+				return $text;
+			}
+		);
+		return $texts;
+	}
+
+	/**
+	 * The field with its texts put through $translate( $name, $text ). Its key and the values orders store stay.
+	 *
+	 * @param array    $e         Entry.
+	 * @param callable $translate Returns the text to show.
+	 */
+	public static function translated( array $e, callable $translate ): array {
+		foreach ( array( 'label', 'placeholder' ) as $what ) {
+			if ( '' !== (string) ( $e[ $what ] ?? '' ) ) {
+				$e[ $what ] = $translate( self::text_name( (string) $e['key'], $what ), (string) $e[ $what ] );
+			}
+		}
+		foreach ( (array) ( $e['options'] ?? array() ) as $i => $o ) {
+			$e['options'][ $i ]['label'] = $translate( self::text_name( (string) $e['key'], 'choice', (string) $o['value'] ), (string) $o['label'] );
+		}
+		return $e;
+	}
+
 	/** Human-readable value for display (checkbox → yes/no label, select/radio → option label). */
 	public static function display_value( array $entry, $value, string $yes = 'Yes', string $no = 'No' ): string {
 		$value = is_scalar( $value ) ? (string) $value : '';

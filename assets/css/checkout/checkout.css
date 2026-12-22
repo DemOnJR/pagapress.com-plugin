@@ -209,9 +209,9 @@
 	font-weight: 600;
 	cursor: pointer;
 }
-.pagapress-summary-toggle::after { content: "\25BE"; margin-left: 4px; }
+.pagapress-summary-toggle::after { content: "\25BE"; margin-inline-start: 4px; }
 .pagapress-summary-toggle[aria-expanded="true"]::after { content: "\25B4"; }
-.pagapress-summary-toggle__label { flex: 1; text-align: left; }
+.pagapress-summary-toggle__label { flex: 1; text-align: start; }
 .pagapress-summary-toggle__total { color: var(--pagapress-text); font-weight: 700; }
 .pagapress-summary-toggle[hidden] { display: none; }
 @media (max-width: 899.98px) {
@@ -244,7 +244,7 @@
 	background: transparent;
 	color: var(--pagapress-muted);
 	font: inherit;
-	text-align: left;
+	text-align: start;
 	cursor: pointer;
 }
 .pagapress-stepper__num {
@@ -287,7 +287,7 @@
 	justify-content: space-between;
 	margin-top: calc(var(--pagapress-gap) * 1.25);
 }
-.pagapress-step-nav .pagapress-step-next { margin-left: auto; min-height: 48px; }
+.pagapress-step-nav .pagapress-step-next { margin-inline-start: auto; min-height: 48px; }
 
 /* Panels are only hidden once JS took over (progressive enhancement). */
 .pagapress-steps-on [data-pagapress-panel] { display: none; }
@@ -306,7 +306,8 @@
 	display: grid;
 	grid-template-columns: minmax(90px, 30%) 1fr auto;
 	gap: 12px;
-	align-items: start;
+	/* The first line of every cell and the "Change" link sit on one line, although the link is a taller box. */
+	align-items: baseline;
 	padding: 12px;
 }
 .pagapress-recap__row + .pagapress-recap__row { border-top: 1px solid color-mix(in srgb, var(--pagapress-border) 45%, transparent); }
@@ -336,7 +337,8 @@
 	border-color: var(--pagapress-success);
 }
 .pagapress-page form.checkout .woocommerce-invalid label { color: var(--pagapress-danger); }
-.pagapress-page .checkout-inline-error-message {
+/* WooCommerce colours these for a white page. */
+.pagapress-page .checkout-inline-error-message, body.pagapress-page .woocommerce form .form-row .checkout-inline-error-message {
 	margin: 4px 0 0;
 	color: var(--pagapress-danger);
 	font-size: 0.9em;
@@ -397,7 +399,7 @@
 
 /* ---------- Focus shell ---------- */
 .pagapress-skip-link {
-	position: absolute; left: 8px; top: -60px; z-index: var(--pagapress-z);
+	position: absolute; inset-inline-start: 8px; top: -60px; z-index: var(--pagapress-z);
 	padding: 10px 14px;
 	background: var(--pagapress-primary); color: var(--pagapress-primary-contrast) !important;
 	border-radius: var(--pagapress-radius);
@@ -412,8 +414,7 @@
 	width: 100%;
 	max-width: 1200px;
 	margin: 0 auto;
-	padding-left: 16px;
-	padding-right: 16px;
+	padding-inline: 16px;
 }
 .pagapress-shell-header__inner {
 	display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
@@ -424,7 +425,7 @@
 .pagapress-shell-header__name { font-size: 1.3em; font-weight: 800; }
 .pagapress-shell-header__secure { display: inline-flex; align-items: center; gap: 6px; color: var(--pagapress-muted); font-size: 0.92em; }
 .pagapress-shell-header__secure svg { color: var(--pagapress-success); }
-.pagapress-shell-header__back { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; gap: 6px; }
+.pagapress-shell-header__back { margin-inline-start: auto; display: inline-flex; align-items: center; min-height: 44px; gap: 6px; }
 .pagapress-shell-main { flex: 1; padding-top: 24px; padding-bottom: 48px; }
 .pagapress-shell-main:focus { outline: none; }
 .pagapress-shell-title { font-size: 1.6em; margin: 0 0 20px; color: var(--pagapress-text); }
@@ -439,6 +440,18 @@
 .pagapress-shell-footer__links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 8px; padding: 0; list-style: none; }
 .pagapress-shell-footer__links a { display: inline-flex; min-height: 44px; align-items: center; }
 .pagapress-shell-footer__copy { margin: 0; }
+
+[dir="rtl"] .pagapress-shell-header__back span[aria-hidden] { display: inline-block; transform: scaleX(-1); }
+
+/* ---------- Phones: below 16px iPhones zoom into a field when it is tapped. ---------- */
+@media (max-width: 600px) {
+	body.pagapress-page form.checkout :is(input.input-text, select, textarea),
+	body.pagapress-page .woocommerce form .form-row :is(input.input-text, select, textarea),
+	body.pagapress-page form.checkout .select2-selection__rendered,
+	body.pagapress-page .select2-search__field,
+	body.pagapress-page form .pagapress-coupon__input,
+	body.pagapress-page .wp-block-woocommerce-checkout :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: max(16px, 1em); }
+}
 
 /* ---------- Block checkout (skin only) ---------- */
 .pagapress-page .wp-block-woocommerce-checkout .wc-block-components-text-input input,
@@ -504,7 +517,7 @@ body.pagapress-page .wc-block-components-notice-banner a:not(.button) {
 }
 body.pagapress-page .wc-block-components-notice-banner > svg { fill: var(--pagapress-text); background: transparent; }
 body.pagapress-page .woocommerce-error,
-body.pagapress-page .wc-block-components-notice-banner.is-error { border-left: 4px solid var(--pagapress-danger); }
+body.pagapress-page .wc-block-components-notice-banner.is-error { border-inline-start: 4px solid var(--pagapress-danger); }
 
 /* Dark skin: keep Woo's default white backgrounds from bleeding through. */
 .pagapress-skin-dark .woocommerce form .form-row .input-text,

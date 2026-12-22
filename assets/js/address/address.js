@@ -14,6 +14,7 @@
 	var uid = 0;
 
 	function fmt(s, v) { return String(s || '').replace(/%[sd]/, v); }
+	function digits(s) { return String(s || '').replace(/\D/g, '').length; }
 
 	/* ------------------------------------------------------------------
 	 * Field access (classic ids use "_", block ids use "-")
@@ -136,7 +137,7 @@
 		search: function (q, country) {
 			return K.post('address_search', { q: q, country: country }).then(function (d) { return (d && d.results) || []; });
 		},
-		resolve: function (item) { return Promise.resolve(item.fields); }
+		resolve: function (item) { return Promise.resolve({ fields: item.fields, number: item.number }); }
 	};
 
 	var Google = {
@@ -176,7 +177,7 @@
 				.then(function (place) {
 					return K.post('address_format', { components: JSON.stringify((place && place.addressComponents) || []), q: q, country: country });
 				})
-				.then(function (d) { return d.fields; });
+				.then(function (d) { return d; });
 		}
 	};
 
@@ -240,6 +241,8 @@
 		var run = K.debounce(function () { self.search(); }, 260);
 
 		input.addEventListener('input', function (e) {
+			// The house number was asked for: the hint goes as soon as one more digit is there, or the street is cleared.
+			if (self.hint && (input.value === '' || digits(input.value) > self.digits)) { self.dropHint(); }
 			// Ignore our own fills and values set programmatically by other scripts.
 			if (self.filling || e.isTrusted === false) { return; }
 			run();
@@ -342,8 +345,12 @@
 		if (!document.body.contains(this.input)) { this.destroy(); return; }
 		var r = this.input.getBoundingClientRect();
 		this.popup.style.top = (r.bottom + window.pageYOffset + 2) + 'px';
-		this.popup.style.left = (r.left + window.pageXOffset) + 'px';
-		this.popup.style.width = Math.max(r.width, 260) + 'px';
+		var width = Math.max(r.width, 260);
+		// Right-to-left shops: the list starts where the field starts, on the right.
+		var left = window.getComputedStyle(this.input).direction === 'rtl' ? r.right - width : r.left;
+		this.popup.style.left = (left + window.pageXOffset) + 'px';
+		this.popup.style.width = width + 'px';
+		this.popup.dir = window.getComputedStyle(this.input).direction;
 	};
 
 	Combobox.prototype.highlight = function (i) {
@@ -395,8 +402,10 @@
 		this.close();
 		var q = this.query || this.input.value;
 		var country = this.country() || '';
-		provider.resolve(item, q, country).then(function (fields) {
+		provider.resolve(item, q, country).then(function (found) {
+			var fields = found && found.fields;
 			if (!fields) { return; }
+			self.dropHint();
 			self.filling = true;
 			fill(self.section, self.block, fields, unitIsStale(self.unit, fields, q));
 			self.filling = false;
@@ -404,15 +413,49 @@
 			self.unit.value = null;
 			self.trackUnit();
 			self.input.focus();
-			K.announce(fmt(i18n.filled, [fields.address_1, fields.postcode, fields.city].filter(Boolean).join(', ')));
+			var said = fmt(i18n.filled, [fields.address_1, fields.postcode, fields.city].filter(Boolean).join(', '));
+			if (found.number) {
+				self.askNumber(found.number === 'before');
+				said += ' ' + (i18n.addNumber || '');
+			}
+			K.announce(said);
 		}).catch(function (err) {
 			self.filling = false;
 			if (err && err.message) { K.announce(err.message, true); }
 		});
 	};
 
+	/** A hint under the street field, with the cursor where the number is written. Never stops the order. */
+	Combobox.prototype.askNumber = function (before) {
+		var input = this.input;
+		var host = this.block ? (input.closest('.wc-block-components-text-input') || input) : input;
+		this.hint = document.createElement('span');
+		this.hint.className = 'pagapress-addr-hint';
+		this.hint.id = this.id + '-hint';
+		this.hint.textContent = i18n.addNumber || '';
+		host.parentNode.insertBefore(this.hint, host.nextSibling);
+		var described = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+		input.setAttribute('aria-describedby', described.concat(this.hint.id).join(' '));
+		this.digits = digits(input.value);
+		var at = before ? 0 : input.value.length;
+		if (before && input.value.charAt(0) !== ' ') {
+			setNative(input, ' ' + input.value);
+		}
+		input.setSelectionRange(at, at);
+	};
+
+	Combobox.prototype.dropHint = function () {
+		if (!this.hint) { return; }
+		var id = this.hint.id;
+		var rest = (this.input.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (x) { return x && x !== id; });
+		if (rest.length) { this.input.setAttribute('aria-describedby', rest.join(' ')); } else { this.input.removeAttribute('aria-describedby'); }
+		if (this.hint.parentNode) { this.hint.parentNode.removeChild(this.hint); }
+		this.hint = null;
+	};
+
 	Combobox.prototype.destroy = function () {
 		this.close();
+		this.dropHint();
 		document.removeEventListener('input', this.onUnit);
 		document.removeEventListener('change', this.onUnit);
 		if (this.popup.parentNode) { this.popup.parentNode.removeChild(this.popup); }

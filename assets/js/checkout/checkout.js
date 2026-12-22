@@ -230,6 +230,7 @@
 			var next = e.target.closest('[data-pagapress-next]');
 			var back = e.target.closest('[data-pagapress-back]');
 			var go = e.target.closest('[data-pagapress-goto]');
+			if (e.target.closest('[data-pagapress-methods]')) { e.preventDefault(); self.showMethods(); return; }
 			if (next) { e.preventDefault(); self.go(next.getAttribute('data-pagapress-next')); }
 			else if (back) { e.preventDefault(); self.go(back.getAttribute('data-pagapress-back')); }
 			else if (go) { e.preventDefault(); self.go(go.getAttribute('data-pagapress-goto')); }
@@ -320,7 +321,8 @@
 
 	function fieldVal(name) {
 		var el = document.querySelector('[name="' + name + '"]');
-		if (!el) { return ''; }
+		// A row the shopper does not see (display rules, nothing to ship) is not part of the order.
+		if (!el || el.closest('.pagapress-cond-hidden, .pagapress-digital-hidden')) { return ''; }
 		if (el.tagName === 'SELECT') {
 			var opt = el.options[el.selectedIndex];
 			return opt && el.value ? opt.text : '';
@@ -360,7 +362,9 @@
 			if (el.tagName === 'SELECT') { return el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : ''; }
 			return label ? label.textContent.trim() : '';
 		}).filter(Boolean);
-		if (methods.length) { rows.push([i18n.method, methods.join('; '), null]); }
+		// The method is chosen in the order summary: offer to go there only when there is a choice.
+		var choice = document.querySelector('input[type="radio"][name^="shipping_method"], select[name^="shipping_method"]');
+		if (methods.length) { rows.push([i18n.method, methods.join('; '), choice ? 'summary' : null]); }
 		try { document.dispatchEvent(new CustomEvent('pagapress:recap', { detail: { rows: rows } })); } catch (e) { /* noop */ }
 
 		list.textContent = '';
@@ -378,7 +382,7 @@
 				var btn = document.createElement('button');
 				btn.type = 'button';
 				btn.className = 'pagapress-recap__change';
-				btn.setAttribute('data-pagapress-goto', r[2]);
+				btn.setAttribute(r[2] === 'summary' ? 'data-pagapress-methods' : 'data-pagapress-goto', r[2]);
 				btn.textContent = i18n.change;
 				var sr = document.createElement('span');
 				sr.className = 'pagapress-sr-only';
@@ -390,6 +394,18 @@
 			list.appendChild(row);
 		});
 		list.hidden = rows.length === 0;
+	};
+
+	/** Open the order summary (folded on phones) and put the cursor on the chosen shipping method. */
+	MultiStep.prototype.showMethods = function () {
+		var toggle = this.form.querySelector('.pagapress-summary-toggle');
+		if (toggle && !toggle.hidden && toggle.getAttribute('aria-expanded') !== 'true') { toggle.click(); }
+		var method = document.querySelector('input[name^="shipping_method"]:checked, select[name^="shipping_method"]') ||
+			document.querySelector('input[type="radio"][name^="shipping_method"]');
+		if (!method) { return; }
+		var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		method.focus({ preventScroll: true });
+		method.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
 	};
 
 	MultiStep.prototype.revealError = function () {
