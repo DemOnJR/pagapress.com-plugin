@@ -105,6 +105,17 @@ final class Repository {
 		return (int) $this->db()->get_var( $this->db()->prepare( "SELECT COUNT(*) FROM {$this->t('affiliates')} WHERE status = %s", $status ) );
 	}
 
+	/** When the longest waiting application arrived (UTC), '' when none waits. */
+	public function oldest_pending(): string {
+		return (string) $this->db()->get_var( "SELECT MIN(created_at) FROM {$this->t('affiliates')} WHERE status = 'pending'" );
+	}
+
+	/** The longest standing active affiliate, preferably not the user's own account. */
+	public function first_active( int $not_user = 0 ): ?array {
+		$row = $this->db()->get_row( $this->db()->prepare( "SELECT * FROM {$this->t('affiliates')} WHERE status = 'active' ORDER BY ( user_id = %d ) ASC, id ASC LIMIT 1", $not_user ), ARRAY_A );
+		return $row ? $row : null;
+	}
+
 	/** Unique URL-safe slug derived from $base. */
 	public function unique_slug( string $base, int $exclude_id = 0 ): string {
 		$base = strtolower( preg_replace( '/[^A-Za-z0-9_-]+/', '-', remove_accents( $base ) ) );
@@ -204,6 +215,11 @@ final class Repository {
 
 	public function prune_visits( string $before, int $limit = 5000 ): int {
 		return (int) $this->db()->query( $this->db()->prepare( "DELETE FROM {$this->t('visits')} WHERE created_at < %s LIMIT %d", $before, $limit ) );
+	}
+
+	/** Time (UTC) of the last visit of one computer through an affiliate's link, '' when none. */
+	public function last_visit( int $affiliate_id, string $ip_hash ): string {
+		return (string) $this->db()->get_var( $this->db()->prepare( "SELECT MAX(created_at) FROM {$this->t('visits')} WHERE affiliate_id = %d AND ip_hash = %s", $affiliate_id, $ip_hash ) );
 	}
 
 	public function visits_since( int $affiliate_id, string $since ): int {

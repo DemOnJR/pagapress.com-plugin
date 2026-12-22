@@ -84,6 +84,34 @@ final class Payouts {
 		return $n;
 	}
 
+	/**
+	 * Mark single payouts as paid, from any batch. Store credit is left out: it is paid by making its coupon.
+	 *
+	 * @param int[] $ids Payout ids.
+	 * @return int How many became paid.
+	 */
+	public function mark_selected_paid( array $ids ): int {
+		$repo    = $this->s->repo();
+		$batches = array();
+		$n       = 0;
+		foreach ( array_unique( array_filter( array_map( 'intval', $ids ) ) ) as $id ) {
+			$p = $repo->payout( $id );
+			if ( $p && 'store_credit' !== $p['method'] && $this->settle( $p ) ) {
+				++$n;
+				$batches[ (int) $p['batch_id'] ] = true;
+			}
+		}
+		foreach ( array_keys( $batches ) as $batch_id ) {
+			$status = Explain::batch_status( array_column( $repo->payouts_for_batch( $batch_id ), 'status' ) );
+			$data   = array( 'status' => $status );
+			if ( 'completed' === $status ) {
+				$data['completed_at'] = Repository::now();
+			}
+			$repo->update_batch( $batch_id, $data );
+		}
+		return $n;
+	}
+
 	/** One payout → paid (referrals → paid, email). Idempotent. */
 	private function settle( array $p, string $provider_ref = '' ): bool {
 		if ( 'queued' !== $p['status'] && 'sent' !== $p['status'] ) {

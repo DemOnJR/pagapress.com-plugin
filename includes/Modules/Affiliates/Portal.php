@@ -128,7 +128,7 @@ final class Portal {
 				'logged_in'   => is_user_logged_in(),
 				'allow_guest' => (bool) $this->s->opt( 'allow_guest_signup', true ),
 				'login_url'   => function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : wp_login_url(),
-				'terms_text'  => (string) $this->s->opt( 'terms_text', '' ),
+				'terms_text'  => \PagaPress\Settings::text( 'affiliates', 'terms_text' ),
 				'terms_url'   => (string) $this->s->opt( 'terms_url', '' ),
 				'errors'      => $this->errors,
 				'values'      => $values,
@@ -147,42 +147,49 @@ final class Portal {
 				'rest'  => esc_url_raw( rest_url( 'pagapress/v1/affiliate/me' ) ),
 				'nonce' => wp_create_nonce( 'wp_rest' ),
 				'i18n'  => array(
-					'loading'      => __( 'Loading your affiliate dashboard…', 'paga' ),
-					'error'        => __( 'Could not load your affiliate data. Please refresh the page.', 'paga' ),
-					'yourLink'     => __( 'Your referral link', 'paga' ),
-					'shortLink'    => __( 'Short link (works without JavaScript, good for email and QR codes)', 'paga' ),
-					'copy'         => __( 'Copy', 'paga' ),
-					'copied'       => __( 'Link copied to the clipboard.', 'paga' ),
-					'generator'    => __( 'Link generator', 'paga' ),
-					'pageUrl'      => __( 'Any page on this store', 'paga' ),
-					'campaign'     => __( 'Campaign (optional)', 'paga' ),
-					'subId'        => __( 'Sub ID (optional)', 'paga' ),
-					'generate'     => __( 'Create link', 'paga' ),
-					'generated'    => __( 'Generated link', 'paga' ),
-					'badUrl'       => __( 'Please enter a link to a page on this store.', 'paga' ),
-					'coupons'      => __( 'Your coupon codes', 'paga' ),
-					'noCoupons'    => __( 'No coupon codes yet.', 'paga' ),
-					'stats'        => __( 'Performance', 'paga' ),
-					'clicks'       => __( 'Clicks', 'paga' ),
-					'conversions'  => __( 'Conversions', 'paga' ),
-					'pending'      => __( 'Pending', 'paga' ),
-					'approved'     => __( 'Approved (unpaid)', 'paga' ),
-					'paid'         => __( 'Paid', 'paga' ),
-					'commissions'  => __( 'Commissions', 'paga' ),
-					'noCommission' => __( 'No commissions yet.', 'paga' ),
-					'date'         => __( 'Date', 'paga' ),
-					'orderAmount'  => __( 'Order amount', 'paga' ),
-					'commission'   => __( 'Commission', 'paga' ),
-					'status'       => __( 'Status', 'paga' ),
-					'payouts'      => __( 'Payout history', 'paga' ),
-					'noPayouts'    => __( 'No payouts yet.', 'paga' ),
-					'amount'       => __( 'Amount', 'paga' ),
-					'method'       => __( 'Method', 'paga' ),
-					'reference'    => __( 'Reference', 'paga' ),
-					'payoutEmail'  => __( 'Payout email (PayPal)', 'paga' ),
-					'save'         => __( 'Save', 'paga' ),
-					'saved'        => __( 'Payout email saved.', 'paga' ),
-					'minPayout'    => __( 'Minimum payout:', 'paga' ),
+					'error'          => __( 'Could not load your affiliate data. Please refresh the page.', 'paga' ),
+					'failed'         => __( 'That did not work. Please try again.', 'paga' ),
+					'yourLinks'      => __( 'Your links', 'paga' ),
+					'gettingPaid'    => __( 'Getting paid', 'paga' ),
+					'yourLink'       => __( 'Your referral link', 'paga' ),
+					'shortLink'      => __( 'Short link (good for emails, social posts and QR codes)', 'paga' ),
+					'copy'           => __( 'Copy', 'paga' ),
+					'copied'         => __( 'Link copied.', 'paga' ),
+					'generator'      => __( 'Link to another page', 'paga' ),
+					'pageUrl'        => __( 'Address of any page on this store', 'paga' ),
+					'campaign'       => __( 'Campaign name (optional)', 'paga' ),
+					'subId'          => __( 'Your own tag (optional)', 'paga' ),
+					'generate'       => __( 'Create link', 'paga' ),
+					'generated'      => __( 'Your new link', 'paga' ),
+					'badUrl'         => __( 'Please enter the address of a page on this store.', 'paga' ),
+					'coupons'        => __( 'Your coupon codes', 'paga' ),
+					'noCoupons'      => __( 'No coupon codes yet.', 'paga' ),
+					'stats'          => __( 'How you are doing', 'paga' ),
+					'clicks'         => __( 'Visits', 'paga' ),
+					'conversions'    => __( 'Orders', 'paga' ),
+					'pending'        => __( 'Waiting', 'paga' ),
+					'approved'       => __( 'Ready to be paid', 'paga' ),
+					'paid'           => __( 'Paid', 'paga' ),
+					'commissions'    => __( 'Your commissions', 'paga' ),
+					'noCommission'   => __( 'No commissions yet.', 'paga' ),
+					'order'          => __( 'Order', 'paga' ),
+					'date'           => __( 'Date', 'paga' ),
+					'orderAmount'    => __( 'Order total', 'paga' ),
+					'commission'     => __( 'Commission', 'paga' ),
+					'status'         => __( 'Status', 'paga' ),
+					'payouts'        => __( 'Payments to you', 'paga' ),
+					'noPayouts'      => __( 'No payments yet.', 'paga' ),
+					'amount'         => __( 'Amount', 'paga' ),
+					'method'         => __( 'Method', 'paga' ),
+					'reference'      => __( 'Coupon code', 'paga' ),
+					'what'           => __( 'What', 'paga' ),
+					'changes'        => __( 'Other changes to your balance', 'paga' ),
+					'howToPay'       => __( 'How should we pay you?', 'paga' ),
+					'howToPayHelp'   => __( 'For example your bank account or PayPal address. Only the shop sees it.', 'paga' ),
+					'payoutEmail'    => __( 'PayPal email', 'paga' ),
+					'save'           => __( 'Save', 'paga' ),
+					'saved'          => __( 'Saved.', 'paga' ),
+					'minPayout'      => __( 'We pay once you have at least:', 'paga' ),
 				),
 			)
 		);
@@ -209,7 +216,7 @@ final class Portal {
 		}
 		$payout = isset( $_POST['pagapress_aff_payout_email'] ) ? sanitize_email( wp_unslash( $_POST['pagapress_aff_payout_email'] ) ) : '';
 		if ( isset( $_POST['pagapress_aff_payout_email'] ) && '' !== trim( (string) wp_unslash( $_POST['pagapress_aff_payout_email'] ) ) && ! is_email( $payout ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-			$this->errors[] = __( 'Please enter a valid payout email address.', 'paga' );
+			$this->errors[] = __( 'Please enter a valid PayPal email address.', 'paga' );
 		}
 		$user_id = get_current_user_id();
 		if ( ! $user_id ) {
@@ -310,11 +317,11 @@ final class Portal {
 					'callback'            => array( $this, 'rest_update' ),
 					'permission_callback' => 'is_user_logged_in',
 					'args'                => array(
-						'payout_email' => array(
+						'payout_email'    => array(
 							'type'              => 'string',
-							'required'          => true,
 							'sanitize_callback' => 'sanitize_email',
 						),
+						'payment_details' => array( 'type' => 'string' ),
 					),
 				),
 			)
@@ -326,7 +333,7 @@ final class Portal {
 		return $r;
 	}
 
-	/** Dashboard data for the current user only. Never includes customer PII (no order number, name, email, address). */
+	/** Dashboard data for the current user only. Never includes customer PII (no name, email or address). */
 	public function rest_me( \WP_REST_Request $request ) {
 		$aff = $this->s->repo()->affiliate_by_user( get_current_user_id() );
 		if ( ! $aff ) {
@@ -350,27 +357,38 @@ final class Portal {
 				$conv += (int) $t['count'];
 			}
 		}
-		$labels      = ReferralStatus::labels();
 		$commissions = array();
 		foreach ( $repo->list_referrals( array( 'affiliate_id' => (int) $aff['id'] ), 50 ) as $r ) {
-			$commissions[] = array(
-				'date'         => wc_format_datetime( wc_string_to_datetime( $r['created_at'] . '+00:00' ) ),
-				'order_amount' => (float) $r['order_total'],
-				'amount'       => (float) $r['amount'],
-				'currency'     => (string) $r['currency'],
-				'status'       => ReferralStatus::FLAGGED === $r['status'] ? ReferralStatus::PENDING : (string) $r['status'],
-				'status_label' => ReferralStatus::FLAGGED === $r['status'] ? $labels[ ReferralStatus::PENDING ] : ( $labels[ $r['status'] ] ?? $r['status'] ),
-			);
+			$commissions[] = $this->commission_row( $r );
+		}
+		$changes = array();
+		foreach ( $repo->adjustments_for_affiliate( (int) $aff['id'], 100 ) as $a ) {
+			// The shop's note can be private, so only the kind, date and amount are shown.
+			if ( in_array( $a['type'], array( 'bonus', 'manual' ), true ) ) {
+				$changes[] = array(
+					'date'        => self::local_date( $a['created_at'] ),
+					'what'        => Explain::adjustment_label( (string) $a['type'] ),
+					'amount_text' => self::price( (float) $a['amount'], (string) $a['currency'] ),
+				);
+			}
 		}
 		$payouts = array();
 		foreach ( $repo->payouts_for_affiliate( (int) $aff['id'], 50 ) as $p ) {
+			$states    = array(
+				'queued' => __( 'On its way', 'paga' ),
+				'sent'   => __( 'On its way', 'paga' ),
+				'paid'   => __( 'Paid', 'paga' ),
+				'failed' => __( 'Did not go through', 'paga' ),
+			);
 			$payouts[] = array(
-				'date'      => wc_format_datetime( wc_string_to_datetime( ( $p['paid_at'] ? $p['paid_at'] : $p['created_at'] ) . '+00:00' ) ),
-				'amount'    => (float) $p['amount'],
-				'currency'  => (string) $p['currency'],
-				'method'    => 'store_credit' === $p['method'] ? __( 'Store credit', 'paga' ) : ( 'paypal' === $p['method'] ? 'PayPal' : __( 'Manual', 'paga' ) ),
-				'status'    => (string) $p['status'],
-				'reference' => 'store_credit' === $p['method'] && 'paid' === $p['status'] ? (string) $p['provider_ref'] : '',
+				'date'        => self::local_date( $p['paid_at'] ? $p['paid_at'] : $p['created_at'] ),
+				'amount'      => (float) $p['amount'],
+				'amount_text' => self::price( (float) $p['amount'], (string) $p['currency'] ),
+				'currency'    => (string) $p['currency'],
+				'method'      => 'store_credit' === $p['method'] ? __( 'Store credit', 'paga' ) : ( 'paypal' === $p['method'] ? 'PayPal' : __( 'Sent by the shop', 'paga' ) ),
+				'status'      => (string) $p['status'],
+				'state'       => $states[ $p['status'] ] ?? (string) $p['status'],
+				'reference'   => 'store_credit' === $p['method'] && 'paid' === $p['status'] ? (string) $p['provider_ref'] : '',
 			);
 		}
 		$coupons = array();
@@ -403,8 +421,16 @@ final class Portal {
 			),
 			'commissions'  => $commissions,
 			'payouts'      => $payouts,
+			'changes'      => $changes,
 			'payout_email' => $this->s->payout_email( $aff ),
+			'payment_details' => $this->s->payment_details( (int) $aff['user_id'] )['text'],
 			'min_payout'   => (float) $this->s->opt( 'min_payout', 50 ),
+			'min_payout_text' => self::price( (float) $this->s->opt( 'min_payout', 50 ) ),
+			'stats_text'   => array(
+				'pending'  => self::price( $sum( array( ReferralStatus::PENDING, ReferralStatus::FLAGGED ) ) ),
+				'approved' => self::price( $sum( array( ReferralStatus::APPROVED ) ) ),
+				'paid'     => self::price( $sum( array( ReferralStatus::PAID ) ) ),
+			),
 		);
 		return $this->no_store( new \WP_REST_Response( apply_filters( 'pagapress_affiliates_portal_data', $data, $aff ), 200 ) );
 	}
@@ -414,12 +440,65 @@ final class Portal {
 		if ( ! $aff ) {
 			return new \WP_Error( 'pagapress_aff_none', __( 'You are not an affiliate.', 'paga' ), array( 'status' => 404 ) );
 		}
-		$email = (string) $request->get_param( 'payout_email' );
-		if ( ! is_email( $email ) ) {
-			return new \WP_Error( 'pagapress_aff_email', __( 'Please enter a valid email address.', 'paga' ), array( 'status' => 400 ) );
+		$out = array();
+		if ( $request->has_param( 'payout_email' ) ) {
+			$email = (string) $request->get_param( 'payout_email' );
+			if ( ! is_email( $email ) ) {
+				return new \WP_Error( 'pagapress_aff_email', __( 'Please enter a valid email address.', 'paga' ), array( 'status' => 400 ) );
+			}
+			$this->s->repo()->update_affiliate( (int) $aff['id'], array( 'payout_email' => $email ) );
+			do_action( 'pagapress_affiliates_payout_email_updated', (int) $aff['id'], $email );
+			$out['payout_email'] = $email;
 		}
-		$this->s->repo()->update_affiliate( (int) $aff['id'], array( 'payout_email' => $email ) );
-		do_action( 'pagapress_affiliates_payout_email_updated', (int) $aff['id'], $email );
-		return $this->no_store( new \WP_REST_Response( array( 'payout_email' => $email ), 200 ) );
+		if ( $request->has_param( 'payment_details' ) ) {
+			if ( $this->s->save_payment_details( (int) $aff['user_id'], $request->get_param( 'payment_details' ) ) ) {
+				// Without the text: it must not travel into logs or emails.
+				do_action( 'pagapress_affiliates_payment_details_updated', (int) $aff['id'] );
+			}
+			$out['payment_details'] = $this->s->payment_details( (int) $aff['user_id'] )['text'];
+		}
+		return $this->no_store( new \WP_REST_Response( $out, 200 ) );
+	}
+
+	/** One commission as its affiliate sees it: the same figures as the shop, and nothing about the customer. */
+	private function commission_row( array $r ): array {
+		$order    = wc_get_order( (int) $r['order_id'] );
+		$currency = (string) $r['currency'];
+		$back     = Explain::taken_back( $this->s->repo()->adjustments_for( (int) $r['id'] ), $order ? $order->get_status() : '' );
+		$note     = '';
+		if ( $back['amount'] > 0 ) {
+			/* translators: 1: amount of money, 2: why, for example "part of the order was refunded" */
+			$note = sprintf( __( '%1$s taken back: %2$s.', 'paga' ), self::price( $back['amount'], $currency ), $back['why'] );
+			if ( $back['next'] >= $back['amount'] ) {
+				$note .= ' ' . __( 'It comes out of your next payment.', 'paga' );
+			} elseif ( $back['next'] > 0 ) {
+				/* translators: %s: amount of money */
+				$note .= ' ' . sprintf( __( '%s of it comes out of your next payment.', 'paga' ), self::price( $back['next'], $currency ) );
+			}
+		}
+		$status = ReferralStatus::FLAGGED === $r['status'] ? ReferralStatus::PENDING : (string) $r['status'];
+		$state  = Explain::state_text( $status, (int) $r['payout_id'] );
+		return array(
+			'order'             => $order ? (string) $order->get_order_number() : (string) (int) $r['order_id'],
+			'date'              => self::local_date( $r['created_at'] ),
+			'order_amount'      => (float) $r['order_total'],
+			'amount'            => (float) $r['amount'],
+			'currency'          => $currency,
+			'order_amount_text' => self::price( (float) $r['order_total'], $currency ),
+			'amount_text'       => self::price( (float) $r['amount'], $currency ),
+			'status'            => $status,
+			'status_label'      => $state,
+			'taken_back'        => $back['amount'],
+			'note'              => $note,
+		);
+	}
+
+	private static function local_date( string $gmt ): string {
+		return wc_format_datetime( wc_string_to_datetime( $gmt . '+00:00' ) );
+	}
+
+	/** Money as the shop writes it, as plain text for the dashboard script. */
+	private static function price( float $amount, string $currency = '' ): string {
+		return html_entity_decode( wp_strip_all_tags( wc_price( $amount, $currency ? array( 'currency' => $currency ) : array() ) ), ENT_QUOTES, 'UTF-8' );
 	}
 }

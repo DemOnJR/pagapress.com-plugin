@@ -519,7 +519,7 @@ final class Ledger {
 				/* translators: 1: amount, 2: type */
 				__( 'Affiliate commission reduced by %1$s (%2$s).', 'paga' ),
 				wp_strip_all_tags( wc_price( $math['total'], array( 'currency' => $order->get_currency() ) ) ),
-				$type
+				Explain::adjustment_label( $type )
 			)
 		);
 		do_action( 'pagapress_affiliates_adjustment_created', $adj_id, $ref, $type, -1 * (float) $math['total'] );

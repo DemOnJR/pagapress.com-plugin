@@ -60,6 +60,7 @@ final class Privacy {
 				array( 'name' => __( 'Referral slug', 'paga' ), 'value' => (string) $aff['slug'] ),
 				array( 'name' => __( 'Status', 'paga' ), 'value' => (string) $aff['status'] ),
 				array( 'name' => __( 'Payout email', 'paga' ), 'value' => (string) $aff['payout_email'] ),
+				array( 'name' => __( 'How to pay you', 'paga' ), 'value' => $this->s->payment_details( (int) $aff['user_id'] )['text'] ),
 				array( 'name' => __( 'Website', 'paga' ), 'value' => (string) $aff['website'] ),
 				array( 'name' => __( 'Promotion', 'paga' ), 'value' => (string) $aff['promotion'] ),
 				array( 'name' => __( 'Terms accepted', 'paga' ), 'value' => trim( (string) $aff['terms_version'] . ' ' . (string) $aff['terms_accepted_at'] ) ),
@@ -104,6 +105,7 @@ final class Privacy {
 			$this->s->unlink_coupon( (int) $c['id'] );
 		}
 		$this->s->repo()->delete_affiliate_data( $id );
+		delete_user_meta( (int) $aff['user_id'], Services::DETAILS_META );
 		$this->s->repo()->update_affiliate(
 			$id,
 			array(
@@ -132,7 +134,7 @@ final class Privacy {
 		}
 		wp_add_privacy_policy_content(
 			__( 'Paga – Affiliates', 'paga' ),
-			'<p>' . esc_html__( 'When you arrive through an affiliate link we store a first-party cookie (pagapress_aff) for the configured number of days to credit the affiliate who referred you. We record the visit with a keyed hash of your IP address and browser (never the raw values); raw visits are deleted after the retention period and only daily totals are kept. Affiliates never see your name, email or address, only the order date and amount.', 'paga' ) . '</p>'
+			'<p>' . esc_html__( 'When you arrive through an affiliate link we store a first-party cookie (pagapress_aff) for the configured number of days to credit the affiliate who referred you. We record the visit with a keyed hash of your IP address and browser (never the raw values); raw visits are deleted after the retention period and only daily totals are kept. Affiliates never see your name, email or address, only the order number, date and amount. An order also keeps which affiliate it was credited to, or why it was credited to none. What affiliates type about how to pay them is shown only to shop staff.', 'paga' ) . '</p>'
 		);
 	}
 }

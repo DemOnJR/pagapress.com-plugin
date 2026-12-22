@@ -273,6 +273,31 @@ final class Tracking {
 		$this->current    = array( 'affiliate_id' => $affiliate_id, 'visit_id' => $visit_id, 'ts' => $now );
 	}
 
+	/**
+	 * The cookie of this request, telling an outdated one from none: ['ok'|'expired'|'none', affiliate id].
+	 */
+	public function cookie_state(): array {
+		$current = $this->current();
+		if ( $current ) {
+			return array( 'ok', (int) $current['affiliate_id'] );
+		}
+		$name = $this->s->cookie_name();
+		$raw  = isset( $_COOKIE[ $name ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $name ] ) ) : '';
+		// Without a lifetime, only a forged or broken value fails.
+		$old = '' !== $raw ? CookieToken::verify( $raw, $this->s->secret(), time(), 0 ) : null;
+		return $old ? array( 'expired', (int) $old['affiliate_id'] ) : array( 'none', 0 );
+	}
+
+	/** Consent is asked for, but nothing on this site can give it: visits through links are not counted. */
+	public function consent_plugin_missing(): bool {
+		return 'require' === $this->s->opt( 'consent_mode' ) && ! function_exists( 'wp_has_consent' ) && ! has_filter( 'wp_has_consent' ) && ! has_filter( 'pagapress_affiliates_has_consent' );
+	}
+
+	/** Known for certain: a consent tool answers, and this visitor has not accepted. */
+	public function consent_refused(): bool {
+		return 'require' === $this->s->opt( 'consent_mode' ) && ! $this->consent_plugin_missing() && ! $this->has_consent();
+	}
+
 	/** Verified attribution cookie of this request, or null. */
 	public function current(): ?array {
 		if ( false === $this->current ) {

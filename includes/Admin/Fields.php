@@ -190,10 +190,11 @@ final class Fields {
 	 * @param string $id    Element id.
 	 * @param string $name  Input name, without [].
 	 * @param mixed  $value Id(s).
-	 * @param array  $args  'variations' => true also finds single variations; 'attr' => extra attributes, already escaped.
+	 * @param array  $args  'variations' => true also finds single variations; 'single' => true for one instead of several;
+	 *                      'attr' => extra attributes, already escaped.
 	 */
 	public static function render_picker( string $type, string $id, string $name, $value, array $args = array() ): void {
-		$many  = 'product' !== $type;
+		$many  = 'product' !== $type && empty( $args['single'] );
 		$ids   = array_values( array_unique( array_filter( array_map( 'absint', is_array( $value ) ? $value : explode( ',', is_scalar( $value ) ? (string) $value : '' ) ) ) ) );
 		$class = array(
 			'products'   => 'wc-product-search',

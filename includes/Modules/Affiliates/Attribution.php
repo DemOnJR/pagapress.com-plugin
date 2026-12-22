@@ -4,7 +4,7 @@
  * function for the classic checkout, the Checkout block / Store API, admin assignment and subscription renewals.
  *
  * Order meta `_pagapress_affiliate` = { affiliate_id, medium: link|coupon|renewal|manual, visit_id, coupon, flags[],
- * source, final, at }.
+ * source, final, at }. An order placed without an affiliate gets `_pagapress_affiliate_reason`, a short code (Explain).
  *
  * @package PagaPress
  */
@@ -127,6 +127,9 @@ final class Attribution {
 				$order->delete_meta_data( Services::ORDER_META );
 				$order->save();
 			}
+			if ( $final && ! $force ) {
+				$this->note_reason( $order, $candidates );
+			}
 			return null;
 		}
 		$aff = $chosen['affiliate'];
@@ -167,6 +170,9 @@ final class Attribution {
 				$order->add_order_note( sprintf( __( 'Affiliate commission not recorded: self-referral (%s).', 'paga' ), implode( ', ', $self ) ) );
 				$order->save();
 			}
+			if ( $final ) {
+				$this->save_reason( $order, 'own' );
+			}
 			return null;
 		}
 
@@ -190,6 +196,48 @@ final class Attribution {
 			$this->s->ledger()->ensure_referral( $order, $new );
 		}
 		return $new;
+	}
+
+	/**
+	 * Keep why a placed order was credited to nobody. It uses only what this request already carries, records nothing
+	 * about the visitor's browsing, and never gets in the way of the order.
+	 *
+	 * @param array $candidates Affiliates found for the order; a filter can still have refused them.
+	 */
+	private function note_reason( \WC_Order $order, array $candidates ): void {
+		if ( $candidates ) {
+			return; // Somebody was found and custom code said no: there is nothing true to say about it.
+		}
+		try {
+			list( $cookie, $cookie_affiliate ) = $this->s->tracking()->cookie_state();
+			$codes    = $order->get_coupon_codes();
+			$inactive = false;
+			foreach ( $codes as $code ) {
+				$aff      = $this->s->affiliate_for_coupon( (string) $code );
+				$inactive = $inactive || ( $aff && 'active' !== $aff['status'] );
+			}
+			$this->save_reason(
+				$order,
+				Explain::reason(
+					array(
+						'coupon_used'     => (bool) $codes,
+						'coupon_inactive' => $inactive,
+						'cookie'          => $cookie,
+						'cookie_inactive' => 'ok' === $cookie && ! $this->s->active_affiliate( $cookie_affiliate ),
+						'consent_missing' => 'none' === $cookie && $this->s->tracking()->consent_refused(),
+					)
+				)
+			);
+		} catch ( \Throwable $e ) {
+			Services::log( 'Reason not saved for order ' . $order->get_id() . ': ' . $e->getMessage(), 'error' );
+		}
+	}
+
+	private function save_reason( \WC_Order $order, string $code ): void {
+		if ( $code !== $order->get_meta( Services::REASON_META ) ) {
+			$order->update_meta_data( Services::REASON_META, $code );
+			$order->save_meta_data();
+		}
 	}
 
 	private function is_renewal( \WC_Order $order ): bool {

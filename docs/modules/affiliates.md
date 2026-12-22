@@ -1,7 +1,7 @@
 # Affiliates (`affiliates`)
 
 A built-in affiliate program: link and coupon attribution that survives full-page caching and the Checkout block,
-commissions resolved per order line, a hold period, proportional refund reversal with clawbacks, payouts
+commissions resolved per order line, a hold period, proportional refund reversal (taken back from later payouts when already paid), payouts
 (PayPal mass-pay CSV or store credit) and an affiliate dashboard in My Account. **Off by default**: enable it
 under Paga → Modules. Block checkout support: **full**.
 
@@ -26,7 +26,7 @@ box on every order (classic and HPOS order screens).
     302 responses normally do).
 * **Coupons.** Any WooCommerce coupon can belong to an affiliate (coupon meta `_pagapress_affiliate_id`). Link one
   on the affiliate's edit screen. A new code there is created with the default affiliate discount. You can also
-  turn on "Create a coupon for each approved affiliate". That always makes a new coupon: when the code is taken, the
+  turn on "Make a coupon for each approved affiliate". That always makes a new coupon: when the code is taken, the
   affiliate's number is added (`ANNA-12`).
   * Coupon attribution needs no cookie, so it works across devices and without consent.
   * When an order has both an affiliate coupon and a link cookie, the **coupon wins by default** (setting).
@@ -43,12 +43,35 @@ box on every order (classic and HPOS order screens).
   visit_id, coupon, flags[], source, final, at}`. It is shown in the *Affiliate* box on the order screen, where an
   admin can also assign or reassign an unpaid order.
 
+### Why was nobody credited?
+An order placed without an affiliate keeps one short code (meta `_pagapress_affiliate_reason`), shown in words in
+the order's *Affiliate* box:
+
+| Code | Meaning |
+|---|---|
+| `none` | No affiliate link or affiliate coupon was used. |
+| `coupon` | No link was used, and the order's coupon belongs to no affiliate. |
+| `expired` | The link cookie was older than the lifetime set now. A cookie the browser already dropped cannot be seen. |
+| `consent` | A consent tool answered and the shopper had not accepted, so a link visit could not be remembered. |
+| `inactive` | The affiliate of the link or coupon is not active. |
+| `own` | The affiliate's own purchase, refused by the self-referral setting. |
+
+It is worked out from what the checkout request already carries, on the classic checkout and the Checkout block,
+and can never stop an order. Orders placed earlier show "No affiliate" without a reason.
+
+### Status line and "Test my link"
+The Affiliates and Settings tabs say how many affiliates are active and how many applications wait (a warning after
+7 days), and warn when consent is required but no consent plugin is found. *Test my link* opens the shop through the
+first active affiliate's link in a new tab. Back on the screen, Paga looks for a visit from your computer and says
+whether it was counted. A counted test is a real visit: it shows in that affiliate's figures.
+
 ### Commissions
 Commissions are computed per order line on the **line subtotal after discounts, excluding tax and shipping**.
 Tax and shipping can be included (settings). Fees, such as reward discounts, are never commissionable. Rates
 are a percentage or a flat amount per item; a flat rate never exceeds the line amount.
 
-Resolution order per line. The first match wins:
+Resolution order per line. The first match wins (the *Rules* tab lists it too, and asks only for what the chosen kind
+of rule needs):
 
 1. **Exclusion.** A product, variation or category marked "No commission" is a hard stop: 0 commission, even if
    an affiliate rule exists.
@@ -61,7 +84,7 @@ Resolution order per line. The first match wins:
 7. **Category.** The category's rate fields or a *Category* rule, with the same tie-break as step 3.
 8. **Global.** The default in Settings: 10 %.
 
-Rules can be limited to *all orders*, a *customer's first order* or *subscription renewals*.
+Rules can be limited to *all orders*, *the first order of a customer* or *subscription renewals*.
 
 The matched rule and rate of every line are stored with the commission, in `referral_lines` and
 `rule_snapshot`. Later rule edits never change historical commissions.
@@ -71,9 +94,9 @@ The matched rule and rate of every line are stored with the commission, in `refe
 |---|---|
 | `pending` | Created when the order is placed. The **hold period** starts when the order is paid (default 30 days, overridable per group). |
 | `approved` | Payable. Set by the hourly Action Scheduler job `pagapress_affiliates_approve` (group `pagapress`) once the order is still processing/completed and the hold is over, or set manually. |
-| `flagged` | Fraud check hit, or flagged by an admin. **Never approved automatically**. This is the *Flagged queue* on the Commissions tab. |
+| `flagged` (shown as *To check*) | Fraud check hit, or marked by an admin. **Never approved automatically**. *Show those to check* on the Commissions tab lists them. |
 | `paid` | Included in a payout that was marked paid. Never changed afterwards. |
-| `void` | Fully refunded, cancelled or failed order. If a cancelled or failed order is paid after all, the commission goes back to `pending` (or `flagged`) with a new hold period. |
+| `void` (shown as *Cancelled*) | Fully refunded, cancelled or failed order. If a cancelled or failed order is paid after all, the commission goes back to `pending` (or `flagged`) with a new hold period. |
 | `rejected` | Rejected by an admin. |
 
 ### Refunds
@@ -84,7 +107,7 @@ Each one is idempotent: the adjustments ledger is unique per (refund id, commiss
   commission × refunded amount / line amount is used instead.
 * **Amount-only refund:** every line × refund / order total.
 * **Full refund, or a cancelled / failed / refunded order:** the commission becomes `void`.
-* **Already paid** (or locked in a payout batch): the paid commission is not touched. A negative `clawback`
+* **Already paid** (or on a payout list): the paid commission is not touched. A negative `clawback`
   adjustment is written instead and netted from the next payout. A negative balance carries forward.
 
 ### Fraud protection (all free)
@@ -100,14 +123,17 @@ Each one is idempotent: the adjustments ledger is unique per (refund id, commiss
 * Optional: flag coupon orders without any referral visit.
 
 ### Payouts (Payouts tab)
-1. **Create a batch.** Choose a method and a minimum (default 50). Every affiliate whose net balance is at or
+1. **Make a payout list** (`payout_batches`). Choose how to pay and a minimum (default 50). Every affiliate whose net balance is at or
    above the minimum is included. Net balance = approved unpaid commissions + open clawbacks + manual
    adjustments.
    * Included rows are locked (`payout_id`) inside one DB transaction, so nothing can be paid twice.
-2. **PayPal / manual:** download the CSV. PayPal Payouts / Mass Pay format with no header row: `email, amount,
+2. **PayPal / bank transfer or other:** *Download the file*, a CSV. PayPal Payouts / Mass Pay format with no header row: `email, amount,
    currency, unique id (pagapress-aff-{payout id}), note`. Cells are protected against spreadsheet formulas. Then
-   *Mark paid* (also available after the download).
-   * *Mark failed* on one payout unlocks its commissions for the next batch.
+   *Mark as paid* (also available after the download).
+   * Single payouts, also from different lists, can be ticked and marked paid together.
+   * *Did not go through* on one payout takes it off the list; its commissions can go on the next one.
+   * An open payout shows what the affiliate wrote under *How should we pay you?* and how long ago it was changed
+     (amber for two weeks). Check a recent change before paying: it can mean a stolen login.
 3. **Store credit:** issues one `fixed_cart` coupon per payout and marks it paid immediately.
    * The coupon is single use and restricted to the affiliate's email, with an optional expiry.
    * Its code is deterministic per payout (`AFFCREDIT-{id}-{hash}`), so re-running never creates a second
@@ -131,27 +157,31 @@ Each one is idempotent: the adjustments ledger is unique per (refund id, commiss
   * Shows the referral link and short link with copy buttons, and a link generator for any store URL (optional
     campaign → `utm_campaign`, sub ID → `sub`).
   * Shows coupon codes, clicks, conversions, and earnings: pending, approved (unpaid) and paid.
-  * Shows the commission list and payout history.
-  * Has a payout email form (`POST` to the same endpoint).
-  * Affiliates never see customer PII: commissions show only the date, order amount, commission and status.
+  * Shows each commission with order number, date, order total, amount and state, and after a refund or
+    cancellation what was taken back and why. Bonuses and corrections are listed without the shop's note.
+  * Has a *How should we pay you?* box (500 characters) and a PayPal email box (`POST` to the same endpoint,
+    `payment_details` or `payout_email`). The text is kept in user meta `pagapress_aff_payment` with the date of the
+    last change (the old text is not kept). It is shown only to users who can manage the shop, and is never put in
+    emails, logs or payout files.
+  * Affiliates never see customer names, emails or addresses.
 
 ### Reports
 Reports are built from the daily summary table `pagapress_aff_stats_daily`: clicks, conversions, conversion rate,
 referred revenue, commissions, top affiliates, and a per-day view. Unlike **Paga → Reports**, they count every commission that is not void or rejected, on the day the order was placed, so orders still waiting for payment are included. Live visit tables are never scanned. The daily
 job `pagapress_affiliates_daily` (group `pagapress`) rolls up visits and commissions, then deletes raw visits older than
-the retention period (default 90 days). *Refresh statistics now* runs the job on demand.
+the retention period (default 90 days). *Count again now* runs the job on demand.
 
 ### Privacy
 * **IPs and user agents:** stored only as keyed HMAC hashes (site secret `pagapress_aff_secret`, not autoloaded).
 * **Raw visits:** kept for 90 days by default, then aggregated.
-* **Consent mode** (*Only after consent*):
+* **Consent mode** (*Only after the visitor accepts cookies*):
   * Without consent, the visit is not recorded and no cookie is set. The script keeps the referral in
     `sessionStorage` and sends it when the WP Consent API fires `wp_listen_for_consent_change` with the chosen
     category set to `allow`.
   * Server side, it checks `wp_has_consent( $category )` (WP Consent API), or the `wp_has_consent` filter used by
     consent plugins.
   * Coupon attribution keeps working without consent.
-* **Personal data:** a WordPress personal-data exporter and eraser for affiliates. The eraser anonymises the
+* **Personal data:** a WordPress personal-data exporter and eraser for affiliates, including the payment text. The eraser anonymises the
   profile, unlinks coupons and deletes visits. Commission and payout rows are kept as financial records.
 * **Privacy policy:** suggested privacy policy text is registered.
 
@@ -169,8 +199,8 @@ datetimes are UTC.
 | `referrals` | One commission per order + affiliate. |
 | `referral_lines` | Per-line base, rule, rate, commission and reversed amount. |
 | `adjustments` | Append-only ledger. Unique `(wc_refund_id, referral_id)`. |
-| `payout_batches` | Payout batches. |
-| `payouts` | One payout per affiliate per batch. |
+| `payout_batches` | Payout lists. |
+| `payouts` | One payout per affiliate per list. |
 
 The pure, unit-tested classes are:
 * `CommissionResolver`: resolution and amounts.
@@ -191,12 +221,13 @@ The pure, unit-tested classes are:
 | `pagapress_affiliates_referral_created` | `$referral_id, $order, $affiliate, $calc` | Commission row created. |
 | `pagapress_affiliates_referral_status_changed` | `$referral_id, $from, $to, $actor` | Any commission status change (`system` or `admin`). |
 | `pagapress_affiliates_adjustment_created` | `$adjustment_id, $referral, $type, $amount` | Refund reversal or clawback written. |
-| `pagapress_affiliates_payout_batch_created` | `$batch_id, $method, $result` | Batch created (rows locked). |
+| `pagapress_affiliates_payout_batch_created` | `$batch_id, $method, $result` | A payout list was made (rows locked). |
 | `pagapress_affiliates_payout_paid` | `$payout_id, $payout` | A payout was marked paid. |
 | `pagapress_affiliates_payout_failed` | `$payout_id, $payout` | A payout was marked failed (rows unlocked). |
 | `pagapress_affiliates_affiliate_registered` | `$affiliate_id, $affiliate` | New application. |
 | `pagapress_affiliates_affiliate_status_changed` | `$affiliate_id, $status, $affiliate` | Approved / rejected / suspended. |
 | `pagapress_affiliates_payout_email_updated` | `$affiliate_id, $email` | Affiliate changed their payout email. |
+| `pagapress_affiliates_payment_details_updated` | `$affiliate_id` | Affiliate changed how to pay them (the text is not passed). |
 | `pagapress_affiliates_rules_changed` | — | A rule was added or deleted in the admin. |
 | `pagapress_affiliates_daily_done` | — | Daily rollup and retention finished. |
 | `pagapress_affiliates_erased` | `$affiliate_id` | Personal-data eraser ran. |
@@ -239,6 +270,6 @@ The pure, unit-tested classes are:
 * There are no lifetime (customer-linked) commissions, tiers, MLM or creatives yet.
 * There is no belt-and-braces Store API `extensionData` copy of the visit token. Attribution relies on the cookie
   or the coupon.
-* Refund reversal emails to affiliates are not sent; affiliates see the reduced amount in their dashboard.
+* Refund reversal emails to affiliates are not sent; affiliates see what was taken back in their dashboard.
 * Subscriptions: renewals inherit the parent's affiliate through `wcs_renewal_order_created` when WooCommerce
   Subscriptions is active. This was not tested live because Subscriptions is not installed on the dev stack.
