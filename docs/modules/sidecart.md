@@ -11,14 +11,14 @@ An accessible slide-out cart with quantity controls, coupons, a multi-tier rewar
 **Rewards bar** (Settings → Side cart → Rewards bar): up to 5 tiers on the subtotal (before or after coupon discounts):
 
 - *Free shipping* — all shipping rates cost 0 except local pickup, or only the methods you select.
-- *Percentage* / *Fixed discount* — applied as a PagaPress virtual coupon line "Reward: …" when the Promotions module is enabled (tax-correct, shows in blocks/emails/refunds); falls back to a non-taxable negative cart fee when Promotions is disabled. Discounts do not stack; the best unlocked one applies.
+- *Percentage* / *Fixed discount* — applied as a Paga virtual coupon line "Reward: …" when the Promotions module is enabled (tax-correct, shows in blocks/emails/refunds); falls back to a non-taxable negative cart fee when Promotions is disabled. Discounts do not stack; the best unlocked one applies.
 - *Free gift* — the product (ID) is added automatically at price 0, quantity locked to 1, not removable while the customer qualifies, removed again below the threshold.
 
 The bar shows progress, "Spend X more to unlock Y" and each tier's locked/unlocked state. It can also be shown on the cart and checkout pages.
 
 **Recommendations**: cross-sells of the cart items first, then (your choice) upsells and/or a product list; hidden, out-of-stock and in-cart products are skipped. Simple products get an "Add" button; others link to the product.
 
-**Options**: enable on mobile, auto-open, use on the cart page (on) / checkout page (off), coupon form, bumps, drawer title. Colors come from the PagaPress skin variables (`--pagapress-*`).
+**Options**: enable on mobile, auto-open, use on the cart page (on) / checkout page (off), coupon form, bumps, drawer title. Colors come from the Paga skin variables (`--pagapress-*`).
 
 ### Fast checkout (Settings → Side cart → Fast checkout)
 

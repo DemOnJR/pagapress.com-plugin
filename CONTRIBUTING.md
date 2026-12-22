@@ -1,16 +1,16 @@
-# Contributing to PagaPress
+# Contributing to Paga
 
-Thank you for helping. PagaPress is free and open source, and it gets better with reports and patches from the shops that use it.
+Thank you for helping. Paga is free and open source, and it gets better with reports and patches from the shops that use it.
 
 ## Report a bug
 
 Open an [issue](https://github.com/DemOnJR/pagapress.com-plugin/issues/new/choose) with:
 
 - what you did, what you expected and what happened;
-- the versions of PagaPress, WooCommerce, WordPress and PHP;
+- the versions of Paga, WooCommerce, WordPress and PHP;
 - whether the checkout page uses the classic checkout or the Checkout block;
 - your payment gateway and any caching or optimisation plugin;
-- whether the problem remains with `?pagapress_bypass=1` added to the checkout address (if it does, PagaPress is probably not the cause).
+- whether the problem remains with `?pagapress_bypass=1` added to the checkout address (if it does, Paga is probably not the cause).
 
 Do not post order data, customer details or API keys. For a security problem, follow [SECURITY.md](SECURITY.md) instead.
 

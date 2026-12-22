@@ -17,7 +17,7 @@ Adds to the WooCommerce thank-you page **through hooks only** (`woocommerce_befo
 
 ### Post-purchase offers
 
-Manage them in **PagaPress → Offers → After-purchase offers** (`pagapress-upsells`, CPT `pagapress_upsell`). Fields: offered product (simple product or a fully specified variation), discount (% off / amount off / fixed price), headline, description, priority (highest wins), and conditions — all filled-in conditions must match:
+Manage them in **Paga → Offers → After-purchase offers** (`pagapress-upsells`, CPT `pagapress_upsell`). Fields: offered product (simple product or a fully specified variation), discount (% off / amount off / fixed price), headline, description, priority (highest wins), and conditions — all filled-in conditions must match:
 
 - order contains any of these products
 - order contains a product in any of these categories (child categories count)
@@ -41,14 +41,14 @@ All forms work without JavaScript (plain POST to `wc-ajax=pagapress_upsell_*`, t
 
 - Issued **exactly once per order** (order meta `_pagapress_next_coupon`, plus a short DB lock against concurrent requests) on `woocommerce_order_status_{status}` @5, so the coupon exists before WooCommerce sends the status email in the same request. The email hook also issues it if it is missing.
 - Single use (`usage_limit` and `usage_limit_per_user` = 1), restricted to the billing email. Coupon meta `_pagapress_next_coupon_order` = source order.
-- Never for PagaPress upsell child orders (`_pagapress_upsell_parent`).
+- Never for Paga upsell child orders (`_pagapress_upsell_parent`).
 - If the source order becomes cancelled, refunded or failed **before the coupon is used**, the coupon is moved to the trash (filter `pagapress_upsells_next_coupon_force_delete` deletes it instead) and the order gets a note. A used coupon is kept.
 - Thank-you page: `woocommerce_thankyou` @6, template `upsells/next-coupon.php`, with a "Copy code" button (Clipboard API, then `execCommand`, then a select-the-code fallback) and a `role="status"` region that announces "Copied". Without JS the button stays hidden and the code is selectable.
 - Redemption: when an order that used a next-order coupon becomes paid / processing / completed, the server event `next_coupon_redeemed` is tracked once (`value` = order total, plus `discount` and `source_order`; order meta `_pagapress_next_coupon_redeemed`). Issuing tracks `next_coupon_issued`. Both are server-side only, so they are not added to `pagapress_client_events`.
 
 ### Rule-based thank-you content
 
-**PagaPress → Offers → Thank-you content** tab: a repeater of content blocks. Each block has an internal name, enabled, heading, HTML, position (*before* or *after* the order details), priority, and conditions: order contains product(s), category (child categories count), order total ≥, paid with, shipped with. For "shipped with", a method type such as `flat_rate` matches every zone and `flat_rate:3` matches one instance. **Every** matching block is shown, highest priority first. Merge tags: `{order_number}`, `{first_name}`, `{email}`, `{account_url}`, `{downloads_url}`. Blocks are not shown for failed, cancelled or refunded orders. Stored as JSON in the non-autoloaded option `pagapress_upsells_content_blocks`. Hooks: `woocommerce_thankyou` @7 (before; Woo prints the order details @10) and @25 (after). On the block "Order confirmation" template both positions land in the *Additional information* block, because that is where `woocommerce_thankyou` output goes.
+**Paga → Offers → Thank-you content** tab: a repeater of content blocks. Each block has an internal name, enabled, heading, HTML, position (*before* or *after* the order details), priority, and conditions: order contains product(s), category (child categories count), order total ≥, paid with, shipped with. For "shipped with", a method type such as `flat_rate` matches every zone and `flat_rate:3` matches one instance. **Every** matching block is shown, highest priority first. Merge tags: `{order_number}`, `{first_name}`, `{email}`, `{account_url}`, `{downloads_url}`. Blocks are not shown for failed, cancelled or refunded orders. Stored as JSON in the non-autoloaded option `pagapress_upsells_content_blocks`. Hooks: `woocommerce_thankyou` @7 (before; Woo prints the order details @10) and @25 (after). On the block "Order confirmation" template both positions land in the *Additional information* block, because that is where `woocommerce_thankyou` output goes.
 
 ## For developers
 

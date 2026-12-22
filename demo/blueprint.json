@@ -1,9 +1,9 @@
 {
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
 	"meta": {
-		"title": "PagaPress demo store",
-		"description": "A WooCommerce coffee shop with every PagaPress feature turned on: focus checkout, side cart, order bumps, cart recovery, delivery slots and promotions.",
-		"author": "PagaPress",
+		"title": "Paga demo store",
+		"description": "A WooCommerce coffee shop with every Paga feature turned on: focus checkout, side cart, order bumps, cart recovery, delivery slots and promotions.",
+		"author": "Paga",
 		"categories": [
 			"WooCommerce",
 			"Checkout"

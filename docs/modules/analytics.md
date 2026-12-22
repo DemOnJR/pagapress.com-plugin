@@ -4,7 +4,7 @@ Honest checkout metrics measured from real orders, stored in your own database. 
 
 ## For merchants
 
-**PagaPress → Reports** (`pagapress-reports`; settings on its *Settings* tab; range 7 / 30 / 90 days, compared with the previous period of the same length):
+**Paga → Reports** (`pagapress-reports`; settings on its *Settings* tab; range 7 / 30 / 90 days, compared with the previous period of the same length):
 
 - KPI cards: checkout views, orders, checkout conversion rate, average order value, order bump revenue, upsell revenue, recovered revenue, abandoned carts.
 - Funnel: checkout viewed → shipping step → payment step → order placed (distinct sessions). Step stages only exist in the multi-step layout.
@@ -68,7 +68,7 @@ the last 7, 30 or 90 local days (today included, `?days=`), compared with the pe
 - **Offers → After-purchase offers**: offers shown, accepted, accept rate, paid revenue (cards and per-offer columns), and next-order coupons issued, used, use rate and the totals of orders that used one.
 - **Discounts**: orders with a discount, discount given, average discount and order totals, and the same figures per promotion in the list. These come from the promotions' own usage table, so they work with Reports off too; an order that used two promotions counts once in the cards.
 - **Cart recovery → Overview**: abandoned carts, recovered orders, recovery rate, recovered revenue, revenue per email, discount cost and holdout uplift, all for the carts abandoned in the range (from the recovery tables, so Reports is not needed). Below: each email's sent, clicked and recovered figures (a recovered order counts for the last email clicked), the most abandoned products, and why carts were not emailed (cart rules, holdout, and emails skipped on send).
-- **Overview**: what each tool did in the last 30 days. *Added* rows (bump lines, paid after-purchase orders, recovered orders) add up to "Added by PagaPress"; *Influenced* rows (whole orders with a next-order coupon or an affiliate referral) overlap and are not added; *Cost* is discounts given.
+- **Overview**: what each tool did in the last 30 days. *Added* rows (bump lines, paid after-purchase orders, recovered orders) add up to "Added by Paga"; *Influenced* rows (whole orders with a next-order coupon or an affiliate referral) overlap and are not added; *Cost* is discounts given.
 
 With Reports off there are no dated events: the bump list shows its all-time counters, All offers shows the list without figures, and the offer pages say how to turn Reports on.
 

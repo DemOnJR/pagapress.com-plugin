@@ -13,6 +13,7 @@ final class Install {
 
 	const DB_VERSION_OPTION = 'pagapress_db_version';
 	const DB_VERSION        = '1.1.0';
+	const SCHEDULE_FLAGS    = array( 'pagapress_rc_sched_ok', 'pagapress_aff_sched_ok', 'pagapress_analytics_purge_checked' );
 
 	public static function activate(): void {
 		self::keep_address_on_existing_stores();
@@ -24,6 +25,11 @@ final class Install {
 	public static function deactivate(): void {
 		if ( function_exists( 'as_unschedule_all_actions' ) ) {
 			as_unschedule_all_actions( '', array(), 'pagapress' );
+		}
+		// The modules remember (with the version that checked) that their jobs exist: forget it, so they are created
+		// again right after the plugin is switched back on.
+		foreach ( self::SCHEDULE_FLAGS as $flag ) {
+			delete_transient( $flag );
 		}
 		do_action( 'pagapress_deactivated' );
 	}

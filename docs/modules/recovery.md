@@ -4,7 +4,7 @@ Cart abandonment recovery that lives entirely inside WordPress: capture on class
 email (and optional SMS) sequence, unique coupons, an exact-cart recovery link and honest stats with a holdout
 control group. Block checkout support: **full**.
 
-Admin: **PagaPress → Cart recovery** (tabs *Carts*, *Emails*, *Health*, *Settings*).
+Admin: **Paga → Cart recovery** (tabs *Carts*, *Emails*, *Health*, *Settings*).
 
 ## For store owners
 

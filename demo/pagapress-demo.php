@@ -1,12 +1,12 @@
 <?php
 /**
- * Plugin Name: PagaPress Demo
- * Description: Seeds and tidies the public WordPress Playground demo of PagaPress (demo.pagapress.com). Must-use plugin; not part of the PagaPress release.
+ * Plugin Name: Paga Demo
+ * Description: Seeds and tidies the public WordPress Playground demo of Paga (demo.pagapress.com). Must-use plugin; not part of the Paga release.
  * Version:     1.0.0
- * Author:      PagaPress
+ * Author:      Paga
  * License:     GPL-2.0-or-later
  *
- * Seeding: the Playground blueprint runs `pagapress_demo_seed()` once, after WooCommerce and PagaPress are active.
+ * Seeding: the Playground blueprint runs `pagapress_demo_seed()` once, after WooCommerce and Paga are active.
  * Runtime: a dismissible admin notice, a front-end corner badge, no outgoing HTTP/mail, fewer distracting menus.
  *
  * @package PagaPress\Demo
@@ -22,7 +22,7 @@ define( 'PAGAPRESS_DEMO_SITE', 'https://pagapress.com' );
  * ====================================================================== */
 
 /**
- * Set up the demo shop and turn every PagaPress feature on. Idempotent.
+ * Set up the demo shop and turn every Paga feature on. Idempotent.
  *
  * @return bool True when the seed ran (or had already run).
  */
@@ -34,7 +34,7 @@ function pagapress_demo_seed() {
 		return false;
 	}
 
-	// Act as the site admin: capabilities for WooCommerce/PagaPress code paths, and no kses on our own block markup.
+	// Act as the site admin: capabilities for WooCommerce/Paga code paths, and no kses on our own block markup.
 	$admins = get_users(
 		array(
 			'role'   => 'administrator',
@@ -162,7 +162,7 @@ function pagapress_demo_countries() {
 }
 
 /**
- * WooCommerce pages. Cart and checkout use the classic shortcodes: the PagaPress multi-step layout, field editor and
+ * WooCommerce pages. Cart and checkout use the classic shortcodes: the Paga multi-step layout, field editor and
  * delivery picker are classic-checkout features (the Checkout block only gets the skin, bumps and recovery).
  *
  * @return array{cart:int,checkout:int,shop:int}
@@ -593,7 +593,7 @@ function pagapress_demo_seed_payments() {
 }
 
 /**
- * PagaPress: enable modules, configure them, create bumps, promotions, an upsell offer, delivery slots and sample
+ * Paga: enable modules, configure them, create bumps, promotions, an upsell offer, delivery slots and sample
  * recovery carts, all through the plugin's own storage classes.
  *
  * @param array<string,int> $p Product ids by key.
@@ -641,7 +641,7 @@ function pagapress_demo_seed_pagapress( array $p ) {
 			'shell_pages'       => array( 'checkout', 'thankyou', 'order-pay' ),
 			'secure_text'       => 'Secure checkout',
 			'back_to_cart'      => true,
-			'footer_text'       => 'Aurora Coffee Roasters, Via Tortona 27, Milano. A PagaPress demo store.',
+			'footer_text'       => 'Aurora Coffee Roasters, Via Tortona 27, Milano. A Paga demo store.',
 			'layout'            => 'multi-step',
 			'sticky_summary'    => true,
 			'mobile_summary'    => true,
@@ -1109,8 +1109,8 @@ function pagapress_demo_seed_home( array $pages ) {
 			"\n\n",
 			array(
 				'<!-- wp:heading {"textAlign":"center","level":1} -->' . "\n" . '<h1 class="wp-block-heading has-text-align-center">Freshly roasted in Milan</h1>' . "\n" . '<!-- /wp:heading -->',
-				'<!-- wp:paragraph {"align":"center"} -->' . "\n" . '<p class="has-text-align-center">Aurora Coffee Roasters is a pretend shop that shows what <a href="' . esc_url( PAGAPRESS_DEMO_SITE ) . '">PagaPress</a> adds to WooCommerce. Try it:</p>' . "\n" . '<!-- /wp:paragraph -->',
-				'<!-- wp:list -->' . "\n" . '<ul class="wp-block-list"><!-- wp:list-item -->' . "\n" . '<li><strong>Add a coffee</strong> and the side cart opens, with a rewards bar (free shipping at 40 &euro;, 5% off at 70 &euro;, a free mug at 100 &euro;), recommendations and an order bump.</li>' . "\n" . '<!-- /wp:list-item -->' . "\n\n" . '<!-- wp:list-item -->' . "\n" . '<li><strong>Mix two or more bags</strong> for 10% off (15% from four), and catch the weekly deal on Brazil Cerrado.</li>' . "\n" . '<!-- /wp:list-item -->' . "\n\n" . '<!-- wp:list-item -->' . "\n" . '<li><strong>Check out</strong> in the multi-step focus checkout: pick a delivery slot or a pickup time, tick the filters bump, pay with cash on delivery.</li>' . "\n" . '<!-- /wp:list-item -->' . "\n\n" . '<!-- wp:list-item -->' . "\n" . '<li><strong>On the thank-you page</strong> see the order timeline, a one-click post-purchase offer and a next-order coupon. Then open <em>PagaPress</em> in the dashboard.</li>' . "\n" . '<!-- /wp:list-item --></ul>' . "\n" . '<!-- /wp:list -->',
+				'<!-- wp:paragraph {"align":"center"} -->' . "\n" . '<p class="has-text-align-center">Aurora Coffee Roasters is a pretend shop that shows what <a href="' . esc_url( PAGAPRESS_DEMO_SITE ) . '">Paga</a> adds to WooCommerce. Try it:</p>' . "\n" . '<!-- /wp:paragraph -->',
+				'<!-- wp:list -->' . "\n" . '<ul class="wp-block-list"><!-- wp:list-item -->' . "\n" . '<li><strong>Add a coffee</strong> and the side cart opens, with a rewards bar (free shipping at 40 &euro;, 5% off at 70 &euro;, a free mug at 100 &euro;), recommendations and an order bump.</li>' . "\n" . '<!-- /wp:list-item -->' . "\n\n" . '<!-- wp:list-item -->' . "\n" . '<li><strong>Mix two or more bags</strong> for 10% off (15% from four), and catch the weekly deal on Brazil Cerrado.</li>' . "\n" . '<!-- /wp:list-item -->' . "\n\n" . '<!-- wp:list-item -->' . "\n" . '<li><strong>Check out</strong> in the multi-step focus checkout: pick a delivery slot or a pickup time, tick the filters bump, pay with cash on delivery.</li>' . "\n" . '<!-- /wp:list-item -->' . "\n\n" . '<!-- wp:list-item -->' . "\n" . '<li><strong>On the thank-you page</strong> see the order timeline, a one-click post-purchase offer and a next-order coupon. Then open <em>Paga</em> in the dashboard.</li>' . "\n" . '<!-- /wp:list-item --></ul>' . "\n" . '<!-- /wp:list -->',
 				'<!-- wp:shortcode -->' . "\n" . '[products limit="8" columns="4" orderby="menu_order" order="ASC"]' . "\n" . '<!-- /wp:shortcode -->',
 			)
 		);
@@ -1150,7 +1150,7 @@ function pagapress_demo_badge() {
 	}
 	?>
 	<div class="pagapress-demo-badge" id="pagapress-demo-badge" role="note">
-		<p><strong>PagaPress demo</strong> &mdash; a private WordPress running in your browser. Nothing you do here is saved or seen by anyone else; close the tab to reset.
+		<p><strong>Paga demo</strong> &mdash; a private WordPress running in your browser. Nothing you do here is saved or seen by anyone else; close the tab to reset.
 		<a href="<?php echo esc_url( PAGAPRESS_DEMO_SITE ); ?>" target="_blank" rel="noopener">pagapress.com</a></p>
 		<button type="button" aria-label="Hide this message">&times;</button>
 	</div>
@@ -1186,9 +1186,9 @@ function pagapress_demo_admin_notice() {
 	$nonce = wp_create_nonce( 'pagapress_demo_dismiss' );
 	?>
 	<div class="notice notice-info is-dismissible pagapress-demo-notice">
-		<p><strong>PagaPress demo</strong> &mdash; a private WordPress running in your browser. Nothing you do here is saved or seen by anyone else; close the tab to reset.
-		Everything is set up under <a href="<?php echo esc_url( admin_url( 'admin.php?page=pagapress' ) ); ?>">PagaPress</a>, or <a href="<?php echo esc_url( home_url( '/' ) ); ?>">visit the shop</a>.
-		<a href="<?php echo esc_url( PAGAPRESS_DEMO_SITE ); ?>" target="_blank" rel="noopener">Get PagaPress</a></p>
+		<p><strong>Paga demo</strong> &mdash; a private WordPress running in your browser. Nothing you do here is saved or seen by anyone else; close the tab to reset.
+		Everything is set up under <a href="<?php echo esc_url( admin_url( 'admin.php?page=pagapress' ) ); ?>">Paga</a>, or <a href="<?php echo esc_url( home_url( '/' ) ); ?>">visit the shop</a>.
+		<a href="<?php echo esc_url( PAGAPRESS_DEMO_SITE ); ?>" target="_blank" rel="noopener">Get Paga</a></p>
 	</div>
 	<script>
 		jQuery(document).on('click', '.pagapress-demo-notice .notice-dismiss', function () {
@@ -1281,7 +1281,7 @@ function pagapress_demo_no() {
 }
 
 /**
- * Never send mail: cart recovery, order and account emails are recorded by WooCommerce/PagaPress as sent,
+ * Never send mail: cart recovery, order and account emails are recorded by WooCommerce/Paga as sent,
  * but nothing leaves the browser.
  *
  * @param null|bool $short_circuit Short-circuit value.
@@ -1309,6 +1309,6 @@ function pagapress_demo_block_http( $pre, $args, $url ) {
 	if ( ! $host || $host === $own || in_array( $host, array( 'localhost', '127.0.0.1' ), true ) ) {
 		return $pre;
 	}
-	return new WP_Error( 'pagapress_demo_offline', 'Outgoing network requests are disabled in the PagaPress demo.' );
+	return new WP_Error( 'pagapress_demo_offline', 'Outgoing network requests are disabled in the Paga demo.' );
 }
 add_filter( 'pre_http_request', 'pagapress_demo_block_http', 10, 3 );

@@ -1,4 +1,4 @@
-# PagaPress public demo (demo.pagapress.com)
+# Paga public demo (demo.pagapress.com)
 
 A WordPress Playground demo: the page at demo.pagapress.com frames playground.wordpress.net, which runs a private,
 throwaway WordPress in each visitor's browser from `blueprint.json`. Nothing reaches our servers but requests for

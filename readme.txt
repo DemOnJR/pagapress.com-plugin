@@ -119,6 +119,7 @@ Off by default. If you switch on "Push GA4 ecommerce events" in **Analytics**, P
 
 = 1.4.1 =
 * The fixes of version 1.3.1, for the renamed plugin.
+* Moving from the PagaPress copy to Paga, or switching the plugin off and on again, restarts the cart recovery and commission jobs at once instead of up to an hour later.
 
 = 1.4.0 =
 * Renamed to Paga for the WordPress.org plugin directory (slug and text domain `paga`). Settings, orders and data carry over unchanged. The website stays at pagapress.com.

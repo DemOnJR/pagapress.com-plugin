@@ -412,10 +412,10 @@ final class Module extends AbstractModule {
 	/* ------------------------------------------------------------------ retention */
 
 	public function schedule_purge(): void {
-		if ( ! function_exists( 'as_has_scheduled_action' ) || get_transient( 'pagapress_analytics_purge_checked' ) ) {
+		if ( ! function_exists( 'as_has_scheduled_action' ) || PAGAPRESS_VERSION === get_transient( 'pagapress_analytics_purge_checked' ) ) {
 			return;
 		}
-		set_transient( 'pagapress_analytics_purge_checked', 1, DAY_IN_SECONDS );
+		set_transient( 'pagapress_analytics_purge_checked', PAGAPRESS_VERSION, DAY_IN_SECONDS );
 		if ( ! as_has_scheduled_action( self::PURGE_HOOK, array(), self::GROUP ) ) {
 			as_schedule_recurring_action( time() + HOUR_IN_SECONDS, DAY_IN_SECONDS, self::PURGE_HOOK, array(), self::GROUP );
 		}

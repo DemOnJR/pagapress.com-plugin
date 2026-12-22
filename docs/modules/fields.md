@@ -6,7 +6,7 @@ Checkout block support: **none** for editing (classic `[woocommerce_checkout]` o
 
 ## For store owners
 
-**PagaPress → Fields & address → Field editor** (`admin.php?page=pagapress-fields`).
+**Paga → Fields & address → Field editor** (`admin.php?page=pagapress-fields`).
 
 * Tabs: Billing, Shipping, Additional / order.
 * Reorder with the drag handle (mouse) or the ↑ / ↓ buttons (keyboard; the new position is announced to screen readers).
@@ -30,7 +30,7 @@ Show a field only when **all** / **any** of its rules match:
 
 Fields are toggled instantly in the browser; on submit the server re-evaluates the rules: a field hidden by its conditions is **never required**, and its value is discarded.
 
-### Settings (PagaPress → Fields & address → Settings)
+### Settings (Paga → Fields & address → Settings)
 Show values on the admin order screen / in order emails / on the thank-you page; apply billing/shipping changes to My Account address forms; register custom fields on the Checkout block.
 
 ### Checkout block
@@ -98,7 +98,7 @@ From WooCommerce 9.9, a custom field's display rules also run on the Checkout bl
 | Country in / not in | Same as classic (billing or shipping country). |
 | Cart contains product | Same as classic. |
 | Subtotal at least / below | Compares the **order total** (after discounts, with shipping and tax): it is the only amount WooCommerce exposes to the rules. |
-| Field equals / not equals / empty / not empty | Works for WooCommerce's address fields, the payment method, the order note and other PagaPress custom fields. "Equals" matches the value as typed, lower case, upper case or capitalised. |
+| Field equals / not equals / empty / not empty | Works for WooCommerce's address fields, the payment method, the order note and other Paga custom fields. "Equals" matches the value as typed, lower case, upper case or capitalised. |
 | Cart contains category | Not possible (WooCommerce exposes product ids, not categories). The field stays visible and optional on the block, and the editor names it. |
 
 Also carried to the block: the order of fields (by position in the editor), a dropdown's placeholder and a field's default value. Still classic-only by WooCommerce's design: field width, radio buttons (shown as a dropdown), text areas (shown as a one-line field) and edits to WooCommerce's own fields.

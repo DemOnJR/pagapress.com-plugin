@@ -1,4 +1,4 @@
-# PagaPress — Spec & Architecture
+# Paga — Spec & Architecture
 
 All-in-one WooCommerce checkout suite built to fix what users complain about in CheckoutWC and the
 cart-abandonment plugins (from research notes kept outside this repository).
@@ -37,8 +37,8 @@ includes/
   Admin/Admin.php           menu, page dispatch, settings save handler, old-URL redirects
   Admin/Hub.php             admin map: menu groups, pages, each page's tabs (module screens + settings)
   Admin/Shell.php           shared page layout: header, tab bar, settings forms, cards, empty states
-  Admin/Overview.php        PagaPress → Overview (figures, alerts, setup checklist, tool cards)
-  Admin/ModulesPage.php     PagaPress → Modules (switch tools on/off)
+  Admin/Overview.php        Paga → Overview (figures, alerts, setup checklist, tool cards)
+  Admin/ModulesPage.php     Paga → Modules (switch tools on/off)
 assets/css|js/<module>/...  per-module assets (vanilla JS, ES2018, no bundler)
 templates/                  overridable templates
 tests/                      pure-PHP unit tests: `php tests/run.php` (no WP needed; tests/bootstrap.php stubs)

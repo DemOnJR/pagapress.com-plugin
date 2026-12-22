@@ -4,7 +4,7 @@ Stops card testing: bots that try stolen card numbers on your checkout, usually 
 
 ## For store owners
 
-**PagaPress → Checkout protection** shows what was refused in the last 7, 30 or 90 days, the rules that are on, and the latest 50 events. Visitor addresses are shortened (`203.0.113.x`), so the log does not identify a person.
+**Paga → Checkout protection** shows what was refused in the last 7, 30 or 90 days, the rules that are on, and the latest 50 events. Visitor addresses are shortened (`203.0.113.x`), so the log does not identify a person.
 
 | Protection | Default | What it does |
 |---|---|---|
