@@ -76,6 +76,7 @@ final class Module extends AbstractModule {
 	}
 
 	public function boot(): void {
+		CacheProbe::boot();
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_banner' ) );
 		add_action( 'wp_footer', array( $this, 'render_banner' ), 50 );
 		add_action( 'template_redirect', array( $this, 'maybe_capture_hooks' ), 1 );
@@ -83,7 +84,6 @@ final class Module extends AbstractModule {
 
 	public function admin_boot(): void {
 		add_action( 'pagapress_admin_enqueue', array( $this, 'admin_enqueue' ) );
-		add_action( 'admin_notices', array( $this, 'safe_mode_notice' ) );
 		add_filter( 'pagapress_overview_alerts', array( $this, 'overview_alerts' ) );
 	}
 
@@ -165,13 +165,10 @@ final class Module extends AbstractModule {
 		);
 	}
 
-	/** Safe mode and known conflicts, for the Overview. */
+	/** Known conflicts, for the Overview. */
 	public function overview_alerts( $alerts ): array {
 		$alerts = (array) $alerts;
 		$url    = admin_url( 'admin.php?page=pagapress-diagnostics' );
-		if ( $this->opt( 'safe_mode' ) ) {
-			$alerts[] = array( 'error', __( 'Safe mode is on: every Paga feature is off for shoppers, who get the stock WooCommerce checkout.', 'paga' ), \PagaPress\Admin\Admin::settings_url( 'diagnostics' ) );
-		}
 		foreach ( AdminPage::detected_conflicts() as $rule ) {
 			if ( 'warning' === ( $rule['severity'] ?? '' ) ) {
 				/* translators: %s: conflict title */
@@ -179,16 +176,5 @@ final class Module extends AbstractModule {
 			}
 		}
 		return $alerts;
-	}
-
-	public function safe_mode_notice(): void {
-		if ( ! $this->opt( 'safe_mode' ) || ! current_user_can( 'manage_woocommerce' ) ) {
-			return;
-		}
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( ! $screen || false === strpos( (string) $screen->id, 'pagapress' ) ) {
-			return;
-		}
-		echo '<div class="notice notice-warning"><p>' . esc_html__( 'Paga safe mode is on: all Paga front-end features are disabled.', 'paga' ) . ' <a href="' . esc_url( \PagaPress\Admin\Admin::settings_url( 'diagnostics' ) ) . '">' . esc_html__( 'Change', 'paga' ) . '</a></p></div>';
 	}
 }

@@ -46,7 +46,10 @@
 		return el && el.value ? String(el.value).toUpperCase() : '';
 	}
 
-	function fill(section, block, fields) {
+	/**
+	 * @param {boolean} clearUnit Empty the apartment field when the new address has none.
+	 */
+	function fill(section, block, fields, clearUnit) {
 		var done = [];
 		function set(name, value) {
 			if (value === undefined || value === null || value === '') { return; }
@@ -72,6 +75,8 @@
 			}
 		} else if (unit) {
 			set('address_2', unit);
+		} else if (clearUnit && a2 && a2.value) {
+			setNative(a2, '');
 		}
 
 		if (!block && window.jQuery) {
@@ -81,6 +86,29 @@
 			document.dispatchEvent(new CustomEvent('pagapress:address_filled', { detail: { section: section, fields: fields, block: block } }));
 		} catch (e) { /* noop */ }
 		return done;
+	}
+
+	/* ------------------------------------------------------------------
+	 * Which address the apartment field belongs to
+	 * ---------------------------------------------------------------- */
+
+	function norm(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+
+	/**
+	 * Does the apartment in the form belong to another address than the one just chosen?
+	 * An apartment typed before the street, or while typing this street, is kept.
+	 *
+	 * @param {Object} owner  Street and postcode in the form when the apartment was entered.
+	 * @param {Object} fields Chosen address.
+	 * @param {string} query  What the customer typed to find it.
+	 */
+	function unitIsStale(owner, fields, query) {
+		var street = norm(owner.street);
+		if (!street) { return false; }
+		var pc = norm(owner.postcode).replace(/ /g, '');
+		var next = norm(fields.postcode).replace(/ /g, '');
+		if (pc && next && pc !== next) { return true; }
+		return norm(fields.address_1) !== street && norm(query).indexOf(street) !== 0;
 	}
 
 	/* ------------------------------------------------------------------
@@ -167,9 +195,20 @@
 		this.active = -1;
 		this.seq = 0;
 		this.id = 'pagapress-addr-' + uid;
+		this.unit = { value: '', street: '', postcode: '' };
 		this.build();
 		this.bind();
+		this.trackUnit();
 	}
+
+	/** Remember the address in the form whenever the apartment has changed. */
+	Combobox.prototype.trackUnit = function () {
+		var a2 = field(this.section, 'address_2', this.block);
+		var value = a2 ? a2.value : '';
+		if (value === this.unit.value) { return; }
+		var pc = field(this.section, 'postcode', this.block);
+		this.unit = { value: value, street: this.input.value, postcode: pc ? pc.value : '' };
+	};
 
 	Combobox.prototype.build = function () {
 		var input = this.input;
@@ -205,6 +244,13 @@
 			if (self.filling || e.isTrusted === false) { return; }
 			run();
 		});
+		// Delegated: the Checkout block adds and removes the apartment field.
+		this.onUnit = function (e) {
+			if (!self.filling && e.target === field(self.section, 'address_2', self.block)) { self.trackUnit(); }
+		};
+		document.addEventListener('input', this.onUnit);
+		document.addEventListener('change', this.onUnit);
+		input.addEventListener('focus', function () { self.trackUnit(); });
 		input.addEventListener('keydown', function (e) { self.onKey(e); });
 		input.addEventListener('blur', function () { window.setTimeout(function () { self.close(); }, 150); });
 		this.list.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep focus in the input
@@ -352,8 +398,11 @@
 		provider.resolve(item, q, country).then(function (fields) {
 			if (!fields) { return; }
 			self.filling = true;
-			fill(self.section, self.block, fields);
+			fill(self.section, self.block, fields, unitIsStale(self.unit, fields, q));
 			self.filling = false;
+			// The apartment now in the form, if any, belongs to this address.
+			self.unit.value = null;
+			self.trackUnit();
 			self.input.focus();
 			K.announce(fmt(i18n.filled, [fields.address_1, fields.postcode, fields.city].filter(Boolean).join(', ')));
 		}).catch(function (err) {
@@ -364,6 +413,8 @@
 
 	Combobox.prototype.destroy = function () {
 		this.close();
+		document.removeEventListener('input', this.onUnit);
+		document.removeEventListener('change', this.onUnit);
 		if (this.popup.parentNode) { this.popup.parentNode.removeChild(this.popup); }
 	};
 

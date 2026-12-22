@@ -21,6 +21,7 @@ Behaviour:
 * Suggestions are limited to the country selected in the form, and only allowed selling/shipping countries are searched.
 * Choosing a suggestion fills street + number, apartment/unit (address line 2), postcode, city and state. The country is never changed.
 * House numbers and flats are kept: if the provider only knows the street, the number and "Flat 3"/"Apt 4B"/"#12" the customer typed are kept.
+* An apartment that belongs to another address (for example the saved one) is cleared when the chosen address has none. One typed before or while entering this street is kept.
 * Street order per country: house number first in US, GB, AU, CA, FR, IE, NZ…; street first in DE, NL, AT, CH, PL, IT, ES, BE, SE, NO, DK, FI… ("Calle Mayor, 5" style for ES/IT/PT/LatAm).
 * States are mapped to WooCommerce codes (US/CA/AU and every country WooCommerce has a state list for, e.g. IT/ES provinces).
 * "© OpenStreetMap contributors" is shown under Photon suggestions (required by the ODbL); "powered by Google" for Google.

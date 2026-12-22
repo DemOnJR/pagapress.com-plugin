@@ -132,6 +132,20 @@ class DiagnosticsTest extends PagaPress_TestCase {
 		$this->assertContains( 'age', ConflictDetector::cache_hit_header( array( 'Age' => '120' ) ) );
 	}
 
+	public function test_cache_verdict() {
+		$v = static function ( $code, $headers, $body ) {
+			return ConflictDetector::cache_verdict( $code, $headers, $body, 'pagaAAA', 'pagaBBB' );
+		};
+		$this->assertSame( array( 'fresh', '' ), $v( 200, array(), '<meta content="pagaBBB">' ) );
+		$this->assertSame( array( 'cached', '' ), $v( 200, array(), '<meta content="pagaAAA">' ), 'a cache without headers' );
+		$this->assertSame( 'cached', $v( 200, array( 'X-Cache' => 'HIT' ), '<meta content="pagaBBB">' )[0] );
+		$this->assertSame( 'cached', $v( 302, array( 'X-Cache' => 'HIT', 'Location' => '/cart/' ), '' )[0] );
+		$this->assertSame( array( 'redirect', '/cart/' ), $v( 302, array( 'Location' => '/cart/' ), '' ) );
+		$this->assertSame( array( 'error', 'HTTP 403' ), $v( 403, array(), 'pagaBBB' ) );
+		$this->assertSame( array( 'cached', '' ), $v( 200, array(), '<meta name="paga-cache-test" content="pagaCCC">' ), 'left by an earlier test' );
+		$this->assertSame( array( 'unknown', '' ), $v( 200, array(), 'an older copy' ) );
+	}
+
 	public function test_report_formatter_and_tail() {
 		$text = ReportFormatter::to_text(
 			array(
