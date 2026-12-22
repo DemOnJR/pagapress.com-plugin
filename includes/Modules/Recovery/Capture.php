@@ -143,13 +143,21 @@ final class Capture {
 			'last_name'  => isset( $_POST['last_name'] ) ? sanitize_text_field( wp_unslash( $_POST['last_name'] ) ) : '',
 		);
 		$consent     = ! empty( $_POST['consent'] ) && '0' !== $_POST['consent'];
-		$sms_consent = ! empty( $_POST['sms_consent'] ) && '0' !== $_POST['sms_consent'];
+		$sms_consent = self::sms_choice( isset( $_POST['sms_consent'] ) ? sanitize_text_field( wp_unslash( $_POST['sms_consent'] ) ) : null );
 		$honeypot    = isset( $_POST['hp'] ) ? sanitize_text_field( wp_unslash( $_POST['hp'] ) ) : '';
 		$elapsed     = isset( $_POST['t'] ) ? max( 0, (float) $_POST['t'] ) / 1000 : 0.0;
 		// phpcs:enable
 
 		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
 			wp_send_json_success( array( 'stored' => false ) );
+		}
+
+		if ( false === $sms_consent ) {
+			$this->withdraw_sms_consent(); // Before any check below: a withdrawal always counts.
+		}
+		$mode = (string) $this->s->opt( 'consent_mode', 'notice' );
+		if ( 'checkbox' === $mode && ! $consent ) {
+			$this->withdraw_consent();
 		}
 
 		$verdict = $this->s->shield()->check(
@@ -175,14 +183,16 @@ final class Capture {
 					)
 				);
 			}
-			// Bots learn nothing: same response shape as success.
+			// Bots learn nothing: same response shape as success. Over the rate limit only this save is dropped: shoppers
+			// behind one office or mobile address share it, so their carts must not be blocked for good.
+			if ( BotShield::REASON_RATE_LIMITED === $reason ) {
+				wp_send_json_success( array( 'stored' => false ) );
+			}
 			$this->block_current( $reason, $raw_email );
 			wp_send_json_success( array( 'stored' => false ) );
 		}
 
-		$mode = (string) $this->s->opt( 'consent_mode', 'notice' );
 		if ( 'checkbox' === $mode && ! $consent ) {
-			$this->withdraw_consent();
 			wp_send_json_success( array( 'stored' => false, 'suggestion' => $suggestion ) );
 		}
 		if ( WC()->session ) {
@@ -256,7 +266,11 @@ final class Capture {
 			return null;
 		}
 
-		$contact = array_merge( $this->known_contact(), array_filter( $contact, static function ( $v ) { return '' !== $v && null !== $v; } ) );
+		$known = $this->known_contact();
+		if ( $row && ! empty( $row['sms_consent_gmt'] ) && '' !== $row['phone'] ) {
+			unset( $known['phone'] ); // The shopper agreed to texts on the number they typed: keep it over the account's number.
+		}
+		$contact = array_merge( $known, array_filter( $contact, static function ( $v ) { return '' !== $v && null !== $v; } ) );
 		$email   = (string) ( $contact['email'] ?? ( $row['email'] ?? '' ) );
 		$phone   = $this->s->opt( 'capture_phone', true ) ? (string) ( $contact['phone'] ?? ( $row['phone'] ?? '' ) ) : '';
 		$mode    = (string) $this->s->opt( 'consent_mode', 'notice' );
@@ -269,15 +283,16 @@ final class Capture {
 			return null;
 		}
 
+		$sms       = self::sms_change( $contact['sms_consent'] ?? null, $phone, (string) ( $row['phone'] ?? '' ), ! empty( $row['sms_consent_gmt'] ) );
 		$hash      = $this->cart_signature( $cart );
-		$signature = md5( $hash . '|' . $email . '|' . $phone . '|' . ( $contact['first_name'] ?? '' ) . '|' . ( $contact['sms_consent'] ?? '' ) );
+		$signature = md5( $hash . '|' . $email . '|' . $phone . '|' . ( $contact['first_name'] ?? '' ) . '|' . $sms );
 		if ( $signature === $this->last_signature ) {
 			return $row;
 		}
 		$this->last_signature = $signature;
 
 		$changed_cart    = ! $row || $row['cart_hash'] !== $hash;
-		$changed_contact = $row && ( $email !== $row['email'] || $phone !== $row['phone'] || ( ! empty( $contact['first_name'] ) && $contact['first_name'] !== $row['first_name'] ) || ( ! empty( $contact['sms_consent'] ) && empty( $row['sms_consent_gmt'] ) ) );
+		$changed_contact = $row && ( $email !== $row['email'] || $phone !== $row['phone'] || ( ! empty( $contact['first_name'] ) && $contact['first_name'] !== $row['first_name'] ) || '' !== $sms );
 
 		$needs_consent = ( ! $row || empty( $row['consent_gmt'] ) ) && ( $has_contact || ! empty( $contact['consent'] ) );
 		if ( $row && ! $changed_cart && ! $changed_contact && ! $needs_consent ) {
@@ -312,8 +327,8 @@ final class Capture {
 			$data['consent_gmt']    = Services::gmt();
 			$data['consent_hash']   = substr( md5( $text ), 0, 12 );
 		}
-		if ( ! empty( $contact['sms_consent'] ) && '' !== $phone ) {
-			$data['sms_consent_gmt'] = Services::gmt();
+		if ( '' !== $sms ) {
+			$data['sms_consent_gmt'] = 'give' === $sms ? Services::gmt() : null;
 		}
 		$utm = WC()->session->get( self::SESSION_UTM );
 		if ( $utm && ( ! $row || empty( $row['utm'] ) ) ) {
@@ -399,8 +414,40 @@ final class Capture {
 		return $stored;
 	}
 
+	/** What the SMS checkbox says: true, false, or null when the page has no such checkbox (nothing changes). Pure. */
+	public static function sms_choice( ?string $posted ): ?bool {
+		return null === $posted || '' === $posted ? null : '0' !== $posted;
+	}
+
+	/**
+	 * What happens to the stored SMS consent. It belongs to one number: a new number needs the box ticked again
+	 * (a box that is still ticked next to the new number counts). Pure.
+	 *
+	 * @param bool|null $choice    See sms_choice().
+	 * @param string    $phone     Number now.
+	 * @param string    $old_phone Stored number.
+	 * @param bool      $has       Consent is stored.
+	 * @return string 'give', 'withdraw' or '' (no change).
+	 */
+	public static function sms_change( ?bool $choice, string $phone, string $old_phone, bool $has ): string {
+		if ( $choice && '' !== $phone ) {
+			return $has && $phone === $old_phone ? '' : 'give';
+		}
+		return $has && ( false === $choice || $phone !== $old_phone ) ? 'withdraw' : '';
+	}
+
 	/** Row for the current session (session pointer first; follows a restored cart into a new browser). */
 	public function current_row( string $session_key ): ?array {
+		$row = $this->find_current_row( $session_key );
+		if ( $row && Status::BLOCKED === $row['status'] && BotShield::REASON_RATE_LIMITED === ( $row['meta']['blocked_reason'] ?? '' ) ) {
+			// Blocked by the rate limit of version 1.3.0 or older: let the shopper start over with a new row.
+			WC()->session->set( self::SESSION_CART, null );
+			return null;
+		}
+		return $row;
+	}
+
+	private function find_current_row( string $session_key ): ?array {
 		$repo = $this->s->repo();
 		$id   = (int) WC()->session->get( self::SESSION_CART );
 		if ( $id ) {
@@ -588,14 +635,26 @@ final class Capture {
 		}
 	}
 
+	/** SMS box unticked: no more texts for this cart, whatever its status. */
+	private function withdraw_sms_consent(): void {
+		$row = WC()->session ? $this->current_row( Context::session_key() ) : null;
+		if ( $row && ! empty( $row['sms_consent_gmt'] ) ) {
+			$this->s->repo()->update( (int) $row['id'], array( 'sms_consent_gmt' => null ) );
+		}
+	}
+
 	/** Checkbox unticked: forget consent and stop tracking this cart. */
 	private function withdraw_consent(): void {
 		if ( ! WC()->session ) {
 			return;
 		}
+		$given = (bool) WC()->session->get( self::SESSION_CONSENT );
 		WC()->session->set( self::SESSION_CONSENT, 0 );
 		$row = $this->current_row( Context::session_key() );
-		if ( $row && in_array( $row['status'], array( Status::ACTIVE, Status::ANONYMOUS ), true ) ) {
+		// A cart that already gets reminders is only dropped when the box was ticked in this browser before: on a cart
+		// opened from a recovery link in another browser the box starts empty, which is not a withdrawal.
+		$statuses = $given ? array( Status::ACTIVE, Status::ANONYMOUS, Status::ABANDONED, Status::LOST ) : array( Status::ACTIVE, Status::ANONYMOUS );
+		if ( $row && in_array( $row['status'], $statuses, true ) ) {
 			$this->s->repo()->delete( (int) $row['id'] );
 			WC()->session->set( self::SESSION_CART, null );
 		}
@@ -607,10 +666,23 @@ final class Capture {
 		if ( '' === $hash ) {
 			return 0;
 		}
-		$key   = 'pagapress_rc_rl_' . substr( $hash, 0, 24 );
-		$count = (int) get_transient( $key ) + 1;
-		set_transient( $key, $count, 10 * MINUTE_IN_SECONDS );
-		return $count;
+		$key    = 'pagapress_rc_rw_' . substr( $hash, 0, 24 );
+		$window = self::rate_window( get_transient( $key ), Services::now() );
+		set_transient( $key, $window, max( 1, $window[1] - Services::now() ) );
+		return $window[0];
+	}
+
+	/**
+	 * Count a request in a fixed 10-minute window. Saving again does not extend the window. Pure.
+	 *
+	 * @param mixed $stored array{0:int,1:int} count, end of the window.
+	 * @return array{0:int,1:int}
+	 */
+	public static function rate_window( $stored, int $now ): array {
+		if ( ! is_array( $stored ) || (int) ( $stored[1] ?? 0 ) <= $now ) {
+			return array( 1, $now + 600 );
+		}
+		return array( (int) $stored[0] + 1, (int) $stored[1] );
 	}
 
 	private function country(): string {
@@ -679,6 +751,7 @@ final class Capture {
 			'sms'        => array(
 				'enabled' => (bool) $this->s->opt( 'sms_enabled', false ) && null !== $this->s->sms_provider(),
 				'text'    => (string) $this->s->opt( 'sms_consent_text' ),
+				'given'   => $row && ! empty( $row['sms_consent_gmt'] ),
 			),
 			'popup'      => array(
 				'trigger'   => (string) $this->s->opt( 'popup_trigger', 'exit' ),

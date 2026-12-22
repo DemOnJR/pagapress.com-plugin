@@ -9,6 +9,8 @@
  *      ├──(full refund, cancel, fail)──> void      (approved/flagged too; paid commissions get a clawback instead)
  *      └──(admin)──> rejected
  *
+ *   void ──(the failed / cancelled order is paid after all)──> pending or flagged, see Ledger::revive()
+ *
  * @package PagaPress
  */
 

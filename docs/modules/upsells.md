@@ -12,7 +12,7 @@ Adds to the WooCommerce thank-you page **through hooks only** (`woocommerce_befo
 | "What happens next" | `woocommerce_thankyou` @5 | Free HTML. |
 | Customer note echo | `woocommerce_thankyou` @5 | Shows the note the customer typed at checkout. |
 | Buy again | `woocommerce_thankyou` @30 | Re-adds the order's items (with variations, through Woo's `woocommerce_order_again_cart_item_data` filter) to the cart and opens the cart. |
-| Guest account prompt | `woocommerce_thankyou` @30 | Only for guest orders when guest checkout is allowed, no account exists for the email, and it is the same browser session that placed the order. Uses `wc_create_new_customer()`, links past guest orders (`wc_update_new_customer_past_orders()`), copies addresses and logs the customer in. Respects "generate password" and "generate username" settings. |
+| Guest account prompt | `woocommerce_thankyou` @30 | Only for guest orders when guest checkout is allowed, no account exists for the email, and it is the same browser session that placed the order. Uses `wc_create_new_customer()`, links this order, copies addresses and logs the customer in. Earlier guest orders with the same email are linked (`wc_update_new_customer_past_orders()`) only after the customer sets a password through an emailed link, because the email typed at checkout is not verified. Respects "generate password" and "generate username" settings. |
 | Post-purchase offer | `woocommerce_before_thankyou` @20 | See below. |
 
 ### Post-purchase offers

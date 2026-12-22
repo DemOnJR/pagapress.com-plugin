@@ -436,7 +436,7 @@ final class AdminPage {
 			if ( 'store_credit' !== $b['method'] ) {
 				echo '<a class="button button-small" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=pagapress_aff&do=batch_csv&id=' . (int) $b['id'] ), self::NONCE ) ) . '">' . esc_html__( 'Download CSV', 'paga' ) . '</a> ';
 			}
-			if ( in_array( $b['status'], array( 'draft', 'partial' ), true ) ) {
+			if ( PayoutMath::can_mark_paid( (string) $b['status'] ) ) {
 				echo $this->button( 'batch_paid', array( 'id' => $b['id'] ), __( 'Mark paid', 'paga' ), 'button button-small button-primary', __( 'Mark every payout in this batch as paid?', 'paga' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 			echo '</td></tr>';

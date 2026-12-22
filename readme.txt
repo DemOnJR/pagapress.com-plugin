@@ -5,7 +5,7 @@ Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -117,9 +117,23 @@ Off by default. If you switch on "Push GA4 ecommerce events" in **Analytics**, P
 
 == Changelog ==
 
+= 1.4.1 =
+* The fixes of version 1.3.1, for the renamed plugin.
+
 = 1.4.0 =
 * Renamed to Paga for the WordPress.org plugin directory (slug and text domain `paga`). Settings, orders and data carry over unchanged. The website stays at pagapress.com.
 * Security and coding-standards fixes from a WordPress.org guideline review.
+
+= 1.3.1 =
+* Security: creating an account on the thank-you page links only that order. Earlier guest orders with the same email are linked after the customer sets a password through the emailed link, so nobody can see the orders of an address they do not own.
+* Security: the automatic coupon of a new affiliate is always a new coupon. Before, an applicant whose name matched an existing coupon code got that coupon. If you use automatic coupons, check the coupons linked to your affiliates.
+* Security: checkout protection now also covers the pay-for-order page, "Add payment method", grouped requests and checkout addresses written in capital letters. Repeated declines on the same order each count.
+* Fixed: an affiliate payout batch can be marked paid after its CSV was downloaded.
+* Fixed: an affiliate keeps the commission when a failed or cancelled order is paid after all, and "back to pending" restores the amount.
+* Fixed: unticking the SMS box withdraws the consent, and consent no longer carries over to a new phone number.
+* Fixed: unticking the cart reminder box also stops reminders that had already started.
+* Fixed: many saves from one address no longer block a shopper's cart from recovery for good.
+* Changed: new shops no longer show a "Free returns" badge. If you never saved the Checkout design settings and want it, tick it under Trust badges.
 
 = 1.3.0 =
 * New: Delivery & pickup calendar. A month view shows the deliveries and pickups booked on each day, with closed days and holidays marked.

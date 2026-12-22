@@ -298,6 +298,27 @@ final class Services {
 		return (int) $coupon->save();
 	}
 
+	/**
+	 * Create the automatic coupon of a newly approved affiliate. Always a new coupon: the code comes from a name the
+	 * applicant chose, so an existing shop coupon with that code must never become theirs.
+	 *
+	 * @return int Coupon id (0 on failure).
+	 */
+	public function create_auto_coupon( int $affiliate_id, string $slug ): int {
+		foreach ( self::auto_coupon_codes( $slug, $affiliate_id ) as $code ) {
+			if ( ! wc_get_coupon_id_by_code( wc_format_coupon_code( $code ) ) ) {
+				return $this->link_coupon( $affiliate_id, $code, true );
+			}
+		}
+		return 0;
+	}
+
+	/** Codes to try for an automatic coupon, best first. Pure. */
+	public static function auto_coupon_codes( string $slug, int $affiliate_id ): array {
+		$base = strtoupper( $slug );
+		return array( $base, $base . '-' . $affiliate_id, $base . '-AFF' . $affiliate_id );
+	}
+
 	public function unlink_coupon( int $coupon_id ): void {
 		$coupon = new \WC_Coupon( $coupon_id );
 		if ( $coupon->get_id() ) {
