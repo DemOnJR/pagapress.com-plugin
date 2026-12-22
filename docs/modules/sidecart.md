@@ -11,7 +11,7 @@ An accessible slide-out cart with quantity controls, coupons, a multi-tier rewar
 **Rewards bar** (Settings → Side cart → Rewards bar): up to 5 tiers on the subtotal (before or after coupon discounts):
 
 - *Free shipping* — all shipping rates cost 0 except local pickup, or only the methods you select.
-- *Percentage* / *Fixed discount* — applied as a Paga virtual coupon line "Reward: …" when the Promotions module is enabled (tax-correct, shows in blocks/emails/refunds); falls back to a non-taxable negative cart fee when Promotions is disabled. Discounts do not stack; the best unlocked one applies.
+- *Percentage* / *Fixed discount* — applied as a Paga virtual coupon line "Reward: …" when the Promotions module is enabled (tax-correct, shows in blocks/emails/refunds); falls back to a negative cart fee when Promotions is disabled (WooCommerce lowers the tax with it). A percentage is of the price customers see, whichever way prices are entered. Discounts do not stack; the best unlocked one applies.
 - *Free gift* — the product (ID) is added automatically at price 0, quantity locked to 1, not removable while the customer qualifies, removed again below the threshold.
 
 The bar shows progress, "Spend X more to unlock Y" and each tier's locked/unlocked state. It can also be shown on the cart and checkout pages.

@@ -820,7 +820,8 @@ final class Engine {
 		$amounts = array();
 		foreach ( $this->ctx->lines as $key => $l ) {
 			$per          = array_sum( $this->item[ $key ] );
-			$price        = round( max( 0.0, $this->orig[ $key ] - $per ), $d );
+			// Round only what a rule changed: shops may enter prices with more decimals than they show.
+			$price        = $per > self::EPS ? round( max( 0.0, $this->orig[ $key ] - $per ), $d ) : $this->orig[ $key ];
 			$lines[ $key ] = array(
 				'orig'  => $this->orig[ $key ],
 				'price' => min( $this->orig[ $key ], $price ),

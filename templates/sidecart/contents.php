@@ -142,11 +142,16 @@ defined( 'ABSPATH' ) || exit;
 					<div class="pagapress-sc__total pagapress-sc__total--coupon">
 						<dt>
 							<?php
+							// Automatic discounts: their name, and nothing to remove.
+							$pagapress_auto = \PagaPress\Modules\Promotions\Api::is_pagapress_code( (string) $pagapress_code );
 							/* translators: %s: coupon code */
-							echo esc_html( sprintf( __( 'Coupon: %s', 'paga' ), wc_format_coupon_code( $pagapress_code ) ) );
+							$pagapress_label = sprintf( __( 'Coupon: %s', 'paga' ), wc_format_coupon_code( $pagapress_code ) );
+							echo $pagapress_auto ? wp_kses_post( wc_cart_totals_coupon_label( $pagapress_coupon, false ) ) : esc_html( $pagapress_label );
 							?>
+							<?php if ( ! $pagapress_auto ) : ?>
 							<?php /* translators: %s: coupon code */ ?>
 							<button type="button" class="pagapress-sc__coupon-remove" data-coupon="<?php echo esc_attr( $pagapress_code ); ?>" data-focus-key="coupon-rm-<?php echo esc_attr( $pagapress_code ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Remove coupon %s', 'paga' ), $pagapress_code ) ); ?>"><?php esc_html_e( 'Remove', 'paga' ); ?></button>
+							<?php endif; ?>
 						</dt>
 						<dd>&minus;<?php echo wp_kses_post( wc_price( $cart->get_coupon_discount_amount( $pagapress_code, $cart->display_cart_ex_tax ) ) ); ?></dd>
 					</div>

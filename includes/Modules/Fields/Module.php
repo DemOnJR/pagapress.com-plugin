@@ -234,7 +234,7 @@ class Module extends AbstractModule {
 	 * @param array $locale country => [ field => args ].
 	 */
 	public function filter_locale( $locale ) {
-		if ( ! is_array( $locale ) ) {
+		if ( $this->raw || ! is_array( $locale ) ) {
 			return $locale;
 		}
 		$overrides = $this->locale_overrides();
@@ -253,7 +253,7 @@ class Module extends AbstractModule {
 	}
 
 	public function filter_locale_default( $fields ) {
-		if ( ! is_array( $fields ) ) {
+		if ( $this->raw || ! is_array( $fields ) ) {
 			return $fields;
 		}
 		foreach ( $this->locale_overrides() as $key => $args ) {
@@ -466,25 +466,7 @@ class Module extends AbstractModule {
 	/** The wallet type when this request is an express-pay order, else ''. */
 	public function express_type(): string {
 		if ( null === $this->express ) {
-			// phpcs:disable WordPress.Security.NonceVerification -- Read-only detection of the request kind; WooCommerce verifies the order request itself.
-			$params = array_merge( (array) wp_unslash( $_GET ), (array) wp_unslash( $_POST ) );
-			// phpcs:enable WordPress.Security.NonceVerification
-			$uri    = isset( $_SERVER['REQUEST_URI'] ) ? rawurldecode( (string) wp_unslash( $_SERVER['REQUEST_URI'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only searched for a fixed string.
-			$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : '';
-			if ( 'POST' === $method && false !== strpos( $uri, 'wc/store' ) ) {
-				$body = json_decode( (string) file_get_contents( 'php://input' ), true );
-				if ( is_array( $body ) ) {
-					$params = array_merge( $params, $body );
-				}
-			}
-			/**
-			 * The express-pay type of the current order request ('' = a normal checkout).
-			 * Return a non-empty string for wallets PagaPress does not recognise.
-			 *
-			 * @param string $type   apple_pay, google_pay, payment_request, … or ''.
-			 * @param array  $params Request fields.
-			 */
-			$this->express = (string) apply_filters( 'pagapress_fields_express_type', Express::detect( $params ), $params );
+			$this->express = Express::current();
 		}
 		return $this->express;
 	}
@@ -994,10 +976,13 @@ class Module extends AbstractModule {
 		}
 		$this->raw = true;
 		try {
-			$country = WC()->countries->get_base_country();
+			// WooCommerce keeps the first country settings it builds, which may already carry our labels. With those as the
+			// "original", a changed label looks unchanged and is dropped by the next save. A new object builds them again.
+			$countries = new \WC_Countries();
+			$country   = $countries->get_base_country();
 			$all     = array(
-				'billing'  => WC()->countries->get_address_fields( $country, 'billing_' ),
-				'shipping' => WC()->countries->get_address_fields( $country, 'shipping_' ),
+				'billing'  => $countries->get_address_fields( $country, 'billing_' ),
+				'shipping' => $countries->get_address_fields( $country, 'shipping_' ),
 				'account'  => array(),
 				'order'    => array(
 					'order_comments' => array(

@@ -40,6 +40,9 @@ final class Selector {
 		if ( ! empty( $config['exclude_in_cart'] ) && ! $this->engine->offer_not_in_cart( (array) ( $bump['offer_ids'] ?? array( $config['offer_id'] ) ), $context ) ) {
 			return false;
 		}
+		if ( ! empty( $config['require_in_cart'] ) && $this->engine->offer_not_in_cart( (array) ( $bump['offer_ids'] ?? array( $config['offer_id'] ) ), $context ) ) {
+			return false;
+		}
 		return $this->engine->matches( (array) $config['rules'], $context );
 	}
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * Express pay (Apple Pay, Google Pay and similar wallet buttons) and custom checkout fields. Pure.
+ * Express pay (Apple Pay, Google Pay and similar wallet buttons) and custom checkout fields. Pure, except current().
  *
  * A wallet button pays from its own sheet and never shows the shop's extra fields, so a required custom field
  * makes the order fail after the customer has already approved the payment. This class spots those requests
@@ -29,6 +29,67 @@ final class Express {
 
 	/** Request fields gateways use to name the wallet (Stripe, WooPayments). */
 	const TYPE_KEYS = array( 'express_payment_type', 'payment_request_type' );
+
+	/** Payment methods that have wallet buttons: the start of their id. */
+	const GATEWAYS = array( 'stripe', 'woocommerce_payments' );
+
+	/** The wallet type of the current request, or '' for a normal checkout. */
+	public static function current(): string {
+		// phpcs:disable WordPress.Security.NonceVerification -- Read-only detection of the request kind; WooCommerce verifies the order request itself.
+		$get  = (array) wp_unslash( $_GET );
+		$post = (array) wp_unslash( $_POST );
+		// phpcs:enable WordPress.Security.NonceVerification
+		$body   = array();
+		$uri    = isset( $_SERVER['REQUEST_URI'] ) ? rawurldecode( (string) wp_unslash( $_SERVER['REQUEST_URI'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only searched for a fixed string.
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : '';
+		if ( 'POST' === $method && false !== strpos( $uri, 'wc/store' ) ) {
+			$json = json_decode( (string) file_get_contents( 'php://input' ), true );
+			$body = is_array( $json ) ? $json : array();
+		}
+		/**
+		 * Payment methods whose wallet buttons skip the checkout form (compared with the start of the method id).
+		 *
+		 * @param string[] $gateways Default: stripe, woocommerce_payments.
+		 */
+		$gateways = (array) apply_filters( 'pagapress_fields_express_gateways', self::GATEWAYS );
+		$type     = self::from_request( $get, $post, $body, $gateways );
+		/**
+		 * The express-pay type of the current order request ('' = a normal checkout).
+		 * Return a non-empty string for wallets PagaPress does not recognise.
+		 *
+		 * @param string $type   apple_pay, google_pay, payment_request, … or ''.
+		 * @param array  $params Request fields.
+		 */
+		return (string) apply_filters( 'pagapress_fields_express_type', $type, array_merge( $get, $post, $body ) );
+	}
+
+	/**
+	 * The wallet named in a request, believed only when the order is paid with a method that has wallet buttons.
+	 * Otherwise anyone could add the marker to a cash-on-delivery order to skip required fields and dates.
+	 *
+	 * @param array    $get      Query.
+	 * @param array    $post     Form post.
+	 * @param array    $body     Store API JSON body.
+	 * @param string[] $gateways Method id prefixes.
+	 */
+	public static function from_request( array $get, array $post, array $body, array $gateways = self::GATEWAYS ): string {
+		$params = array_merge( $get, $post, $body );
+		if ( isset( $params['requests'] ) ) {
+			return ''; // Store API batch: the order is inside, wallets never send it like that.
+		}
+		// WooCommerce picks the endpoint from the query and the payment method from the submitted order.
+		unset( $params['wc-ajax'] );
+		if ( isset( $get['wc-ajax'] ) ) {
+			$params['wc-ajax'] = $get['wc-ajax'];
+		}
+		$method = $body['payment_method'] ?? ( $post['payment_method'] ?? '' );
+		foreach ( is_string( $method ) ? $gateways : array() as $prefix ) {
+			if ( $method === $prefix || 0 === strpos( $method, $prefix . '_' ) ) {
+				return self::detect( $params );
+			}
+		}
+		return '';
+	}
 
 	/**
 	 * The wallet type of an order request, or '' for a normal checkout.

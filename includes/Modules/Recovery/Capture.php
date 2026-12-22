@@ -506,7 +506,7 @@ final class Capture {
 		}
 		return array(
 			'cart_contents' => $items,
-			'coupons'       => array_values( array_map( 'strval', $cart->get_applied_coupons() ) ),
+			'coupons'       => Coupons::own_codes( (array) $cart->get_applied_coupons() ),
 			'totals'        => array(
 				'subtotal'     => (float) $cart->get_subtotal(),
 				'subtotal_tax' => (float) $cart->get_subtotal_tax(),

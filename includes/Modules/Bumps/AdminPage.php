@@ -392,7 +392,18 @@ final class AdminPage {
 		$this->row( 'pagapress-bump-active', __( 'Active', 'paga' ), '<input type="checkbox" id="pagapress-bump-active" name="active" value="1" ' . checked( $c['active'], true, false ) . ' />' );
 		$this->row( 'pagapress-bump-start', __( 'Start', 'paga' ), '<input type="datetime-local" id="pagapress-bump-start" name="start" value="' . esc_attr( $this->datetime_value( (int) $c['start'] ) ) . '" />', __( 'Optional, site time zone.', 'paga' ) );
 		$this->row( 'pagapress-bump-end', __( 'End', 'paga' ), '<input type="datetime-local" id="pagapress-bump-end" name="end" value="' . esc_attr( $this->datetime_value( (int) $c['end'] ) ) . '" />', __( 'Optional, site time zone.', 'paga' ) );
-		$this->row( 'pagapress-bump-exclude', __( 'Hide if already in cart', 'paga' ), '<input type="checkbox" id="pagapress-bump-exclude" name="exclude_in_cart" value="1" ' . checked( $c['exclude_in_cart'], true, false ) . ' />', __( 'Do not offer the product when the customer already has it in the cart.', 'paga' ) );
+		$in_cart = $c['require_in_cart'] ? 'only' : ( $c['exclude_in_cart'] ? 'hide' : 'show' );
+		$select  = '<select id="pagapress-bump-incart" name="in_cart">';
+		foreach (
+			array(
+				'hide' => __( 'Hide the offer when it is already in the cart', 'paga' ),
+				'show' => __( 'Show the offer either way', 'paga' ),
+				'only' => __( 'Show the offer only when it is already in the cart', 'paga' ),
+			) as $k => $label
+		) {
+			$select .= '<option value="' . esc_attr( $k ) . '" ' . selected( $in_cart, $k, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		$this->row( 'pagapress-bump-incart', __( 'Offer product in the cart', 'paga' ), $select . '</select>', __( 'Use the last option to sell one more of what the customer is buying.', 'paga' ) );
 		echo '</tbody></table>';
 		echo '</div>';
 		echo '<aside class="pagapress-bump-preview" aria-label="' . esc_attr__( 'Preview', 'paga' ) . '">';
@@ -454,7 +465,8 @@ final class AdminPage {
 			'active'          => ! empty( $post['active'] ),
 			'start'           => $this->parse_datetime( (string) ( $post['start'] ?? '' ) ),
 			'end'             => $this->parse_datetime( (string) ( $post['end'] ?? '' ) ),
-			'exclude_in_cart' => ! empty( $post['exclude_in_cart'] ),
+			'exclude_in_cart' => 'hide' === ( $post['in_cart'] ?? 'hide' ),
+			'require_in_cart' => 'only' === ( $post['in_cart'] ?? '' ),
 			'rules'           => is_array( $rules ) ? $rules : array(),
 		);
 	}

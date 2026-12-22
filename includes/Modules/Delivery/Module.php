@@ -548,19 +548,7 @@ final class Module extends AbstractModule {
 	 */
 	private function express_type(): string {
 		if ( null === $this->express ) {
-			// phpcs:disable WordPress.Security.NonceVerification -- Read-only detection of the request kind; WooCommerce verifies the order request itself.
-			$params = array_merge( (array) wp_unslash( $_GET ), (array) wp_unslash( $_POST ) );
-			// phpcs:enable WordPress.Security.NonceVerification
-			$uri    = isset( $_SERVER['REQUEST_URI'] ) ? rawurldecode( (string) wp_unslash( $_SERVER['REQUEST_URI'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only searched for a fixed string.
-			$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : '';
-			if ( 'POST' === $method && false !== strpos( $uri, 'wc/store' ) ) {
-				$body = json_decode( (string) file_get_contents( 'php://input' ), true );
-				if ( is_array( $body ) ) {
-					$params = array_merge( $params, $body );
-				}
-			}
-			/** This filter is documented in includes/Modules/Fields/Module.php */
-			$this->express = (string) apply_filters( 'pagapress_fields_express_type', Express::detect( $params ), $params );
+			$this->express = Express::current();
 		}
 		return $this->express;
 	}

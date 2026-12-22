@@ -157,13 +157,27 @@ final class Rewards {
 
 	/* ---------- Discount fee ---------- */
 
+	/**
+	 * The qualifying amount (as displayed) in the tax mode prices are entered in (pure).
+	 *
+	 * @param float $amount    Qualifying amount.
+	 * @param float $displayed Subtotal as displayed.
+	 * @param float $entered   Subtotal in the price-entry tax mode.
+	 */
+	public static function entry_base( float $amount, float $displayed, float $entered ): float {
+		return $displayed > 0 ? $amount * $entered / $displayed : $amount;
+	}
+
 	/** @param \WC_Cart $cart Cart. */
 	public function fees( $cart ): void {
 		if ( ! $cart || ( is_admin() && ! wp_doing_ajax() ) ) {
 			return;
 		}
-		$amount   = $this->amount( $cart );
-		$discount = $this->calculator()->discount( $amount, $amount );
+		$amount = $this->amount( $cart );
+		// A discount is taken off prices as entered in the shop, so the percentage must be of that amount too.
+		$net      = (float) $cart->get_subtotal();
+		$entered  = $net + ( wc_prices_include_tax() ? (float) $cart->get_subtotal_tax() : 0.0 );
+		$discount = $this->calculator()->discount( $amount, self::entry_base( $amount, (float) $cart->get_displayed_subtotal(), $entered ) );
 		if ( $discount['amount'] <= 0 || ! $discount['tier'] ) {
 			return;
 		}
@@ -173,24 +187,25 @@ final class Rewards {
 		}
 		/* translators: %s: reward name */
 		$label = sprintf( __( 'Reward: %s', 'paga' ), $this->label( $discount['tier'] ) );
-		self::apply_discount( $cart, $value, $label );
+		self::apply_discount( $cart, $value, $label, $entered > 0 ? $net / $entered : 1.0 );
 	}
 
 	/**
 	 * Apply the reward discount. With the promotions module active it becomes a PagaPress virtual coupon
 	 * (`pagapress-sidecart-reward`, a real discount line, VAT spread over the lines by WooCommerce); otherwise the
-	 * legacy non-taxable negative fee is used.
+	 * negative fee is used. WooCommerce takes tax off on top of a negative fee, so that amount goes in without tax.
 	 *
 	 * @param object $cart  Cart (needs add_fee() for the fallback).
 	 * @param float  $value Discount in the store's price-entry tax mode.
 	 * @param string $label Customer-facing label.
+	 * @param float  $net   Share of the value that is not tax (1 when prices are entered without tax).
 	 * @return string 'coupon' | 'fee'
 	 */
-	public static function apply_discount( $cart, float $value, string $label ): string {
+	public static function apply_discount( $cart, float $value, string $label, float $net = 1.0 ): string {
 		if ( class_exists( '\PagaPress\Modules\Promotions\Api' ) && \PagaPress\Modules\Promotions\Api::virtual_discount( 'sidecart-reward', $label, $value, 'fixed' ) ) {
 			return 'coupon';
 		}
-		$cart->add_fee( $label, -$value, false );
+		$cart->add_fee( $label, -$value * $net, false );
 		return 'fee';
 	}
 

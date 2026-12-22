@@ -110,6 +110,12 @@ final class AdminPage {
 					'name'          => __( 'Name', 'paga' ),
 					'address'       => __( 'Address', 'paga' ),
 					'hours'         => __( 'Opening hours', 'paga' ),
+					'setHours'      => __( 'Set opening hours', 'paga' ),
+					'setHoursHelp'  => __( 'Off: pickups are possible on every weekday you deliver, at any time.', 'paga' ),
+					/* translators: %s: pickup location name. */
+					'allClosed'     => __( '%s is closed every day. Open at least one day, or turn off the location or its opening hours.', 'paga' ),
+					/* translators: 1: pickup location name, 2: weekday. */
+					'badHours'      => __( '%1$s, %2$s: the closing time must be later than the opening time.', 'paga' ),
 					'open'          => __( 'Opens', 'paga' ),
 					'close'         => __( 'Closes', 'paga' ),
 					'closed'        => __( 'Closed', 'paga' ),

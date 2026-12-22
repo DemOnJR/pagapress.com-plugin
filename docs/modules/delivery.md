@@ -55,7 +55,7 @@ A wallet button pays from its own sheet and cannot show the date picker. When th
 Set the date on the order screen and the flag clears. A date the buyer did choose before pressing the wallet button is kept, and full or closed slots are still refused. To refuse such orders instead, return `false` from the `pagapress_delivery_express_allow` filter.
 * **Slots, locations & holidays**: a repeater editor.
   * **Time slots**: start, end, capacity (orders per slot per day, 0 = unlimited), fee, an optional label, and weekdays (empty = every delivery day).
-  * **Pickup locations**: name, address, enabled flag, preparation time in hours, an optional cutoff, max pickups per day, opening hours per weekday, and the location's own slots. Slots outside opening hours are not offered.
+  * **Pickup locations**: name, address, enabled flag, preparation time in hours, an optional cutoff, max pickups per day, optional opening hours per weekday (off = every weekday you deliver, at any time), and the location's own slots. Slots outside opening hours are not offered.
   * **Holidays**: a single date or a range, with an "Every year" option. Recurring ranges can wrap the year end, e.g. 24 Dec – 2 Jan.
 
 ### What the shopper sees

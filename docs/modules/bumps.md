@@ -16,7 +16,7 @@ Each bump has:
 | Position | Before customer details, before payment methods, after "Place order", after order review, or side cart. On the **Checkout block** every checkout position is shown in the order summary area. |
 | Priority | Lower numbers show first. Already-accepted bumps always show first. |
 | Active, start, end | Inactive or out-of-schedule bumps are hidden and removed from carts. Dates use the site time zone. |
-| Hide if already in cart | On by default. For a variation offer, any variation of the same product counts as "in cart". |
+| Offer product in the cart | Hide the offer when it is already in the cart (default), show it either way, or show it only when it is already in the cart ("one more at half price"). For a variation offer, any variation of the same product counts as "in cart". |
 | Display rules | Groups are combined with **OR**; conditions inside a group with **AND**. No rules = show to everyone. |
 
 **Templates.** With no bumps yet, the list shows six ready-made bumps (small add-on with 10% off, one more at half price, protection, gift wrapping, priority handling, last-minute deal in the side cart). "Use this template" opens the form with the headline, description, checkbox label, discount and position filled in; you choose the product. The form also has a "Start from a template" menu. Nothing is saved until you press the save button.
