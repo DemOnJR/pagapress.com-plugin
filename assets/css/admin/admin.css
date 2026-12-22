@@ -39,6 +39,7 @@
 .pagapress-tag { display: inline-block; margin-top: 4px; padding: 1px 7px; border-radius: 10px; background: #fcf0e1; color: #8a4b00; font-size: 11px; font-weight: 400; line-height: 1.6; }
 .pagapress-after { color: #50575e; }
 .pagapress-choice { display: inline-block; margin-inline-end: 12px; }
+.form-table td fieldset label.pagapress-choice { margin-inline-end: 16px !important; }
 .pagapress-admin .pagapress-picker, .pagapress-admin .pagapress-picker + .select2-container { width: 100% !important; max-width: 420px; }
 
 /* ---- Overview ---- */
@@ -87,3 +88,7 @@
 .pagapress-guide { margin: 0 0 16px; max-width: 1100px; }
 .pagapress-guide summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .pagapress-guide__item > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; height: 100%; box-sizing: border-box; background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 14px 16px; }
+.pagapress-texts .form-table { margin-top: 0; }
+.pagapress-texts .form-table th, .pagapress-texts .form-table td { padding-block: 7px; }
+.pagapress-texts .form-table th { padding-top: 14px; }
+@media (max-width: 782px) { .pagapress-texts .form-table th { padding-top: 7px; padding-bottom: 2px; } }

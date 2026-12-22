@@ -40,8 +40,9 @@ class AdminHubTest extends PagaPress_TestCase {
 		foreach ( $pages as $p ) {
 			$seen = false;
 			foreach ( $p['tabs'] as $t ) {
-				$seen = $seen || 'settings' === $t['kind'];
-				$this->assertFalse( $seen && 'settings' !== $t['kind'], 'screen after settings on ' . $p['id'] );
+				$settings = 'settings' === $t['kind'] || 'texts' === $t['key'];
+				$seen     = $seen || $settings;
+				$this->assertFalse( $seen && ! $settings, 'screen after settings on ' . $p['id'] );
 			}
 		}
 	}

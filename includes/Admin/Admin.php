@@ -219,6 +219,8 @@ final class Admin {
 				Overview::render( self::pages(), self::enabled() );
 			} elseif ( 'modules' === $tab['key'] ) {
 				ModulesPage::render();
+			} elseif ( 'texts' === $tab['key'] ) {
+				TextsPage::render();
 			} elseif ( 'all' === $tab['key'] ) {
 				OffersHub::render( self::enabled() );
 			} elseif ( 'dashboard' === $tab['key'] ) {
@@ -314,7 +316,8 @@ final class Admin {
 			wp_die( esc_html__( 'Not allowed.', 'paga' ) );
 		}
 		check_admin_referer( 'pagapress_save_settings' );
-		$tab = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : 'modules';
+		$tab  = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : 'modules';
+		$lost = false;
 
 		if ( 'modules' === $tab ) {
 			// Checkboxes are named modules[<id>]; only the presence of a known module id is read, never the value.
@@ -322,16 +325,19 @@ final class Admin {
 				Settings::set_module_enabled( $id, isset( $_POST['modules'][ $id ] ) );
 			}
 			\PagaPress\Install::create_tables();
+		} elseif ( \PagaPress\Texts::KEY === $tab ) {
+			$lost = ! TextsPage::save( isset( $_POST['texts'] ) && is_array( $_POST['texts'] ) ? $_POST['texts'] : array() ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Unslashed and sanitized one by one in Texts::sanitize().
 		} elseif ( self::$plugin->module( $tab ) && Settings::module_enabled( $tab ) ) {
 			$module = self::$plugin->module( $tab );
 			$raw    = isset( $_POST[ $tab ] ) && is_array( $_POST[ $tab ] ) ? $_POST[ $tab ] : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Sanitized per field by Settings::sanitize() below, which wp_unslash()es each value itself.
 			$values = Settings::sanitize( $module->fields(), $raw, $module->defaults(), Settings::module( $tab ) );
 			$values = (array) apply_filters( 'pagapress_sanitize_settings_' . $tab, $values, $raw );
-			Settings::update_module( $tab, $values );
+			Settings::update_module( $tab, $values, $module instanceof \PagaPress\Modules\AbstractModule ? Settings::standard_texts( $module->texts(), $values, $module->defaults() ) : array() );
 			do_action( 'pagapress_settings_saved_' . $tab, $values );
 		}
 
-		wp_safe_redirect( self::return_url( (string) wp_get_referer(), $tab ) );
+		$back = self::return_url( (string) wp_get_referer(), $tab );
+		wp_safe_redirect( $lost ? add_query_arg( array( 'lost' => 1 ), $back ) : $back );
 		exit;
 	}
 

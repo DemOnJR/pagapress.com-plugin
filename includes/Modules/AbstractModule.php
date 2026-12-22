@@ -59,6 +59,16 @@ abstract class AbstractModule implements ModuleInterface {
 		return Settings::get( $this->id(), $key, $default );
 	}
 
+	/** Keys of the settings that shoppers read as text: read them with text(), so that they can be translated. */
+	public function texts(): array {
+		return array();
+	}
+
+	/** One of texts() in the shopper's language. */
+	protected function text( string $key ): string {
+		return Settings::text( $this->id(), $key );
+	}
+
 	/**
 	 * The status line above this module's settings: is it showing in the shop, and if not, why.
 	 *

@@ -57,6 +57,7 @@ final class Hub {
 				'tabs'        => array(
 					self::tab( 'layout', __( 'Layout & style', 'paga' ), 'pagapress-checkout', array(), 'settings', array( 'checkout' ) ),
 					self::tab( 'sidecart', __( 'Side cart', 'paga' ), 'pagapress-checkout', array( 'tab' => 'sidecart' ), 'settings', array( 'sidecart' ) ),
+					self::tab( 'texts', __( 'Texts', 'paga' ), 'pagapress-checkout', array( 'tab' => 'texts' ), 'core', array( 'checkout', 'sidecart', 'delivery', 'upsells' ) ),
 				),
 			),
 			array(

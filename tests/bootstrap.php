@@ -30,6 +30,7 @@ $GLOBALS['pagapress_test_filters'] = array();
 $GLOBALS['pagapress_test_actions'] = array();
 
 function pagapress_test_reset() {
+	unset( $GLOBALS['pagapress_test_is_admin'], $GLOBALS['pagapress_test_ajax'], $GLOBALS['pagapress_test_did_action'] );
 	$GLOBALS['pagapress_test_options'] = array();
 	$GLOBALS['pagapress_test_filters'] = array();
 	$GLOBALS['pagapress_test_actions'] = array();
@@ -113,4 +114,16 @@ abstract class PagaPress_TestCase {
 		if ( $found ) { throw new Exception( ( $msg ? $msg . ': ' : '' ) . 'Unexpected ' . var_export( $needle, true ) ); }
 	}
 	protected function assertCount( $n, $arr, $msg = '' ) { if ( count( $arr ) !== $n ) { throw new Exception( ( $msg ? $msg . ': ' : '' ) . 'Expected count ' . $n . ', got ' . count( $arr ) ); } }
+}
+if ( ! function_exists( 'has_filter' ) ) {
+	function has_filter( $tag ) { return ! empty( $GLOBALS['pagapress_test_filters'][ $tag ] ); }
+}
+if ( ! function_exists( 'is_admin' ) ) {
+	function is_admin() { return ! empty( $GLOBALS['pagapress_test_is_admin'] ); }
+}
+if ( ! function_exists( 'wp_doing_ajax' ) ) {
+	function wp_doing_ajax() { return ! empty( $GLOBALS['pagapress_test_ajax'] ); }
+}
+if ( ! function_exists( 'did_action' ) ) {
+	function did_action( $tag ) { return (int) ( $GLOBALS['pagapress_test_did_action'][ $tag ] ?? 0 ); }
 }

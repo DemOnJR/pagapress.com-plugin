@@ -68,10 +68,55 @@ final class Settings {
 		return $m ? $m->enabled_by_default() : false;
 	}
 
-	/** Persist values for a module (already sanitized). */
-	public static function update_module( string $module, array $values ): void {
+	/**
+	 * A text of a module's settings as shoppers read it, in the language of the page: what the owner typed, translated by
+	 * WPML or Polylang where one is used, or Paga's own standard text.
+	 *
+	 * @param string $module Module id.
+	 * @param string $key    Setting.
+	 * @param string $locale For an email: the language of its reader, such as "de_DE". Empty: the page's.
+	 */
+	public static function text( string $module, string $key, string $locale = '' ): string {
+		$own = self::own_text( $module, $key );
+		return null === $own ? (string) ( self::defaults_for( $module )[ $key ] ?? '' ) : Multilingual::translate( Multilingual::setting_name( $module, $key ), $own, $locale );
+	}
+
+	/** The text the owner typed (it can be empty), or null while the standard text is used. */
+	public static function own_text( string $module, string $key ): ?string {
+		$saved = self::all()[ $module ][ $key ] ?? null;
+		return is_string( $saved ) && ( self::defaults_for( $module )[ $key ] ?? null ) !== $saved ? $saved : null;
+	}
+
+	/**
+	 * Of the texts just typed, those that are still the standard text. They are not stored: stored, a standard text would
+	 * stay in the language of whoever pressed "Save", for shoppers of every language.
+	 *
+	 * @param string[] $texts    Keys of the module's texts.
+	 * @param array    $values   What is about to be saved.
+	 * @param array    $defaults The module's defaults, in the language the form was shown in.
+	 * @return string[]
+	 */
+	public static function standard_texts( array $texts, array $values, array $defaults ): array {
+		return array_values(
+			array_filter(
+				$texts,
+				static function ( $key ) use ( $values, $defaults ) {
+					return isset( $values[ $key ], $defaults[ $key ] ) && $values[ $key ] === $defaults[ $key ];
+				}
+			)
+		);
+	}
+
+	/**
+	 * Persist values for a module (already sanitized).
+	 *
+	 * @param string   $module Module id.
+	 * @param array    $values Key => value.
+	 * @param string[] $forget Keys to drop, so that the default applies again.
+	 */
+	public static function update_module( string $module, array $values, array $forget = array() ): void {
 		$all            = self::all();
-		$all[ $module ] = array_merge( isset( $all[ $module ] ) && is_array( $all[ $module ] ) ? $all[ $module ] : array(), $values );
+		$all[ $module ] = array_diff_key( array_merge( isset( $all[ $module ] ) && is_array( $all[ $module ] ) ? $all[ $module ] : array(), $values ), array_flip( $forget ) );
 		update_option( self::OPTION, $all, false );
 		self::$cache = $all;
 	}
