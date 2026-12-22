@@ -4,7 +4,7 @@ Automatic, code-less discounts with a deterministic rule engine, promo links, "Y
 
 ## For store owners
 
-Create rules on **PagaPress → Discounts** (`pagapress-promotions`; list with status, schedule, priority, stacking, orders, discount given and order totals, the full value of orders that used the promotion, not extra revenue it caused; add/edit form). Engine and display options live on **PagaPress → Settings → Promotions**.
+Create rules on **Paga → Discounts** (`pagapress-promotions`; list with status, schedule, priority, stacking, orders, discount given and order totals, the full value of orders that used the promotion, not extra revenue it caused; add/edit form). Engine and display options live on **Paga → Settings → Promotions**.
 
 ### Rule types and phases
 
@@ -37,7 +37,7 @@ Phases always run in this order, each seeing the result of the previous one:
 
 ### How discounts appear
 
-- Coupon-phase rules become one PagaPress-managed **virtual coupon per promotion** (`pagapress-promo-{id}`, no coupon post), labelled with the rule label. They are added/removed automatically, cannot be typed by customers, and have no remove link in the classic cart/checkout. If a customer removes one anyway (Cart/Checkout block chip, side cart), it stays removed for the rest of their session. Gifts removed in the block cart are not re-added that session either.
+- Coupon-phase rules become one Paga-managed **virtual coupon per promotion** (`pagapress-promo-{id}`, no coupon post), labelled with the rule label. They are added/removed automatically, cannot be typed by customers, and have no remove link in the classic cart/checkout. If a customer removes one anyway (Cart/Checkout block chip, side cart), it stays removed for the rest of their session. Gifts removed in the block cart are not re-added that session either.
 - **"You saved $X"** (rule savings + regular sale savings, setting): classic cart and checkout, side cart, Cart/Checkout blocks (order-meta slot), thank-you page, My Account and emails (`woocommerce_get_order_item_totals`).
 - **Strikethrough**: native in the blocks; classic cart and side cart via `woocommerce_cart_item_price`; order lines show the original subtotal struck through.
 - Shop managers can enable a "Why this price?" trace in the classic cart/checkout; every order has a **Promotions** meta box with applied rules, amounts and why others were skipped.
@@ -60,7 +60,7 @@ When this module is active, the rewards bar's percent/fixed tiers become the vir
 
 - Rules are compiled on save (sorted, ID maps, cheap-first conditions) into one non-autoloaded option + object cache; evaluating a cart needs no query once warm (customer history only when a rule uses it, then cached).
 - One evaluation per totals pass, memoized by cart/customer/currency signature within the request. Item prices are always recomputed from the original price kept in cart item data (`pagapress_promo_orig`), so repeated `calculate_totals()` calls never compound.
-- **Safety valve**: if evaluation throws or takes more than 50 ms (`pagapress_promotions_budget_ms`), no promotions are applied for that pass (original prices, no rule coupons), the error is logged (Diagnostics debug log, or the WC logger `pagapress` for errors) and a notice is shown on PagaPress admin screens for a day. Every hook is wrapped so the Store API never fatals.
+- **Safety valve**: if evaluation throws or takes more than 50 ms (`pagapress_promotions_budget_ms`), no promotions are applied for that pass (original prices, no rule coupons), the error is logged (Diagnostics debug log, or the WC logger `pagapress` for errors) and a notice is shown on Paga admin screens for a day. Every hook is wrapped so the Store API never fatals.
 - Multi-currency: prices are captured with `get_price('edit')` after other plugins have run, so filter-based currency switchers convert the discounted price like any price. For switchers that write converted prices into the cart, return the rate from `pagapress_promotions_currency_rate` to convert fixed amounts and thresholds.
 
 ## Data
@@ -94,7 +94,7 @@ Pure classes (no WordPress): `RuleSchema` (normalize/validate/compile), `Conditi
 | `pagapress_promotions_currency_rate` | `$rate, $currency` | Multiplier for fixed amounts/thresholds. |
 | `pagapress_promotions_customer_history` | `$history, $user_id, $email` | `order_count`, `total_spent`. |
 | `pagapress_promotions_history_statuses` | `$statuses` | Order statuses counted as history. |
-| `pagapress_promotions_virtual_coupons` | `$entries, $cart` | PagaPress virtual coupons about to be applied. |
+| `pagapress_promotions_virtual_coupons` | `$entries, $cart` | Paga virtual coupons about to be applied. |
 | `pagapress_promotions_coupon_label` | `$label, $entry` | Label of a virtual coupon. |
 | `pagapress_promotions_free_shipping_excluded_methods` | `$methods` | Methods never discounted (default local pickup). |
 | `pagapress_promotions_savings` | `$state, $cart` | Savings summary shown everywhere. |

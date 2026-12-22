@@ -4,7 +4,7 @@ One-click add-on offers shown on the checkout (classic and Checkout block) and i
 
 ## For store owners
 
-**PagaPress → Offers → Order bumps** (`pagapress-bumps`) lists every bump with honest numbers: views, accepts, conversion (accepts ÷ views), orders and revenue. Revenue is the bump line total (excluding tax) of orders that were actually placed.
+**Paga → Offers → Order bumps** (`pagapress-bumps`) lists every bump with honest numbers: views, accepts, conversion (accepts ÷ views), orders and revenue. Revenue is the bump line total (excluding tax) of orders that were actually placed.
 
 Each bump has:
 
@@ -21,13 +21,13 @@ Each bump has:
 
 **Templates.** With no bumps yet, the list shows six ready-made bumps (small add-on with 10% off, one more at half price, protection, gift wrapping, priority handling, last-minute deal in the side cart). "Use this template" opens the form with the headline, description, checkbox label, discount and position filled in; you choose the product. The form also has a "Start from a template" menu. Nothing is saved until you press the save button.
 
-**Live preview.** The form shows the bump card as customers get it (same template and styles, and the PagaPress checkout colours when that module is on). It follows the form as you change it. A note appears under the card when customers would not see the offer as set up: the product cannot be bought, the discount does not lower the price, or the product ends up free.
+**Live preview.** The form shows the bump card as customers get it (same template and styles, and the Paga checkout colours when that module is on). It follows the form as you change it. A note appears under the card when customers would not see the offer as set up: the product cannot be bought, the discount does not lower the price, or the product ends up free.
 
 Product conditions use a product search (by name or SKU) and show the chosen products by name. Rule conditions: cart contains all of / any of products, cart contains a product from category (child categories count for their parents), subtotal at least / at most, item count at least, logged in (or guest), role, billing country in / not in, coupon applied (empty = any coupon). Bump and free-gift lines are ignored when rules are evaluated, so accepting a bump never changes whether it qualifies. Money comparisons include equality (a €50.00 cart matches "at least 50").
 
 When the rules stop matching (for example the customer lowers a quantity or changes country) an accepted bump is removed automatically (setting "auto remove").
 
-Settings (**PagaPress → Offers → Settings**, shared with after-purchase offers): max bumps per position, line item label (default "Special offer"), lock bump quantity to 1, auto-remove.
+Settings (**Paga → Offers → Settings**, shared with after-purchase offers): max bumps per position, line item label (default "Special offer"), lock bump quantity to 1, auto-remove.
 
 ## For developers
 

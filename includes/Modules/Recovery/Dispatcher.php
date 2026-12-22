@@ -47,7 +47,7 @@ final class Dispatcher {
 
 	/** Make sure exactly one recurring dispatcher + one daily job exist (checked at most hourly). */
 	public function ensure_scheduled(): void {
-		if ( ! function_exists( 'as_schedule_recurring_action' ) || get_transient( 'pagapress_rc_sched_ok' ) ) {
+		if ( ! function_exists( 'as_schedule_recurring_action' ) || PAGAPRESS_VERSION === get_transient( 'pagapress_rc_sched_ok' ) ) {
 			return;
 		}
 		if ( false === get_option( self::INSTALLED, false ) ) {
@@ -60,7 +60,7 @@ final class Dispatcher {
 			$first = strtotime( 'tomorrow 03:30 UTC' );
 			as_schedule_recurring_action( $first ? $first : Services::now() + DAY_IN_SECONDS, DAY_IN_SECONDS, self::DAILY, array(), self::GROUP, true );
 		}
-		set_transient( 'pagapress_rc_sched_ok', 1, HOUR_IN_SECONDS );
+		set_transient( 'pagapress_rc_sched_ok', PAGAPRESS_VERSION, HOUR_IN_SECONDS );
 	}
 
 	private function is_scheduled( string $hook ): bool {

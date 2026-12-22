@@ -44,7 +44,7 @@ final class Ledger {
 	// ---- Scheduling -----------------------------------------------------------------------------------------
 
 	public function ensure_scheduled(): void {
-		if ( ! function_exists( 'as_schedule_recurring_action' ) || get_transient( 'pagapress_aff_sched_ok' ) ) {
+		if ( ! function_exists( 'as_schedule_recurring_action' ) || PAGAPRESS_VERSION === get_transient( 'pagapress_aff_sched_ok' ) ) {
 			return;
 		}
 		if ( ! as_has_scheduled_action( self::APPROVE_HOOK, array(), Services::GROUP ) ) {
@@ -54,7 +54,7 @@ final class Ledger {
 			$first = strtotime( 'tomorrow 03:45 UTC' );
 			as_schedule_recurring_action( $first ? $first : time() + DAY_IN_SECONDS, DAY_IN_SECONDS, self::DAILY_HOOK, array(), Services::GROUP, true );
 		}
-		set_transient( 'pagapress_aff_sched_ok', 1, HOUR_IN_SECONDS );
+		set_transient( 'pagapress_aff_sched_ok', PAGAPRESS_VERSION, HOUR_IN_SECONDS );
 	}
 
 	// ---- Referral creation ----------------------------------------------------------------------------------

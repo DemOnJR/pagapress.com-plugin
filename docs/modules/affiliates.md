@@ -3,9 +3,9 @@
 A built-in affiliate program: link and coupon attribution that survives full-page caching and the Checkout block,
 commissions resolved per order line, a hold period, proportional refund reversal with clawbacks, payouts
 (PayPal mass-pay CSV or store credit) and an affiliate dashboard in My Account. **Off by default**: enable it
-under PagaPress → Modules. Block checkout support: **full**.
+under Paga → Modules. Block checkout support: **full**.
 
-Admin: **PagaPress → Affiliates** (in the *Grow revenue* group) (tabs *Affiliates*, *Commissions*, *Rules*, *Payouts*, *Reports*, *Settings*), the
+Admin: **Paga → Affiliates** (in the *Grow revenue* group) (tabs *Affiliates*, *Commissions*, *Rules*, *Payouts*, *Reports*, *Settings*), the
 *Affiliates* tab on the product edit screen, the commission fields on product categories, and an *Affiliate*
 box on every order (classic and HPOS order screens).
 

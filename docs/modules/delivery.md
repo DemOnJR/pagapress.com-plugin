@@ -10,11 +10,11 @@ Delivery dates and time slots with capacity, lead times, a same-day cutoff, holi
 
 Checkout block support: **partial**. The block shows select fields that the server validates. On the classic checkout you get the full picker.
 
-The module is off by default. Turn it on under **PagaPress → Modules**.
+The module is off by default. Turn it on under **Paga → Modules**.
 
 ## For store owners
 
-### Rules (PagaPress → Delivery & pickup → Settings)
+### Rules (Paga → Delivery & pickup → Settings)
 | Setting | Meaning |
 |---|---|
 | Ask for a delivery date / Date is required | Turns delivery dates on. "Required" also covers the pickup date. |
@@ -35,7 +35,7 @@ The module is off by default. Turn it on under **PagaPress → Modules**.
 | Add date / time fields to the Checkout block | Uses WooCommerce's additional checkout fields (8.9+). |
 | Orders list column | Adds a "Delivery / pickup" column. Works with HPOS and legacy order storage. |
 
-### PagaPress → Delivery & pickup
+### Paga → Delivery & pickup
 * **Schedule → Calendar**: a month grid. Each day shows how many deliveries and pickups are booked, and whether delivery is closed or on holiday. Move between months, or export the month as CSV.
 * **Schedule → day view** (choose a day, or "Today"): every order of the day with its time, method, customer and phone, address, items, status and total. Below it, a **pick list** adds up the products to prepare across the day's orders. You can print the page or export the day as CSV.
 * **Schedule → Slot capacity**: 14 days for delivery and for each pickup location. Each date and slot shows *booked / capacity* (∞ when unlimited), with links to the orders. Full cells are highlighted. Holidays and closed days are marked. "Earlier" and "Later" move the window.
@@ -50,7 +50,7 @@ Open the order. Under the shipping address there is a **Delivery / pickup date**
 ### Express pay (Apple Pay, Google Pay…)
 A wallet button pays from its own sheet and cannot show the date picker. When the date or time is required and the buyer has not chosen one, the order is accepted anyway and flagged:
 * an order note and a red line on the order screen,
-* an alert on the PagaPress Overview page, linking to a list of the open orders without a date.
+* an alert on the Paga Overview page, linking to a list of the open orders without a date.
 
 Set the date on the order screen and the flag clears. A date the buyer did choose before pressing the wallet button is kept, and full or closed slots are still refused. To refuse such orders instead, return `false` from the `pagapress_delivery_express_allow` filter.
 * **Slots, locations & holidays**: a repeater editor.

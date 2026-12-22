@@ -1,4 +1,4 @@
-# PagaPress — hooks index
+# Paga — hooks index
 
 Each module documents every hook it exposes in `docs/modules/<id>.md`:
 [checkout](modules/checkout.md) · [fields](modules/fields.md) · [address](modules/address.md) · [bumps](modules/bumps.md) · [sidecart](modules/sidecart.md) · [upsells](modules/upsells.md) · [recovery](modules/recovery.md) · [analytics](modules/analytics.md) · [diagnostics](modules/diagnostics.md) · [guard](modules/guard.md) · [delivery](modules/delivery.md) · [promotions](modules/promotions.md) · [affiliates](modules/affiliates.md)
@@ -14,9 +14,9 @@ Each module documents every hook it exposes in `docs/modules/<id>.md`:
 | `pagapress_track` | action | `( $event, $props )` — every tracked event (analytics persists it). |
 | `pagapress_client_events` | filter | Whitelist of events the browser may send to `wc-ajax=pagapress_track`. |
 | `pagapress_store_api_update` | action | `( $action, $data )` — Checkout/Cart block `extensionCartUpdate({namespace:'pagapress'})`. |
-| `pagapress_admin_dashboard` | action | Render the PagaPress → Reports dashboard tab. |
-| `pagapress_admin_enqueue` | action | PagaPress admin screen assets. |
-| `pagapress_overview_cards` | filter | Number cards on PagaPress → Overview: list of `[label, value, note]`. |
+| `pagapress_admin_dashboard` | action | Render the Paga → Reports dashboard tab. |
+| `pagapress_admin_enqueue` | action | Paga admin screen assets. |
+| `pagapress_overview_cards` | filter | Number cards on Paga → Overview: list of `[label, value, note]`. |
 | `pagapress_overview_checklist` | filter | Setup steps on the Overview: list of `[id, label, done, url]`. |
 | `pagapress_overview_alerts` | filter | "Needs your attention" items on the Overview: list of `[level, message, url]` (level `warning` or `error`). |
 | `pagapress_admin_page_actions` | filter | Buttons next to an admin page title: `(array $html, string $page_id, string $tab_key)`. |

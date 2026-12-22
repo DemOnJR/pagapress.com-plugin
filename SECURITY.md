@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are released for the latest version of PagaPress. Please update before reporting.
+Security fixes are released for the latest version of Paga. Please update before reporting.
 
 ## Report a vulnerability
 
