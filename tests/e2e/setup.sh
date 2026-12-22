@@ -8,7 +8,7 @@ w() { php -d memory_limit=1G /usr/local/bin/wp "$@"; }
 
 n=0
 until [ -f wp-config.php ] && php -r 'exit(@mysqli_connect("db","wp","wp","wordpress")?0:1);' 2>/dev/null; do
-	n=$((n + 1)); [ "$n" -lt 90 ] || { echo "The database did not start" >&2; exit 1; }
+	n=$((n + 1)); [ "$n" -lt 300 ] || { echo "The database did not start" >&2; exit 1; }
 	sleep 1
 done
 w core install --url="http://127.0.0.1:$E2E_PORT" --title="Paga test shop" --admin_user=admin --admin_password=admin \
