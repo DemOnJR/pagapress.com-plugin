@@ -5,7 +5,7 @@ Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.2
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,32 +21,39 @@ It works with both the **classic checkout** (shortcode) and the **Checkout block
 * 5 accessible designs (WCAG 2.2 AA), your logo and colours, and a distraction-free checkout page.
 * One-page or multi-step layout, with a collapsible order summary on mobile.
 * Field editor: reorder, rename, hide or add fields, and show fields only when a condition is met.
-* Address autocomplete that needs no API key (OpenStreetMap via Photon), or Google Places with your own key. House and flat numbers are kept.
-* Trust badges, a guarantee text and a coupon toggle.
+* Selling downloads? Ask for name, email and country, and leave out the address.
+* Address autocomplete that needs no API key (OpenStreetMap via Photon), or Google Places with your own key. House and flat numbers are kept, and a missing house number gets a hint.
+* Trust badges, a guarantee text, a coupon toggle, and one place to reword the texts shoppers see most.
 
 = Grow the order =
-* Order bumps with rules, on the classic checkout, the Checkout block and the side cart.
-* Side cart with a rewards bar (free shipping, a discount or a free gift at spending tiers) and recommendations.
+* Order bumps with rules, on the classic checkout, the Checkout block and the side cart. The list says whether each one shows in your shop, and if not, why.
+* Side cart with a rewards bar (free shipping as your shipping zones give it or from your own amount, a discount or a free gift), product suggestions, and a cart icon for your header with the [paga_cart] shortcode.
 * Fast checkout inside the side cart, a "Buy now" button and an option to skip the cart page.
-* Post-purchase offer on the thank-you page, plus a next-order coupon.
-* Promotions: buy X get Y, quantity tiers, cart discounts, free shipping, free gifts and role pricing, with stacking rules. "You saved" is shown in the cart, checkout and emails, and taxes are calculated correctly.
+* After-purchase offer on the thank-you page, plus a next-order coupon.
+* Promotions: buy X get Y, quantity tiers, cart discounts, free shipping, free gifts and role pricing, with stacking rules. "You saved" is shown in the cart, checkout and emails, orders name the promotions they used, and taxes are calculated correctly.
 * Promo links that apply a discount automatically, and an optional exit-intent coupon popup.
 
 = Win back abandoned carts =
 * Captures carts on the classic checkout, the Checkout block and from any add-to-cart button.
-* Up to 5 reminder emails, each with an optional unique coupon that is single-use, locked to the shopper's email and set to expire.
+* Up to 5 reminder emails, written in the normal WordPress editor, each with an optional unique coupon that is single-use, locked to the shopper's email and set to expire.
 * Never emails someone who already ordered: the shopper's orders are checked again right before every send.
-* Bot and spam filter, a "did you mean gmail.com?" typo hint, and a consent notice or checkbox.
-* Recovery links restore the exact cart. A holdout group shows how many sales the emails really add.
+* Says what happened to every cart, whether emails go out, and what the last problem was. You can also copy a recovery link and send it yourself.
+* Shoppers decide: a notice with a "Don't save my cart" link, or a consent checkbox. A bot and spam filter and a "did you mean gmail.com?" typo hint keep the list clean.
+* Recovery links restore the exact cart. A control group shows how many sales the emails really add.
 * Optional SMS (Twilio) and signed webhooks (Zapier, Make, n8n).
 
 = Delivery, affiliates and insights =
-* Delivery dates and time slots with a capacity per slot, cutoffs, holidays and slot fees, plus pickup scheduling. Off by default.
-* Affiliates: referral links and coupons, commission rules per affiliate, product or category, hold periods, refund reversal, payouts and an affiliate dashboard. Off by default.
-* Analytics based on real orders: conversion rate, order bump, upsell and recovered revenue.
-* Checkout protection against card testing: a limit on order attempts per visitor, a lock after repeated failed payments, WooCommerce's Store API rate limiting switched on, and an optional strict check that refuses orders posted straight to the checkout endpoints.
+* Delivery dates and time slots with a capacity per slot, cutoffs, holidays and slot fees, extra preparation days for slow products, plus pickup scheduling. Shoppers read why the first date is late. Off by default.
+* Affiliates: referral links and coupons, commission rules per affiliate, product or category, refund reversal, payouts and an affiliate dashboard. Test a link yourself, and see why an order was credited to nobody. Off by default.
+* Reports based on real orders: conversion rate, order bump, after-purchase offer and recovered revenue.
+* Checkout protection against card testing: a limit on order attempts per visitor, a lock after repeated failed payments, WooCommerce's Store API rate limiting switched on, and an optional strict check that refuses orders posted straight to the checkout endpoints. An email tells you when many orders are refused.
+* Block a customer from their order, or let in a visitor who was locked out by mistake.
 * Express pay safety: Apple Pay and Google Pay orders are not refused because of a required custom field. The customer is asked for the answer on the order confirmation page.
-* Diagnostics: a hook inspector that shows which plugins run on your checkout, conflict hints, a system report and a bypass link (`?pagapress_bypass=1`) that shows the stock WooCommerce checkout.
+* Diagnostics: known conflicts with your plugins, a report for support, a link that opens the checkout without Paga (`?pagapress_bypass=1`), and a list of everything that runs on your checkout.
+
+= In your language =
+* The texts you type can be translated with WPML and Polylang. Shoppers read them in the language of the page, and reminders in the language they shopped in.
+* Right-to-left shops get a mirrored checkout and side cart.
 
 Paga has no licence key, no paid tiers and no kill switch. Nothing phones home.
 
@@ -54,7 +61,7 @@ Paga has no licence key, no paid tiers and no kill switch. Nothing phones home.
 
 1. In WordPress, go to **Plugins → Add New**, search for "Paga", then install and activate it. WooCommerce must be active.
 2. Open **Paga → Modules** and choose the features you want.
-3. Open each module's tab to adjust it. Order bumps, post-purchase offers, promotions, recovery emails, delivery slots and affiliates each have their own screen in the Paga menu.
+3. Open each module's tab to adjust it. Each one starts with a line that says whether it works, and what is missing if it does not.
 4. Optional: if your store gets a lot of traffic, set a real server cron job for WordPress so recovery emails are sent on time. **Paga → Cart recovery → Health** shows how.
 
 == Frequently Asked Questions ==
@@ -63,7 +70,7 @@ Paga has no licence key, no paid tiers and no kill switch. Nothing phones home.
 No. Paga restyles and extends WooCommerce's own checkout and keeps every standard hook, so payment gateways and other checkout plugins keep working. Add `?pagapress_bypass=1` to the checkout URL (as an administrator) to see the stock checkout at any time.
 
 = Does it work with the Checkout block? =
-Yes. Designs, the distraction-free page, order bumps, the side cart, address autocomplete, cart recovery, delivery slots, promotions, the thank-you page and analytics all work on the Checkout block. The multi-step layout and conditional fields need the classic checkout; the Modules screen shows which features support the block.
+Yes. Designs, the distraction-free page, order bumps, the side cart, address autocomplete, cart recovery, delivery slots, promotions, the thank-you page and analytics all work on the Checkout block. The multi-step layout needs the classic checkout. Your own fields that show only when a condition is met work on the block from WooCommerce 9.9. The Modules screen shows what each feature supports.
 
 = Is it compatible with HPOS? =
 Yes. Paga declares compatibility with WooCommerce's High-Performance Order Storage and the Cart and Checkout blocks.
@@ -73,6 +80,12 @@ Scripts load only on the pages that need them, use plain JavaScript and make no 
 
 = Does it work with page caching? =
 Yes. Checkout and cart pages are never cached. On cached pages, Paga refreshes its security token automatically, and affiliate visits are recorded through an uncached request.
+
+= Does it work with a currency switcher? =
+Percentages are right in every currency. Amounts you type, such as a fixed discount or a delivery fee, are in the main currency of your shop and are not converted. Paga warns you when a known switcher is active and names the places where you use an amount.
+
+= Can I change a text that Paga shows? =
+Yes. **Paga → Checkout design → Texts** has the texts shoppers see most. An empty box keeps the standard text and its translation. With WPML or Polylang, the texts you type appear in their string translation.
 
 = I used PagaPress before. How do I move to Paga? =
 PagaPress is the earlier name of this plugin. Install and activate Paga, then deactivate the PagaPress copy and delete it. Settings, orders, statistics and carts are shared, so nothing has to be set up again. While both are active, Paga stays idle and shows a reminder on the Plugins screen. Deleting the old copy keeps your data unless "Delete all data on uninstall" is switched on under Diagnostics.
@@ -89,7 +102,7 @@ Used by the **Address autocomplete** module, which is off until you switch it on
 Service: https://photon.komoot.io/ (run by komoot GmbH, using OpenStreetMap data, © OpenStreetMap contributors, ODbL). Terms and privacy: https://www.komoot.com/terms-of-service and https://www.komoot.com/privacy. OpenStreetMap copyright: https://www.openstreetmap.org/copyright
 
 = Google Places API (New) =
-Used only if you choose "Google Places" as the address provider and enter your own API key. The shopper's browser sends the typed address text, a session token and your key directly to Google to get suggestions and the selected place's address.
+Used only if you choose "Google Places" as the address provider and enter your own API key. The shopper's browser sends the typed address text, a session token and your key directly to Google to get suggestions and the selected place's address. The "Test key" button in the settings sends one sample search from your own browser, only when you click it.
 Terms: https://cloud.google.com/maps-platform/terms. Privacy: https://policies.google.com/privacy
 
 = Twilio (SMS) =
@@ -100,7 +113,7 @@ Terms: https://www.twilio.com/en-us/legal/tos. Privacy: https://www.twilio.com/e
 Used only if you add webhook URLs in **Cart recovery**. Your server sends cart events (abandoned, recovered, lost, message sent) to those URLs, including the cart contents, totals, the shopper's email and phone number if given, and your site's address in the User-Agent header, signed with HMAC-SHA256. The receiving service is chosen and controlled by you, for example Zapier, Make or n8n.
 
 = Google Analytics 4 (data layer only) =
-Off by default. If you switch on "Push GA4 ecommerce events" in **Reports**, Paga adds checkout and purchase events (products, prices, order total, currency, order number) to the page's `window.dataLayer`. Paga does not load any Google script and sends nothing itself: the events reach Google only if your site already runs Google Tag Manager or the Google tag. Terms: https://marketingplatform.google.com/about/analytics/terms/us/. Privacy: https://policies.google.com/privacy
+Off by default. If you switch on "Send checkout and purchase events to Google Tag Manager (GA4)" in **Reports**, Paga adds checkout and purchase events (products, prices, order total, currency, order number) to the page's `window.dataLayer`. Paga does not load any Google script and sends nothing itself: the events reach Google only if your site already runs Google Tag Manager or the Google tag. Terms: https://marketingplatform.google.com/about/analytics/terms/us/. Privacy: https://policies.google.com/privacy
 
 = DNS lookups =
 * If you enable "Check that the email domain can receive mail" (off by default), your server does a DNS MX lookup of the domain part of the shopper's email address through its own DNS resolver.
@@ -108,14 +121,32 @@ Off by default. If you switch on "Push GA4 ecommerce events" in **Reports**, Pag
 
 == Screenshots ==
 
-1. Multi-step checkout with the Clean design and an order bump.
-2. Side cart with the rewards bar and recommendations.
-3. Cart recovery: abandoned carts list and the email sequence editor.
-4. Promotions: rule editor with conditions and stacking.
-5. Reports: conversion, bump, upsell and recovered revenue.
-6. Delivery slots on the Checkout block.
+1. Multi-step checkout with an order bump.
+2. Side cart with the rewards bar and product suggestions.
+3. Cart recovery: every cart, and what happened to it.
+4. Cart recovery: the reminder emails.
+5. Discounts: a quantity discount.
+6. Reports: checkout views, orders, and what each tool added.
+7. Delivery date and time at checkout.
+8. Order bump editor.
 
 == Changelog ==
+
+= 1.6.0 =
+This version makes Paga easier to use. It follows what shop owners ask for, and complain about, in reviews of checkout, side cart and cart recovery plugins.
+
+* Settings: what you need first comes first, rarely used options are folded away, and a setting shows only when it matters. Products, categories and pages are searched by name. Most screens start with a line that says whether the feature works, and if not, why.
+* New: the texts you type can be translated with WPML and Polylang, and Checkout design has a Texts tab for the texts shoppers see most.
+* Side cart: free shipping can follow your shipping zones, the [paga_cart] shortcode puts a cart icon in your header, and the side cart can be left out on chosen pages. It takes over the look of your checkout, is mirrored in right-to-left shops and notices changes made in another tab.
+* Checkout: shops with downloads can ask for name, email and country only. A missing house number gets a hint, the Google key can be tested, and the dark design stays readable with your own colour.
+* Order bumps and after-purchase offers: the list names the first thing that keeps an offer from showing, and "See it on my store" opens the shop with a matching product in the cart. Failed orders get no after-purchase offer, and with a bank transfer the offer comes after the payment details.
+* Cart recovery: a line says whether emails go out and what the last problem was, every cart has one clear status, emails are written in the normal WordPress editor, and you can copy a recovery link for one shopper. "Don't save my cart" lets shoppers say no, on both checkouts.
+* Delivery dates: extra preparation days for slow products, and shoppers read why the first date is late. Export and invoice plugins can read the date.
+* Promotions: orders and emails name the promotions they used. A warning names the amounts that a currency switcher does not convert.
+* Checkout protection: block a customer from their order, let in a visitor who was locked out by mistake, see why an attempt was refused, and get at most one email a day when many orders are refused.
+* Affiliates: "Test my link" says whether a visit is counted, an order without an affiliate says why, affiliates write how they want to be paid, rules use search boxes instead of ID numbers, and single payouts can be marked as paid.
+* Reports and Diagnostics: every figure says what it means, and the technical list comes last.
+* Accessibility: the side cart, both checkouts and the thank-you page pass automatic accessibility tests in all five designs.
 
 = 1.5.2 =
 * Order bumps: the offer shows again on the Checkout block on computers. Recent WooCommerce versions draw two order summaries, and the offer was placed in the hidden one. It also shows on checkout pages made with an early version of the block.
@@ -201,6 +232,9 @@ Off by default. If you switch on "Push GA4 ecommerce events" in **Reports**, Pag
 * First release: checkout designs and layouts, field editor, address autocomplete, order bumps, side cart, post-purchase offers, cart recovery, analytics and diagnostics.
 
 == Upgrade Notice ==
+
+= 1.6.0 =
+Clearer settings, texts you can translate, and answers to "why does it not show?". Your settings and data are kept.
 
 = 1.4.0 =
 PagaPress is now called Paga. Your settings and data are kept.

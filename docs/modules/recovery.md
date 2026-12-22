@@ -163,6 +163,7 @@ POST JSON `{event, id, timestamp, site, data}` for `cart.abandoned` (includes `r
 | `pagapress_recovery_merge_tags` | `array $vars, array $cart` |
 | `pagapress_recovery_cart_items_html` | `string $html, array $cart, array $items` |
 | `pagapress_recovery_email_subject` / `pagapress_recovery_email_html` / `pagapress_recovery_email_headers` | email parts |
+| `pagapress_recovery_email_plain_text` | `true, string $to`: false leaves out the plain-text part of an email |
 | `pagapress_recovery_link` / `pagapress_recovery_redirect_url` | recovery URL / checkout redirect after restore |
 | `pagapress_recovery_restore_item_data` | cart item data passed to `add_to_cart()` on restore |
 | `pagapress_recovery_cart_item_data` | extra cart item data kept in the snapshot (must be JSON-safe) |
