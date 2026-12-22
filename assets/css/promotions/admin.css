@@ -66,6 +66,6 @@ td[data-label] .kp-pill { margin-inline-start: 0; }
 	.kp-form .select2-container { width: 100% !important; }
 	.kp-cond__value { flex: 1 1 100%; }
 	.kp-form .kp-cond > select, .kp-form .kp-field > select, .kp-form .kp-tier-table select { max-width: 100%; }
-	.kp-form .kp-tier-table input, .kp-form .kp-tier-table select { width: 100%; min-width: 0; }
+	.kp-form .kp-tier-table input[type], .kp-form .kp-tier-table select { width: 100%; min-width: 0; }
 	.kp-form .kp-tier-table td, .kp-form .kp-tier-table th { padding-inline: 4px; }
 }

@@ -8,6 +8,7 @@
 	var cfg = window.pagapressPromotions || {};
 	var t = cfg.i18n || {};
 	var $ = window.jQuery;
+	var D = window.pagapressDecimal;
 	var app = document.getElementById('pagapress-promo-app');
 	var notice = document.getElementById('pagapress-promo-notice');
 	var overview = document.getElementById('pagapress-promo-overview');
@@ -20,7 +21,7 @@
 
 	/* Condition type => how to compare and what is typed or chosen. */
 	var CONDITIONS = {
-		subtotal: { ops: ['gte', 'gt', 'lte', 'lt', 'eq'], input: 'number' },
+		subtotal: { ops: ['gte', 'gt', 'lte', 'lt', 'eq'], input: 'amount' },
 		item_count: { ops: ['gte', 'gt', 'lte', 'lt', 'eq'], input: 'number' },
 		products: { ops: ['any', 'all', 'none'], input: 'products' },
 		categories: { ops: ['any', 'none'], input: 'categories' },
@@ -28,7 +29,7 @@
 		logged_in: { ops: ['is'], input: 'bool' },
 		first_order: { ops: ['is'], input: 'bool' },
 		order_count: { ops: ['gte', 'gt', 'lte', 'lt', 'eq'], input: 'number' },
-		total_spent: { ops: ['gte', 'gt', 'lte', 'lt', 'eq'], input: 'number' },
+		total_spent: { ops: ['gte', 'gt', 'lte', 'lt', 'eq'], input: 'amount' },
 		country: { ops: ['any', 'none'], input: 'countries' },
 		coupon: { ops: ['present', 'absent'], input: 'codes' },
 		promo_link: { ops: ['present', 'absent'], input: 'codes', opText: { present: 'with', absent: 'without' } }
@@ -114,7 +115,9 @@
 		if (type === 'checkbox') { el.checked = !!value; } else { el.value = value === undefined || value === null ? '' : value; }
 		return el;
 	}
-	function number(value, min, max) { return input('number', value, { min: min, max: max, step: 'any', 'class': 'small-text' }); }
+	/** A box for an amount or percentage, and the number in it. */
+	function decimal(value, attrs) { return input('text', D.show(value), D.attrs(Object.assign({ 'class': 'small-text pagapress-decimal' }, attrs || {}))); }
+	function amount(el) { return D.parse(el.value) || 0; }
 	function checks(legend, options, values) {
 		var fs = h('fieldset', { 'class': 'kp-checks' }, h('legend', { 'class': 'screen-reader-text', text: legend }));
 		options.forEach(function (o) {
@@ -351,8 +354,12 @@
 				valueBox.appendChild(el);
 				getValue = function () { return chosen(el); };
 				dress();
+			} else if (d.input === 'amount') {
+				el = decimal(v, { 'aria-label': t.condValue });
+				valueBox.appendChild(el);
+				getValue = function () { return amount(el); };
 			} else if (d.input === 'number') {
-				el = input('number', v === undefined ? '' : v, { 'aria-label': t.condValue, step: 'any', min: '0', 'class': 'small-text' });
+				el = input('number', v === undefined ? '' : v, { 'aria-label': t.condValue, step: '1', min: '0', 'class': 'small-text' });
 				valueBox.appendChild(el);
 				getValue = function () { return Number(el.value || 0); };
 			} else {
@@ -433,12 +440,12 @@
 			var tr = h('tr');
 			var min = input('number', x.min, { min: '1', step: '1', 'class': 'small-text', 'aria-label': t.fromQty });
 			var type = select([['percent', t.percentOff], ['fixed', t.amountEach], ['price', t.unitPrice]], x.type, { 'aria-label': t.adjust });
-			var val = input('number', x.value, { min: '0', step: 'any', 'class': 'small-text', 'aria-label': t.amount });
+			var val = decimal(x.value, { 'aria-label': t.amount });
 			tr.appendChild(h('td', {}, min));
 			tr.appendChild(h('td', {}, type));
 			tr.appendChild(h('td', {}, val));
 			tr.appendChild(h('td', {}, h('button', { type: 'button', 'class': 'button-link button-link-delete', text: t.remove, on: { click: function () { dirty = true; tbody.removeChild(tr); } } })));
-			tr.getValue = function () { return { min: Number(min.value || 1), type: type.value, value: Number(val.value || 0) }; };
+			tr.getValue = function () { return { min: Number(min.value || 1), type: type.value, value: amount(val) }; };
 			tbody.appendChild(tr);
 		}
 		(tiers.tiers || []).forEach(addTier);
@@ -484,7 +491,7 @@
 		var type = select(TYPES.map(function (k) { return [k, t.kinds[k]]; }), r.type);
 		var priority = input('number', r.priority, { step: '1', 'class': 'small-text' });
 		var stack = select([['stackable', t.stackable], ['exclusive_phase', t.exclusivePhase], ['exclusive_all', t.exclusiveAll]], r.stack);
-		var maxd = input('number', r.max_discount || '', { min: '0', step: 'any', style: 'width: 9em', placeholder: t.noLimit });
+		var maxd = decimal(r.max_discount || '', { style: 'width: 9em', placeholder: t.noLimit });
 		var indiv = input('checkbox', r.with_individual_use);
 
 		if (!r.id) {
@@ -495,7 +502,7 @@
 
 		// What kind of discount.
 		var discType = select([['percent', t.percentOff], ['fixed', t.amountOff], ['price', t.fixedPrice]], r.discount.type);
-		var discVal = number(r.discount.value, '0');
+		var discVal = decimal(r.discount.value);
 		var discBox = section(t.secDiscount, [field(t.discountType, discType), field(t.value, discVal, t.discountHelp)], 'kp-type kp-type--product kp-type--cart');
 		var tiers = tiersEditor(r.tiers);
 		var tierBox = section(t.secTiers, [tiers], 'kp-type kp-type--tiers');
@@ -505,7 +512,7 @@
 		var bProducts = picker('products', t.getProducts, r.bogo.get_products, names.products);
 		var bCats = picker('categories', t.getCats, r.bogo.get_categories, names.categories);
 		var bType = select([['free', t.free], ['percent', t.percentOff], ['fixed', t.amountEach]], r.bogo.discount_type);
-		var bVal = number(r.bogo.value, '0');
+		var bVal = decimal(r.bogo.value);
 		var bValField = field(t.value, bVal);
 		var bMax = input('number', r.bogo.max_apps, { min: '0', step: '1', 'class': 'small-text' });
 		var bogoBox = section(t.secBogo, [
@@ -513,7 +520,7 @@
 			field(t.reward, bType), bValField, field(t.maxApps, bMax, t.maxAppsHelp)
 		], 'kp-type kp-type--bogo');
 		var sType = select([['free', t.shipFree], ['percent', t.shipPercent]], r.shipping.type);
-		var sVal = number(r.shipping.value, '0', '100');
+		var sVal = decimal(r.shipping.value);
 		var sValField = field(t.percentage, sVal);
 		var sMethods = checks(t.methods, cfg.methods || [], r.shipping.methods);
 		var shipBox = section(t.secShipping, [field(t.shipKind, sType), sValField, h('div', { 'class': 'kp-field' }, [h('span', { 'class': 'kp-label', text: t.methods }), sMethods])], 'kp-type kp-type--shipping');
@@ -614,19 +621,21 @@
 			var out = {
 				// A promotion saved without a shopper's name keeps it that way while the name is left as it was.
 				id: r.id, name: own || seen, label: r.id && !r.label && seen === r.name ? '' : seen, status: status.value, type: type.value,
-				priority: Number(priority.value || 0), stack: stack.value, max_discount: Number(maxd.value || 0), with_individual_use: indiv.checked,
+				priority: Number(priority.value || 0), stack: stack.value, max_discount: amount(maxd), with_individual_use: indiv.checked,
 				targets: { products: tProducts.getValue(), categories: tCats.getValue(), exclude_products: tExP.getValue(), exclude_categories: tExC.getValue(), exclude_sale: tSale.checked, exclude_subscriptions: tSubs.checked },
 				conditions: conds.getValue(),
 				schedule: { start: sStart.value.replace('T', ' '), end: sEnd.value.replace('T', ' '), days: checkedValues(sDays).map(Number), from: sFrom.value, to: sTo.value },
-				discount: { type: discType.value, value: Number(discVal.value || 0) },
+				discount: { type: discType.value, value: amount(discVal) },
 				tiers: tiers.getValue(),
-				bogo: { buy_qty: Number(bBuy.value || 1), get_qty: Number(bGet.value || 1), get: bWhat.value, get_products: bProducts.getValue(), get_categories: bCats.getValue(), discount_type: bType.value, value: Number(bVal.value || 0), max_apps: Number(bMax.value || 0) },
-				shipping: { type: sType.value, value: Number(sVal.value || 0), methods: checkedValues(sMethods) },
+				bogo: { buy_qty: Number(bBuy.value || 1), get_qty: Number(bGet.value || 1), get: bWhat.value, get_products: bProducts.getValue(), get_categories: bCats.getValue(), discount_type: bType.value, value: amount(bVal), max_apps: Number(bMax.value || 0) },
+				shipping: { type: sType.value, value: amount(sVal), methods: checkedValues(sMethods) },
 				gift: { product_id: Number(chosen(gProduct)[0] || 0), qty: Number(gQty.value || 1) },
 				display: { badge: dBadge.value.trim(), countdown: dCount.checked, table: dTable.checked }
 			};
 			if (!seen) { errBox.textContent = t.needName; label.focus(); return; }
 			if (conds.hasEmpty()) { errBox.textContent = t.needValue; return; }
+			var wrong = D.wrong(form);
+			if (wrong) { errBox.textContent = wrong.title; wrong.focus(); return; }
 			submit.disabled = true;
 			save(out).catch(function (err) {
 				say('');

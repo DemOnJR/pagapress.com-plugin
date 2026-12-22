@@ -294,7 +294,7 @@ class Module extends AbstractModule {
 		}
 		// phpcs:enable
 		wp_enqueue_style( 'pagapress-sidecart-admin', Assets::url( 'css/sidecart/admin.css' ), array(), Assets::version( 'css/sidecart/admin.css' ) );
-		wp_enqueue_script( 'pagapress-sidecart-admin', Assets::url( 'js/sidecart/admin.js' ), array(), Assets::version( 'js/sidecart/admin.js' ), true );
+		wp_enqueue_script( 'pagapress-sidecart-admin', Assets::url( 'js/sidecart/admin.js' ), array( 'pagapress-admin' ), Assets::version( 'js/sidecart/admin.js' ), true );
 
 		$offer = null;
 		$used  = false;

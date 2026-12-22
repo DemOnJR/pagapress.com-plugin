@@ -1359,7 +1359,7 @@ class Module extends AbstractModule {
 		}
 		wp_enqueue_style( 'pagapress-fields-admin', PAGAPRESS_URL . 'assets/css/fields/admin.css', array(), Assets::version( 'css/fields/admin.css' ) );
 		AdminFields::enqueue_pickers();
-		wp_enqueue_script( 'pagapress-fields-admin', PAGAPRESS_URL . 'assets/js/fields/admin.js', array( 'jquery', 'wc-enhanced-select' ), Assets::version( 'js/fields/admin.js' ), true );
+		wp_enqueue_script( 'pagapress-fields-admin', PAGAPRESS_URL . 'assets/js/fields/admin.js', array( 'jquery', 'wc-enhanced-select', 'pagapress-admin' ), Assets::version( 'js/fields/admin.js' ), true );
 		$countries = function_exists( 'WC' ) && WC()->countries ? WC()->countries->get_allowed_countries() : array();
 		wp_localize_script(
 			'pagapress-fields-admin',

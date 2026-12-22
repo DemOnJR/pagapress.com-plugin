@@ -43,6 +43,9 @@
 .form-table td fieldset label.pagapress-choice { margin-inline-end: 16px !important; }
 .pagapress-admin .pagapress-picker, .pagapress-admin .pagapress-picker + .select2-container { width: 100% !important; max-width: 420px; }
 
+/* Amounts. WordPress makes a small text box 50 pixels wide, too little for "1250,50". */
+.pagapress-admin input[type="text"].pagapress-decimal { width: 7em; max-width: 100%; }
+
 /* ---- Overview ---- */
 .pagapress-checklist { background: #fff; border: 1px solid #dcdcde; border-inline-start: 4px solid #2271b1; border-radius: 4px; padding: 12px 20px 16px; margin: 0 0 24px; max-width: 760px; }
 .pagapress-checklist h2 { margin: 4px 0 8px; font-size: 15px; }

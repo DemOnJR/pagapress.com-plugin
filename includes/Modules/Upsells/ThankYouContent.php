@@ -8,6 +8,7 @@
 
 namespace PagaPress\Modules\Upsells;
 
+use PagaPress\Decimal;
 use PagaPress\Multilingual;
 use PagaPress\Templates;
 
@@ -146,7 +147,7 @@ final class ThankYouContent {
 			$cond['shipping_methods'] = array_map( 'sanitize_text_field', (array) ( $cond['shipping_methods'] ?? array() ) );
 			$cond['products']         = array_map( 'absint', (array) ( $cond['products'] ?? array() ) );
 			$cond['categories']       = array_map( 'absint', (array) ( $cond['categories'] ?? array() ) );
-			$cond['min_total']        = isset( $cond['min_total'] ) ? wc_format_decimal( sanitize_text_field( (string) $cond['min_total'] ) ) : '';
+			$cond['min_total']        = Decimal::parse( $cond['min_total'] ?? '' );
 			$blocks[]                 = array(
 				'id'         => isset( $row['id'] ) ? sanitize_key( (string) $row['id'] ) : '',
 				'title'      => isset( $row['title'] ) ? sanitize_text_field( (string) $row['title'] ) : '',
@@ -327,7 +328,7 @@ final class ThankYouContent {
 		}
 		echo '</select></td></tr>';
 
-		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-min' ) . '">' . esc_html__( 'Order total at least', 'paga' ) . '</label></th><td><input type="number" min="0" step="any" class="small-text" id="' . esc_attr( $id . '-min' ) . '" name="' . esc_attr( $n . '[conditions][min_total]' ) . '" value="' . esc_attr( null === $c['min_total'] ? '' : (string) $c['min_total'] ) . '" /> ' . esc_html( get_woocommerce_currency_symbol() ) . '</td></tr>';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-min' ) . '">' . esc_html__( 'Order total at least', 'paga' ) . '</label></th><td>' . Decimal::box( $id . '-min', $n . '[conditions][min_total]', $c['min_total'] ) . ' ' . esc_html( get_woocommerce_currency_symbol() ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
 
 		foreach ( array(
 			'payment_methods'  => array( __( 'Paid with', 'paga' ), $ctx['gateways'], __( 'None checked = any payment method.', 'paga' ) ),

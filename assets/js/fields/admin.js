@@ -23,6 +23,7 @@
 		subtotal: ['gte', 'lt']
 	};
 	var uid = 0;
+	var decimal = window.pagapressDecimal;
 	var live = document.getElementById('pagapress-fe-live');
 	var dragging = null;
 
@@ -220,14 +221,13 @@
 			var opSel = select({ class: 'pagapress-fe__rule-op', 'aria-label': t.ruleOperator }, OPS[type].map(function (o) { return [o, t[o] || o]; }), r.operator);
 			slot.appendChild(opSel);
 			var val = Array.isArray(r.value) ? r.value.join(', ') : (r.value === undefined ? '' : String(r.value));
-			var input = (type === 'cart_product' || type === 'cart_category') ? picker(type, r.value) : h('input', {
-				type: type === 'subtotal' ? 'number' : 'text',
-				step: type === 'subtotal' ? 'any' : null,
-				class: 'pagapress-fe__rule-value regular-text',
+			var amount = type === 'subtotal';
+			var input = (type === 'cart_product' || type === 'cart_category') ? picker(type, r.value) : h('input', Object.assign(amount ? decimal.attrs() : { type: 'text' }, {
+				class: 'pagapress-fe__rule-value ' + (amount ? 'small-text pagapress-decimal' : 'regular-text'),
 				'aria-label': t.ruleValue,
 				placeholder: type === 'country' ? t.countryHint : '',
-				value: val
-			});
+				value: amount ? decimal.show(r.value) : val
+			}));
 			slot.appendChild(input);
 			function toggleValue() { input.hidden = type === 'field' && (opSel.value === 'empty' || opSel.value === 'not_empty'); }
 			opSel.addEventListener('change', toggleValue);
@@ -278,7 +278,7 @@
 			} else if (type === 'country') {
 				r.value = value.split(',').map(function (v) { return v.trim(); }).filter(Boolean);
 			} else {
-				r.value = value;
+				r.value = type === 'subtotal' ? decimal.parse(value) || 0 : value;
 			}
 			return r;
 		});

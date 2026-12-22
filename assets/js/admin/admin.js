@@ -1,5 +1,66 @@
 /* PagaPress admin helpers. */
 
+/*
+ * Amounts and percentages: text boxes that show the decimal sign of the shop, because the number box of a browser in
+ * another language turns "2,5" into 25 without a word. The same rules as includes/Decimal.php; the editors use it too.
+ */
+window.pagapressDecimal = (function (document) {
+	'use strict';
+
+	var cfg = window.pagapressAdmin || {};
+	var sign = cfg.decimal === ',' ? ',' : '.';
+
+	/** The number in a text, or null when there is none. */
+	function parse(text) {
+		if (typeof text === 'number') { return text; }
+		var s = String(text === null || text === undefined ? '' : text).replace(/[\s'\u2019]+/g, '').replace('\u2212', '-').replace(/%$/, '');
+		if (!/^[+-]?[0-9.,]*[0-9][0-9.,]*$/.test(s)) { return null; }
+		var dots = s.split('.').length - 1;
+		var commas = s.split(',').length - 1;
+		var point = '';
+		if (dots && commas) {
+			point = s.lastIndexOf('.') > s.lastIndexOf(',') ? '.' : ','; // The last one is the decimal sign.
+			if ((point === '.' ? dots : commas) > 1) { return null; }
+		} else if (dots + commas === 1) {
+			point = dots ? '.' : ',';
+			if (point !== sign && /^[+-]?[1-9][0-9]{0,2}[.,][0-9]{3}$/.test(s)) { point = ''; }
+		}
+		var parts = point ? s.split(point) : [s];
+		if (!/^[+-]?(?:[0-9]*|[0-9]{1,3}(?:[.,][0-9]{2,3})*[.,][0-9]{3})$/.test(parts[0])) { return null; }
+		return Number(parts[0].replace(/[.,]/g, '') + (parts.length > 1 ? '.' + parts[1] : ''));
+	}
+
+	/** A number for a box. */
+	function show(value) { return value === null || value === undefined ? '' : String(value).replace('.', sign); }
+
+	function isWrong(box) { return box.value.trim() !== '' && parse(box.value) === null; }
+
+	/** The first amount that is no number, for forms the browser does not check. */
+	function wrong(form) {
+		var box = Array.prototype.filter.call(form.querySelectorAll('.pagapress-decimal'), function (el) { return !el.closest('[hidden]') && isWrong(el); })[0];
+		var fold = box ? box.closest('details:not([open])') : null;
+		if (fold) { fold.open = true; }
+		return box || null;
+	}
+
+	/** What a box needs, for the editors that draw their own. */
+	function attrs(more) {
+		return Object.assign({ type: 'text', inputmode: 'decimal', autocomplete: 'off', title: cfg.decimalHelp || '' }, more || {});
+	}
+
+	function isBox(el) { return !!el.classList && el.classList.contains('pagapress-decimal'); }
+	document.addEventListener('input', function (e) {
+		if (isBox(e.target)) { e.target.setCustomValidity(isWrong(e.target) ? cfg.decimalHelp || '?' : ''); }
+	});
+	// Show how it was read: "1.250" becomes "1250" where the comma is the decimal sign.
+	document.addEventListener('change', function (e) {
+		var number = isBox(e.target) ? parse(e.target.value) : null;
+		if (number !== null) { e.target.value = show(number); }
+	}, true);
+
+	return { parse: parse, show: show, wrong: wrong, attrs: attrs };
+})(document);
+
 /* Settings that only matter while another one is on (Fields.php: `when`), and folded sections. */
 (function (document) {
 	'use strict';

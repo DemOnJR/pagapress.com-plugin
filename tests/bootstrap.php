@@ -85,6 +85,7 @@ function wp_generate_password( $len = 12, $special = true ) { return substr( bin
 function wp_hash( $data, $scheme = 'auth' ) { return hash_hmac( 'md5', (string) $data, 'pagapress-test-salt' ); }
 function current_time( $type = 'mysql', $gmt = 0 ) { return 'timestamp' === $type || 'U' === $type ? time() : gmdate( 'Y-m-d H:i:s' ); }
 function wc_price( $amount, $args = array() ) { return '$' . number_format( (float) $amount, 2 ); }
+function wc_get_price_decimal_separator() { return get_option( 'woocommerce_price_decimal_sep', '.' ); }
 function get_bloginfo( $k = '' ) { return 'Test Store'; }
 function wp_parse_url( $url, $component = -1 ) { return parse_url( (string) $url, $component ); }
 function admin_url( $path = '' ) { return 'http://example.test/wp-admin/' . ltrim( (string) $path, '/' ); }

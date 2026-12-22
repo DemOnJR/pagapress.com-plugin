@@ -11,6 +11,7 @@
 namespace PagaPress\Admin;
 
 use PagaPress\Context;
+use PagaPress\Decimal;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -298,6 +299,10 @@ final class Fields {
 				echo '<input type="text" class="pagapress-color" data-default-color="' . esc_attr( (string) ( $field['default'] ?? '' ) ) . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '"' . $describedby . ' />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				break;
 			case 'number':
+				if ( Decimal::field( $field ) ) {
+					echo Decimal::box( $id, $name, $value, $describedby ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
+					break;
+				}
 				$min = isset( $field['min'] ) ? ' min="' . esc_attr( (string) $field['min'] ) . '"' : '';
 				$max = isset( $field['max'] ) ? ' max="' . esc_attr( (string) $field['max'] ) . '"' : '';
 				$stp = isset( $field['step'] ) ? ' step="' . esc_attr( (string) $field['step'] ) . '"' : '';

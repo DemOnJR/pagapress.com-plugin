@@ -168,6 +168,14 @@ final class Settings {
 			case 'checkbox':
 				return ! empty( $value ) && 'no' !== $value;
 			case 'number':
+				if ( is_string( $value ) && Decimal::field( $field ) ) {
+					$value = Decimal::parse( wp_unslash( $value ) );
+					// 10 and not 10.0, as for the other numbers.
+					$value = null !== $value && abs( $value ) < 1e15 && floor( $value ) === $value ? (int) $value : $value;
+				}
+				if ( '' === ( $field['default'] ?? null ) && ! is_numeric( $value ) ) {
+					return ''; // May be left empty.
+				}
 				// An emptied or invalid number falls back to the module default, not 0.
 				$num = is_numeric( $value ) ? $value + 0 : ( is_numeric( $field['default'] ?? null ) ? $field['default'] + 0 : 0 );
 				if ( isset( $field['min'] ) && $num < $field['min'] ) {

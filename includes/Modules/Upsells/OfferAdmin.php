@@ -7,6 +7,8 @@
 
 namespace PagaPress\Modules\Upsells;
 
+use PagaPress\Decimal;
+
 defined( 'ABSPATH' ) || exit;
 
 final class OfferAdmin {
@@ -87,7 +89,7 @@ final class OfferAdmin {
 			echo '<option value="' . esc_attr( $value ) . '" ' . selected( $type, $value, false ) . '>' . esc_html( $label ) . '</option>';
 		}
 		echo '</select> <label class="screen-reader-text" for="pagapress-upsell-discount">' . esc_html__( 'Discount value', 'paga' ) . '</label>';
-		echo '<input type="number" min="0" step="any" class="small-text" id="pagapress-upsell-discount" name="pagapress_upsell[discount]" value="' . esc_attr( $offer ? (string) $offer['discount'] : '10' ) . '" /></td></tr>';
+		echo Decimal::box( 'pagapress-upsell-discount', 'pagapress_upsell[discount]', $offer ? $offer['discount'] : 10, 'style="width:7em"' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
 
 		echo '<tr><th scope="row"><label for="pagapress-upsell-headline">' . esc_html__( 'Headline', 'paga' ) . '</label></th><td>';
 		echo '<input type="text" class="large-text" id="pagapress-upsell-headline" name="pagapress_upsell[headline]" value="' . esc_attr( $offer ? $offer['headline'] : '' ) . '" placeholder="' . esc_attr__( 'Add this to your order', 'paga' ) . '" /></td></tr>';
@@ -127,7 +129,7 @@ final class OfferAdmin {
 		echo '</select></td></tr>';
 
 		echo '<tr><th scope="row"><label for="pagapress-upsell-c-min">' . esc_html__( 'Order total at least', 'paga' ) . '</label></th><td>';
-		echo '<input type="number" min="0" step="any" class="small-text" id="pagapress-upsell-c-min" name="pagapress_upsell[conditions][min_total]" value="' . esc_attr( null === $c['min_total'] ? '' : (string) $c['min_total'] ) . '" /> ' . esc_html( get_woocommerce_currency_symbol() ) . '</td></tr>';
+		echo Decimal::box( 'pagapress-upsell-c-min', 'pagapress_upsell[conditions][min_total]', $c['min_total'], 'style="width:7em"' ) . ' ' . esc_html( get_woocommerce_currency_symbol() ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
 
 		echo '<tr><th scope="row">' . esc_html__( 'Paid with', 'paga' ) . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html__( 'Paid with', 'paga' ) . '</legend>';
 		$gateways = function_exists( 'WC' ) && WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
@@ -157,7 +159,7 @@ final class OfferAdmin {
 
 		$type = isset( $raw['discount_type'] ) ? sanitize_key( $raw['discount_type'] ) : 'percent';
 		$type = in_array( $type, Rules::DISCOUNT_TYPES, true ) ? $type : 'percent';
-		$val  = isset( $raw['discount'] ) && is_numeric( $raw['discount'] ) ? max( 0.0, (float) $raw['discount'] ) : 0.0;
+		$val  = max( 0.0, (float) Decimal::parse( $raw['discount'] ?? '' ) );
 		if ( 'percent' === $type ) {
 			$val = min( 100.0, $val );
 		}
@@ -171,6 +173,7 @@ final class OfferAdmin {
 
 		$cond                    = isset( $raw['conditions'] ) && is_array( $raw['conditions'] ) ? $raw['conditions'] : array();
 		$cond['payment_methods'] = array_map( 'sanitize_key', (array) ( $cond['payment_methods'] ?? array() ) );
+		$cond['min_total']       = Decimal::parse( $cond['min_total'] ?? '' );
 		update_post_meta( $post_id, '_pagapress_conditions', Rules::normalize_conditions( $cond ) );
 		do_action( 'pagapress_upsells_offer_saved', $post_id );
 	}

@@ -297,8 +297,10 @@ final class Admin {
 			'pagapress-admin',
 			'pagapressAdmin',
 			array(
-				'rest'  => esc_url_raw( rest_url( 'pagapress/v1/' ) ),
-				'nonce' => wp_create_nonce( 'wp_rest' ),
+				'rest'        => esc_url_raw( rest_url( 'pagapress/v1/' ) ),
+				'nonce'       => wp_create_nonce( 'wp_rest' ),
+				'decimal'     => \PagaPress\Decimal::sign(),
+				'decimalHelp' => \PagaPress\Decimal::help(),
 			)
 		);
 		$at = Hub::locate( self::pages(), self::current_slug(), self::query() );

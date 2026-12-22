@@ -24,7 +24,7 @@ final class AdminPage {
 		}
 		\PagaPress\Admin\Fields::enqueue_pickers();
 		wp_enqueue_style( 'pagapress-promotions-admin', PAGAPRESS_URL . 'assets/css/promotions/admin.css', array(), \PagaPress\Assets::version( 'css/promotions/admin.css' ) );
-		wp_enqueue_script( 'pagapress-promotions-admin', PAGAPRESS_URL . 'assets/js/promotions/admin.js', array( 'jquery', 'wc-enhanced-select' ), \PagaPress\Assets::version( 'js/promotions/admin.js' ), true );
+		wp_enqueue_script( 'pagapress-promotions-admin', PAGAPRESS_URL . 'assets/js/promotions/admin.js', array( 'jquery', 'wc-enhanced-select', 'pagapress-admin' ), \PagaPress\Assets::version( 'js/promotions/admin.js' ), true );
 
 		$roles = array( array( 'id' => 'guest', 'name' => __( 'Guest (not logged in)', 'paga' ) ) );
 		foreach ( wp_roles()->get_names() as $id => $name ) {

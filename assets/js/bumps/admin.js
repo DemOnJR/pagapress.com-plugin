@@ -8,6 +8,7 @@
 	var cfg = window.pagapressBumpsAdmin || {};
 	var t = cfg.i18n || {};
 	var uid = 0;
+	var D = window.pagapressDecimal;
 
 	function el(tag, attrs, children) {
 		var node = document.createElement(tag);
@@ -41,8 +42,8 @@
 		var input;
 		switch (kind) {
 			case 'number':
-				input = el('input', { type: 'number', step: '0.01', min: '0', id: id, className: 'small-text' });
-				input.value = value !== undefined && value !== null ? value : '';
+				input = el('input', D.attrs({ id: id, className: 'small-text pagapress-decimal' }));
+				input.value = D.show(value);
 				return input;
 			case 'bool':
 				return options(el('select', { id: id }), { '1': t.yes, '0': t.no }, value === false || value === '0' ? '0' : '1');
@@ -127,7 +128,7 @@
 		if (control.multiple) {
 			return Array.prototype.filter.call(control.options, function (o) { return o.selected; }).map(function (o) { return o.value; });
 		}
-		if (kind === 'number') { return control.value === '' ? null : Number(control.value); }
+		if (kind === 'number') { return D.parse(control.value); }
 		if (kind === 'bool') { return control.value === '1'; }
 		var list = control.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
 		return kind === 'products' ? list.map(Number).filter(function (n) { return n > 0; }) : list;
@@ -339,7 +340,7 @@
 					'pagapress-bump-desc': tpl.description,
 					'pagapress-bump-cblabel': tpl.checkbox_label,
 					'pagapress-bump-dtype': tpl.discount_type,
-					'pagapress-bump-dvalue': tpl.discount_value,
+					'pagapress-bump-dvalue': D.show(tpl.discount_value),
 					'pagapress-bump-slot': tpl.slot,
 					'pagapress-bump-incart': tpl.require_in_cart ? 'only' : (tpl.exclude_in_cart === false ? 'show' : 'hide')
 				};

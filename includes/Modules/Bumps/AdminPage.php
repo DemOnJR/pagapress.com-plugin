@@ -82,7 +82,7 @@ final class AdminPage {
 			);
 			wp_add_inline_style( 'pagapress-bumps-admin', \PagaPress\Modules\Checkout\Skins::css( '.pagapress-bump-preview__stage', $vars ) );
 		}
-		wp_enqueue_script( 'pagapress-bumps-admin', PAGAPRESS_URL . 'assets/js/bumps/admin.js', array(), PAGAPRESS_VERSION, true );
+		wp_enqueue_script( 'pagapress-bumps-admin', PAGAPRESS_URL . 'assets/js/bumps/admin.js', array( 'pagapress-admin' ), PAGAPRESS_VERSION, true );
 
 		$cats = array();
 		$terms = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false, 'number' => 500 ) );
@@ -286,7 +286,7 @@ final class AdminPage {
 		$discounts = self::discount_labels();
 		$slots     = self::slot_labels();
 		foreach ( BumpConfig::templates() as $key => $tpl ) {
-			$meta = 'none' === $tpl['discount_type'] ? $discounts['none'] : ( 'percent' === $tpl['discount_type'] ? sprintf( '%s%%', (float) $tpl['discount_value'] ) . ' ' . __( 'off', 'paga' ) : $discounts[ $tpl['discount_type'] ] );
+			$meta = 'none' === $tpl['discount_type'] ? $discounts['none'] : ( 'percent' === $tpl['discount_type'] ? wc_format_localized_decimal( (float) $tpl['discount_value'] ) . '% ' . __( 'off', 'paga' ) : $discounts[ $tpl['discount_type'] ] );
 			echo '<li class="pagapress-bump-gallery__item">';
 			echo '<strong>' . esc_html( $tpl['label'] ) . '</strong>';
 			echo '<span class="description">' . esc_html( $tpl['hint'] ) . '</span>';
@@ -388,7 +388,7 @@ final class AdminPage {
 		foreach ( self::discount_labels() as $k => $label ) {
 			$dt .= '<option value="' . esc_attr( $k ) . '" ' . selected( $c['discount_type'], $k, false ) . '>' . esc_html( $label ) . '</option>';
 		}
-		$dt .= '</select> <label class="screen-reader-text" for="pagapress-bump-dvalue">' . esc_html__( 'Discount value', 'paga' ) . '</label><input type="number" class="small-text" step="0.01" min="0" id="pagapress-bump-dvalue" name="discount_value" value="' . esc_attr( (string) $c['discount_value'] ) . '" />';
+		$dt .= '</select> <label class="screen-reader-text" for="pagapress-bump-dvalue">' . esc_html__( 'Discount value', 'paga' ) . '</label>' . \PagaPress\Decimal::box( 'pagapress-bump-dvalue', 'discount_value', $c['discount_value'] );
 		$this->row( 'pagapress-bump-dtype', __( 'Price', 'paga' ), $dt, __( 'A percentage or amount off, or the price itself. Never more than the normal price.', 'paga' ) );
 		echo '</tbody></table>';
 
@@ -512,7 +512,7 @@ final class AdminPage {
 		return array(
 			'offer_id'        => $post['offer_id'] ?? 0,
 			'discount_type'   => $post['discount_type'] ?? 'none',
-			'discount_value'  => $post['discount_value'] ?? 0,
+			'discount_value'  => \PagaPress\Decimal::parse( $post['discount_value'] ?? '' ),
 			'headline'        => $post['headline'] ?? '',
 			'description'     => $post['description'] ?? '',
 			'image_id'        => $post['image_id'] ?? 0,

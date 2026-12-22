@@ -127,7 +127,6 @@
 			zone.hidden = !isZone;
 			var number = t === 'percent_discount' || t === 'fixed_discount';
 			value.hidden = valueUnit.hidden = !number;
-			value.max = t === 'percent_discount' ? '100' : '';
 			valueUnit.textContent = t === 'percent_discount' ? '%' : data.currency;
 			giftBox.hidden = t !== 'free_gift';
 			nothing.hidden = t !== 'free_shipping' && !isZone;
@@ -135,7 +134,7 @@
 		type.addEventListener('change', sync);
 		sync();
 
-		var used = type.value !== '' || Number(amount.value) > 0 || text.value !== '';
+		var used = type.value !== '' || window.pagapressDecimal.parse(amount.value) > 0 || text.value !== '';
 		row.hidden = i > 1 && !used;
 		remove.addEventListener('click', function () {
 			amount.value = '0';

@@ -80,7 +80,7 @@ final class AdminPage {
 			return;
 		}
 		wp_enqueue_style( 'pagapress-delivery-admin', PAGAPRESS_URL . 'assets/css/delivery/admin.css', array(), Assets::version( 'css/delivery/admin.css' ) );
-		wp_enqueue_script( 'pagapress-delivery-admin', PAGAPRESS_URL . 'assets/js/delivery/admin.js', array(), Assets::version( 'js/delivery/admin.js' ), true );
+		wp_enqueue_script( 'pagapress-delivery-admin', PAGAPRESS_URL . 'assets/js/delivery/admin.js', array( 'pagapress-admin' ), Assets::version( 'js/delivery/admin.js' ), true );
 		wp_localize_script(
 			'pagapress-delivery-admin',
 			'pagapressDeliveryAdmin',
@@ -93,6 +93,7 @@ final class AdminPage {
 				'i18n'     => array(
 					'slots'         => __( 'Delivery time slots', 'paga' ),
 					'slotsHelp'     => __( 'Capacity = orders per slot per day (0 = unlimited). Leave weekdays empty to offer the slot on every delivery day.', 'paga' ),
+					'pickupSlots'   => __( 'Pickup time slots', 'paga' ),
 					'locations'     => __( 'Pickup locations', 'paga' ),
 					'locationsHelp' => __( 'Each location has its own opening hours, preparation time, slots and capacity.', 'paga' ),
 					'holidays'      => __( 'Holidays and blocked dates', 'paga' ),
