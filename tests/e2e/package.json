@@ -3,6 +3,11 @@
   "private": true,
   "type": "module",
   "description": "Full order test for Paga (development only, not part of the plugin)",
-  "scripts": { "test": "node order.mjs" },
-  "dependencies": { "playwright-core": "1.66.1" }
+  "scripts": {
+    "test": "node order.mjs"
+  },
+  "dependencies": {
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.1"
+  }
 }

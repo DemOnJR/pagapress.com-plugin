@@ -1,11 +1,13 @@
 /**
  * Full order test: a real browser buys on the classic checkout and on the Checkout block, then the shop is asked what
  * it stored. Coffee costs 100 with an automatic 10% off, the order bump adds filters at half price (5), VAT is 20%:
- * every order must come to 114.00. Run it with tests/e2e/run.sh.
+ * every order must come to 114.00. On the way, axe-core looks at what Paga shows for the accessibility problems a
+ * program can find (WCAG 2.2, levels A and AA). Run it with tests/e2e/run.sh.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -23,6 +25,18 @@ function shop(...args) {
 		{ cwd: here, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, MSYS_NO_PATHCONV: '1' } }
 	);
 	return JSON.parse(text.trim().split('\n').pop());
+}
+
+const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+
+/** No accessibility problems in this part of the page. */
+async function accessible(page, part) {
+	await page.evaluate(axe);
+	const problems = await page.evaluate(async (selector) => {
+		const { violations } = await window.axe.run(selector, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] });
+		return violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} (${n.failureSummary.split('\n').pop().trim()})`));
+	}, part);
+	assert.deepEqual(problems, []);
 }
 
 const buyer = { first: 'Ada', last: 'Lovelace', street: '12 High Street', city: 'London', postcode: 'SW1A 1AA', phone: '02079460000' };
@@ -65,6 +79,7 @@ async function buy(name, checkout) {
 			const [box, button] = [await panel.boundingBox(), await panel.locator('.pagapress-sc__checkout').boundingBox()];
 			assert.ok(button.x >= box.x && button.x + button.width <= box.x + box.width, 'the Checkout button runs past the side cart');
 		});
+		await step('everybody can use the side cart', () => accessible(page, '.pagapress-sc'));
 		await step('the checkout takes the order', async () => {
 			await page.goto(url);
 			await checkout(page);
@@ -84,6 +99,9 @@ async function buy(name, checkout) {
 
 async function classic(page) {
 	const next = page.locator('.pagapress-step-next:visible');
+	await next.click();
+	await page.locator('#billing_first_name[aria-invalid="true"]').waitFor();
+	await accessible(page, 'form.checkout');
 	await page.locator('#billing_first_name').fill(buyer.first);
 	await page.locator('#billing_last_name').fill(buyer.last);
 	await page.locator('#billing_address_1').fill(buyer.street);
@@ -111,6 +129,7 @@ async function block(page) {
 	const offer = page.locator('.pagapress-bump__input:visible');
 	await page.setViewportSize({ width: 390, height: 844 });
 	await offer.waitFor();
+	await accessible(page, '.pagapress-bump');
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await offer.check();
 	await page.locator('.wc-block-components-totals-footer-item').filter({ hasText: '114.00' }).first().waitFor();
