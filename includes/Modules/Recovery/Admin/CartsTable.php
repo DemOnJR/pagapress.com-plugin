@@ -157,7 +157,7 @@ final class CartsTable extends \WP_List_Table {
 		$a = array(
 			'view' => '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=carts&cart=' . $id ) ) . '">' . esc_html__( 'View', 'paga' ) . '</a>',
 		);
-		if ( in_array( $item['status'], array( Status::ACTIVE, Status::ABANDONED ), true ) && '' !== $item['email'] ) {
+		if ( in_array( $item['status'], array( Status::ACTIVE, Status::ABANDONED ), true ) && '' !== $item['email'] && $item['next_step'] > 0 ) {
 			$a['send_now'] = $link( 'send_now', __( 'Send next email now', 'paga' ) );
 		}
 		if ( Status::ABANDONED === $item['status'] ) {

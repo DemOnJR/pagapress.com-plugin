@@ -50,6 +50,7 @@ final class Gift {
 			return null;
 		}
 		$product = wc_get_product( $product_id );
+		$qty     = $product->is_sold_individually() ? 1 : $qty; // The cart takes one of these, however many are given.
 		if ( ! $cart || ! $product->managing_stock() || $product->backorders_allowed() ) {
 			return $product;
 		}

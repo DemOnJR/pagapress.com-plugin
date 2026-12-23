@@ -263,7 +263,7 @@ final class Page {
 		echo '<h2>' . esc_html( sprintf( __( 'Cart #%d', 'paga' ), $id ) ) . ' <span class="pagapress-rc-status pagapress-rc-status--' . esc_attr( $cart['status'] ) . '">' . esc_html( $labels[ $cart['status'] ] ?? $cart['status'] ) . '</span></h2>';
 
 		echo '<p class="pagapress-rc-actions">';
-		if ( in_array( $cart['status'], array( Status::ACTIVE, Status::ABANDONED ), true ) && '' !== $cart['email'] ) {
+		if ( in_array( $cart['status'], array( Status::ACTIVE, Status::ABANDONED ), true ) && '' !== $cart['email'] && $cart['next_step'] > 0 ) {
 			echo $action( 'send_now', __( 'Send next message now', 'paga' ), true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		if ( Status::ABANDONED === $cart['status'] ) {
@@ -309,10 +309,6 @@ final class Page {
 		);
 		if ( ! empty( $cart['meta']['blocked_reason'] ) ) {
 			$rows[ __( 'Blocked because', 'paga' ) ] = esc_html( Progress::blocked_label( (string) $cart['meta']['blocked_reason'] ) );
-		}
-		if ( ! empty( $cart['meta']['stopped'] ) ) {
-			$stopped = (string) $cart['meta']['stopped'];
-			$rows[ __( 'Sequence stopped', 'paga' ) ] = esc_html( 'delivery_failed' === $stopped ? __( 'An email could not be sent', 'paga' ) : ( 'cancelled_by_admin' === $stopped ? __( 'Cancelled by you', 'paga' ) : $stopped ) );
 		}
 		echo '<div class="pagapress-rc-detail"><div class="pagapress-rc-detail__main">';
 		echo '<table class="widefat striped pagapress-rc-kv"><tbody>';
@@ -397,6 +393,9 @@ final class Page {
 		if ( ! empty( $cart['meta']['ineligible'] ) ) {
 			return Rules::label( (string) $cart['meta']['ineligible'] );
 		}
+		if ( ! empty( $cart['meta']['stopped'] ) ) {
+			return 'cancelled_by_admin' === $cart['meta']['stopped'] ? __( 'None: you cancelled them', 'paga' ) : __( 'None: an email could not be sent', 'paga' );
+		}
 		return ! empty( $cart['holdout'] ) ? __( 'None: in the control group', 'paga' ) : __( 'Allowed', 'paga' );
 	}
 
@@ -454,7 +453,7 @@ final class Page {
 			$id   = 'pagapress-rc-step-' . $n;
 			$open = $step['enabled'] || 1 === $n ? ' open' : '';
 			echo '<details class="pagapress-rc-step" id="' . esc_attr( $id ) . '"' . esc_attr( $open ) . '><summary>';
-			/* translators: %d: step number */
+			/* translators: %d: email number */
 			echo '<strong>' . esc_html( sprintf( __( 'Email %d', 'paga' ), $n ) ) . '</strong> ';
 			/* translators: %s: length of time */
 			echo '<span class="pagapress-rc-step__meta">' . ( $step['enabled'] ? esc_html( sprintf( __( 'after %s', 'paga' ), Progress::duration( (int) $step['delay_minutes'] ) ) ) . ( $step['coupon'] ? ' · ' . esc_html__( 'coupon', 'paga' ) : '' ) : esc_html__( 'off', 'paga' ) ) . '</span></summary>';
@@ -824,6 +823,9 @@ final class Page {
 		if ( $cart && Status::ABANDONED !== $cart['status'] ) {
 			return Status::labels()[ $cart['status'] ] ?? $labels['status'];
 		}
+		if ( $cart && ! empty( $cart['meta']['stopped'] ) ) {
+			return 'cancelled_by_admin' === $cart['meta']['stopped'] ? __( 'You cancelled the emails of this cart.', 'paga' ) : __( 'The emails stopped, because one could not be sent.', 'paga' );
+		}
 		return __( 'There is no email left to send.', 'paga' );
 	}
 
@@ -844,8 +846,7 @@ final class Page {
 		if ( $unsent ) {
 			$counts = array_count_values( $unsent );
 			arsort( $counts );
-			/* translators: %s: why an email was not sent */
-			$why   = count( $counts ) > 1 ? __( 'Most common reason: %s', 'paga' ) : __( 'Reason: %s', 'paga' );
+			$why   = count( $counts ) > 1 ? /* translators: %s: why an email was not sent */ __( 'Most common reason: %s', 'paga' ) : /* translators: %s: why an email was not sent */ __( 'Reason: %s', 'paga' );
 			$text .= ' ' . sprintf( $why, (string) key( $counts ) );
 		}
 		return array( $text, 'warning' );

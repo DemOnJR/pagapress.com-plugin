@@ -236,7 +236,8 @@ final class Dispatcher {
 			return 'none';
 		}
 		$steps = $this->s->steps();
-		$n     = Sequence::next_enabled( $steps, max( 1, (int) $cart['next_step'] ) );
+		// 0: every email was sent, or they were cancelled or stopped. "Send now" does not start them again.
+		$n = (int) $cart['next_step'] > 0 ? Sequence::next_enabled( $steps, (int) $cart['next_step'] ) : 0;
 		if ( 0 === $n ) {
 			$repo->update( $id, array( 'next_step' => 0, 'next_send_gmt' => null ) );
 			return 'none';

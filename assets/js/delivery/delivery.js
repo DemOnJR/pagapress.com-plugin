@@ -285,7 +285,7 @@
 
 	function initBlock() {
 		var f = data.fields || {};
-		var state = { dates: null, slots: null, why: '', type: '', sent: '', message: '' };
+		var state = { dates: null, slots: null, why: '', sent: '', message: '' };
 		var pending = null;
 		var again = null; // A load asked for while one was under way.
 
@@ -338,7 +338,7 @@
 				lock(d, !state.dates.length && !d.value);
 				var gone = !!d.value && state.dates.length > 0 && state.dates.indexOf(d.value) === -1;
 				var why = gone ? (d.value === state.sent && state.message) || i18n.unavailable : state.why;
-				say(hint(d), state.type === 'none' ? '' : why);
+				say(hint(d), why);
 			}
 			if (s && state.dates) { lock(s, !state.dates.length && !s.value); }
 			if (s && state.slots) {
@@ -377,7 +377,6 @@
 				state.dates = (res.dates || []).map(function (x) { return x.date; });
 				state.slots = payload.date ? (res.slots || []) : null;
 				state.why = res.why || '';
-				state.type = res.type || '';
 				state.sent = payload.date;
 				state.message = res.message || '';
 				apply();

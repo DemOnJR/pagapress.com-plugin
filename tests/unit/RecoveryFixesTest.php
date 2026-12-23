@@ -33,6 +33,8 @@ class RecoveryFixesTest extends PagaPress_TestCase {
 		$this->assertSame( 'None: the shopper unsubscribed', Page::reminders_text( array_merge( $cart, array( 'status' => 'unsubscribed' ) ) ) );
 		$this->assertSame( 'None: the cart was blocked', Page::reminders_text( array_merge( $cart, array( 'status' => 'blocked' ) ) ) );
 		$this->assertSame( 'None: no email address yet', Page::reminders_text( array_merge( $cart, array( 'status' => 'anonymous' ) ) ) );
+		$this->assertSame( 'None: you cancelled them', Page::reminders_text( array_merge( $cart, array( 'meta' => array( 'stopped' => 'cancelled_by_admin' ) ) ) ) );
+		$this->assertSame( 'None: an email could not be sent', Page::reminders_text( array_merge( $cart, array( 'meta' => array( 'stopped' => 'delivery_failed' ) ) ) ) );
 	}
 
 	public function test_send_now_warns_when_nothing_or_only_some_was_sent() {

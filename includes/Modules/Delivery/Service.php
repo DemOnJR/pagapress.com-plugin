@@ -312,10 +312,8 @@ final class Service {
 		if ( 'cutoff' === $reason ) {
 			$time = self::format_time( $rules['cutoff'] );
 			return $rules['business_days']
-				/* translators: %s: time of day. */
-				? sprintf( __( 'Orders after %s are prepared the next working day.', 'paga' ), $time )
-				/* translators: %s: time of day. */
-				: sprintf( __( 'Orders after %s are prepared the next day.', 'paga' ), $time );
+				? sprintf( /* translators: %s: time of day. */ __( 'Orders after %s are prepared the next working day.', 'paga' ), $time )
+				: sprintf( /* translators: %s: time of day. */ __( 'Orders after %s are prepared the next day.', 'paga' ), $time );
 		}
 		return '';
 	}
@@ -387,8 +385,7 @@ final class Service {
 			if ( $dates && $date < $dates[0]['date'] ) {
 				/* translators: 1: product name, 2: number of days, 3: date. */
 				$text = $pickup ? _n( '“%1$s” needs %2$d extra day, so the earliest pickup date is %3$s. Please choose a date again.', '“%1$s” needs %2$d extra days, so the earliest pickup date is %3$s. Please choose a date again.', (int) $ctx['extra_days'], 'paga' )
-					/* translators: 1: product name, 2: number of days, 3: date. */
-					: _n( '“%1$s” needs %2$d extra day, so the earliest delivery date is %3$s. Please choose a date again.', '“%1$s” needs %2$d extra days, so the earliest delivery date is %3$s. Please choose a date again.', (int) $ctx['extra_days'], 'paga' );
+					: /* translators: 1: product name, 2: number of days, 3: date. */ _n( '“%1$s” needs %2$d extra day, so the earliest delivery date is %3$s. Please choose a date again.', '“%1$s” needs %2$d extra days, so the earliest delivery date is %3$s. Please choose a date again.', (int) $ctx['extra_days'], 'paga' );
 				return sprintf( $text, wp_strip_all_tags( (string) $ctx['extra_name'] ), (int) $ctx['extra_days'], self::format_date( (string) $dates[0]['date'], 'earliest' ) );
 			}
 		}

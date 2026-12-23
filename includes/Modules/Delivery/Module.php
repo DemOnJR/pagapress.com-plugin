@@ -155,13 +155,11 @@ final class Module extends AbstractModule {
 			),
 			array( 'key' => 'methods', 'type' => 'multiselect', 'label' => __( 'Shipping methods', 'paga' ), 'options' => self::method_options(), 'when' => array( 'key' => 'methods_mode', 'value' => 'selected' ) ),
 			array( 'type' => 'heading', 'label' => __( 'Times', 'paga' ) ),
-			/* translators: %s: URL of the editor of time slots, places and holidays. */
-			array( 'key' => 'slots_enabled', 'type' => 'checkbox', 'label' => __( 'Offer a time', 'paga' ), 'help' => sprintf( __( 'Add your times on the <a href="%s">Slots, locations & holidays</a> tab. Without them only a date is asked.', 'paga' ), $editor ) ),
+			array( 'key' => 'slots_enabled', 'type' => 'checkbox', 'label' => __( 'Offer a time', 'paga' ), 'help' => sprintf( /* translators: %s: URL of the editor of time slots, places and holidays. */ __( 'Add your times on the <a href="%s">Slots, locations & holidays</a> tab. Without them only a date is asked.', 'paga' ), $editor ) ),
 			array( 'key' => 'slot_required', 'type' => 'checkbox', 'label' => __( 'A time is required', 'paga' ), 'when' => $times ),
 			array( 'key' => 'slot_buffer', 'type' => 'number', 'min' => 0, 'max' => 1440, 'label' => __( 'Stop offering a time', 'paga' ), 'after' => __( 'minutes before it starts', 'paga' ), 'when' => $times ),
 			array( 'type' => 'heading', 'label' => __( 'Local pickup', 'paga' ) ),
-			/* translators: %s: URL of the editor of time slots, places and holidays. */
-			array( 'key' => 'pickup_enabled', 'type' => 'checkbox', 'label' => __( 'Let pickup customers choose a date', 'paga' ), 'help' => sprintf( __( 'Add your pickup places on the <a href="%s">Slots, locations & holidays</a> tab.', 'paga' ), $editor ) ),
+			array( 'key' => 'pickup_enabled', 'type' => 'checkbox', 'label' => __( 'Let pickup customers choose a date', 'paga' ), 'help' => sprintf( /* translators: %s: URL of the editor of time slots, places and holidays. */ __( 'Add your pickup places on the <a href="%s">Slots, locations & holidays</a> tab.', 'paga' ), $editor ) ),
 			array( 'type' => 'heading', 'label' => __( 'How it looks', 'paga' ) ),
 			array(
 				'key'     => 'picker',
@@ -224,8 +222,7 @@ final class Module extends AbstractModule {
 			return array(
 				array(
 					'on',
-					/* translators: %s: date, e.g. "Monday, 28 December". */
-					sprintf( $delivery ? __( 'The next date a customer can choose now is %s.', 'paga' ) : __( 'The next pickup date a customer can choose now is %s.', 'paga' ), $date ),
+					sprintf( $delivery ? /* translators: %s: date, e.g. "Monday, 28 December". */ __( 'The next date a customer can choose now is %s.', 'paga' ) : /* translators: %s: date, e.g. "Monday, 28 December". */ __( 'The next pickup date a customer can choose now is %s.', 'paga' ), $date ),
 					Status::checkout_url(),
 					__( 'See it on my store', 'paga' ),
 				),
@@ -253,7 +250,7 @@ final class Module extends AbstractModule {
 				if ( in_array( $id, Config::PICKUP_METHODS, true ) ) {
 					continue;
 				}
-				/* translators: %s: shipping method title. */
+				/* translators: %s: shipping method, e.g. Flat rate */
 				$out[ $id ] = sprintf( __( '%s (all zones)', 'paga' ), $method->get_method_title() );
 			}
 			if ( class_exists( '\WC_Shipping_Zones' ) ) {
@@ -880,7 +877,7 @@ final class Module extends AbstractModule {
 			$fields[] = array(
 				'id'      => self::F_DATE,
 				'label'   => $label,
-				'needed'  => ! empty( $s['date_required'] ) && ! empty( $s['dates_enabled'] ),
+				'needed'  => ! empty( $s['date_required'] ), // Who needs none reads so under the list (no_dates_text()).
 				'options' => $date_options,
 				'hidden'  => $rules_ok ? array( 'cart' => array( 'properties' => array( 'needs_shipping' => array( 'const' => false ) ) ) ) : false,
 			);
@@ -1097,7 +1094,9 @@ final class Module extends AbstractModule {
 	/** Why there is nothing to choose, in the words of the classic picker. */
 	private static function no_dates_text( array $ctx ): string {
 		if ( 'none' === $ctx['type'] ) {
-			return '';
+			return '' === $ctx['rate'] && WC()->cart && WC()->cart->needs_shipping()
+				? __( 'Dates appear once a shipping method is chosen.', 'paga' )
+				: __( 'No date is needed for this order.', 'paga' );
 		}
 		if ( 'pickup' !== $ctx['type'] ) {
 			return __( 'There are no delivery dates available at the moment.', 'paga' );
