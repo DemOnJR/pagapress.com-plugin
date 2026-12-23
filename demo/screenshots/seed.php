@@ -268,7 +268,9 @@ foreach ( $partners as $i => $partner ) {
 		}
 	}
 }
-// The date picker inside the Shipping step, and a shop that is open: WooCommerce closes a new shop again while it is filled.
+// The date picker inside the Shipping step, and a shop that is open: WooCommerce closes a new shop, and the demo's own answer
+// ("it is open") would keep the option from being saved.
 Settings::update_module( 'delivery', array( 'position' => 'after_customer_details' ) );
+remove_filter( 'pre_option_woocommerce_coming_soon', 'pagapress_demo_no' );
 update_option( 'woocommerce_coming_soon', 'no' );
 WP_CLI::success( count( wc_get_orders( array( 'limit' => -1, 'return' => 'ids' ) ) ) . ' orders, ' . $wpdb->get_var( "SELECT COUNT(*) FROM {$carts}" ) . ' carts' );

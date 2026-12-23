@@ -2,6 +2,9 @@
  * Takes the pictures of the WordPress.org page and of pagapress.com from the shop run.sh started, at twice the size, into
  * build/shots/: `node shots.mjs` for all of them, or `node shots.mjs side-cart reports art` for some. publish.py makes the
  * published files from them.
+ *
+ * A browser on another machine or in a container (a Playwright server) works too: SHOTS_BROWSER is its address, and
+ * SHOTS_ART the address of art.html as that browser sees it.
  */
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -22,7 +25,7 @@ const hide = `#wpadminbar, .pagapress-demo-badge, .pagapress-demo-notice, .wooco
 // WordPress's own menu takes a fifth of the picture and shows nothing of Paga; the overview keeps it, to show where Paga is.
 const noMenu = '#adminmenumain { display: none !important; } #wpcontent, #wpfooter { margin-left: 0 !important; }';
 
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = process.env.SHOTS_BROWSER ? await chromium.connect(process.env.SHOTS_BROWSER) : await chromium.launch({ channel: 'chrome' });
 
 /** A page of a new visitor, or of the shop's owner. */
 async function visit({ owner = false, menu = false, width = owner && !menu ? 1100 : 1280, height = 860 } = {}) {
@@ -111,7 +114,7 @@ const shots = {
 		return buyer({ width: 390, height: 844 });
 	},
 	async checkout() {
-		return checkout(true, { height: 980 });
+		return checkout(true, { height: 1300 });
 	},
 	async 'delivery-picker'() {
 		return checkout(false, { height: 980 });
@@ -148,7 +151,7 @@ const shots = {
 /** The icon, the banner and the share image, drawn in art.html around the picture of the checkout. */
 async function art() {
 	const page = await visit({ width: 1640, height: 1000 });
-	await page.goto(pathToFileURL(join(here, 'art.html')).href);
+	await page.goto(process.env.SHOTS_ART || pathToFileURL(join(here, 'art.html')).href);
 	await page.evaluate(() => document.fonts.ready);
 	for (const id of ['icon', 'banner', 'share']) {
 		await page.locator(`#${id}`).screenshot({ path: join(out, `${id}.png`) });
