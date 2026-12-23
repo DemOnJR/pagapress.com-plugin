@@ -78,6 +78,7 @@ final class TwilioProvider implements SmsProviderInterface {
 			'ok'    => false,
 			'error' => substr( $error, 0, 300 ),
 			'id'    => '',
+			'code'  => is_array( $data ) ? (int) ( $data['code'] ?? 0 ) : 0,
 		);
 	}
 }

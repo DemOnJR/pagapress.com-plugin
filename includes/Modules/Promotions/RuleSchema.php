@@ -95,6 +95,10 @@ final class RuleSchema {
 			'stack'                 => 'stackable',
 			'with_individual_use'   => false,
 			'max_discount'          => 0.0,
+			'limits'                => array(
+				'total'    => 0,
+				'customer' => 0,
+			),
 			'targets'               => array(
 				'products'              => array(),
 				'categories'            => array(),
@@ -167,6 +171,12 @@ final class RuleSchema {
 
 		$r['with_individual_use'] = self::bool( $raw['with_individual_use'] ?? false );
 		$r['max_discount']        = self::money( $raw['max_discount'] ?? 0 );
+
+		$l           = is_array( $raw['limits'] ?? null ) ? $raw['limits'] : array();
+		$r['limits'] = array(
+			'total'    => min( 9999999, max( 0, (int) ( $l['total'] ?? 0 ) ) ),
+			'customer' => min( 9999, max( 0, (int) ( $l['customer'] ?? 0 ) ) ),
+		);
 
 		$t                = is_array( $raw['targets'] ?? null ) ? $raw['targets'] : array();
 		$r['targets']     = array(
@@ -459,8 +469,11 @@ final class RuleSchema {
 		);
 	}
 
-	/** True when a rule needs customer order history (lazy, cached lookup). */
+	/** Does a rule depend on who the shopper is and what they ordered before? */
 	public static function needs_history( array $rule ): bool {
+		if ( ! empty( $rule['limits']['customer'] ) ) {
+			return true;
+		}
 		foreach ( $rule['conditions'] as $group ) {
 			foreach ( $group as $c ) {
 				if ( in_array( $c['type'], array( 'first_order', 'order_count', 'total_spent' ), true ) ) {

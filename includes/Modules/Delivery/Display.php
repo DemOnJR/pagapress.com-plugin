@@ -8,6 +8,7 @@
 
 namespace PagaPress\Modules\Delivery;
 
+use PagaPress\Assets;
 use PagaPress\Templates;
 
 defined( 'ABSPATH' ) || exit;
@@ -46,12 +47,17 @@ final class Display {
 			return;
 		}
 		self::$printed[ $order->get_id() ] = true;
+		$change = Customer::form( $order );
+		if ( '' !== $change ) {
+			Assets::style( 'pagapress-delivery', 'css/delivery/delivery.css' );
+		}
 		Templates::render(
 			'delivery/order-summary',
 			array(
 				'rows'    => $rows,
 				'order'   => $order,
 				'context' => 'details',
+				'change'  => $change,
 				'heading' => self::heading( Service::order_meta( $order ) ),
 			)
 		);
@@ -80,10 +86,14 @@ final class Display {
 		if ( ! $rows ) {
 			return;
 		}
+		$change = ! $sent_to_admin && Customer::open_until( $order ) ? Customer::url( $order ) : '';
 		if ( $plain_text ) {
 			echo "\n" . esc_html( wc_strtoupper( self::heading( $meta ) ) ) . "\n";
 			foreach ( $rows as $row ) {
 				echo esc_html( $row[0] ) . ': ' . esc_html( str_replace( "\n", ', ', $row[1] ) ) . "\n";
+			}
+			if ( '' !== $change ) {
+				echo esc_html__( 'Change the date', 'paga' ) . ': ' . esc_url_raw( $change ) . "\n";
 			}
 			echo "\n";
 			return;
@@ -94,6 +104,7 @@ final class Display {
 				'rows'    => $rows,
 				'order'   => $order,
 				'context' => 'email',
+				'change'  => $change,
 				'heading' => self::heading( $meta ),
 			)
 		);

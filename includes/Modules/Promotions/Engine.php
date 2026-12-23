@@ -135,6 +135,11 @@ final class Engine {
 				$this->skip( $rule, 'condition:' . $fail );
 				continue;
 			}
+			$limit = Limits::has( $rule ) ? Limits::reason( $rule, $ctx->uses( $id ) ) : '';
+			if ( '' !== $limit ) {
+				$this->skip( $rule, $limit );
+				continue;
+			}
 			if ( in_array( $rule['phase'], array( 'item', 'tiers', 'bogo', 'cart' ), true ) ) {
 				$keys = $this->matching( $rule, false );
 				if ( ! $keys ) {

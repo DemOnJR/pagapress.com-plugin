@@ -75,7 +75,7 @@ final class Module extends AbstractModule {
 	}
 
 	public function texts(): array {
-		return array( 'fee_label' );
+		return array( 'fee_label', 'reminder_subject', 'reminder_body' );
 	}
 
 	public function defaults(): array {
@@ -103,6 +103,12 @@ final class Module extends AbstractModule {
 			'fee_taxable'     => true,
 			'block_fields'    => true,
 			'admin_column'    => true,
+			'change_enabled'  => false,
+			'change_hours'    => 24,
+			'reminder_enabled' => false,
+			'reminder_days'   => 1,
+			'reminder_subject' => __( 'Your order {order_number} is planned for {delivery_date}', 'paga' ),
+			'reminder_body'   => __( "Hi {first_name},\n\nA short reminder of your order {order_number}:\n\n{delivery_details}\n\n{change_button}\n\nQuestions? Just reply to this email.", 'paga' ),
 		);
 	}
 
@@ -160,6 +166,13 @@ final class Module extends AbstractModule {
 			array( 'key' => 'slot_buffer', 'type' => 'number', 'min' => 0, 'max' => 1440, 'label' => __( 'Stop offering a time', 'paga' ), 'after' => __( 'minutes before it starts', 'paga' ), 'when' => $times ),
 			array( 'type' => 'heading', 'label' => __( 'Local pickup', 'paga' ) ),
 			array( 'key' => 'pickup_enabled', 'type' => 'checkbox', 'label' => __( 'Let pickup customers choose a date', 'paga' ), 'help' => sprintf( /* translators: %s: URL of the editor of time slots, places and holidays. */ __( 'Add your pickup places on the <a href="%s">Slots, locations & holidays</a> tab.', 'paga' ), $editor ) ),
+			array( 'type' => 'heading', 'label' => __( 'After the order', 'paga' ) ),
+			array( 'key' => 'change_enabled', 'type' => 'checkbox', 'label' => __( 'Let customers change their date', 'paga' ), 'help' => __( 'In My Account and through a link in their emails. They see the dates and times that are free, at the same fee. You get an email about every change.', 'paga' ) ),
+			array( 'key' => 'change_hours', 'type' => 'number', 'min' => 0, 'max' => 336, 'label' => __( 'Until', 'paga' ), 'after' => __( 'hours before', 'paga' ), 'help' => __( 'Counted from the start of the chosen time, or of the day when there is no time.', 'paga' ), 'when' => array( 'key' => 'change_enabled' ) ),
+			array( 'key' => 'reminder_enabled', 'type' => 'checkbox', 'label' => __( 'Send a reminder by email', 'paga' ), 'help' => __( 'Sent from 10:00 on, for orders that are being processed.', 'paga' ) ),
+			array( 'key' => 'reminder_days', 'type' => 'number', 'min' => 1, 'max' => 7, 'label' => __( 'Send it', 'paga' ), 'after' => __( 'days before', 'paga' ), 'when' => array( 'key' => 'reminder_enabled' ) ),
+			array( 'key' => 'reminder_subject', 'type' => 'text', 'label' => __( 'Subject', 'paga' ), 'when' => array( 'key' => 'reminder_enabled' ) ),
+			array( 'key' => 'reminder_body', 'type' => 'textarea', 'label' => __( 'Text', 'paga' ), 'help' => __( 'You can use {first_name}, {order_number}, {delivery_date}, {delivery_details}, {change_button} and {store_name}. The button only appears while the date can still be changed.', 'paga' ), 'when' => array( 'key' => 'reminder_enabled' ) ),
 			array( 'type' => 'heading', 'label' => __( 'How it looks', 'paga' ) ),
 			array(
 				'key'     => 'picker',
@@ -316,6 +329,8 @@ final class Module extends AbstractModule {
 		add_action( 'shutdown', array( Bookings::class, 'unlock_all' ) );
 
 		( new Display() )->hooks();
+		( new Customer() )->hooks();
+		( new Reminders() )->hooks();
 		( new AdminPage() )->rest_hooks();
 	}
 

@@ -11,7 +11,8 @@ Admin: **Paga → Cart recovery** (tabs *Overview*, *Carts*, *Emails*, *Health*,
 ### The settings screen
 A status line comes first: **On** ("Reminders go out. The first one is sent 1 hour 15 minutes after a cart is
 left."), or a warning with a link when every email is switched off, the scheduler is late, or the last message
-could not be sent. Open sections: *Which carts are saved*, *Consent*, *Reminders*, *Coupon in the reminders*,
+could not be sent. Open sections: *Which carts are saved*, *Consent*, *Reminders*, *When a payment does not go
+through*, *Coupon in the reminders*,
 *Email look*. Folded: *Email popup*, *Text messages (Twilio)*, *Tell me about big carts*, *Who gets no reminders*,
 *Spam protection*, *Timing details*, *Carts without an email*, *Connect other tools (webhooks)*. Settings that
 depend on a switch or a choice only show when it is on.
@@ -24,6 +25,24 @@ with a line such as "2 of 3 emails sent, next in 5 hours".
 (the "links expire" setting). Links already emailed keep working. A copied link never signs anybody in and is not
 counted as an email click. Shop staff who open it get the items in their own cart and the shopper's row is not
 touched.
+
+### When a payment does not go through
+Switch on *Email shoppers whose order was not paid*. When a card is refused, or the shopper never comes back from the
+payment page, one email goes out after 30 minutes (your choice) with a button that opens the same order to pay for it.
+* Only for orders made at your checkout in the last day, and never twice.
+* Not when they paid or ordered again, when a product is sold out, or when they unsubscribed.
+* Card testers: no emails when more than 5 addresses fail from one IP address in a day, and at most 50 emails an hour.
+* WooCommerce sends its own "Failed order" notice at once, without a link to pay. The settings link to where you can
+  switch that off. With "Hold stock" on, WooCommerce cancels unpaid orders after that time: choose fewer minutes.
+* The Overview tab says how many were sent and what was paid afterwards. A test goes out from the Health tab
+  ("Order not paid").
+* Tags: `{first_name}`, `{order_number}`, `{order_total}`, `{order_items}`, `{pay_button}`, `{pay_link}`, `{store_name}`.
+
+### Answers to text messages
+Who answers STOP (or UNSUBSCRIBE, CANCEL, END, QUIT…) gets no more texts; START allows them again. Emails go on, they
+have their own unsubscribe link. To let your shop know at once, open your number in Twilio and enter the address shown
+under the sender number as the webhook for incoming messages. Without it, the shop learns of it when Twilio refuses the
+next text.
 
 ### How a cart moves
 Internal statuses: `anonymous` (no email yet, only if enabled) → `active` (contact known) → `abandoned` (idle for N minutes, default 15)
@@ -113,7 +132,7 @@ carts are never counted in statistics.
 |---|---|
 | `{prefix}pagapress_carts` | One row per tracked cart (status machine, contents JSON, totals, consent, `next_step`/`next_send_gmt`, `holdout`, order attribution) |
 | `{prefix}pagapress_cart_messages` | Message log, UNIQUE (`cart_id`,`step`,`channel`). Status `scheduled/sent/failed/skipped/clicked/opened`. Per-message token hash. Step 0 / channel `link` = cart-level link used by webhooks |
-| `{prefix}pagapress_suppressions` | Opt-outs: keyed hash (+ readable value until erased), type `email/phone`, reason |
+| `{prefix}pagapress_suppressions` | Opt-outs: keyed hash (+ readable value until erased), type `email/phone/sms` (`sms`: answered STOP, only texts stop), reason |
 
 Options (not autoloaded): `pagapress_rc_secret`, `pagapress_rc_last_run`, `pagapress_rc_last_send`, `pagapress_rc_last_capture`, `pagapress_rc_installed`.
 Order meta: `_pagapress_recovered_cart` (recovered cart id), `_pagapress_rc_cart` (matched cart id). Coupon meta: `_pagapress_recovery_coupon`.
@@ -127,6 +146,7 @@ Events (`PagaPress\Events::track`): `email_captured`, `cart_abandoned`, `recover
 * Admin AJAX: `pagapress_rc_copy_link` (nonce `pagapress_rc_link_{id}`, `manage_woocommerce`).
 * Carts list: `&failed=1` shows carts with a message that could not be sent.
 * REST (`manage_woocommerce`): `GET pagapress/v1/recovery/carts?status=&search=&after=&before=&page=&per_page=`, `GET|DELETE pagapress/v1/recovery/carts/{id}`.
+* REST, for Twilio: `POST pagapress/v1/sms/incoming`. Accepted only with a valid `X-Twilio-Signature` and your account SID.
 
 ### Webhooks
 POST JSON `{event, id, timestamp, site, data}` for `cart.abandoned` (includes `recovery_url`), `cart.recovered`,
@@ -150,6 +170,8 @@ POST JSON `{event, id, timestamp, site, data}` for `cart.abandoned` (includes `r
 | `pagapress_recovery_dispatched` | — (after every dispatcher run) |
 | `pagapress_recovery_sequence_saved` | `array $steps` |
 | `pagapress_recovery_webhook_sent` | `string $event, array $payload, string[] $urls` |
+| `pagapress_recovery_payment_reminder_sent` | `WC_Order $order` |
+| `pagapress_recovery_sms_stopped` / `pagapress_recovery_sms_started` | `string $phone` ("+" and digits) |
 
 ### Filters
 | Hook | Value / args |
@@ -178,6 +200,9 @@ POST JSON `{event, id, timestamp, site, data}` for `cart.abandoned` (includes `r
 | `pagapress_recovery_allow_login` | `bool, WP_User, array $cart` (passwordless login) |
 | `pagapress_recovery_webhook_urls` / `pagapress_recovery_webhook_payload` | targets / payload (`$payload, $event`) |
 | `pagapress_recovery_batch_size` / `pagapress_recovery_time_budget` | dispatcher batch (50) / seconds per run (45) |
+| `pagapress_recovery_payment_reminder` | `bool $send, WC_Order $order`: false leaves out the email after a failed payment |
+| `pagapress_recovery_payment_reminders_per_hour` / `pagapress_recovery_payment_reminders_per_ip` | limits against card testers (50 / 5) |
+| `pagapress_recovery_payment_email_html` | `string $html, array $vars` |
 
 ### Templates (theme-overridable under `yourtheme/pagapress/`)
 `recovery/popup.php` (capture dialog) and `recovery/unsubscribe.php` (standalone unsubscribe page).

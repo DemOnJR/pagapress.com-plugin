@@ -22,10 +22,10 @@ final class MergeTags {
 	const TAGS = array( 'first_name', 'cart_items', 'cart_total', 'recovery_link', 'coupon_code', 'coupon_expiry', 'store_name', 'unsubscribe_link', 'checkout_button' );
 
 	/** Tags whose values are trusted, pre-escaped HTML. */
-	const RAW_HTML = array( 'cart_items', 'checkout_button', 'cart_total' );
+	const RAW_HTML = array( 'cart_items', 'checkout_button', 'cart_total', 'order_items', 'order_total', 'pay_button', 'delivery_details', 'change_button' );
 
 	/** URL tags (escaped as attribute-safe URLs). */
-	const URLS = array( 'recovery_link', 'unsubscribe_link' );
+	const URLS = array( 'recovery_link', 'unsubscribe_link', 'pay_link' );
 
 	/** Tag => description for the editor. */
 	public static function descriptions(): array {
@@ -88,7 +88,7 @@ final class MergeTags {
 	 * mail programs, so the paragraph goes.
 	 */
 	public static function unwrap_blocks( string $template ): string {
-		return (string) preg_replace( '#<p>\s*\{(cart_items|/?if_coupon|/?if_no_coupon)\}\s*</p>#', '{$1}', $template );
+		return (string) preg_replace( '#<p>\s*\{(cart_items|order_items|delivery_details|change_button|/?if_coupon|/?if_no_coupon)\}\s*</p>#', '{$1}', $template );
 	}
 
 	/** Whether a language is written from right to left. */

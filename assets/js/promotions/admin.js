@@ -228,7 +228,8 @@
 			tr.appendChild(cell(t.colKind, t.kinds[r.type] || r.type));
 			tr.appendChild(cell(t.colStatus, [
 				h('span', { 'class': 'kp-pill kp-pill--' + pill[0], text: pill[1] }),
-				row.problem ? h('div', { 'class': 'description', text: row.problem }) : null
+				row.problem ? h('div', { 'class': 'description', text: row.problem }) : null,
+				row.used ? h('div', { 'class': 'description', text: row.used }) : null
 			]));
 			tr.appendChild(cell(t.colWhen, row.when || ''));
 			tr.appendChild(cell(t.colOrders, String(row.stats.orders)));
@@ -305,7 +306,7 @@
 
 	function blank() {
 		return {
-			id: 0, name: '', label: '', status: 'active', type: 'cart', priority: 10, stack: 'stackable', with_individual_use: false, max_discount: 0,
+			id: 0, name: '', label: '', status: 'active', type: 'cart', priority: 10, stack: 'stackable', with_individual_use: false, max_discount: 0, limits: { total: 0, customer: 0 },
 			targets: { products: [], categories: [], exclude_products: [], exclude_categories: [], exclude_sale: false, exclude_subscriptions: true },
 			conditions: [], schedule: { start: '', end: '', days: [], from: '', to: '' },
 			discount: { type: 'percent', value: 10 },
@@ -561,6 +562,14 @@
 		var conds = conditionsBuilder(r.conditions, names);
 		form.appendChild(section(t.secWho, [h('p', { 'class': 'description', text: t.whoHelp }), conds]));
 
+		// How often.
+		var lTotal = input('number', r.limits.total || '', { min: '0', step: '1', 'class': 'small-text', placeholder: '∞' });
+		var lCustomer = input('number', r.limits.customer || '', { min: '0', step: '1', 'class': 'small-text', placeholder: '∞' });
+		form.appendChild(section(t.secLimits, [
+			h('p', { 'class': 'description', text: t.limitHelp }),
+			h('div', { 'class': 'kp-row' }, [field(t.limitTotal, lTotal), field(t.limitCustomer, lCustomer)])
+		]));
+
 		// How it looks.
 		var dBadge = input('text', r.display.badge, { 'class': 'regular-text', maxlength: '40', placeholder: t.badgePlaceholder });
 		var dCount = input('checkbox', r.display.countdown);
@@ -624,7 +633,7 @@
 			var out = {
 				// A promotion saved without a shopper's name keeps it that way while the name is left as it was.
 				id: r.id, name: own || seen, label: r.id && !r.label && seen === r.name ? '' : seen, status: status.value, type: type.value,
-				priority: Number(priority.value || 0), stack: stack.value, max_discount: amount(maxd), with_individual_use: indiv.checked,
+				priority: Number(priority.value || 0), stack: stack.value, max_discount: amount(maxd), limits: { total: Number(lTotal.value || 0), customer: Number(lCustomer.value || 0) }, with_individual_use: indiv.checked,
 				targets: { products: tProducts.getValue(), categories: tCats.getValue(), exclude_products: tExP.getValue(), exclude_categories: tExC.getValue(), exclude_sale: tSale.checked, exclude_subscriptions: tSubs.checked },
 				conditions: conds.getValue(),
 				schedule: { start: sStart.value.replace('T', ' '), end: sEnd.value.replace('T', ' '), days: checkedValues(sDays).map(Number), from: sFrom.value, to: sTo.value },

@@ -6,6 +6,7 @@
  *
  * @var array       $offer         Offer (Offers::get()).
  * @var \WC_Product $product
+ * @var array|null  $choice        Size or colour to choose (see offer-choice.php), null when there is nothing to choose.
  * @var string      $price_html    Discounted price (display incl./excl. tax as the shop is set up).
  * @var string      $regular_html  Original price, '' when there is no discount.
  * @var string      $shipping_note
@@ -55,6 +56,11 @@ $pagapress_image   = $product->get_image( 'woocommerce_thumbnail', array( 'alt' 
 			<?php foreach ( $fields as $pagapress_name => $pagapress_value ) : ?>
 				<input type="hidden" name="<?php echo esc_attr( $pagapress_name ); ?>" value="<?php echo esc_attr( (string) $pagapress_value ); ?>" />
 			<?php endforeach; ?>
+			<?php
+			if ( ! empty( $choice ) ) {
+				\PagaPress\Templates::render( 'offer-choice', array( 'choice' => $choice, 'required' => true ) );
+			}
+			?>
 			<button type="submit" class="pagapress-btn"><?php esc_html_e( 'Yes, add it to my order', 'paga' ); ?></button>
 		</form>
 		<form method="post" action="<?php echo esc_url( $dismiss_url ); ?>" data-pagapress-endpoint="upsell_dismiss" class="pagapress-upsell__dismiss">

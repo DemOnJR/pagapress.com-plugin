@@ -341,7 +341,7 @@ final class Display {
 			if ( ! in_array( $rule['phase'], array( 'item', 'tiers', 'bogo' ), true ) ) {
 				continue;
 			}
-			if ( ! Schedule::is_active( $rule['schedule'], time(), $tz ) ) {
+			if ( ! Schedule::is_active( $rule['schedule'], time(), $tz ) || Limits::used_up( $rule ) ) {
 				continue;
 			}
 			$m   = $rule['match'];

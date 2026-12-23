@@ -32,7 +32,7 @@ final class Module extends AbstractModule {
 	}
 
 	public function texts(): array {
-		return array( 'popup_title', 'popup_text', 'popup_button', 'consent_text', 'checkbox_text', 'button_text', 'sms_consent_text' );
+		return array( 'popup_title', 'popup_text', 'popup_button', 'consent_text', 'checkbox_text', 'button_text', 'sms_consent_text', 'pay_subject', 'pay_body' );
 	}
 
 	public function defaults(): array {
@@ -89,6 +89,11 @@ final class Module extends AbstractModule {
 			'button_text'            => __( 'Complete my order', 'paga' ),
 			'button_color'           => '#1f6feb',
 			'passwordless_login'     => false,
+			// Orders placed but not paid.
+			'pay_enabled'            => false,
+			'pay_minutes'            => 30,
+			'pay_subject'            => __( 'Your payment did not go through', 'paga' ),
+			'pay_body'               => __( "Hi {first_name},\n\nWe saved your order {order_number}, but the payment was not completed. You can try again or choose another way to pay. Nothing has to be filled in again.\n\n{pay_button}\n\n{order_items}\n\nNeed help? Just reply to this email.", 'paga' ),
 			// SMS.
 			'sms_enabled'            => false,
 			'twilio_sid'             => '',
@@ -145,6 +150,12 @@ final class Module extends AbstractModule {
 			array( 'key' => 'abandon_minutes', 'type' => 'number', 'label' => __( 'A cart counts as left after', 'paga' ), 'after' => __( 'minutes without activity', 'paga' ), 'min' => 5, 'max' => 1440, 'default' => $d['abandon_minutes'] ),
 			array( 'key' => 'min_total', 'type' => 'number', 'label' => __( 'Smallest cart that gets reminders', 'paga' ), 'help' => __( '0 means every cart.', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => 0 ),
 
+			$heading( __( 'When a payment does not go through', 'paga' ), __( 'The card was refused, or the shopper never came back from the payment page. One email brings them to the same order to pay for it.', 'paga' ) ),
+			array( 'key' => 'pay_enabled', 'type' => 'checkbox', 'label' => __( 'Email shoppers whose order was not paid', 'paga' ), 'help' => $this->pay_help(), 'default' => false ),
+			array( 'key' => 'pay_minutes', 'type' => 'number', 'label' => __( 'Send it after', 'paga' ), 'after' => __( 'minutes', 'paga' ), 'help' => $this->pay_limit(), 'min' => 10, 'max' => 1440, 'default' => $d['pay_minutes'], 'when' => $when( 'pay_enabled' ) ),
+			array( 'key' => 'pay_subject', 'type' => 'text', 'label' => __( 'Subject', 'paga' ), 'default' => $d['pay_subject'], 'when' => $when( 'pay_enabled' ) ),
+			array( 'key' => 'pay_body', 'type' => 'textarea', 'label' => __( 'Text', 'paga' ), 'help' => __( 'You can use {first_name}, {order_number}, {order_total}, {order_items}, {pay_button}, {pay_link} and {store_name}. A test email can be sent from the Health tab.', 'paga' ), 'default' => $d['pay_body'], 'when' => $when( 'pay_enabled' ) ),
+
 			$heading( __( 'Coupon in the reminders', 'paga' ), __( 'Only emails with the coupon box ticked get one: a single-use code for that shopper, made when the email is sent.', 'paga' ) ),
 			array(
 				'key'     => 'coupon_type',
@@ -194,7 +205,7 @@ final class Module extends AbstractModule {
 			array( 'key' => 'sms_enabled', 'type' => 'checkbox', 'label' => __( 'Send text messages too', 'paga' ), 'help' => __( 'Tick "Also send a text message" on the emails in the sequence.', 'paga' ), 'default' => false ),
 			array( 'key' => 'twilio_sid', 'type' => 'text', 'label' => __( 'Twilio Account SID', 'paga' ), 'default' => '', 'when' => $when( 'sms_enabled' ) ),
 			array( 'key' => 'twilio_token', 'type' => 'secret', 'label' => __( 'Twilio Auth token', 'paga' ), 'default' => '', 'when' => $when( 'sms_enabled' ) ),
-			array( 'key' => 'twilio_from', 'type' => 'text', 'label' => __( 'Sender number or Messaging Service SID', 'paga' ), 'placeholder' => '+15550100000', 'default' => '', 'when' => $when( 'sms_enabled' ) ),
+			array( 'key' => 'twilio_from', 'type' => 'text', 'label' => __( 'Sender number or Messaging Service SID', 'paga' ), 'placeholder' => '+15550100000', 'help' => sprintf( /* translators: %s: web address */ __( 'Who answers STOP gets no more texts. To let your shop know at once, open your number in Twilio and paste this address under "A message comes in": %s', 'paga' ), '<code>' . esc_html( SmsReplies::url() ) . '</code>' ), 'default' => '', 'when' => $when( 'sms_enabled' ) ),
 			array( 'key' => 'sms_consent_text', 'type' => 'text', 'label' => __( 'Checkbox text at checkout', 'paga' ), 'default' => $d['sms_consent_text'], 'when' => $when( 'sms_enabled' ) ),
 			array( 'key' => 'sms_quiet_start', 'type' => 'number', 'label' => __( 'No messages from (hour, 0-23)', 'paga' ), 'min' => 0, 'max' => 23, 'default' => 21, 'when' => $when( 'sms_enabled' ) ),
 			array( 'key' => 'sms_quiet_end', 'type' => 'number', 'label' => __( 'Until (hour, 0-23)', 'paga' ), 'min' => 0, 'max' => 23, 'default' => 9, 'when' => $when( 'sms_enabled' ) ),
@@ -237,6 +248,23 @@ final class Module extends AbstractModule {
 			array( 'key' => 'webhook_urls', 'type' => 'textarea', 'label' => __( 'Send to these addresses', 'paga' ), 'help' => __( 'One HTTPS address per line.', 'paga' ), 'default' => '' ),
 			array( 'key' => 'webhook_secret', 'type' => 'text', 'label' => __( 'Signing secret', 'paga' ), 'help' => __( 'Leave empty to have one made for you (shown in Health).', 'paga' ), 'default' => '' ),
 		);
+	}
+
+	/** When nothing is sent, and WooCommerce's own notice when the shop has it. */
+	private function pay_help(): string {
+		$text = __( 'Not sent when they have paid or ordered again in the meantime, or when a product is sold out.', 'paga' );
+		$own  = (array) get_option( 'woocommerce_customer_failed_order_settings', array() );
+		if ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '9.5', '>=' ) && 'no' !== ( $own['enabled'] ?? 'yes' ) ) {
+			/* translators: %s: link to WooCommerce's settings of that email */
+			$text .= ' ' . sprintf( __( 'WooCommerce sends its own "Failed order" notice right away, without a link to pay. You can switch that off <a href="%s">in its email settings</a>.', 'paga' ), esc_url( admin_url( 'admin.php?page=wc-settings&tab=email&section=wc_email_customer_failed_order' ) ) );
+		}
+		return $text;
+	}
+
+	private function pay_limit(): string {
+		$minutes = Payments::cancelled_after();
+		/* translators: %d: minutes */
+		return $minutes ? sprintf( __( 'WooCommerce cancels unpaid orders after %d minutes ("Hold stock"), so choose less than that.', 'paga' ), $minutes ) : '';
 	}
 
 	public function status(): array {

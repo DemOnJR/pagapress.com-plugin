@@ -12,6 +12,7 @@ namespace PagaPress\Modules\Upsells;
 
 use PagaPress\Ajax;
 use PagaPress\Assets;
+use PagaPress\Choices;
 use PagaPress\Context;
 use PagaPress\Events;
 use PagaPress\Modules\AbstractModule;
@@ -580,9 +581,13 @@ final class Module extends AbstractModule {
 		if ( ! $product ) {
 			return;
 		}
-		$price   = Offers::price( $offer, $product );
-		$display = wc_get_price_to_display( $product, array( 'price' => $price ) );
-		$regular = wc_get_price_to_display( $product );
+		$show    = static function ( $option ) use ( $offer ) {
+			return (float) wc_get_price_to_display( $option, array( 'price' => Offers::price( $offer, $option ) ) );
+		};
+		$choice  = Choices::field( $product, '', $show, 'pagapress-upsell-choice' );
+		$priced  = $choice ? $choice['low'] : $product;
+		$display = $show( $priced );
+		$regular = wc_get_price_to_display( $priced );
 
 		$note = '';
 		if ( $product->needs_shipping() ) {
@@ -600,7 +605,8 @@ final class Module extends AbstractModule {
 			array(
 				'offer'         => Offers::translated( $offer ),
 				'product'       => $product,
-				'price_html'    => wc_price( $display ),
+				'choice'        => $choice,
+				'price_html'    => $choice && $choice['varies'] ? esc_html_x( 'From', 'before the lowest price', 'paga' ) . ' ' . wc_price( $display ) : wc_price( $display ),
 				'regular_html'  => $display < $regular ? wc_price( $regular ) : '',
 				'shipping_note' => $note,
 				'seconds'       => max( 0, (int) $state['expires'] - $now ),
@@ -817,6 +823,8 @@ final class Module extends AbstractModule {
 			$this->fail( __( 'Sorry, this offer is no longer available.', 'paga' ), $order );
 			return;
 		}
+		$offer['choice'] = isset( $_POST['choice'] ) ? sanitize_text_field( wp_unslash( $_POST['choice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified above.
+
 		$lock = 'pagapress_upsell_lock_' . $order->get_id();
 		if ( get_transient( $lock ) ) {
 			$this->fail( __( 'Your order is already being processed.', 'paga' ), $order, 409 );

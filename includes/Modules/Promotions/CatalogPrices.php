@@ -43,7 +43,7 @@ final class CatalogPrices {
 			array_filter(
 				$rules,
 				static function ( $rule ) {
-					return 'item' === ( $rule['phase'] ?? '' ) && empty( $rule['conditions'] );
+					return 'item' === ( $rule['phase'] ?? '' ) && empty( $rule['conditions'] ) && empty( $rule['limits']['customer'] );
 				}
 			)
 		);
@@ -93,6 +93,7 @@ final class CatalogPrices {
 			array(
 				'now'      => time(),
 				'timezone' => wp_timezone_string(),
+				'uses'     => array( Limits::class, 'used' ),
 				'rate'     => (float) apply_filters( 'pagapress_promotions_currency_rate', 1.0, get_woocommerce_currency() ),
 				'decimals' => wc_get_price_decimals(),
 				'currency' => get_woocommerce_currency(),

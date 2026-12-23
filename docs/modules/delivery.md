@@ -26,6 +26,8 @@ The line at the top says what the shop does now: the next date a customer can ch
 | Ask for a date with | Every shipping method except pickup, or only the chosen ones. |
 | **Times**: Offer a time / A time is required / Stop offering a time N minutes before it starts | Times come from the "Slots, locations & holidays" tab. Without any, only a date is asked. A started time is always hidden. |
 | **Local pickup**: Let pickup customers choose a date | `local_pickup` (classic) and the block's `pickup_location` use your pickup places. |
+| **After the order**: Let customers change their date / Until N hours before | See below. Off at first. |
+| Send a reminder by email / Send it N days before / Subject / Text | See below. Off at first. |
 | **How it looks**: Date picker / Place (classic checkout) | Date buttons grouped by week, or the browser's date field. Before payment, or after the address fields (in the multi-step layout that puts it in the Shipping step). |
 | Show places left (and only at N or fewer) | "3 left" next to a time. |
 | Show the date in the orders list | Adds a "Delivery / pickup" column (HPOS and legacy). |
@@ -52,6 +54,19 @@ Open the order. Under the shipping address there is a **Delivery / pickup date**
 * Emptying the date removes the booking and frees the slot.
 * The shop decides here, so capacity, lead time and holidays are not enforced. If the new slot is already full, the order note says so.
 * The slot fee the customer paid is not changed.
+
+### Customers change their own date
+Switch on *Let customers change their date*. Below the delivery details of an order there is then a "Change the date" list: in My Account, on the order confirmation page, and through a link in the order emails for guests.
+* The list has the dates and times that are free, in the same place and at the same fee, so nothing has to be paid or refunded. Lead time, holidays, capacity and extra preparation days count as at checkout.
+* It is open until N hours before the chosen time (or before the day starts, without a time), while the order is pending, on hold or processing.
+* The customer gets the new date as a customer note by email, you get an email with the new and the old date, and the order keeps both notes.
+* The link of a guest is signed for that one order. The order of an account needs signing in.
+
+### Reminders
+Switch on *Send a reminder by email*. One email goes out N days before the date, between 10:00 and 20:00 in your shop's time zone.
+* Only for orders being processed (or with a status of your own), not for unpaid, completed, cancelled or refunded ones, and not on the day of the order.
+* When the date changes, the new date gets its own reminder.
+* Tags: `{first_name}`, `{order_number}`, `{delivery_date}`, `{delivery_details}`, `{change_button}` (only while the date can still be changed), `{store_name}`.
 
 ### Express pay (Apple Pay, Google Pay…)
 A wallet button pays from its own sheet and cannot show the date picker. Paga recognises the Apple Pay, Google Pay and similar buttons of the Stripe and WooPayments gateways (add others with the `pagapress_fields_express_gateways` filter). When the date or time is required and the buyer has not chosen one, the order is accepted anyway and flagged:
@@ -89,6 +104,7 @@ Some themes and page builders leave out the WooCommerce hook that draws the pick
 * Order metas `_paga_delivery_date`, `_paga_delivery_time`, `_paga_delivery_type`, `_paga_delivery_location` (see above). Product and variation meta `_paga_prep_days`. Transient `pagapress_delivery_max_prep`: the largest number in the shop.
 * Order meta `_pagapress_delivery_missing`: set when an order was accepted without a required date or time. Holds the wallet type, or `no_picker`. Removed when the shop sets the date.
 * Option `pagapress_delivery_no_picker` (not autoloaded): time of the last order whose checkout did not show the picker.
+* Order meta `_pagapress_delivery_reminded`: the date the customer was reminded of (`date|n` after n failed tries). Hourly Action Scheduler job `pagapress_delivery_reminders`, only while reminders are on.
 * Table `{prefix}pagapress_delivery_bookings` (`order_id` UNIQUE, `type`, `location_id`, `date`, `slot_id`, `status` reserved|released, `created`, `updated`). Index `capacity(type, location_id, date, status, slot_id)`.
 
 ### Engine
@@ -134,7 +150,10 @@ Construct it with `new Availability( $rules, DateTimeZone $tz, ?callable $capaci
 | `pagapress_delivery_slots_for_date` | filter `( array $slots, string $date, array $ctx )` | Available slots of one date. Validation respects it. |
 | `pagapress_delivery_capacity` | filter `( int $capacity, string $date, array $slot, array $ctx )` | Capacity of a slot on a date (0 = unlimited). |
 | `pagapress_delivery_booked` | action `( int $order_id, array $meta, WC_Order $order )` | A booking was reserved at checkout. |
-| `pagapress_delivery_changed` | action `( int $order_id, array $meta, array $old, WC_Order $order )` | The shop changed or removed (`$meta` empty) the booking on the order screen. |
+| `pagapress_delivery_changed` | action `( int $order_id, array $meta, array $old, WC_Order $order )` | The shop changed or removed (`$meta` empty) the booking on the order screen, or the customer changed it. |
+| `pagapress_delivery_change_statuses` | filter `( string[] $statuses, WC_Order $order )` | Order statuses in which customers may change their date (default pending, on-hold, processing). |
+| `pagapress_delivery_changed_recipient` | filter `( string $to, WC_Order $order )` | Who is told that a customer changed the date (default: the recipient of WooCommerce's "New order" email). |
+| `pagapress_delivery_send_reminder` | filter `( bool $send, WC_Order $order, array $meta )` | Return `false` to leave out a reminder. |
 | `pagapress_delivery_express_allow` | filter `( bool $allow, string $code, string $type )` | Whether an express-pay order may be placed without a required date, time or pickup location. Default `true`. |
 | `pagapress_delivery_rules` | filter `( array $rules, array $ctx )` | Engine rules: lead time, cutoff, weekdays, holidays, slots, day capacity, hours. |
 | `pagapress_delivery_slot_fee` | filter `( float $fee, ?array $slot, array $choice, array $ctx )` | Fee of the chosen slot. |
@@ -146,7 +165,7 @@ Construct it with `new Availability( $rules, DateTimeZone $tz, ?callable $capaci
 | `pagapress_delivery_display_rows` | filter `( array $rows, array $meta )` | Label/value rows shown on order screens and in emails. |
 | `pagapress_delivery_config_saved` | action `( array $config )` | The slots, locations and holidays editor was saved. |
 
-Templates `delivery/picker` and `delivery/order-summary` can be overridden from `yourtheme/pagapress/delivery/`.
+Templates `delivery/picker`, `delivery/order-summary` and `delivery/change-date` can be overridden from `yourtheme/pagapress/delivery/`.
 
 ### Known limitations
 * **Block checkout**:

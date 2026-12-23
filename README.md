@@ -16,9 +16,9 @@ Formerly PagaPress. The plugin is called **Paga** on WordPress.org (slug and tex
 | [Side cart](docs/modules/sidecart.md) | Slide-out cart with a rewards bar, product suggestions, fast checkout and a cart icon for the header. |
 | [Order bumps](docs/modules/bumps.md) | Offers at checkout and in the side cart, with templates and a live preview. The list says why an offer does not show. |
 | [Thank-you page and offers](docs/modules/upsells.md) | After-purchase offers, a next-order coupon and rule-based content. |
-| [Cart recovery](docs/modules/recovery.md) | Reminder emails and SMS, unique coupons, exact-cart links, a bot shield, consent tools and one clear status per cart. |
-| [Promotions](docs/modules/promotions.md) | Buy X get Y, quantity tiers, cart discounts, free shipping and gifts, with correct tax. |
-| [Delivery slots](docs/modules/delivery.md) | Delivery dates and pickup times with capacity, cutoffs, holidays, fees and extra preparation days per product. |
+| [Cart recovery](docs/modules/recovery.md) | Reminder emails and SMS, unique coupons, exact-cart links, a bot shield, consent tools and one clear status per cart, and an email when a payment does not go through. |
+| [Promotions](docs/modules/promotions.md) | Buy X get Y, quantity tiers, cart discounts, free shipping and gifts, with correct tax and limits per promotion and customer. |
+| [Delivery slots](docs/modules/delivery.md) | Delivery dates and pickup times with capacity, cutoffs, holidays, fees, extra preparation days per product, reminders, and customers who move their own date. |
 | [Affiliates](docs/modules/affiliates.md) | Referral links and coupons, commission rules, refund reversal, payouts and a link test. |
 | [Checkout protection](docs/modules/guard.md) | Attempt limits and lockouts against card-testing attacks, and blocking a customer. |
 | [Reports](docs/modules/analytics.md) | Funnel and revenue per tool, measured on your own server. |

@@ -8,6 +8,7 @@
  * @var \WC_Order $order   Order.
  * @var string    $context 'details' | 'email' | 'admin'.
  * @var string    $heading Section heading.
+ * @var string    $change  'details': the form to change the date; 'email': the link to it; '' or not set when it cannot be changed.
  *
  * @package PagaPress
  */
@@ -37,9 +38,12 @@ if ( 'admin' === $context ) : ?>
 				<?php endforeach; ?>
 			</tbody>
 		</table>
+		<?php if ( ! empty( $change ) ) : ?>
+			<p><a href="<?php echo esc_url( $change ); ?>"><?php esc_html_e( 'Change the date', 'paga' ); ?></a></p>
+		<?php endif; ?>
 	</div>
 <?php else : ?>
-	<section class="woocommerce-delivery-details pagapress-delivery-details">
+	<section class="woocommerce-delivery-details pagapress-delivery-details" id="paga-delivery">
 		<h2 class="woocommerce-column__title"><?php echo esc_html( $heading ); ?></h2>
 		<table class="woocommerce-table shop_table pagapress-delivery-details__table">
 			<tbody>
@@ -51,6 +55,7 @@ if ( 'admin' === $context ) : ?>
 				<?php endforeach; ?>
 			</tbody>
 		</table>
+		<?php echo $change ?? ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in delivery/change-date.php. ?>
 	</section>
 <?php
 endif;

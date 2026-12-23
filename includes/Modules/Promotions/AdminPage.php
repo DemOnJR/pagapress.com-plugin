@@ -131,6 +131,7 @@ final class AdminPage {
 				'scheduled' => __( 'Starts later', 'paga' ),
 				'expired'   => __( 'Ended', 'paga' ),
 				'waiting'   => __( 'Waiting for its days or hours', 'paga' ),
+				'used'      => __( 'Used up', 'paga' ),
 			),
 			'kinds'           => array(
 				'product'  => __( 'Lower product prices', 'paga' ),
@@ -227,6 +228,10 @@ final class AdminPage {
 			'from'            => __( 'Each day from', 'paga' ),
 			'until'           => __( 'Each day until', 'paga' ),
 			'overnight'       => __( 'Hours such as 22:00 to 02:00 belong to the day they start.', 'paga' ),
+			'secLimits'       => __( 'How often', 'paga' ),
+			'limitTotal'      => __( 'Orders that can have it, in total', 'paga' ),
+			'limitCustomer'   => __( 'Orders of one customer that can have it', 'paga' ),
+			'limitHelp'       => __( 'Leave empty for no limit. Orders count from the moment you set one; cancelled and failed orders do not count.', 'paga' ),
 			'secWho'          => __( 'For whom', 'paga' ),
 			'everyone'        => __( 'Everybody gets it.', 'paga' ),
 			'whoHelp'         => __( 'All conditions of a group must be true. With several groups, one group is enough.', 'paga' ),

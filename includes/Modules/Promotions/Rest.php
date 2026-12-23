@@ -94,7 +94,8 @@ final class Rest {
 					'revenue'  => html_entity_decode( \PagaPress\Admin\ToolStats::money( (float) $used['revenue'] ), ENT_QUOTES, 'UTF-8' ),
 				),
 				'phase'   => RuleSchema::phase_of( $rule['type'] ),
-				'state'   => $status,
+				'state'   => 'active' === $status && Limits::used_up( $rule ) ? 'used' : $status,
+				'used'    => Limits::has( $rule ) ? self::used_text( $rule ) : '',
 				'problem' => Repository::problem( $rule ),
 				'stats'   => $used,
 			);
@@ -120,6 +121,17 @@ final class Rest {
 			$out['categories'][ $id ] = $term instanceof \WP_Term ? html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ) : sprintf( __( 'Deleted (#%d)', 'paga' ), $id );
 		}
 		return $out;
+	}
+
+	/** How far a promotion with a limit is, in a few words. */
+	private static function used_text( array $rule ): string {
+		$used = Limits::used( (int) $rule['id'] )['all'];
+		if ( $rule['limits']['total'] ) {
+			/* translators: 1: orders so far, 2: the most orders that can have it */
+			return sprintf( __( 'Used by %1$s of %2$s orders', 'paga' ), number_format_i18n( $used ), number_format_i18n( $rule['limits']['total'] ) );
+		}
+		/* translators: %s: orders so far */
+		return sprintf( _n( 'Used by %s order', 'Used by %s orders', $used, 'paga' ), number_format_i18n( $used ) );
 	}
 
 	/** A schedule in the shop's own date format, e.g. "From 3 May until 9 May, Monday". */

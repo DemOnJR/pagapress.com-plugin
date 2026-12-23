@@ -7,6 +7,7 @@
 
 namespace PagaPress\Modules\Upsells;
 
+use PagaPress\Choices;
 use PagaPress\Multilingual;
 
 defined( 'ABSPATH' ) || exit;
@@ -176,22 +177,14 @@ final class Offers {
 		);
 	}
 
-	/** Product usable as an offer (simple-like or a specific variation, purchasable, in stock). */
+	/** Product usable as an offer (purchasable, in stock; with options, at least one of them). */
 	public static function product( array $offer ): ?\WC_Product {
 		$product = wc_get_product( (int) $offer['product_id'] );
 		if ( ! $product || ! $product->is_purchasable() || ! $product->is_in_stock() ) {
 			return null;
 		}
-		if ( $product->is_type( array( 'variable', 'grouped', 'external' ) ) ) {
+		if ( $product->is_type( array( 'grouped', 'external' ) ) || ( Choices::needed( $product ) && ! Choices::all( $product ) ) ) {
 			return null;
-		}
-		if ( $product->is_type( 'variation' ) ) {
-			// Variations with "any" attributes cannot be added without a customer choice.
-			foreach ( $product->get_variation_attributes() as $value ) {
-				if ( '' === $value ) {
-					return null;
-				}
-			}
 		}
 		return (bool) apply_filters( 'pagapress_upsells_product_is_valid', true, $product, $offer ) ? $product : null;
 	}

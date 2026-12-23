@@ -247,6 +247,7 @@ final class Stats {
 			'unsubscribed'               => __( 'Unsubscribed', 'paga' ),
 			'not_eligible'               => __( 'No longer eligible when the email was due', 'paga' ),
 			'suppressed'                 => __( 'Address is on the do-not-email list', 'paga' ),
+			'sms_stopped'                => __( 'Answered STOP to a text message', 'paga' ),
 			'no_consent'                 => __( 'No marketing consent', 'paga' ),
 			'no_email'                   => __( 'No email address', 'paga' ),
 			'ordered'                    => __( 'Already ordered', 'paga' ),

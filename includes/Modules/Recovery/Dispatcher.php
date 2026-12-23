@@ -3,7 +3,7 @@
  * ONE recurring Action Scheduler dispatcher (every 5 minutes, group `pagapress`) + one daily cleanup job.
  *
  * Each run: mark idle carts abandoned → send due messages in batches of 50 with a per-cart lock →
- * deferred SMS → mark lost → purge expired anonymous carts. Before EVERY send the live order table,
+ * deferred SMS → orders placed but not paid → mark lost → purge expired anonymous carts. Before EVERY send the live order table,
  * suppressions, unsubscribes and consent are re-checked. Max 2 retries per message, then it fails and the
  * sequence stops (no endless loops on bad addresses).
  *
@@ -80,6 +80,7 @@ final class Dispatcher {
 			$this->mark_abandoned();
 			$this->process_due( $started );
 			$this->process_deferred( 'sms' );
+			$this->s->payments()->run();
 			$this->mark_lost();
 			$this->s->repo()->purge_anonymous( Services::gmt( Services::now() - max( 1, (int) $this->s->opt( 'anonymous_ttl_hours', 48 ) ) * HOUR_IN_SECONDS ) );
 		} catch ( \Throwable $e ) {
