@@ -20,7 +20,7 @@ final class Repository {
 	const COMPILED = 'pagapress_promotions_compiled';
 	const NEXT_ID  = 'pagapress_promotions_next_id';
 	const DB_OPT   = 'pagapress_promotions_db';
-	const DB_VER   = '1';
+	const DB_VER   = '2';
 	const CACHE    = 'pagapress_promotions';
 
 	/** @var array|null */
@@ -45,6 +45,7 @@ final class Repository {
 				UNIQUE KEY order_rule (order_id,rule_id),
 				KEY rule_created (rule_id,created_gmt)
 			) {$collate};",
+			Limits::schema( $prefix, $collate ),
 		);
 	}
 
@@ -129,6 +130,9 @@ final class Repository {
 			$rule['id'] = $next;
 			update_option( self::NEXT_ID, $next + 1, false );
 		}
+		if ( ! Limits::has( $rule ) && isset( $all[ $rule['id'] ] ) && Limits::has( $all[ $rule['id'] ] ) ) {
+			Limits::forget( array( 'rule_id' => $rule['id'] ) ); // A limit set again later counts from then on.
+		}
 		$all[ $rule['id'] ] = $rule;
 		self::store( $all );
 		return $rule;
@@ -140,6 +144,7 @@ final class Repository {
 			return false;
 		}
 		unset( $all[ $id ] );
+		Limits::forget( array( 'rule_id' => $id ) );
 		self::store( $all );
 		return true;
 	}

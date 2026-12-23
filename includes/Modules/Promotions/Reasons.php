@@ -58,6 +58,10 @@ final class Reasons {
 				return __( 'Another promotion gave a better price.', 'paga' );
 			case 'not_first_match':
 				return __( 'Another promotion has a higher place in the order.', 'paga' );
+			case 'limit_total':
+				return __( 'It had been used as often as it may be.', 'paga' );
+			case 'limit_customer':
+				return __( 'The shopper had already used it as often as one customer may.', 'paga' );
 			case 'capped':
 				return __( 'It reached the most it can take off one order.', 'paga' );
 			case 'order_cap':

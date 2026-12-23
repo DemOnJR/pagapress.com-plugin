@@ -172,7 +172,12 @@ final class Module extends AbstractModule {
 	public function status(): array {
 		$page    = admin_url( 'admin.php?page=' . AdminPage::SLUG );
 		$rules   = Repository::all();
-		$running = RuleSchema::running( $rules, time(), wp_timezone_string() );
+		$running = array_filter(
+			RuleSchema::running( $rules, time(), wp_timezone_string() ),
+			static function ( $rule ) {
+				return ! Limits::used_up( $rule );
+			}
+		);
 		$broken  = count( array_filter( array_map( array( Repository::class, 'problem' ), $running ) ) );
 		$running = count( $running ) - $broken;
 		if ( $running ) {
@@ -268,6 +273,9 @@ final class Module extends AbstractModule {
 	/** Runs even when the tool is off or in safe mode. */
 	public function boot_stats(): void {
 		add_action( 'pagapress_order_stats', array( Orders::class, 'sync_usage' ), 10, 3 );
+		add_action( 'pagapress_order_stats', array( Limits::class, 'sync' ), 10, 1 );
+		add_action( 'woocommerce_before_delete_order', array( Limits::class, 'on_delete' ), 10, 1 );
+		add_action( 'woocommerce_delete_order', array( Limits::class, 'on_delete' ), 10, 1 );
 		add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'clear_cart' ), 99 );
 	}
 

@@ -232,6 +232,9 @@ final class CartBridge {
 			'history'        => static function () use ( $user_id, $email ) {
 				return CustomerHistory::get( $user_id, $email );
 			},
+			'uses'           => static function ( int $rule_id ) use ( $user_id, $email ) {
+				return Limits::used( $rule_id, $user_id, $email, Limits::own_open_orders() );
+			},
 			'country'        => $customer ? (string) $customer->get_billing_country() : '',
 			'coupons'        => $manual,
 			'individual_use' => $indiv,
@@ -255,7 +258,7 @@ final class CartBridge {
 		return array_map( 'intval', wc_get_product_cat_ids( $parent ? $parent : (int) $product->get_id() ) );
 	}
 
-	/** Does a running promotion ask what the shopper ordered before? For a guest only the email address tells. */
+	/** Does a running promotion ask who the shopper is and what they ordered before? For a guest only the email address tells. */
 	public static function needs_email(): bool {
 		foreach ( (array) ( Repository::compiled()['rules'] ?? array() ) as $rule ) {
 			if ( RuleSchema::needs_history( $rule ) ) {

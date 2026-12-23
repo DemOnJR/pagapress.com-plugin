@@ -37,6 +37,9 @@ final class CartContext {
 	/** @var array|null */
 	private $history_cache = null;
 
+	/** @var callable|null fn( int $rule_id ): array{all:int,mine:int}, orders that used a promotion with a limit. */
+	private $uses = null;
+
 	/** @var string ISO-2 billing country. */
 	public $country = '';
 
@@ -102,6 +105,7 @@ final class CartContext {
 		$c->item_count     = $count;
 		$c->customer       = array_merge( $c->customer, (array) ( $a['customer'] ?? array() ) );
 		$c->history        = $a['history'] ?? null;
+		$c->uses           = $a['uses'] ?? null;
 		$c->country        = strtoupper( (string) ( $a['country'] ?? '' ) );
 		$c->coupons        = array_values( array_map( 'strtolower', array_map( 'strval', (array) ( $a['coupons'] ?? array() ) ) ) );
 		$c->individual_use = ! empty( $a['individual_use'] );
@@ -125,6 +129,15 @@ final class CartContext {
 			);
 		}
 		return $this->history_cache;
+	}
+
+	/** @return array{all:int,mine:int} */
+	public function uses( int $rule_id ): array {
+		$u = is_callable( $this->uses ) ? (array) call_user_func( $this->uses, $rule_id ) : array();
+		return array(
+			'all'  => (int) ( $u['all'] ?? 0 ),
+			'mine' => (int) ( $u['mine'] ?? 0 ),
+		);
 	}
 
 	public function history_loaded(): bool {
