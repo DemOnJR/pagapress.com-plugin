@@ -126,7 +126,7 @@ const shots = {
 		return admin('pagapress-recovery&tab=sequence');
 	},
 	async 'promotion-editor'() {
-		return open(await admin('pagapress-promotions'), 'Mix & save on coffee');
+		return open(await admin('pagapress-promotions'), 'Coffee bundle discount');
 	},
 	async reports() {
 		return admin('pagapress-reports', { height: 1100 });
