@@ -46,9 +46,21 @@ final class Rules {
 		return array(
 			'amount' => $min,
 			// WooCommerce compares without any tolerance: a goal that is not met must never look met.
-			'have'   => $met ? $min : max( 0.0, $min - self::to_spend( $min - $total, $percent, $decimals ) ),
+			'have'   => $met ? $min : self::have( $total, $min, $percent, $decimals ),
 			'met'    => $met,
 		);
+	}
+
+	/**
+	 * How far a cart is towards a goal it has not reached, so that goal minus this is what the shopper has to add.
+	 *
+	 * @param float $total    What counts now.
+	 * @param float $goal     The goal.
+	 * @param float $percent  Percentage off everything.
+	 * @param int   $decimals Decimals of the currency.
+	 */
+	public static function have( float $total, float $goal, float $percent, int $decimals ): float {
+		return max( 0.0, $goal - self::to_spend( $goal - $total, $percent, $decimals ) );
 	}
 
 	/**

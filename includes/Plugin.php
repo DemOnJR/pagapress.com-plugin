@@ -91,6 +91,7 @@ final class Plugin {
 		Ajax::init();
 		Events::init();
 		OrderStats::init();
+		Jobs::init();
 		Texts::init();
 
 		$bypassed = Context::is_bypassed();

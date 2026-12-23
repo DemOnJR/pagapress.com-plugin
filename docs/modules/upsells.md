@@ -25,6 +25,8 @@ Manage them in **Paga → Offers → After-purchase offers** (`pagapress-upsells
 - paid with one of these payment methods
 - skip when the order already contains the offered product (default on)
 
+When several offers fit an order, the first one in the list is shown.
+
 At most **one** offer is shown, only for paid / processing / on-hold orders, only to the same customer (logged-in owner, or the same Woo session that placed the order), with a countdown (default 15 min, server-enforced with 60 s grace) and a "No thanks" button.
 
 **Accepting creates a new linked order** (same customer, billing and shipping address, payment method preselected, the offer item at the discounted price, shipping free by default — or a flat amount, or no shipping line) and redirects to that order's **order-pay page** (`get_checkout_payment_url()`). A customer who goes back without paying finds "Your extra item is waiting for payment" with a **Pay for it now** button on the thank-you page (template `upsells/offer-unpaid.php`).

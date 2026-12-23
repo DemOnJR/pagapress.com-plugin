@@ -258,9 +258,9 @@ final class AdminPage {
 		$title  = wp_date( 'F Y', ( new \DateTimeImmutable( $first . ' 12:00', Service::tz() ) )->getTimestamp(), Service::tz() );
 
 		echo '<div class="pagapress-delivery-nav">';
-		echo '<a class="button" href="' . esc_url( self::url( array( 'month' => Schedule::shift( $month, -1 ) ) ) ) . '">&larr; ' . esc_html__( 'Previous month', 'paga' ) . '</a> ';
+		echo '<a class="button" href="' . esc_url( self::url( array( 'month' => Schedule::shift( $month, -1 ) ) ) ) . '">' . \PagaPress\Admin\Shell::arrow( true ) . ' ' . esc_html__( 'Previous month', 'paga' ) . '</a> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A fixed entity.
 		echo '<h2 class="pagapress-delivery-nav__title">' . esc_html( $title ) . '</h2> ';
-		echo '<a class="button" href="' . esc_url( self::url( array( 'month' => Schedule::shift( $month, 1 ) ) ) ) . '">' . esc_html__( 'Next month', 'paga' ) . ' &rarr;</a> ';
+		echo '<a class="button" href="' . esc_url( self::url( array( 'month' => Schedule::shift( $month, 1 ) ) ) ) . '">' . esc_html__( 'Next month', 'paga' ) . ' ' . \PagaPress\Admin\Shell::arrow( false ) . '</a> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A fixed entity.
 		echo self::export_link( $first, $last, __( 'Export month (CSV)', 'paga' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in export_link().
 		echo '</div>';
 
@@ -377,9 +377,9 @@ final class AdminPage {
 		$entries = self::entries( $date, $date, 500 );
 
 		echo '<div class="pagapress-delivery-nav">';
-		echo '<a class="button" href="' . esc_url( self::url( array( 'day' => $day->modify( '-1 day' )->format( 'Y-m-d' ) ) ) ) . '">&larr; ' . esc_html__( 'Previous day', 'paga' ) . '</a> ';
+		echo '<a class="button" href="' . esc_url( self::url( array( 'day' => $day->modify( '-1 day' )->format( 'Y-m-d' ) ) ) ) . '">' . \PagaPress\Admin\Shell::arrow( true ) . ' ' . esc_html__( 'Previous day', 'paga' ) . '</a> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A fixed entity.
 		echo '<h2 class="pagapress-delivery-nav__title">' . esc_html( Service::format_date( $date ) ) . '</h2> ';
-		echo '<a class="button" href="' . esc_url( self::url( array( 'day' => $day->modify( '+1 day' )->format( 'Y-m-d' ) ) ) ) . '">' . esc_html__( 'Next day', 'paga' ) . ' &rarr;</a> ';
+		echo '<a class="button" href="' . esc_url( self::url( array( 'day' => $day->modify( '+1 day' )->format( 'Y-m-d' ) ) ) ) . '">' . esc_html__( 'Next day', 'paga' ) . ' ' . \PagaPress\Admin\Shell::arrow( false ) . '</a> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A fixed entity.
 		echo '<a class="button" href="' . esc_url( self::url( array( 'month' => substr( $date, 0, 7 ) ) ) ) . '">' . esc_html__( 'Back to the calendar', 'paga' ) . '</a> ';
 		if ( $entries ) {
 			echo self::export_link( $date, $date, __( 'Export day (CSV)', 'paga' ) ) . ' '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in export_link().
@@ -507,9 +507,9 @@ final class AdminPage {
 		$rows  = Bookings::in_range( $today, $to );
 
 		echo '<div class="pagapress-delivery-nav">';
-		echo '<a class="button" href="' . esc_url( self::url( array( 'view' => 'slots', 'from' => $start->modify( '-' . self::DAYS . ' days' )->format( 'Y-m-d' ) ) ) ) . '">&larr; ' . esc_html__( 'Earlier', 'paga' ) . '</a> ';
+		echo '<a class="button" href="' . esc_url( self::url( array( 'view' => 'slots', 'from' => $start->modify( '-' . self::DAYS . ' days' )->format( 'Y-m-d' ) ) ) ) . '">' . \PagaPress\Admin\Shell::arrow( true ) . ' ' . esc_html__( 'Earlier', 'paga' ) . '</a> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A fixed entity.
 		echo '<h2 class="pagapress-delivery-nav__title">' . esc_html( Service::format_date( $today, 'site' ) . ' – ' . Service::format_date( $to, 'site' ) ) . '</h2> ';
-		echo '<a class="button" href="' . esc_url( self::url( array( 'view' => 'slots', 'from' => $start->modify( '+' . self::DAYS . ' days' )->format( 'Y-m-d' ) ) ) ) . '">' . esc_html__( 'Later', 'paga' ) . ' &rarr;</a>';
+		echo '<a class="button" href="' . esc_url( self::url( array( 'view' => 'slots', 'from' => $start->modify( '+' . self::DAYS . ' days' )->format( 'Y-m-d' ) ) ) ) . '">' . esc_html__( 'Later', 'paga' ) . ' ' . \PagaPress\Admin\Shell::arrow( false ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A fixed entity.
 		echo '</div>';
 		/* translators: %s: timezone name. */
 		echo '<p class="description">' . esc_html( sprintf( __( 'Reserved bookings for 14 days (store timezone: %s). Cancelled, refunded, failed and trashed orders do not count.', 'paga' ), wp_timezone_string() ) ) . '</p>';

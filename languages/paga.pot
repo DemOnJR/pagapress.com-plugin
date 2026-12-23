@@ -1707,7 +1707,7 @@ msgstr ""
 msgid "Given back"
 msgstr ""
 
-msgid "Taken back after a refund"
+msgid "Taken back after payout"
 msgstr ""
 
 msgid "Bonus"
@@ -2353,7 +2353,7 @@ msgstr ""
 msgid "After-purchase revenue"
 msgstr ""
 
-msgid "Paid after-purchase offers, minus refunds"
+msgid "Paid after-purchase offers, without tax and shipping, minus refunds"
 msgstr ""
 
 #. translators: %s: count
@@ -2628,6 +2628,9 @@ msgstr ""
 msgid "Views, accepts and revenue are measured from real visits and orders (revenue = bump line totals of paid orders, excluding tax and minus refunds)."
 msgstr ""
 
+msgid "Shoppers see the offers in the order of this list."
+msgstr ""
+
 msgid "Bump"
 msgstr ""
 
@@ -2785,7 +2788,7 @@ msgstr ""
 msgid "Order among offers"
 msgstr ""
 
-msgid "Lower numbers are shown first."
+msgid "The lowest number is shown first."
 msgstr ""
 
 msgid "Start"
@@ -4891,6 +4894,9 @@ msgid "conditional"
 msgstr ""
 
 msgid "Fields"
+msgstr ""
+
+msgid "Removed the answers to the shop's own checkout fields."
 msgstr ""
 
 msgid "Too many order attempts"
@@ -8435,7 +8441,7 @@ msgstr ""
 msgid "Add this to your order"
 msgstr ""
 
-msgid "When several offers match, the one with the highest priority is shown. Only one offer is shown per order."
+msgid "Only one offer is shown per order. When several fit, the one with the highest number wins."
 msgstr ""
 
 msgid "All filled-in conditions must match. Leave everything empty to show the offer after every eligible order."
@@ -8477,7 +8483,7 @@ msgstr ""
 msgid "Paid revenue"
 msgstr ""
 
-msgid "Linked orders that were paid"
+msgid "Paid offers, without tax and shipping, minus refunds"
 msgstr ""
 
 msgid "After-purchase offer results"
@@ -8513,6 +8519,9 @@ msgid "Offers (figures for the last %d days)"
 msgstr ""
 
 msgid "After paying, the customer sees one offer on the thank-you page. If they accept it, a second order is made and they pay for it: nobody is charged without confirming."
+msgstr ""
+
+msgid "When several offers fit, the first one in this list is shown."
 msgstr ""
 
 msgid "No offers yet."

@@ -12,8 +12,8 @@ defined( 'ABSPATH' ) || exit;
 final class Install {
 
 	const DB_VERSION_OPTION = 'pagapress_db_version';
-	const DB_VERSION        = '1.3.0';
-	const SCHEDULE_FLAGS    = array( 'pagapress_rc_sched_ok', 'pagapress_aff_sched_ok', 'pagapress_analytics_purge_checked' );
+	const DB_VERSION        = '1.4.0';
+	const SCHEDULE_FLAGS    = array( 'pagapress_rc_sched_ok', 'pagapress_aff_sched_ok', 'pagapress_analytics_purge_checked', 'pagapress_delivery_reminders_checked', Jobs::SEEN );
 
 	public static function activate(): void {
 		self::keep_address_on_existing_stores();
@@ -39,8 +39,9 @@ final class Install {
 		$installed = get_option( self::DB_VERSION_OPTION );
 		if ( $installed !== self::DB_VERSION ) {
 			self::create_tables();
-			if ( false !== $installed && version_compare( (string) $installed, '1.2.0', '<' ) ) {
-				OrderStats::request_rebuild(); // Figures recorded earlier included unpaid, failed and refunded orders.
+			if ( false !== $installed && version_compare( (string) $installed, '1.4.0', '<' ) ) {
+				// Before 1.2.0 figures included unpaid, failed and refunded orders; before 1.4.0 after-purchase offers included tax.
+				OrderStats::request_rebuild();
 			}
 			update_option( self::DB_VERSION_OPTION, self::DB_VERSION, false );
 		}

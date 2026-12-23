@@ -51,6 +51,7 @@ final class VirtualCoupons {
 		add_action( 'woocommerce_before_calculate_totals', array( $this, 'open_pass' ), 1 );
 		add_action( 'woocommerce_after_calculate_totals', array( $this, 'close_pass' ), 5 );
 		add_filter( 'pagapress_sidecart_rewards_amount', array( $this, 'sidecart_amount' ), 10, 2 );
+		add_filter( 'pagapress_sidecart_percents_off', array( $this, 'sidecart_percents' ), 10, 2 );
 		add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'line_item_meta' ), 20, 4 );
 	}
 
@@ -216,6 +217,7 @@ final class VirtualCoupons {
 				'discount_type' => self::TYPE,
 				'amount'        => (float) $c['total'],
 				'lines'         => (array) $c['lines'],
+				'off'           => (float) ( $c['off'] ?? 0 ),
 			);
 		}
 	}
@@ -321,6 +323,26 @@ final class VirtualCoupons {
 			}
 		}
 		return $amount;
+	}
+
+	/**
+	 * Percentages that promotions also take off what the shopper still adds. They come off one after another.
+	 *
+	 * @param float[]  $percents Percentages.
+	 * @param \WC_Cart $cart     Cart.
+	 */
+	public function sidecart_percents( $percents, $cart = null ): array {
+		$left = 1.0;
+		foreach ( $this->entries as $code => $entry ) {
+			if ( $cart && ! empty( $entry['off'] ) && $cart->has_discount( $code ) ) {
+				$left *= 1 - min( 100.0, (float) $entry['off'] ) / 100;
+			}
+		}
+		$percents = (array) $percents;
+		if ( $left < 1 ) {
+			$percents[] = 100 * ( 1 - $left );
+		}
+		return $percents;
 	}
 
 	/** Persist per-line rule coupon amounts on order items (admin recalculation keeps them). */

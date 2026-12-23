@@ -108,7 +108,8 @@ Each one is idempotent: the adjustments ledger is unique per (refund id, commiss
 * **Amount-only refund:** every line × refund / order total.
 * **Full refund, or a cancelled / failed / refunded order:** the commission becomes `void`.
 * **Already paid** (or on a payout list): the paid commission is not touched. A negative `clawback`
-  adjustment is written instead and netted from the next payout. A negative balance carries forward.
+  adjustment is written instead and netted from the next payout. A negative balance carries forward. If a cancelled order is completed after all, what was
+  taken back for the cancellation is given back once; what was taken back for refunds stays.
 
 ### Fraud protection (all free)
 * **Self-referral.** Matches on the same customer account, the same billing email (normalised: `+tags` and

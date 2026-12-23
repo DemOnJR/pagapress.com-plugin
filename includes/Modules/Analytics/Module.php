@@ -95,6 +95,11 @@ final class Module extends AbstractModule {
 		add_action( 'rest_api_init', array( $this, 'register_rest' ) );
 	}
 
+	/** Nightly clean-up while this tool is off (see Jobs). */
+	public function clean_up(): void {
+		$this->purge();
+	}
+
 	public function boot_stats(): void {
 		add_action( 'pagapress_order_stats', array( $this, 'sync_order' ), 10, 3 );
 	}
@@ -111,7 +116,7 @@ final class Module extends AbstractModule {
 		if ( ! $rows ) {
 			return;
 		}
-		$plan = Repository::plan( $rows, (bool) $counts, (float) $net, $this->order_bumps( $order ) );
+		$plan = Repository::plan( $rows, (bool) $counts, (float) $net, $this->order_bumps( $order ), OrderStats::offer_net( $order ) );
 		foreach ( $plan['update'] as $id => $change ) {
 			$this->repo()->update_row( $id, $change[0], $change[1] );
 		}

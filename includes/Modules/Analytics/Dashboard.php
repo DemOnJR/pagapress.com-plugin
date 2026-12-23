@@ -59,7 +59,7 @@ final class Dashboard {
 			'conversion_rate'   => array( __( 'Checkout conversion', 'paga' ), 'pct', __( 'Paid orders for every 100 checkout views', 'paga' ) ),
 			'aov'               => array( __( 'Average order value', 'paga' ), 'money', __( 'What a paid order is worth on average', 'paga' ) ),
 			'bump_revenue'      => array( __( 'Order bump revenue', 'paga' ), 'money', __( 'Products added from order bumps, without tax', 'paga' ) ),
-			'upsell_revenue'    => array( __( 'After-purchase revenue', 'paga' ), 'money', __( 'Paid after-purchase offers, minus refunds', 'paga' ) ),
+			'upsell_revenue'    => array( __( 'After-purchase revenue', 'paga' ), 'money', __( 'Paid after-purchase offers, without tax and shipping, minus refunds', 'paga' ) ),
 			'recovered_revenue' => array( __( 'Recovered revenue', 'paga' ), 'money', __( 'Paid orders that came back from cart recovery', 'paga' ) ),
 			'abandoned_carts'   => array( __( 'Abandoned carts', 'paga' ), 'int', __( 'Carts with an email address that were left without an order', 'paga' ) ),
 		);

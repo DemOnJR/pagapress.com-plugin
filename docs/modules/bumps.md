@@ -15,7 +15,7 @@ Each bump has:
 | Discount | None, percentage off, fixed amount off, or fixed price. The bump price is never negative and never higher than the product price. |
 | Headline, description, picture, text next to the tick box | Without a headline the product name is used, without a picture the product's (or its parent's) picture. |
 | Place | Above the address form, above the payment methods, below the "Place order" button, below the order summary, or in the side cart. On the **Checkout block** every checkout place is shown in the order summary area. |
-| Order among offers (More options) | Lower numbers show first. Already-accepted bumps always show first. |
+| Order among offers (More options) | The lowest number shows first, and the list of offers has the same order. Already-accepted bumps always show first. |
 | Start, end (More options) | Bumps that are off or out of schedule are hidden and removed from carts. Dates use the site time zone. |
 | Product already in the cart (More options) | Hide the offer when it is already in the cart (default), show it either way, or show it only when it is already in the cart ("one more at half price"). For a variation offer, any variation of the same product counts as "in cart". |
 | When (the conditions) | All conditions of a set must be true; with several sets, one set is enough. No conditions: every shopper sees the offer. |

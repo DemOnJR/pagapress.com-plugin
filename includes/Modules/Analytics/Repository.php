@@ -117,9 +117,10 @@ KEY session (session)
 	 * @param bool             $counts The order counts.
 	 * @param float            $net    Order value after refunds.
 	 * @param array<int,float> $bumps  Revenue per bump after refunds.
+	 * @param float|null       $offer  Value of an accepted after-purchase offer; null = the same as $net.
 	 * @return array{update:array<int,array{0:string,1:float}>,insert:array<int,array{object_id:int,value:float,session:string,created_at:string,event:string}>}
 	 */
-	public static function plan( array $rows, bool $counts, float $net, array $bumps ): array {
+	public static function plan( array $rows, bool $counts, float $net, array $bumps, ?float $offer = null ): array {
 		$update = array();
 		$insert = array();
 		$placed = null;
@@ -139,6 +140,8 @@ KEY session (session)
 				$seen[ $id ] = true;
 				$on          = $on && isset( $bumps[ $id ] );
 				$value       = $bumps[ $id ] ?? 0.0;
+			} elseif ( 'upsell_revenue' === $base ) {
+				$value = $offer ?? $net;
 			} elseif ( 'order_placed' === $base ) {
 				$placed = $row;
 			}

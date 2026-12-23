@@ -147,18 +147,33 @@ final class RefundMath {
 		foreach ( $adjustments as $a ) {
 			if ( 'clawback' === ( $a['type'] ?? '' ) && in_array( (int) ( $a['payout_id'] ?? 0 ), array( 0, $payout_id ), true ) ) {
 				$amount               += (float) $a['amount'];
-				$ids[ (int) $a['id'] ] = ! empty( $a['wc_refund_id'] );
+				$ids[ (int) $a['id'] ] = ! empty( $a['wc_refund_id'] ) ? 'refund' : ( (float) $a['amount'] > 0 ? 'restore' : 'void' );
 			}
 		}
 		$amount = round( max( 0.0, $amount ), $decimals );
 		$types  = array();
-		foreach ( $ids as $id => $by_refund ) {
-			$types[ $id ] = $by_refund ? ( $amount > 0 ? 'partial_refund' : 'refund' ) : 'void';
+		foreach ( $ids as $id => $type ) {
+			$types[ $id ] = 'refund' === $type && $amount > 0 ? 'partial_refund' : $type;
 		}
 		return array(
 			'amount' => $amount,
 			'types'  => $types,
 		);
+	}
+
+	/**
+	 * What was taken back from a paid commission only because its order was cancelled or failed, and not given back yet.
+	 *
+	 * @param array[] $adjustments Adjustments of the referral.
+	 */
+	public static function taken_by_order( array $adjustments, int $decimals = 2 ): float {
+		$sum = 0.0;
+		foreach ( $adjustments as $a ) {
+			if ( 'clawback' === ( $a['type'] ?? '' ) && empty( $a['wc_refund_id'] ) ) {
+				$sum -= (float) $a['amount'];
+			}
+		}
+		return max( 0.0, round( $sum, $decimals ) );
 	}
 
 	/** Commission taken back by real WooCommerce refunds (positive). */

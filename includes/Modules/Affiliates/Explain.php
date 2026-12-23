@@ -113,14 +113,22 @@ final class Explain {
 		return $texts[ $status ] ?? $status;
 	}
 
-	/** Names of the entries in the adjustments ledger. */
-	public static function adjustment_label( string $type ): string {
+	/**
+	 * Names of the entries in the adjustments ledger.
+	 *
+	 * @param string $type   Type.
+	 * @param float  $amount Its amount: a paid commission that was taken back can also be given back.
+	 */
+	public static function adjustment_label( string $type, float $amount = 0.0 ): string {
+		if ( 'clawback' === $type && $amount > 0 ) {
+			$type = 'restore';
+		}
 		$texts = array(
 			'refund'         => __( 'Refund', 'paga' ),
 			'partial_refund' => __( 'Partial refund', 'paga' ),
 			'void'           => __( 'Order cancelled or failed', 'paga' ),
 			'restore'        => __( 'Given back', 'paga' ),
-			'clawback'       => __( 'Taken back after a refund', 'paga' ),
+			'clawback'       => __( 'Taken back after payout', 'paga' ),
 			'bonus'          => __( 'Bonus', 'paga' ),
 			'manual'         => __( 'Correction', 'paga' ),
 		);

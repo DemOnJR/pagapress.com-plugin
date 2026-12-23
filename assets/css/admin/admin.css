@@ -76,7 +76,8 @@
 .pagapress-switch[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; width: 36px; height: 20px; margin: 0; border-radius: 10px; border: 0; background: #8c8f94; cursor: pointer; flex: none; transition: background .15s; }
 .pagapress-switch[type="checkbox"]::before { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 16px; height: 16px; margin: 0; border-radius: 50%; background: #fff; transition: transform .15s; }
 .pagapress-switch[type="checkbox"]:checked { background: #2271b1; }
-.pagapress-switch[type="checkbox"]:checked::before { content: ""; transform: translateX(16px); }
+/* Size and margin again: WordPress sets its own for a ticked box. */
+.pagapress-switch[type="checkbox"]:checked::before { content: ""; width: 16px; height: 16px; margin: 0; transform: translateX(16px); }
 [dir="rtl"] .pagapress-switch[type="checkbox"]:checked::before { transform: translateX(-16px); }
 .pagapress-switch[type="checkbox"]:focus { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2271b1; outline: 2px solid transparent; }
 @media (prefers-reduced-motion: reduce) { .pagapress-switch[type="checkbox"], .pagapress-switch[type="checkbox"]::before { transition: none; } }
