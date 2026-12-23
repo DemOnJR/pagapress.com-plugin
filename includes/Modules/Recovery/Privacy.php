@@ -98,10 +98,14 @@ final class Privacy {
 			}
 		}
 		if ( 1 === $page && is_email( $email ) ) {
-			foreach ( $repo->suppressions_for( $email, 'email' ) as $sup ) {
+			$outs = $repo->suppressions_for( $email, 'email' );
+			foreach ( $this->phones( $carts ) as $phone ) {
+				$outs = array_merge( $outs, $repo->suppressions_for( $phone, SmsReplies::TYPE ) );
+			}
+			foreach ( $outs as $sup ) {
 				$data[] = array(
 					'group_id'    => 'pagapress-suppressions',
-					'group_label' => __( 'Email opt-outs', 'paga' ),
+					'group_label' => __( 'Email and text message opt-outs', 'paga' ),
 					'item_id'     => 'pagapress-suppression-' . (int) $sup['id'],
 					'data'        => array(
 						array( 'name' => __( 'Opted out', 'paga' ), 'value' => (string) $sup['created_gmt'] . ' UTC' ),
@@ -128,6 +132,7 @@ final class Privacy {
 		$removed = false;
 		$carts   = is_email( $email ) ? $repo->find_by_email( $email, self::PAGE, 0 ) : array();
 		$phones  = array();
+		$texted  = $this->phones( $carts );
 		foreach ( $carts as $cart ) {
 			if ( '' !== (string) $cart['phone'] ) {
 				$phones[] = (string) $cart['phone'];
@@ -141,6 +146,9 @@ final class Privacy {
 		foreach ( array_unique( $phones ) as $phone ) {
 			$repo->anonymize_suppression( $phone, 'phone' );
 		}
+		foreach ( $texted as $phone ) {
+			$repo->anonymize_suppression( $phone, SmsReplies::TYPE );
+		}
 		$messages = array();
 		if ( $repo->suppressions_for( $email, 'email' ) ) {
 			$messages[] = __( 'A one-way hash of the email address is kept on the cart reminder opt-out list so the person is never emailed again.', 'paga' );
@@ -151,6 +159,17 @@ final class Privacy {
 			'messages'       => $messages,
 			'done'           => count( $carts ) < self::PAGE,
 		);
+	}
+
+	/** The numbers in these carts as they are texted. @return string[] */
+	private function phones( array $carts ): array {
+		$out = array();
+		foreach ( $carts as $cart ) {
+			if ( '' !== (string) $cart['phone'] ) {
+				$out[] = Channels\SmsChannel::e164( (string) $cart['phone'], (string) $cart['country'] );
+			}
+		}
+		return array_values( array_unique( $out ) );
 	}
 
 	public function policy_text(): void {

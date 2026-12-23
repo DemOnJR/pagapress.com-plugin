@@ -9,6 +9,7 @@ namespace PagaPress\Modules\Recovery\Channels;
 
 use PagaPress\Modules\Recovery\MergeTags;
 use PagaPress\Modules\Recovery\Services;
+use PagaPress\Modules\Recovery\SmsReplies;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -50,6 +51,9 @@ final class SmsChannel implements ChannelInterface {
 			return 'no_sms_consent';
 		}
 		$repo = $this->s->repo();
+		if ( $repo->is_suppressed( self::e164( (string) $cart['phone'], (string) $cart['country'] ), SmsReplies::TYPE ) ) {
+			return 'sms_stopped';
+		}
 		if ( $repo->is_suppressed( (string) $cart['phone'], 'phone' ) || ( '' !== (string) $cart['email'] && $repo->is_suppressed( (string) $cart['email'], 'email' ) ) ) {
 			return 'suppressed';
 		}
@@ -70,7 +74,11 @@ final class SmsChannel implements ChannelInterface {
 		$template = '' !== trim( (string) $step['sms_body'] ) ? (string) $step['sms_body'] : __( '{store_name}: your cart is saved. Finish your order: {recovery_link} Reply STOP to opt out.', 'paga' );
 		$body     = MergeTags::render_text( $template, $context['vars'] );
 		$body     = (string) apply_filters( 'pagapress_recovery_sms_body', $body, $cart, $step );
-		$result   = $this->provider->send( $this->e164( (string) $cart['phone'], (string) $cart['country'] ), $body );
+		$phone    = self::e164( (string) $cart['phone'], (string) $cart['country'] );
+		$result   = $this->provider->send( $phone, $body );
+		if ( SmsReplies::REFUSED === (int) ( $result['code'] ?? 0 ) ) {
+			$this->s->sms_replies()->stop( $phone ); // They answered STOP before.
+		}
 		return array(
 			'ok'    => ! empty( $result['ok'] ),
 			'error' => (string) ( $result['error'] ?? '' ),
@@ -78,7 +86,7 @@ final class SmsChannel implements ChannelInterface {
 	}
 
 	/** Best-effort E.164 using WooCommerce calling codes. */
-	private function e164( string $phone, string $country ): string {
+	public static function e164( string $phone, string $country ): string {
 		$phone = trim( $phone );
 		if ( 0 === strpos( $phone, '+' ) ) {
 			return '+' . preg_replace( '/[^0-9]/', '', $phone );

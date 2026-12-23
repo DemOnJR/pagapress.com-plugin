@@ -37,6 +37,7 @@ final class Services {
 		$this->dispatcher()->hooks();
 		$this->link()->hooks();
 		$this->rest()->hooks();
+		$this->sms_replies()->hooks();
 		do_action( 'pagapress_recovery_booted', $this );
 	}
 
@@ -94,6 +95,14 @@ final class Services {
 
 	public function rest(): Rest {
 		return $this->get( Rest::class );
+	}
+
+	public function payments(): Payments {
+		return $this->get( Payments::class );
+	}
+
+	public function sms_replies(): SmsReplies {
+		return $this->get( SmsReplies::class );
 	}
 
 	public function stats(): Stats {

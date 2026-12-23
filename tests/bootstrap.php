@@ -89,6 +89,7 @@ function wc_get_price_decimal_separator() { return get_option( 'woocommerce_pric
 function get_bloginfo( $k = '' ) { return 'Test Store'; }
 function wp_parse_url( $url, $component = -1 ) { return parse_url( (string) $url, $component ); }
 function admin_url( $path = '' ) { return 'http://example.test/wp-admin/' . ltrim( (string) $path, '/' ); }
+function rest_url( $path = '' ) { return 'http://example.test/wp-json/' . ltrim( (string) $path, '/' ); }
 function plugins_url( $path = '', $plugin = '' ) { return 'http://example.test/wp-content/plugins/' . ( $plugin ? basename( dirname( (string) $plugin ) ) . '/' : '' ) . ltrim( (string) $path, '/' ); }
 function wp_make_link_relative( $link ) { return preg_replace( '|^(https?:)?//[^/]+(/?.*)|i', '$2', (string) $link ); }
 function add_query_arg( $args, $url ) {

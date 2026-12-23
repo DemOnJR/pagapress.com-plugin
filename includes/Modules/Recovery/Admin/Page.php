@@ -188,6 +188,20 @@ final class Page {
 			echo '<p class="description">' . esc_html__( 'A recovered order counts for the last email whose link the shopper clicked.', 'paga' ) . '</p>';
 		}
 
+		$pay = $this->s->payments()->stats( $d['from'], $d['to'] );
+		if ( $pay['sent'] || $this->s->opt( 'pay_enabled', false ) ) {
+			echo '<h2>' . esc_html__( 'Orders that were not paid', 'paga' ) . '</h2>';
+			echo '<p>' . esc_html(
+				sprintf(
+					/* translators: 1: emails sent, 2: orders paid after the email, 3: amount */
+					__( 'Emails sent: %1$s. Paid afterwards: %2$s, worth %3$s.', 'paga' ),
+					number_format_i18n( $pay['sent'] ),
+					number_format_i18n( $pay['paid'] ),
+					ToolStats::money( $pay['revenue'] )
+				)
+			) . '</p>';
+		}
+
 		$carts = $stats->cart_rows( $d['from'], $d['to'] );
 
 		// Products.
@@ -584,6 +598,7 @@ final class Page {
 		for ( $i = 1; $i <= Sequence::MAX_STEPS; $i++ ) {
 			echo '<option value="' . (int) $i . '">' . (int) $i . '</option>';
 		}
+		echo '<option value="pay">' . esc_html__( 'Order not paid', 'paga' ) . '</option>';
 		echo '</select> ';
 		submit_button( __( 'Send test', 'paga' ), 'secondary', 'submit', false );
 		echo '<p class="description">' . esc_html__( 'Uses your WooCommerce email template and From address. If it does not arrive, install an SMTP plugin and check the spam folder.', 'paga' ) . '</p>';
@@ -982,11 +997,12 @@ final class Page {
 		}
 		check_admin_referer( 'pagapress_rc_test_email' );
 		$to   = isset( $_POST['to'] ) ? sanitize_email( wp_unslash( $_POST['to'] ) ) : '';
+		$pay  = isset( $_POST['step'] ) && 'pay' === $_POST['step'];
 		$step = isset( $_POST['step'] ) ? absint( $_POST['step'] ) : 1;
 		if ( ! is_email( $to ) ) {
 			$this->back( __( 'Please enter a valid recipient.', 'paga' ), 'error', array( 'tab' => 'health' ) );
 		}
-		$res = $this->s->emails()->send_test( $to, $step );
+		$res = $pay ? $this->s->payments()->send_test( $to ) : $this->s->emails()->send_test( $to, $step );
 		/* translators: %s: email */
 		$this->back( $res['ok'] ? sprintf( __( 'Test email handed to the mail server for %s.', 'paga' ), $to ) : __( 'Test email failed: ', 'paga' ) . $res['error'], $res['ok'] ? 'success' : 'error', array( 'tab' => 'health' ) );
 	}

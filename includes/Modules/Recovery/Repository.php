@@ -601,6 +601,12 @@ final class Repository {
 		);
 	}
 
+	/** The person asked to get messages again. */
+	public function unsuppress( string $value, string $type ): void {
+		global $wpdb;
+		$wpdb->delete( $this->suppressions_table(), array( 'value_hash' => Token::contact_hash( $value, $type, $this->s->secret() ) ), array( '%s' ) );
+	}
+
 	public function is_suppressed( string $value, string $type ): bool {
 		global $wpdb;
 		if ( '' === trim( $value ) ) {
