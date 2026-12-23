@@ -209,21 +209,51 @@ KEY session (session)
 	/**
 	 * Daily counts for the chart, grouped by local day.
 	 *
-	 * @param int $offset Site UTC offset in seconds.
-	 * @return array Rows ['day','event','count','sum'].
+	 * @param \DateTimeZone $tz The shop's time zone.
+	 * @return array Rows ['day','event','count','sum']; a day on which the clocks change can have two rows for one event.
 	 */
-	public function daily( string $from, string $to, int $offset ): array {
+	public function daily( string $from, string $to, \DateTimeZone $tz ): array {
 		global $wpdb;
 		$table = self::table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; admin report aggregate.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT DATE(DATE_ADD(created_at, INTERVAL %d SECOND)) AS day, event, COUNT(*) AS c, COALESCE(SUM(value),0) AS s FROM %i WHERE event IN ('checkout_view','order_placed') AND created_at BETWEEN %s AND %s GROUP BY day, event", $offset, $table, $from, $to ), ARRAY_A );
-		$out  = array();
-		foreach ( (array) $rows as $row ) {
+		$out   = array();
+		foreach ( self::parts( $from, $to, $tz ) as list( $start, $end, $offset ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_events; admin report aggregate.
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT DATE(DATE_ADD(created_at, INTERVAL %d SECOND)) AS day, event, COUNT(*) AS c, COALESCE(SUM(value),0) AS s FROM %i WHERE event IN ('checkout_view','order_placed') AND created_at BETWEEN %s AND %s GROUP BY day, event", $offset, $table, $start, $end ), ARRAY_A );
+			foreach ( (array) $rows as $row ) {
+				$out[] = array(
+					'day'   => (string) $row['day'],
+					'event' => (string) $row['event'],
+					'count' => (int) $row['c'],
+					'sum'   => (float) $row['s'],
+				);
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * A period, cut where the clocks change (pure). MySQL often knows no time zones, so it gets the distance from UTC.
+	 *
+	 * @param string        $from GMT 'Y-m-d H:i:s'.
+	 * @param string        $to   GMT 'Y-m-d H:i:s'.
+	 * @param \DateTimeZone $tz   Time zone.
+	 * @return array<int,array{0:string,1:string,2:int}> From, to and seconds ahead of UTC.
+	 */
+	public static function parts( string $from, string $to, \DateTimeZone $tz ): array {
+		$start = (int) strtotime( $from . ' UTC' );
+		$end   = (int) strtotime( $to . ' UTC' );
+		$cuts  = array( $start );
+		foreach ( (array) $tz->getTransitions( $start, $end ) as $change ) { // False for a plain "+02:00".
+			if ( is_array( $change ) && $change['ts'] > $start && $change['ts'] <= $end ) {
+				$cuts[] = (int) $change['ts'];
+			}
+		}
+		$out = array();
+		foreach ( $cuts as $i => $cut ) {
 			$out[] = array(
-				'day'   => (string) $row['day'],
-				'event' => (string) $row['event'],
-				'count' => (int) $row['c'],
-				'sum'   => (float) $row['s'],
+				gmdate( 'Y-m-d H:i:s', $cut ),
+				gmdate( 'Y-m-d H:i:s', isset( $cuts[ $i + 1 ] ) ? $cuts[ $i + 1 ] - 1 : $end ),
+				$tz->getOffset( new \DateTimeImmutable( '@' . $cut ) ),
 			);
 		}
 		return $out;

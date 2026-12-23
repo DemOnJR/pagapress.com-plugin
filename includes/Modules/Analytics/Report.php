@@ -7,6 +7,8 @@
 
 namespace PagaPress\Modules\Analytics;
 
+use PagaPress\Admin\ToolStats;
+
 defined( 'ABSPATH' ) || exit;
 
 final class Report {
@@ -16,10 +18,6 @@ final class Report {
 
 	public function __construct( Repository $repo ) {
 		$this->repo = $repo;
-	}
-
-	public static function offset(): int {
-		return (int) round( (float) get_option( 'gmt_offset', 0 ) * 3600 );
 	}
 
 	/**
@@ -34,13 +32,12 @@ final class Report {
 		if ( is_array( $cached ) ) {
 			return $cached;
 		}
-		$offset = self::offset();
-		$range  = Metrics::range( $days, time(), $offset );
+		$range = ToolStats::range( $days, time(), wp_timezone() );
 
 		$current  = $this->repo->totals( $range['from'], $range['to'] );
 		$previous = $this->repo->totals( $range['prev_from'], $range['prev_to'] );
 		$funnel   = Metrics::funnel( $this->repo->funnel( $range['from'], $range['to'] ) );
-		$daily    = Metrics::daily_series( $this->repo->daily( $range['from'], $range['to'], $offset ), $range['start_date'], $days );
+		$daily    = Metrics::daily_series( $this->repo->daily( $range['from'], $range['to'], wp_timezone() ), $range['start_date'], $days );
 		$top      = Metrics::top_objects( $this->repo->objects( $range['from'], $range['to'] ), (int) apply_filters( 'pagapress_analytics_top_limit', 10 ) );
 
 		foreach ( $top as $i => $row ) {

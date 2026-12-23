@@ -166,7 +166,7 @@ final class Module extends AbstractModule {
 			if ( '' === $row['session'] ) {
 				return; // Views without a session are bots / cookie-less requests.
 			}
-			$since = Metrics::range( 1, time(), Report::offset() )['from'];
+			$since = \PagaPress\Admin\ToolStats::range( 1, time(), wp_timezone() )['from'];
 			if ( $repo->view_exists( $event, $row['session'], $row['object_id'], EventSanitizer::view_discriminator( $row['meta'] ), $since ) ) {
 				return;
 			}

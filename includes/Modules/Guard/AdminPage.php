@@ -46,7 +46,7 @@ final class AdminPage {
 			return;
 		}
 		$days = ToolStats::days( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display filter.
-		$r    = ToolStats::local_dates( $days, time(), ToolStats::offset() );
+		$r    = ToolStats::local_dates( $days, time(), wp_timezone() );
 		$log  = Module::read_log();
 		$c    = Log::totals( $log, $r['from'], $r['to'] );
 		$v    = Log::totals( $log, $r['prev_from'], $r['prev_to'] );

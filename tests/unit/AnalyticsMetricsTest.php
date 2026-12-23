@@ -4,6 +4,7 @@ use PagaPress\Modules\Analytics\Chart;
 use PagaPress\Modules\Analytics\EventSanitizer;
 use PagaPress\Modules\Analytics\Ga4;
 use PagaPress\Modules\Analytics\Metrics;
+use PagaPress\Modules\Analytics\Repository;
 
 class AnalyticsMetricsTest extends PagaPress_TestCase {
 
@@ -29,24 +30,22 @@ class AnalyticsMetricsTest extends PagaPress_TestCase {
 		$this->assertSame( 30, Metrics::sanitize_days( 12 ) );
 	}
 
-	public function test_range_utc_and_offset() {
-		$now = strtotime( '2026-11-05 10:30:00 UTC' );
-		$r   = Metrics::range( 7, $now, 0 );
-		$this->assertSame( '2026-10-30 00:00:00', $r['from'] );
-		$this->assertSame( '2026-11-05 23:59:59', $r['to'] );
-		$this->assertSame( '2026-10-23 00:00:00', $r['prev_from'] );
-		$this->assertSame( '2026-10-29 23:59:59', $r['prev_to'] );
-		$this->assertSame( '2026-10-30', $r['start_date'] );
-
-		// UTC+2: local midnight is 22:00 UTC the day before.
-		$r2 = Metrics::range( 1, $now, 7200 );
-		$this->assertSame( '2026-11-04 22:00:00', $r2['from'] );
-		$this->assertSame( '2026-11-05', $r2['start_date'] );
-
-		// UTC-5 at 02:00 UTC is still the previous local day.
-		$r3 = Metrics::range( 1, strtotime( '2026-11-05 02:00:00 UTC' ), -18000 );
-		$this->assertSame( '2026-11-04', $r3['start_date'] );
-		$this->assertSame( '2026-11-04 05:00:00', $r3['from'] );
+	/** In Rome the clocks went back on 25 October 2026 at 01:00 UTC: orders before and after belong to days of another length. */
+	public function test_daily_figures_are_cut_where_the_clocks_change() {
+		$this->assertSame(
+			array(
+				array( '2026-10-19 22:00:00', '2026-10-25 00:59:59', 7200 ),
+				array( '2026-10-25 01:00:00', '2026-10-26 22:59:59', 3600 ),
+			),
+			Repository::parts( '2026-10-19 22:00:00', '2026-10-26 22:59:59', new DateTimeZone( 'Europe/Rome' ) )
+		);
+		foreach ( array( '+05:30' => 19800, 'UTC' => 0, 'Asia/Kolkata' => 19800 ) as $zone => $offset ) {
+			$this->assertSame(
+				array( array( '2026-10-19 22:00:00', '2026-10-26 22:59:59', $offset ) ),
+				Repository::parts( '2026-10-19 22:00:00', '2026-10-26 22:59:59', new DateTimeZone( $zone ) ),
+				$zone
+			);
+		}
 	}
 
 	public function test_kpis() {

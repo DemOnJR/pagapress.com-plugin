@@ -20,16 +20,27 @@ class ToolStatsTest extends PagaPress_TestCase {
 	public function test_range_covers_local_days_and_the_period_before(): void {
 		// 2026-12-20 10:00 UTC, site at UTC+2 → local 12:00, today starts 2026-12-19 22:00 UTC.
 		$now = gmmktime( 10, 0, 0, 12, 20, 2026 );
-		$r   = ToolStats::range( 7, $now, 7200 );
+		$r   = ToolStats::range( 7, $now, new DateTimeZone( '+02:00' ) );
 		$this->assertSame( '2026-12-13 22:00:00', $r['from'] );
 		$this->assertSame( '2026-12-20 21:59:59', $r['to'] );
 		$this->assertSame( '2026-12-06 22:00:00', $r['prev_from'] );
 		$this->assertSame( '2026-12-13 21:59:59', $r['prev_to'] );
+		$this->assertSame( '2026-12-14', $r['start_date'] );
 
 		// West of UTC: 2026-12-20 03:00 UTC at UTC-5 is still 2026-12-19 locally.
-		$r = ToolStats::range( 1, gmmktime( 3, 0, 0, 12, 20, 2026 ), -18000 );
+		$r = ToolStats::range( 1, gmmktime( 3, 0, 0, 12, 20, 2026 ), new DateTimeZone( '-05:00' ) );
 		$this->assertSame( '2026-12-19 05:00:00', $r['from'] );
 		$this->assertSame( '2026-12-20 04:59:59', $r['to'] );
+	}
+
+	public function test_range_starts_at_midnight_also_across_a_clock_change(): void {
+		// Rome, 26 October 2026: the clocks went back the day before, so the week has 169 hours.
+		$r = ToolStats::range( 7, gmmktime( 10, 0, 0, 10, 26, 2026 ), new DateTimeZone( 'Europe/Rome' ) );
+		$this->assertSame( '2026-10-19 22:00:00', $r['from'] );
+		$this->assertSame( '2026-10-26 22:59:59', $r['to'] );
+		$this->assertSame( '2026-10-12 22:00:00', $r['prev_from'] );
+		$this->assertSame( '2026-10-19 21:59:59', $r['prev_to'] );
+		$this->assertSame( '2026-10-20', $r['start_date'] );
 	}
 
 	public function test_rate_and_delta(): void {
