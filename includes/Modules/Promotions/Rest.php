@@ -126,11 +126,12 @@ final class Rest {
 	/** How far a promotion with a limit is, in a few words. */
 	private static function used_text( array $rule ): string {
 		$used = Limits::used( (int) $rule['id'] )['all'];
-		return $rule['limits']['total']
+		if ( $rule['limits']['total'] ) {
 			/* translators: 1: orders so far, 2: the most orders that can have it */
-			? sprintf( __( 'Used by %1$s of %2$s orders', 'paga' ), number_format_i18n( $used ), number_format_i18n( $rule['limits']['total'] ) )
-			/* translators: %s: orders so far */
-			: sprintf( _n( 'Used by %s order', 'Used by %s orders', $used, 'paga' ), number_format_i18n( $used ) );
+			return sprintf( __( 'Used by %1$s of %2$s orders', 'paga' ), number_format_i18n( $used ), number_format_i18n( $rule['limits']['total'] ) );
+		}
+		/* translators: %s: orders so far */
+		return sprintf( _n( 'Used by %s order', 'Used by %s orders', $used, 'paga' ), number_format_i18n( $used ) );
 	}
 
 	/** A schedule in the shop's own date format, e.g. "From 3 May until 9 May, Monday". */

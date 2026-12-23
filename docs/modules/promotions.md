@@ -31,6 +31,11 @@ The kinds always run in this order, and each one sees the result of the one befo
 - *Place in the order*: promotions of the same kind run from the lowest number.
 - *With other promotions*: *Combines with them* (the default), *No other promotion of the same kind* (those of its kind that come later are skipped), or *No other discount*: the shopper gets what is better for them, this promotion alone or the others without it. Free shipping and gifts still apply.
 - *Most it can take off one order*: a limit for this promotion.
+- *How often*: orders that can have it in total ("the first 100 orders"), and orders of one customer. Empty means no limit.
+  - Orders count from the moment you set a limit. An order that waits for its payment counts; a cancelled or failed order gives its place back.
+  - A customer is known by their account or email address, so a guest sees the full price as soon as they type an address that has used it.
+  - The list shows "Used by 40 of 100 orders", and *Used up* when all are gone.
+  - When the last place goes while somebody is at the checkout, their order is stopped once and they see the new total before they order.
 - *Also with coupons that cannot be combined*: while a shopper uses a coupon marked "individual use only", buy X get Y and cart discounts stop unless this is ticked. Lower product prices still apply.
 
 When two promotions fit one product, **the shopper gets the better price**. The settings can change this to "only the one with the higher place in the order counts" (then *No other discount* stops the others as soon as it takes something off) or "both count, one after the other". An item is rewarded by one buy X get Y promotion at most.
@@ -74,6 +79,8 @@ When this module is active, the rewards bar's percent/fixed tiers become the vir
 
 - Option `pagapress_promotions_rules` (source), `pagapress_promotions_compiled` (compiled), both not autoloaded.
 - Table `{prefix}pagapress_promo_usage` (rule_id, order_id, discount, order_total, currency; unique order+rule). A row exists only while the order counts: it is added once the order is paid and removed when it is cancelled, failed or fully refunded.
+- Table `{prefix}pagapress_promo_places` (rule_id, order_id, user_id, person; unique order+rule): orders that hold a place of a limited promotion. `person` is a keyed hash of the email address. Erasing an order's personal data empties `user_id` and `person`.
+- Session `pagapress_promo_seen`: limited promotions in the total the shopper last saw.
 - Order meta `_pagapress_promotions` (saved total and breakdown, applied rules with amounts, API coupons, promo-link codes, compact trace) and `_pagapress_promotions_tracked`. Line meta `_pagapress_orig_price`, `_pagapress_rule_ids`, `_pagapress_line_saving`, `_pagapress_promo_gift`, `_pagapress_promo_coupons` (per-line rule-coupon amounts, so an admin order recalculation keeps them).
 - Event `promo_applied` (server-side, once per order and counted only once it is paid, one per rule: `object_id` = rule id, `value` = discount; API coupons with `object_id` 0 and `code`). The popup fires `email_captured` with `source=promo_popup`.
 - Session keys: `pagapress_promo_codes`, `pagapress_promo_virtual`, `pagapress_promo_entries`, `pagapress_promo_dismissed`, `pagapress_promo_gifts_dismissed`, `pagapress_promo_state`, `pagapress_promo_pending_coupons`, `pagapress_promo_popup_code`.
@@ -134,7 +141,7 @@ Templates (theme-overridable under `yourtheme/pagapress/promotions/`): `savings-
 
 - The Cart/Checkout block coupon chip still has its "×"; removing it keeps the promotion off for the session (documented behaviour).
 - Order-bump lines (`pagapress_bump_id`) and side-cart gift lines are never discounted by promotions; bump discounts are not part of the engine yet.
-- No total-uses / per-customer usage limits or budget caps per rule yet (usage is recorded, so they can be added).
+- Two shoppers who place the last limited order in the very same second can both get it. A budget ("at most 500 in discounts") cannot be set.
 - Recalculating an order in the admin keeps rule-coupon amounts (saved per line); API coupons (side cart reward) recalculate as a plain fixed-cart discount.
 - No built-in adapter for any currency switcher: Paga warns instead (see Performance and safety).
 - WooCommerce's own incl-tax discount display can show a 1-cent rounding difference in the order "Discount" row (same as with any core coupon); totals and tax are exact.

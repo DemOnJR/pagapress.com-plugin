@@ -2719,7 +2719,7 @@ msgstr ""
 msgid "Search for a product or one of its options…"
 msgstr ""
 
-msgid "For a product with options, choose one option, for example one size."
+msgid "With a product that has options, your customers choose the size or colour in the offer. To offer only one of them, choose that one here."
 msgstr ""
 
 msgid "Discount value"
@@ -2845,7 +2845,7 @@ msgstr ""
 msgid "Choose a product to see the preview."
 msgstr ""
 
-msgid "Customers will not see this bump yet: the product is out of stock, cannot be bought, or is a variable product without a chosen variation."
+msgid "Customers will not see this bump yet: the product is out of stock, cannot be bought, or none of its options can be bought."
 msgstr ""
 
 msgid "This discount does not lower the price, so customers see the normal price."
@@ -3040,7 +3040,18 @@ msgstr ""
 msgid "%s added to your order."
 msgstr ""
 
+msgid "Please choose an option first."
+msgstr ""
+
+msgid "This option is no longer available. Please choose another one."
+msgstr ""
+
 msgid "This offer could not be added."
+msgstr ""
+
+#. translators: %s: product name with the chosen size or colour
+#, php-format
+msgid "Changed to %s."
 msgstr ""
 
 msgid "Offer added to your order."
@@ -3050,6 +3061,9 @@ msgid "Offer removed from your order."
 msgstr ""
 
 msgid "Sorry, this offer could not be updated."
+msgstr ""
+
+msgid "Sorry, this offer could not be added. It may be sold out."
 msgstr ""
 
 #. translators: %d: number of further products, categories or countries
@@ -3137,7 +3151,10 @@ msgstr ""
 msgid "its product is not published."
 msgstr ""
 
-msgid "its product cannot be added with one tick. For a product with options, choose one option."
+msgid "its product is a group of products or is sold on another site, so it cannot be added here."
+msgstr ""
+
+msgid "none of its options (size, colour) can be bought now."
 msgstr ""
 
 msgid "its product has no price."
@@ -3725,6 +3742,39 @@ msgstr ""
 msgid "+%d more"
 msgstr ""
 
+msgid "Your new date is saved."
+msgstr ""
+
+msgid "That date or time has just been taken. Please choose another one."
+msgstr ""
+
+msgid "It is too late to change the date of this order. Please contact us."
+msgstr ""
+
+#. translators: %s: date and time
+#, php-format
+msgid "You can change it until %s."
+msgstr ""
+
+#. translators: %s: the new delivery details, e.g. "Delivery date: Monday, January 4, 2027; Delivery time: 09:00–12:00"
+#, php-format
+msgid "You changed your date. %s"
+msgstr ""
+
+#. translators: %s: order number
+#, php-format
+msgid "Order %s: the customer chose another date"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Open the order"
+msgstr ""
+
+msgid "Change the date"
+msgstr ""
+
 msgid "Reserved"
 msgstr ""
 
@@ -3741,6 +3791,21 @@ msgid "Delivery & pickup scheduling"
 msgstr ""
 
 msgid "Customers choose a delivery or pickup date and time at checkout."
+msgstr ""
+
+msgid "Your order {order_number} is planned for {delivery_date}"
+msgstr ""
+
+msgid ""
+"Hi {first_name},\n"
+"\n"
+"A short reminder of your order {order_number}:\n"
+"\n"
+"{delivery_details}\n"
+"\n"
+"{change_button}\n"
+"\n"
+"Questions? Just reply to this email."
 msgstr ""
 
 msgid "Monday"
@@ -3856,6 +3921,45 @@ msgid "Add your pickup places on the <a href=\"%s\">Slots, locations & holidays<
 msgstr ""
 
 #. translators: %s: URL of the editor of time slots, places and holidays.
+msgid "After the order"
+msgstr ""
+
+msgid "Let customers change their date"
+msgstr ""
+
+msgid "In My Account and through a link in their emails. They see the dates and times that are free, at the same fee. You get an email about every change."
+msgstr ""
+
+msgid "Until"
+msgstr ""
+
+msgid "hours before"
+msgstr ""
+
+msgid "Counted from the start of the chosen time, or of the day when there is no time."
+msgstr ""
+
+msgid "Send a reminder by email"
+msgstr ""
+
+msgid "Sent from 10:00 on, for orders that are being processed."
+msgstr ""
+
+msgid "Send it"
+msgstr ""
+
+msgid "days before"
+msgstr ""
+
+msgid "Subject"
+msgstr ""
+
+msgid "Text"
+msgstr ""
+
+msgid "You can use {first_name}, {order_number}, {delivery_date}, {delivery_details}, {change_button} and {store_name}. The button only appears while the date can still be changed."
+msgstr ""
+
 msgid "How it looks"
 msgstr ""
 
@@ -4120,6 +4224,15 @@ msgid "Extra preparation days"
 msgstr ""
 
 msgid "Added to your lead time when this product is in the cart."
+msgstr ""
+
+msgid "The customer was reminded of the date by email."
+msgstr ""
+
+msgid "The reminder of the date could not be sent by email."
+msgstr ""
+
+msgid "there"
 msgstr ""
 
 #. translators: 1: date, 2: product name, 3: number of days.
@@ -5191,6 +5304,9 @@ msgstr ""
 msgid "Waiting for its days or hours"
 msgstr ""
 
+msgid "Used up"
+msgstr ""
+
 msgid "Lower product prices"
 msgstr ""
 
@@ -5419,6 +5535,18 @@ msgid "Each day until"
 msgstr ""
 
 msgid "Hours such as 22:00 to 02:00 belong to the day they start."
+msgstr ""
+
+msgid "How often"
+msgstr ""
+
+msgid "Orders that can have it, in total"
+msgstr ""
+
+msgid "Orders of one customer that can have it"
+msgstr ""
+
+msgid "Leave empty for no limit. Orders count from the moment you set one; cancelled and failed orders do not count."
 msgstr ""
 
 msgid "For whom"
@@ -5788,9 +5916,6 @@ msgstr ""
 msgid "Heading"
 msgstr ""
 
-msgid "Text"
-msgstr ""
-
 msgid "Button text"
 msgstr ""
 
@@ -5909,6 +6034,9 @@ msgstr ""
 msgid "Coupon “%s” will be applied as soon as you add something to your cart."
 msgstr ""
 
+msgid "A discount in your order can no longer be used. Please check the new total and place your order again."
+msgstr ""
+
 #. translators: %s: name of another promotion
 #, php-format
 msgid "\"%s\" allows no other discount."
@@ -5957,6 +6085,12 @@ msgstr ""
 msgid "Another promotion has a higher place in the order."
 msgstr ""
 
+msgid "It had been used as often as it may be."
+msgstr ""
+
+msgid "The shopper had already used it as often as one customer may."
+msgstr ""
+
 msgid "It reached the most it can take off one order."
 msgstr ""
 
@@ -5974,6 +6108,18 @@ msgstr ""
 
 msgid "The products or categories shoppers would get were deleted or are not published."
 msgstr ""
+
+#. translators: 1: orders so far, 2: the most orders that can have it
+#, php-format
+msgid "Used by %1$s of %2$s orders"
+msgstr ""
+
+#. translators: %s: orders so far
+#, php-format
+msgid "Used by %s order"
+msgid_plural "Used by %s orders"
+msgstr[0] ""
+msgstr[1] ""
 
 #. translators: %s: date and time
 #, php-format
@@ -6244,6 +6390,14 @@ msgstr ""
 msgid "A recovered order counts for the last email whose link the shopper clicked."
 msgstr ""
 
+msgid "Orders that were not paid"
+msgstr ""
+
+#. translators: 1: emails sent, 2: orders paid after the email, 3: amount
+#, php-format
+msgid "Emails sent: %1$s. Paid afterwards: %2$s, worth %3$s."
+msgstr ""
+
 msgid "Most abandoned products"
 msgstr ""
 
@@ -6465,9 +6619,6 @@ msgstr ""
 msgid "after the cart was left"
 msgstr ""
 
-msgid "Subject"
-msgstr ""
-
 msgid "Preview text in the inbox"
 msgstr ""
 
@@ -6581,6 +6732,9 @@ msgid "Send a test email"
 msgstr ""
 
 msgid "Recipient"
+msgstr ""
+
+msgid "Order not paid"
 msgstr ""
 
 msgid "Send test"
@@ -6800,9 +6954,6 @@ msgstr ""
 msgid "or with WP-CLI:"
 msgstr ""
 
-msgid "there"
-msgstr ""
-
 #. translators: %s: "tax" or "VAT"
 #, php-format
 msgid "Prices include %s."
@@ -6928,6 +7079,21 @@ msgstr ""
 msgid "Complete my order"
 msgstr ""
 
+msgid "Your payment did not go through"
+msgstr ""
+
+msgid ""
+"Hi {first_name},\n"
+"\n"
+"We saved your order {order_number}, but the payment was not completed. You can try again or choose another way to pay. Nothing has to be filled in again.\n"
+"\n"
+"{pay_button}\n"
+"\n"
+"{order_items}\n"
+"\n"
+"Need help? Just reply to this email."
+msgstr ""
+
 msgid "Text me a reminder about my cart (max. 1 message, reply STOP to opt out)."
 msgstr ""
 
@@ -6980,6 +7146,21 @@ msgid "Smallest cart that gets reminders"
 msgstr ""
 
 msgid "0 means every cart."
+msgstr ""
+
+msgid "When a payment does not go through"
+msgstr ""
+
+msgid "The card was refused, or the shopper never came back from the payment page. One email brings them to the same order to pay for it."
+msgstr ""
+
+msgid "Email shoppers whose order was not paid"
+msgstr ""
+
+msgid "Send it after"
+msgstr ""
+
+msgid "You can use {first_name}, {order_number}, {order_total}, {order_items}, {pay_button}, {pay_link} and {store_name}. A test email can be sent from the Health tab."
 msgstr ""
 
 msgid "Coupon in the reminders"
@@ -7075,6 +7256,12 @@ msgstr ""
 msgid "Sender number or Messaging Service SID"
 msgstr ""
 
+#. translators: %s: web address
+#, php-format
+msgid "Who answers STOP gets no more texts. To let your shop know at once, open your number in Twilio and paste this address under \"A message comes in\": %s"
+msgstr ""
+
+#. translators: %s: web address
 msgid "Checkbox text at checkout"
 msgstr ""
 
@@ -7222,6 +7409,25 @@ msgstr ""
 msgid "Leave empty to have one made for you (shown in Health)."
 msgstr ""
 
+msgid "Not sent when they have paid or ordered again in the meantime, or when a product is sold out."
+msgstr ""
+
+#. translators: %s: link to WooCommerce's settings of that email
+#, php-format
+msgid "WooCommerce sends its own \"Failed order\" notice right away, without a link to pay. You can switch that off <a href=\"%s\">in its email settings</a>."
+msgstr ""
+
+#. translators: %d: minutes
+#, php-format
+msgid "WooCommerce cancels unpaid orders after %d minutes (\"Hold stock\"), so choose less than that."
+msgstr ""
+
+msgid "The customer got an email with a link to pay for this order."
+msgstr ""
+
+msgid "Pay for my order"
+msgstr ""
+
 msgid "Paga saved carts"
 msgstr ""
 
@@ -7240,7 +7446,7 @@ msgstr ""
 msgid "Channel"
 msgstr ""
 
-msgid "Email opt-outs"
+msgid "Email and text message opt-outs"
 msgstr ""
 
 msgid "Opted out"
@@ -7261,6 +7467,9 @@ msgid "If you do not complete your order, we may send you up to five reminder em
 msgstr ""
 
 #. translators: %d: days
+msgid "If the payment for an order does not go through, we may send you one email with a link to pay for it."
+msgstr ""
+
 msgid "A link next to the email field lets you tell us not to save your cart. We then delete it and remember your choice in a cookie (pagapress_rc_optout)."
 msgstr ""
 
@@ -7530,6 +7739,9 @@ msgid "No longer eligible when the email was due"
 msgstr ""
 
 msgid "Address is on the do-not-email list"
+msgstr ""
+
+msgid "Answered STOP to a text message"
 msgstr ""
 
 msgid "No marketing consent"
@@ -8112,6 +8324,10 @@ msgstr ""
 msgid "Plus %s shipping."
 msgstr ""
 
+msgctxt "before the lowest price"
+msgid "From"
+msgstr ""
+
 msgid "Shipped"
 msgstr ""
 
@@ -8214,9 +8430,6 @@ msgid "A thank-you gift for your next order"
 msgstr ""
 
 msgid "Offered product"
-msgstr ""
-
-msgid "A simple product or a specific variation. Variable parents and variations with \"any\" attributes cannot be offered."
 msgstr ""
 
 msgid "Add this to your order"
@@ -8464,6 +8677,11 @@ msgstr ""
 msgid "Regular price %1$s, offer price %2$s"
 msgstr ""
 
+#. translators: 1: lowest original price, 2: lowest offer price
+#, php-format
+msgid "Regular price from %1$s, offer price from %2$s"
+msgstr ""
+
 msgid "Special offers"
 msgstr ""
 
@@ -8486,6 +8704,15 @@ msgid "Skip to content"
 msgstr ""
 
 msgid "Checkout progress"
+msgstr ""
+
+msgid "New date"
+msgstr ""
+
+msgid "Save the new date"
+msgstr ""
+
+msgid "There is no other date to choose right now. Please contact us."
 msgstr ""
 
 #. translators: %s: long date.
@@ -8572,6 +8799,9 @@ msgid "Save details"
 msgstr ""
 
 msgid "Additional information"
+msgstr ""
+
+msgid "Choose an option"
 msgstr ""
 
 #. translators: %s: end date

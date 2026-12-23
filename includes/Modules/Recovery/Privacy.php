@@ -182,6 +182,7 @@ final class Privacy {
 			. esc_html__( 'When you add products to your cart and enter your email address (or phone number) at checkout, we save your cart, your contact details, your language and the date of your last activity, so that we can remind you about an unfinished order and restore your cart from a link. We store your IP address only as a non-reversible salted hash, to protect our store against spam.', 'paga' ) . ' '
 			/* translators: %d: days */
 			. esc_html( sprintf( /* translators: %d: days */ __( 'If you do not complete your order, we may send you up to five reminder emails (and, only if you explicitly agreed, one text message). Every reminder contains a one-click unsubscribe link. Saved carts are deleted automatically after %d days.', 'paga' ), $days ) ) . ' '
+			. ( $this->s->opt( 'pay_enabled', false ) ? esc_html__( 'If the payment for an order does not go through, we may send you one email with a link to pay for it.', 'paga' ) . ' ' : '' )
 			. esc_html__( 'A link next to the email field lets you tell us not to save your cart. We then delete it and remember your choice in a cookie (pagapress_rc_optout).', 'paga' ) . ' '
 			. esc_html__( 'Emails are sent from our own website; no third-party marketing service receives your data unless we configured a webhook integration, which we list below.', 'paga' ) . '</p>';
 		wp_add_privacy_policy_content( __( 'Paga — cart recovery', 'paga' ), wp_kses_post( $content ) );

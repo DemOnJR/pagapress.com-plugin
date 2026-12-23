@@ -5,7 +5,7 @@ Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,11 +26,11 @@ It works with both the **classic checkout** (shortcode) and the **Checkout block
 * Trust badges, a guarantee text, a coupon toggle, and one place to reword the texts shoppers see most.
 
 = Grow the order =
-* Order bumps with rules, on the classic checkout, the Checkout block and the side cart. The list says whether each one shows in your shop, and if not, why.
+* Order bumps with rules, on the classic checkout, the Checkout block and the side cart. Shoppers can choose a size or colour inside the offer. The list says whether each one shows in your shop, and if not, why.
 * Side cart with a rewards bar (free shipping as your shipping zones give it or from your own amount, a discount or a free gift), product suggestions, and a cart icon for your header with the [paga_cart] shortcode.
 * Fast checkout inside the side cart, a "Buy now" button and an option to skip the cart page.
 * After-purchase offer on the thank-you page, plus a next-order coupon.
-* Promotions: buy X get Y, quantity tiers, cart discounts, free shipping, free gifts and role pricing, with stacking rules. "You saved" is shown in the cart, checkout and emails, orders name the promotions they used, and taxes are calculated correctly.
+* Promotions: buy X get Y, quantity tiers, cart discounts, free shipping, free gifts and role pricing, with stacking rules and limits such as "the first 100 orders" or "once per customer". "You saved" is shown in the cart, checkout and emails, orders name the promotions they used, and taxes are calculated correctly.
 * Promo links that apply a discount automatically, and an optional exit-intent coupon popup.
 
 = Win back abandoned carts =
@@ -39,11 +39,12 @@ It works with both the **classic checkout** (shortcode) and the **Checkout block
 * Never emails someone who already ordered: the shopper's orders are checked again right before every send.
 * Says what happened to every cart, whether emails go out, and what the last problem was. You can also copy a recovery link and send it yourself.
 * Shoppers decide: a notice with a "Don't save my cart" link, or a consent checkbox. A bot and spam filter and a "did you mean gmail.com?" typo hint keep the list clean.
+* A payment that did not go through: one email with a link to pay for the same order.
 * Recovery links restore the exact cart. A control group shows how many sales the emails really add.
 * Optional SMS (Twilio) and signed webhooks (Zapier, Make, n8n).
 
 = Delivery, affiliates and insights =
-* Delivery dates and time slots with a capacity per slot, cutoffs, holidays and slot fees, extra preparation days for slow products, plus pickup scheduling. Shoppers read why the first date is late. Off by default.
+* Delivery dates and time slots with a capacity per slot, cutoffs, holidays and slot fees, extra preparation days for slow products, plus pickup scheduling. Shoppers read why the first date is late. If you like, customers get a reminder and can move their own date. Off by default.
 * Affiliates: referral links and coupons, commission rules per affiliate, product or category, refund reversal, payouts and an affiliate dashboard. Test a link yourself, and see why an order was credited to nobody. Off by default.
 * Reports based on real orders: conversion rate, order bump, after-purchase offer and recovered revenue.
 * Checkout protection against card testing: a limit on order attempts per visitor, a lock after repeated failed payments, WooCommerce's Store API rate limiting switched on, and an optional strict check that refuses orders posted straight to the checkout endpoints. An email tells you when many orders are refused.
@@ -106,7 +107,7 @@ Used only if you choose "Google Places" as the address provider and enter your o
 Terms: https://cloud.google.com/maps-platform/terms. Privacy: https://policies.google.com/privacy
 
 = Twilio (SMS) =
-Used only if you enable the SMS channel in **Cart recovery** and enter your Twilio credentials. For carts whose shopper ticked the SMS consent box, your server sends the phone number and the reminder text to Twilio.
+Used only if you enable the SMS channel in **Cart recovery** and enter your Twilio credentials. For carts whose shopper ticked the SMS consent box, your server sends the phone number and the reminder text to Twilio. If you enter your shop's address in Twilio, Twilio tells your shop when somebody answers STOP or START.
 Terms: https://www.twilio.com/en-us/legal/tos. Privacy: https://www.twilio.com/en-us/legal/privacy
 
 = Webhooks (URLs you configure) =
@@ -131,6 +132,17 @@ Off by default. If you switch on "Send checkout and purchase events to Google Ta
 8. Order bump editor.
 
 == Changelog ==
+
+= 1.7.0 =
+Everything new is off until you switch it on.
+
+* Promotions: limit how often a promotion can be used, in total ("the first 100 orders") and per customer. The list shows how many orders used it.
+* Order bumps and after-purchase offers: offer a product with options, and shoppers choose the size or colour inside the offer.
+* Cart recovery: when a payment does not go through, one email brings the shopper back to the same order to pay for it. It is not sent when they paid or ordered again.
+* Cart recovery: who answers STOP to a text message gets no more texts, and START allows them again.
+* Delivery dates: customers can move their own date until a number of hours you choose, in My Account or through a link in their emails. They see free dates at the same fee, and you get an email.
+* Delivery dates: a reminder by email before the delivery or pickup.
+* Fixed: on the classic checkout, an order bump above the payment methods was not updated when the cart changed.
 
 = 1.6.0 =
 This version makes Paga easier to use. It follows what shop owners ask for, and complain about, in reviews of checkout, side cart and cart recovery plugins.
@@ -254,6 +266,9 @@ Fixed:
 * First release: checkout designs and layouts, field editor, address autocomplete, order bumps, side cart, post-purchase offers, cart recovery, analytics and diagnostics.
 
 == Upgrade Notice ==
+
+= 1.7.0 =
+Limits for promotions, sizes and colours inside offers, an email after a failed payment, and customers can move their delivery date. New features are off until you switch them on.
 
 = 1.6.0 =
 Clearer settings, texts you can translate, and many fixes. A promotion for a category now includes the categories inside it: have a look at yours after the update. Your settings and data are kept.
