@@ -1486,7 +1486,7 @@ class Module extends AbstractModule {
 						$term = get_term( $id, 'product_cat' );
 						$name = $term instanceof \WP_Term ? $term->name : '';
 					}
-					/* translators: %d: number of a product, category or page that no longer exists */
+					/* translators: %d: number of something that no longer exists */
 					$names[ $type ][ $id ] = '' !== $name ? html_entity_decode( wp_strip_all_tags( $name ), ENT_QUOTES, 'UTF-8' ) : sprintf( __( 'Deleted (#%d)', 'paga' ), $id );
 				}
 			}

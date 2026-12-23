@@ -54,7 +54,8 @@ carts are never counted in statistics.
   Merge tags: `{first_name} {cart_items} {cart_total} {recovery_link} {coupon_code} {coupon_expiry} {store_name}
   {unsubscribe_link} {checkout_button}` and `{if_coupon}…{/if_coupon}` / `{if_no_coupon}…{/if_no_coupon}`.
   Emails use your WooCommerce template, From name/address and tax display (incl./excl.), in the shopper's language,
-  and read right to left when the language they are written in does.
+  and read right to left when the language they are written in does. A standard email that you did not change is sent
+  in the words of the shopper's language; your own words need WPML or Polylang to be translated.
   Steps keep their slot when you save, so carts already in the sequence get the next email they were waiting for.
   A step with no subject or no `{recovery_link}` / `{checkout_button}` is switched off on save (its text is kept).
   Emails always go out in step order; a step set earlier than the one before it is sent after it, with a warning.

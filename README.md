@@ -38,7 +38,7 @@ WordPress 6.3+, WooCommerce 8.2+, PHP 7.4+. Compatible with High-Performance Ord
 
 ## Install
 
-Download the latest zip from the [releases page](https://github.com/DemOnJR/pagapress.com-plugin/releases) or from [demo.pagapress.com/pagapress.zip](https://demo.pagapress.com/pagapress.zip), then upload it (`paga-<version>.zip`) under **Plugins → Add New → Upload Plugin**. WooCommerce must be active.
+Download the latest zip from the [releases page](https://github.com/DemOnJR/pagapress.com-plugin/releases) or from [demo.pagapress.com/pagapress.zip](https://demo.pagapress.com/pagapress.zip), then upload the zip under **Plugins → Add New → Upload Plugin**. WooCommerce must be active.
 
 ## Development
 

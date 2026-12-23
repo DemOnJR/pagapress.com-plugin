@@ -11,7 +11,7 @@ Checkout block support: **partial**. On the block, a changed label or Required w
 * Tabs: Billing, Shipping, Additional / order.
 * Reorder with the drag handle (mouse) or the ↑ / ↓ buttons (keyboard; the new position is announced to screen readers).
 * Per field: label, required, width (full/half — half fields pair up automatically), hide, and under **Settings**: placeholder, conditional display, and for custom fields type, options, default value and where to show the value.
-* Custom field types: text, textarea, select, radio, checkbox, date, tel, email, number. Options for select/radio: one per line, `value|Label`.
+* Types of your own fields: Short text, Longer text, Dropdown, One choice (buttons), Tick box, Date, Phone number, Email address, Number. The choices of a dropdown or of buttons: one per line, `value|Label`.
 * Fields added by **other plugins** are listed (badge "Other plugin") and are kept untouched unless you change them or tick **Hide**. Fields not in your saved configuration (e.g. a plugin installed later) are always kept.
 * `billing_email`, `billing_country` and `shipping_country` cannot be hidden or have display rules (WooCommerce needs them): they are always shown. Rules saved for them by an earlier version are ignored.
 * Only what you change is stored, so WooCommerce's per-country labels (e.g. "ZIP Code" vs "Postcode") keep working for fields you did not touch. If you do change the label/required flag of an address field, it is applied to every country (also when the customer switches country), except that a field is never required in a country where WooCommerce hides it (e.g. the postcode in the United Arab Emirates).

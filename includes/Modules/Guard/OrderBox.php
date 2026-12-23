@@ -85,8 +85,7 @@ final class OrderBox {
 	private static function note( $order, string $blocked ): void {
 		$user = wp_get_current_user();
 		$name = $user && $user->display_name ? $user->display_name : __( 'a shop manager', 'paga' );
-		/* translators: %s: name of the staff member */
-		$order->add_order_note( sprintf( 'block' === $blocked ? __( 'Customer blocked from ordering online by %s.', 'paga' ) : __( 'Customer unblocked by %s.', 'paga' ), $name ), 0, true );
+		$order->add_order_note( sprintf( 'block' === $blocked ? /* translators: %s: name of the staff member */ __( 'Customer blocked from ordering online by %s.', 'paga' ) : /* translators: %s: name of the staff member */ __( 'Customer unblocked by %s.', 'paga' ), $name ), 0, true );
 	}
 
 	public function block(): void {

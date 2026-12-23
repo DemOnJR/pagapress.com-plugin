@@ -239,7 +239,7 @@ final class Fields {
 			$product = function_exists( 'wc_get_product' ) ? wc_get_product( $id ) : null;
 			$name    = $product ? wp_strip_all_tags( $product->get_formatted_name() ) : '';
 		}
-		/* translators: %d: number of a product, category or page that no longer exists */
+		/* translators: %d: number of something that no longer exists */
 		return '' !== $name ? html_entity_decode( $name, ENT_QUOTES, 'UTF-8' ) : sprintf( __( 'Deleted (#%d)', 'paga' ), $id );
 	}
 

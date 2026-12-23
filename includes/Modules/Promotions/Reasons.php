@@ -28,10 +28,8 @@ final class Reasons {
 			$name  = (string) ( $names[ (int) $more ] ?? '' );
 			$name  = '' !== $name ? $name : '#' . (int) $more;
 			return 'exclusive_all' === $what
-				/* translators: %s: name of another promotion */
-				? sprintf( __( '"%s" allows no other discount.', 'paga' ), $name )
-				/* translators: %s: name of another promotion */
-				: sprintf( __( '"%s" allows no other promotion of the same kind.', 'paga' ), $name );
+				? sprintf( /* translators: %s: name of another promotion */ __( '"%s" allows no other discount.', 'paga' ), $name )
+				: sprintf( /* translators: %s: name of another promotion */ __( '"%s" allows no other promotion of the same kind.', 'paga' ), $name );
 		}
 		if ( 'condition' === $what ) {
 			$names = AdminPage::conditions();

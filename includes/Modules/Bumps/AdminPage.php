@@ -473,8 +473,7 @@ final class AdminPage {
 		$slots = self::slot_labels();
 		$where = $slots[ $config['slot'] ] ?? $config['slot'];
 		$when  = Visibility::when( $config );
-		/* translators: 1: place, e.g. "Above the payment methods", 2: conditions, e.g. "the cart has Coffee" */
-		$text = '' === $when ? sprintf( __( 'Place: %s. Every shopper sees it.', 'paga' ), $where ) : sprintf( __( 'Place: %1$s. When %2$s.', 'paga' ), $where, $when );
+		$text = '' === $when ? sprintf( /* translators: %s: place, e.g. "Above the payment methods" */ __( 'Place: %s. Every shopper sees it.', 'paga' ), $where ) : sprintf( /* translators: 1: place, e.g. "Above the payment methods", 2: conditions, e.g. "the cart has Coffee" */ __( 'Place: %1$s. When %2$s.', 'paga' ), $where, $when );
 		\PagaPress\Admin\Status::line( 'on', $text, Visibility::url( $config ), Visibility::link_label( $config ) );
 	}
 

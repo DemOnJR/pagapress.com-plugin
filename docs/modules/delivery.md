@@ -1,14 +1,12 @@
 # Delivery & pickup scheduling (`delivery`)
 
-Delivery dates and time slots with capacity, lead times, a same-day cutoff, holidays and slot fees, plus local pickup scheduling (location + date + time). Replaces Iconic Delivery Slots, which has been retired, and Tyche's Order Delivery Date. It fixes the bugs users report about those plugins:
-* Slots are released on cancel, refund, fail or trash.
-* Everything uses the store timezone, and DST and month ends are handled.
-* Cutoffs are enforced on the server.
-* "00:00" is never shown when no slot is used.
-* The slot appears in emails.
-* Every label is translatable.
+Delivery dates and times with a limit for each, the time you need to prepare, a daily closing hour, holidays and fees, plus pickup places with their own days and hours.
+* A place becomes free again when an order is cancelled, refunded, failed or moved to the bin.
+* Everything uses your shop's time zone, also when the clocks change and at the end of a month.
+* The server checks the date again when the order is placed.
+* The date and time are in the order emails.
 
-Checkout block support: **partial**. The block shows select fields that the server validates. On the classic checkout you get the full picker.
+Checkout block support: **partial**. The block shows two lists, one for the day and one for the time. They follow the cart and the shipping method, and say when no day is free. On the classic checkout you get the full picker.
 
 The module is off by default. Turn it on under **Paga → Modules**.
 

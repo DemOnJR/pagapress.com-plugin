@@ -61,7 +61,7 @@ Paga has no licence key, no paid tiers and no kill switch. Nothing phones home.
 
 1. In WordPress, go to **Plugins → Add New**, search for "Paga", then install and activate it. WooCommerce must be active.
 2. Open **Paga → Modules** and choose the features you want.
-3. Open each module's tab to adjust it. Each one starts with a line that says whether it works, and what is missing if it does not.
+3. Open each module's tab to adjust it. Most settings screens start with a line that says whether the tool works, and what is missing if it does not.
 4. Optional: if your store gets a lot of traffic, set a real server cron job for WordPress so recovery emails are sent on time. **Paga → Cart recovery → Health** shows how.
 
 == Frequently Asked Questions ==
@@ -88,7 +88,7 @@ Percentages are right in every currency. Amounts you type, such as a fixed disco
 Yes. **Paga → Checkout design → Texts** has the texts shoppers see most. An empty box keeps the standard text and its translation. With WPML or Polylang, the texts you type appear in their string translation.
 
 = I used PagaPress before. How do I move to Paga? =
-PagaPress is the earlier name of this plugin. Install and activate Paga, then deactivate the PagaPress copy and delete it. Settings, orders, statistics and carts are shared, so nothing has to be set up again. While both are active, Paga stays idle and shows a reminder on the Plugins screen. Deleting the old copy keeps your data unless "Delete all data on uninstall" is switched on under Diagnostics.
+PagaPress is the earlier name of this plugin. Install and activate Paga, then deactivate the PagaPress copy and delete it. Settings, orders, statistics and carts are shared, so nothing has to be set up again. While both are active, Paga stays idle and shows a reminder on the Plugins screen. Deleting the old copy keeps your data unless "Also erase everything when the plugin is deleted" is ticked under Diagnostics.
 
 = Where are translations? =
 `languages/paga.pot` is the template. Translations from translate.wordpress.org load automatically.
@@ -125,7 +125,7 @@ Off by default. If you switch on "Send checkout and purchase events to Google Ta
 2. Side cart with the rewards bar and product suggestions.
 3. Cart recovery: every cart, and what happened to it.
 4. Cart recovery: the reminder emails.
-5. Discounts: a quantity discount.
+5. Promotions: a quantity discount.
 6. Reports: checkout views, orders, and what each tool added.
 7. Delivery date and time at checkout.
 8. Order bump editor.
@@ -147,6 +147,28 @@ This version makes Paga easier to use. It follows what shop owners ask for, and 
 * Affiliates: "Test my link" says whether a visit is counted, an order without an affiliate says why, affiliates write how they want to be paid, rules use search boxes instead of ID numbers, and single payouts can be marked as paid.
 * Reports and Diagnostics: every figure says what it means, and the technical list comes last.
 * Accessibility: the side cart, both checkouts and the thank-you page pass automatic accessibility tests in all five designs.
+
+Two things about promotions work differently now:
+
+* A category also counts the products in the categories inside it, as WooCommerce's own coupons do.
+* With "No other discount", shoppers get what is better for them: this promotion alone, or the others without it.
+
+Fixed:
+
+* Promotions: the cart never costs more than the prices in the shop. A discount for a category also reaches products with options, such as sizes, in the cart. A guest who ordered before sees the total without the first-order discount before paying.
+* Amounts can be typed with a comma or a point on every screen. In some browsers "2,5" was saved as 25: if you type amounts with a comma, please look at them once.
+* Gifts and rewards: a gift that sells out, or whose last piece the shopper is buying, leaves the cart and no longer blocks the checkout.
+* Side cart: a wrong coupon and a quantity that is not in stock are explained inside the side cart. The keyboard stays in it, it works on a phone held sideways, and the cart icon shows in every theme.
+* Checkout: a refused order for downloads keeps the saved address of the customer. A house number typed after a suggested street gets its space. The Dark look now also covers the fields of the Checkout block, and a dark main colour shows on it. Very long words fit on a phone.
+* Order bumps: the list also says when an offer can never show because of its own rules.
+* After-purchase offers: an accepted offer that is not paid yet has a "Pay for it now" button on the thank-you page.
+* Delivery dates on the Checkout block follow the cart and the shipping method, and say when no day is free or no date is needed. On the classic checkout, a day that was refused leaves the list.
+* Cart recovery: on the classic checkout, the consent text is under the email field again. Standard emails you did not change go out in the shopper's language, links made with the editor's link button work, and opening an email in the visual editor no longer changes it. "Send next email now" and the email popup say when something did not work, and why, and emails you cancelled are not planned again.
+* Checkout protection: blocking a phone number no longer refuses other people whose number ends the same.
+* Affiliates: refunds, failed payouts and orders credited a second time add up. Rules for a customer's first order work for guests, and affiliates see what you will really pay.
+* Reports: a day starts at your shop's midnight, also after the clocks changed.
+* Diagnostics: "Exit bypass" leaves the comparison. "Also erase everything when the plugin is deleted" removes everything Paga stored, also on orders and products.
+* Admin: the Discounts menu is now called Promotions, as on the page itself, and wide tables fit on phones.
 
 = 1.5.2 =
 * Order bumps: the offer shows again on the Checkout block on computers. Recent WooCommerce versions draw two order summaries, and the offer was placed in the hidden one. It also shows on checkout pages made with an early version of the block.
@@ -234,7 +256,7 @@ This version makes Paga easier to use. It follows what shop owners ask for, and 
 == Upgrade Notice ==
 
 = 1.6.0 =
-Clearer settings, texts you can translate, and answers to "why does it not show?". Your settings and data are kept.
+Clearer settings, texts you can translate, and many fixes. A promotion for a category now includes the categories inside it: have a look at yours after the update. Your settings and data are kept.
 
 = 1.4.0 =
 PagaPress is now called Paga. Your settings and data are kept.

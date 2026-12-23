@@ -1,8 +1,8 @@
 # Checkout design & layout (`checkout`)
 
-Skins, a distraction-free focus shell, one-page / multi-step layouts for the classic checkout, trust badges, a "Have a coupon?" disclosure and inline validation.
+How your checkout looks and flows: five looks, your colour, font and logo, one page or three steps, a page without your theme's menu, trust badges, a "Have a coupon?" link and mistakes shown next to the field.
 
-Checkout block support: **partial** — skin variables, focus shell and trust badges (printed after the block) apply; layouts, multi-step, coupon disclosure and inline validation are classic-only.
+Checkout block support: **partial**. The look, the page without your theme's menu and the trust badges (below the block) apply. The layouts, the coupon link and the mistakes next to the field are for the classic checkout only.
 
 ## For store owners
 
@@ -13,13 +13,13 @@ The screen starts with a status line (block or classic checkout, "See my checkou
 | Setting | What it does |
 |---|---|
 | **Style** | |
-| Look | Clean, Bold, Minimal, Dark, Soft. Every look passes WCAG AA (text 4.5:1, borders 3:1); this is checked by unit tests. |
-| Main colour | Optional. The button text colour is picked automatically (white or near-black) and the link colour is darkened/lightened until it reaches 4.5:1 on the background. |
+| Look | Clean, Bold, Minimal, Dark, Soft. Every look passes WCAG AA (text 4.5:1, borders 3:1); this is checked by unit tests. On the Checkout block, the look also decides WooCommerce's own "Dark mode inputs" setting: on with a dark look, off with a light one. |
+| Main colour | Optional. The button text colour is picked automatically (white or near-black) and the link colour is darkened/lightened until it reaches 4.5:1 on the background. A colour that hardly shows on the look (a dark blue on Dark, for example) gets an edge around buttons and the current step. |
 | Font | The theme's, the shopper's device font, or serif. No web fonts are downloaded. |
 | Corners | The look's own, or a rounder or squarer choice. |
 | Logo | Shown on the page without your theme's menu. Empty = theme custom logo, then site name. |
 | **Layout** (classic only) | |
-| Checkout layout | **One page** (two columns, sticky order summary), **Three steps** (Information, Shipping, Payment) or **Keep the WooCommerce/theme layout**. |
+| Checkout layout | **One page** (two columns, sticky order summary), **Three steps** (Information, Shipping, Payment) or **Your theme's own layout**. |
 | Order summary stays in view / folds away on phones / mistakes next to the field | Shown only for the One page and Three steps layouts. The summary stays in view only when it fits on the screen; on phones it folds behind "Show order summary". |
 | Coupon box | WooCommerce's default, or a "Have a coupon?" link inside the order summary (uses WooCommerce's own `apply_coupon` request). |
 | **Page around the checkout** | |

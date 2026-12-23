@@ -27,7 +27,7 @@ Manage them in **Paga → Offers → After-purchase offers** (`pagapress-upsells
 
 At most **one** offer is shown, only for paid / processing / on-hold orders, only to the same customer (logged-in owner, or the same Woo session that placed the order), with a countdown (default 15 min, server-enforced with 60 s grace) and a "No thanks" button.
 
-**Accepting creates a new linked order** (same customer, billing and shipping address, payment method preselected, the offer item at the discounted price, shipping free by default — or a flat amount, or no shipping line) and redirects to that order's **order-pay page** (`get_checkout_payment_url()`).
+**Accepting creates a new linked order** (same customer, billing and shipping address, payment method preselected, the offer item at the discounted price, shipping free by default — or a flat amount, or no shipping line) and redirects to that order's **order-pay page** (`get_checkout_payment_url()`). A customer who goes back without paying finds "Your extra item is waiting for payment" with a **Pay for it now** button on the thank-you page (template `upsells/offer-unpaid.php`).
 
 Honest note: this is *not* a charge without confirmation. It works with **every** gateway. With gateways that support saved payment methods (Stripe, WooPayments, Braintree, …) the customer only picks the saved card and clicks "Pay" — effectively one click. Gateways without tokens need the payment details again. Unpaid linked orders are cancelled after 24 h (configurable, Action Scheduler, group `pagapress`). Woo's own "cancel unpaid orders" job only handles checkout orders, so this is needed.
 

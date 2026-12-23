@@ -11,7 +11,7 @@ Tools to find conflicts fast and to switch Paga off safely. Enabled by default; 
 | `safe_mode` | Disables every Paga front-end feature for everyone (stock WooCommerce checkout). While it is on, Paga's admin pages show a notice with a "Turn off safe mode" link, also when this module is off. |
 | `bypass_public` | Allow `?pagapress_bypass=1` for any visitor, not only shop managers (default off). |
 | `debug_log` | Write Paga logs to WooCommerce → Status → Logs (source `pagapress`). |
-| `delete_data` | Delete Paga tables, settings, bumps and offers when the plugin is deleted. |
+| `delete_data` | "Also erase everything when the plugin is deleted": removes Paga's tables, settings, bumps and offers, and what it stored on products, categories, customers and orders (delivery dates and the promotions used, for example). The orders themselves stay, and so do the answers to your own checkout fields, such as a VAT number. On a network of sites only the main site is cleaned. |
 
 **Paga → Diagnostics** (`pagapress-diagnostics`):
 
