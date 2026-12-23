@@ -514,12 +514,31 @@ final class Module extends AbstractModule {
 	}
 
 	private function offer_for( $order_id, bool $unpaid ): void {
-		if ( ! $this->opt( 'offers' ) ) {
-			return;
-		}
 		$order = $this->thankyou_order( $order_id );
 		// A failed or cancelled order shows WooCommerce's "please try again": nothing is offered next to it.
 		if ( ! $order || $unpaid !== $order->has_status( 'on-hold' ) || $order->has_status( array( 'failed', 'cancelled', 'refunded' ) ) || ! $this->order_eligible( $order ) || ! $this->is_same_customer( $order ) ) {
+			return;
+		}
+		// An accepted offer that is not paid yet takes the offer's place, also when offers were switched off since.
+		$child = $this->unpaid_child( $order );
+		if ( $child ) {
+			$names = array();
+			foreach ( $child->get_items() as $item ) {
+				$names[] = $item->get_name();
+			}
+			Templates::render(
+				'upsells/offer-unpaid',
+				array(
+					'names'      => $names,
+					'total_html' => $child->get_formatted_order_total(),
+					'pay_url'    => $child->get_checkout_payment_url(),
+					'order'      => $order,
+					'child'      => $child,
+				)
+			);
+			return;
+		}
+		if ( ! $this->opt( 'offers' ) ) {
 			return;
 		}
 		$now   = time();
@@ -591,6 +610,16 @@ final class Module extends AbstractModule {
 				'order'         => $order,
 			)
 		);
+	}
+
+	/** The order of an accepted offer that still waits for its payment (pending or failed), if any. */
+	private function unpaid_child( \WC_Order $order ): ?\WC_Order {
+		$id    = absint( $order->get_meta( '_pagapress_upsell_child' ) );
+		$child = $id ? wc_get_order( $id ) : null;
+		if ( ! $child instanceof \WC_Order || (int) $child->get_meta( '_pagapress_upsell_parent' ) !== (int) $order->get_id() ) {
+			return null;
+		}
+		return $child->needs_payment() ? $child : null;
 	}
 
 	public function render_top( $order_id ): void {
@@ -770,6 +799,12 @@ final class Module extends AbstractModule {
 		$offer_id = isset( $_POST['offer_id'] ) ? absint( $_POST['offer_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ( ! $order || ! $this->is_same_customer( $order ) ) {
 			$this->fail( __( 'Sorry, we could not verify this order. Please contact us to add the item.', 'paga' ), $order, 403 );
+			return;
+		}
+		// Accepted before (a page kept in a cache, the back button): back to the payment, not "expired".
+		$child = $this->order_eligible( $order ) ? $this->unpaid_child( $order ) : null;
+		if ( $child ) {
+			$this->succeed( array( 'order_id' => $child->get_id() ), $child->get_checkout_payment_url() );
 			return;
 		}
 		$state = $order->get_meta( self::META_STATE );

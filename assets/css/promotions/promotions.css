@@ -41,14 +41,14 @@
 	display: inline-flex; align-items: center; justify-content: center;
 	background: transparent; border: 0; color: var(--pagapress-muted); cursor: pointer; border-radius: var(--pagapress-radius);
 }
-.pagapress-promo-popup__close:focus-visible { outline: 2px solid var(--pagapress-primary); outline-offset: 2px; }
+.pagapress-promo-popup__close:focus-visible { outline: 2px solid var(--pagapress-ring, var(--pagapress-primary)); outline-offset: 2px; }
 .pagapress-promo-popup__title { margin: 0 0 8px; margin-inline-end: 32px; font-size: 1.3em; }
 .pagapress-promo-popup__form { display: grid; gap: 10px; }
 .pagapress-promo-popup__form label { font-weight: 600; }
 .pagapress-promo-popup__form input[type="email"] {
 	min-height: 44px; padding: 8px 12px; border: 1px solid var(--pagapress-border); border-radius: var(--pagapress-radius); font: inherit;
 }
-.pagapress-promo-popup__form input[type="email"]:focus-visible { outline: 2px solid var(--pagapress-primary); outline-offset: 1px; }
+.pagapress-promo-popup__form input[type="email"]:focus-visible { outline: 2px solid var(--pagapress-ring, var(--pagapress-primary)); outline-offset: 1px; }
 .pagapress-promo-popup__form input[aria-invalid="true"] { border-color: var(--pagapress-danger); }
 .pagapress-promo-popup__hp { position: absolute !important; width: 1px !important; height: 1px !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%); white-space: nowrap; }
 .pagapress-promo-popup__consent { display: flex; gap: 8px; align-items: flex-start; margin: 0; }

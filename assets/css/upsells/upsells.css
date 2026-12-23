@@ -32,7 +32,7 @@
 .pagapress-account__message:not(.is-error):not(:empty) { color: var(--pagapress-success); }
 
 /* Offer */
-.pagapress-upsell { margin: 0 0 24px; padding: 18px; border: 2px solid var(--pagapress-primary); border-radius: var(--pagapress-radius); background: var(--pagapress-bg); box-shadow: var(--pagapress-shadow); color: var(--pagapress-text); }
+.pagapress-upsell { margin: 0 0 24px; padding: 18px; border: 2px solid var(--pagapress-ring, var(--pagapress-primary)); border-radius: var(--pagapress-radius); background: var(--pagapress-bg); box-shadow: var(--pagapress-shadow); color: var(--pagapress-text); }
 .pagapress-upsell__timer { margin: 0 0 12px; padding: 8px 12px; border-radius: var(--pagapress-radius); background: var(--pagapress-surface); font-size: 0.95em; }
 .pagapress-upsell__countdown { font-variant-numeric: tabular-nums; font-weight: 700; }
 .pagapress-upsell__body { display: flex; gap: 16px; align-items: flex-start; }
@@ -49,6 +49,8 @@
 .pagapress-upsell .pagapress-btn:focus-visible, .pagapress-ty .pagapress-btn:focus-visible { outline: none; box-shadow: var(--pagapress-focus); }
 /* 44px buttons, also where a theme makes its own smaller. */
 .pagapress-upsell__actions .pagapress-btn, .pagapress-ty .pagapress-btn { min-height: 44px; }
+/* The payment button is a link: at full width its padding must not stick out. */
+.pagapress-upsell__actions a.pagapress-btn { box-sizing: border-box; }
 @media (max-width: 480px) {
 	.pagapress-upsell__body { flex-direction: column; }
 	.pagapress-upsell__media { flex-basis: auto; max-width: 160px; }

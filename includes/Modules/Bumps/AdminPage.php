@@ -274,7 +274,7 @@ final class AdminPage {
 		}
 		$url = Visibility::url( $config );
 		if ( '' !== $url ) {
-			echo '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html__( 'See it on my store', 'paga' ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'paga' ) . '</span></a>';
+			echo '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( Visibility::link_label( $config ) ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'paga' ) . '</span></a>';
 		}
 	}
 
@@ -417,7 +417,7 @@ final class AdminPage {
 		echo '<h2>' . esc_html__( 'When', 'paga' ) . '</h2>';
 		echo '<p class="description">' . esc_html__( 'Leave empty to offer it to every shopper. An added offer leaves the cart when its conditions are no longer met.', 'paga' ) . '</p>';
 		echo '<div id="pagapress-bump-rules" class="pagapress-bump-rules"></div>';
-		echo '<p><label for="pagapress-bump-rules-json" class="pagapress-rules-json-label">' . esc_html__( 'Rules (JSON)', 'paga' ) . '</label><br />';
+		echo '<p><label for="pagapress-bump-rules-json" class="pagapress-rules-json-label">' . esc_html__( 'Rules (advanced)', 'paga' ) . '</label><br />';
 		echo '<textarea class="large-text code" rows="6" id="pagapress-bump-rules-json" name="rules_json">' . esc_textarea( (string) wp_json_encode( $c['rules'] ) ) . '</textarea></p>';
 
 		$in_cart = $c['require_in_cart'] ? 'only' : ( $c['exclude_in_cart'] ? 'hide' : 'show' );
@@ -475,7 +475,7 @@ final class AdminPage {
 		$when  = Visibility::when( $config );
 		/* translators: 1: place, e.g. "Above the payment methods", 2: conditions, e.g. "the cart has Coffee" */
 		$text = '' === $when ? sprintf( __( 'Place: %s. Every shopper sees it.', 'paga' ), $where ) : sprintf( __( 'Place: %1$s. When %2$s.', 'paga' ), $where, $when );
-		\PagaPress\Admin\Status::line( 'on', $text, Visibility::url( $config ), __( 'See it on my store', 'paga' ) );
+		\PagaPress\Admin\Status::line( 'on', $text, Visibility::url( $config ), Visibility::link_label( $config ) );
 	}
 
 	private function table_start(): void {

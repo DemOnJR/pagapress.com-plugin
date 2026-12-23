@@ -634,6 +634,9 @@ final class Module extends AbstractModule {
 		}
 		if ( '' !== $code ) {
 			Bookings::unlock_all();
+			if ( function_exists( 'WC' ) && WC()->session ) {
+				WC()->session->set( 'refresh_totals', true ); // The classic checkout then draws the dates again.
+			}
 			throw new \Exception( esc_html( Service::error_message( $code, $ctx, $choice['date'] ) ), (int) self::http_status( $code ) );
 		}
 		return Service::build_meta( $ctx, $choice );
@@ -877,6 +880,7 @@ final class Module extends AbstractModule {
 			$fields[] = array(
 				'id'      => self::F_DATE,
 				'label'   => $label,
+				'needed'  => ! empty( $s['date_required'] ) && ! empty( $s['dates_enabled'] ),
 				'options' => $date_options,
 				'hidden'  => $rules_ok ? array( 'cart' => array( 'properties' => array( 'needs_shipping' => array( 'const' => false ) ) ) ) : false,
 			);
@@ -885,6 +889,7 @@ final class Module extends AbstractModule {
 			$fields[] = array(
 				'id'      => self::F_SLOT,
 				'label'   => __( 'Time slot', 'paga' ),
+				'needed'  => ! empty( $s['slot_required'] ),
 				'options' => array_values( $slots ),
 				'hidden'  => $rules_ok ? array( 'cart' => array( 'properties' => array( 'needs_shipping' => array( 'const' => false ) ) ) ) : false,
 			);
@@ -909,6 +914,10 @@ final class Module extends AbstractModule {
 			 * @param array $args Field args.
 			 */
 			$args = (array) apply_filters( 'pagapress_delivery_block_field_args', $args );
+			// Else WooCommerce calls it "(optional)", yet the order is refused without it. After the filter: it may rename the field.
+			if ( ! empty( $f['needed'] ) && ! isset( $args['optionalLabel'] ) && isset( $args['label'] ) ) {
+				$args['optionalLabel'] = $args['label'];
+			}
 			try {
 				woocommerce_register_additional_checkout_field( $args );
 				$this->block_fields = $this->block_fields || self::F_DATE === $f['id'];
@@ -1065,7 +1074,7 @@ final class Module extends AbstractModule {
 			'slots'    => array(),
 			'date'     => $choice['date'],
 			'valid'    => false,
-			'why'      => Service::why( $ctx, $dates ),
+			'why'      => $dates ? Service::why( $ctx, $dates ) : self::no_dates_text( $ctx ),
 		);
 		foreach ( $dates as $d ) {
 			$out['dates'][] = array(
@@ -1083,6 +1092,19 @@ final class Module extends AbstractModule {
 			$out['message'] = Service::error_message( 'date_unavailable', $ctx, $choice['date'] );
 		}
 		wp_send_json_success( $out );
+	}
+
+	/** Why there is nothing to choose, in the words of the classic picker. */
+	private static function no_dates_text( array $ctx ): string {
+		if ( 'none' === $ctx['type'] ) {
+			return '';
+		}
+		if ( 'pickup' !== $ctx['type'] ) {
+			return __( 'There are no delivery dates available at the moment.', 'paga' );
+		}
+		return '' === $ctx['location_id']
+			? __( 'Choose a pickup location to see the available dates and times.', 'paga' )
+			: __( 'There are no pickup dates available at the moment.', 'paga' );
 	}
 
 	/* ------------------------------------------------------------------

@@ -9,7 +9,7 @@
 .pagapress-bump {
 	display: flex; gap: 12px; align-items: flex-start;
 	padding: 14px;
-	border: 2px dashed var(--pagapress-primary, #1f6feb);
+	border: 2px dashed var(--pagapress-ring, var(--pagapress-primary, #1f6feb));
 	border-radius: var(--pagapress-radius, 8px);
 	background: var(--pagapress-surface, #f6f8fa);
 	color: var(--pagapress-text, #1b1f24);

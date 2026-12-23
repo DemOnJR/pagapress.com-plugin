@@ -89,4 +89,46 @@ class BumpsVisibilityTest extends PagaPress_TestCase {
 		$this->assertTrue( false !== strpos( $text, '2 more' ) );
 		$this->assertTrue( '' !== Visibility::conditions( array(), true, $name ) );
 	}
+
+	public function test_rules_that_need_the_offered_product() {
+		// 11 and 12 are variations of 10; 7 is a simple product.
+		$parent = static function ( int $id ): int {
+			return in_array( $id, array( 11, 12 ), true ) ? 10 : 0;
+		};
+		$has    = static function ( ...$ids ) {
+			return array( 'type' => 'product_in_cart', 'value' => $ids );
+		};
+		$any    = static function ( ...$ids ) {
+			return array( 'type' => 'any_product_in_cart', 'value' => $ids );
+		};
+		$needs  = function ( array $offer, array ...$groups ) use ( $parent ) {
+			$rules = array();
+			foreach ( $groups as $conditions ) {
+				$rules[] = array( 'conditions' => $conditions );
+			}
+			return Visibility::needs_offer( $rules, $offer, $parent );
+		};
+		$this->assertFalse( $needs( array( 7, 0 ) ) );
+		$this->assertTrue( $needs( array( 7, 0 ), array( $has( 7 ) ) ) );
+		$this->assertTrue( $needs( array( 7, 0 ), array( $has( 8, 7 ) ) ) );
+		$this->assertFalse( $needs( array( 7, 0 ), array( $any( 7, 8 ) ) ) );
+		$this->assertTrue( $needs( array( 7, 0 ), array( $any( 7 ) ) ) );
+		$this->assertTrue( $needs( array( 11, 10 ), array( $has( 10 ) ) ) );
+		$this->assertTrue( $needs( array( 11, 10 ), array( $any( 11, 12 ) ) ) );
+		$this->assertFalse( $needs( array( 7, 0 ), array( $has( 7 ) ), array( array( 'type' => 'subtotal_gte', 'value' => 50 ) ) ) );
+		$this->assertTrue( $needs( array( 7, 0 ), array( $has( 7 ) ), array( $has( 7 ), $has( 8 ) ) ) );
+		$this->assertSame( 'excluded', $this->reason( array( 'excluded' => true ) ) );
+		$this->assertSame( 'warning', Visibility::state( 'excluded' ) );
+	}
+
+	public function test_what_a_link_meets() {
+		$context = array( 'product_ids' => array( 7 ), 'subtotal' => 20, 'item_count' => 1 );
+		$this->assertTrue( Visibility::link_meets( array(), $context ) );
+		$this->assertTrue( Visibility::link_meets( $this->rules( array( 'type' => 'product_in_cart', 'value' => array( 7 ) ) ), $context ) );
+		$this->assertTrue( Visibility::link_meets( $this->rules( array( 'type' => 'subtotal_gte', 'value' => 10 ) ), $context ) );
+		$this->assertFalse( Visibility::link_meets( $this->rules( array( 'type' => 'subtotal_gte', 'value' => 50 ) ), $context ) );
+		$this->assertFalse( Visibility::link_meets( $this->rules( array( 'type' => 'item_count_gte', 'value' => 3 ) ), $context ) );
+		$this->assertFalse( Visibility::link_meets( $this->rules( array( 'type' => 'user_role', 'value' => array( 'wholesale' ) ) ), $context ) );
+		$this->assertFalse( Visibility::link_meets( $this->rules( array( 'type' => 'billing_country_not_in', 'value' => array( 'RO' ) ) ), $context ) );
+	}
 }

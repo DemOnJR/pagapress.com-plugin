@@ -40,7 +40,7 @@
 .pagapress-bump-gallery__meta { font-size: 12px; color: #50575e; }
 
 /* The list scrolls sideways on narrow screens instead of squeezing every column. */
-.pagapress-bumps-scroll { overflow-x: auto; }
+.pagapress-bumps-scroll { position: relative; max-width: 100%; overflow-x: auto; }
 .pagapress-bumps-table { min-width: 900px; }
 .pagapress-bump-shop { width: 26%; }
 .pagapress-bump-shop__label.is-on { color: #007017; }

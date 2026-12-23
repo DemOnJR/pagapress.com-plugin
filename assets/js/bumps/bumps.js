@@ -18,6 +18,7 @@
 	var blockSlot = null;
 	var seenKey = 'pagapress_bump_seen_';
 	var pendingViews = [];
+	var refocus = ''; // The offer the shopper is at while WooCommerce draws the checkout again.
 
 	function trigger(name, args) {
 		if ($) { $(document.body).trigger(name, args || []); }
@@ -66,7 +67,14 @@
 		var add = input.checked;
 		var slot = slotOf(input);
 		var focusId = input.id;
+		var hadFocus = document.activeElement === input;
 		setBusy(input, true);
+
+		// A disabled box loses the focus: give it back, so that the keyboard stays where it was.
+		var release = function () {
+			setBusy(input, false);
+			if (hadFocus && (!document.activeElement || document.activeElement === document.body)) { input.focus({ preventScroll: true }); }
+		};
 
 		var done = function (message) {
 			PagaPress.announce(message || (add ? i18n.added : i18n.removed));
@@ -74,7 +82,7 @@
 		};
 		var fail = function (err) {
 			input.checked = !add;
-			setBusy(input, false);
+			release();
 			PagaPress.announce((err && err.message) || i18n.error, true);
 		};
 
@@ -89,9 +97,10 @@
 
 		PagaPress.post('bump_toggle', { bump_id: id, add: add ? 1 : 0, source: slot || 'checkout', fragments: slot === 'side_cart' || !data.onCheckout ? 1 : 0 })
 			.then(function (res) {
-				setBusy(input, false);
+				release();
 				if (res && res.fragments) { applyFragments(res.fragments); }
 				if (data.onCheckout) {
+					refocus = hadFocus && slot !== 'side_cart' ? focusId : '';
 					// Classic: update_checkout re-renders review + our slots; block: refresh Store API cart.
 					PagaPress.refreshCheckout(data.isBlockCheckout ? { action: 'refresh' } : undefined);
 					if (data.isBlockCheckout) { renderBlockSlot(); }
@@ -257,6 +266,11 @@
 		}
 		if ($) {
 			$(document.body).on('updated_checkout wc_fragments_refreshed wc_fragments_loaded added_to_cart', function () { observeViews(); });
+			$(document.body).on('updated_checkout', function () {
+				var el = refocus && document.getElementById(refocus);
+				if (el && (!document.activeElement || document.activeElement === document.body)) { el.focus({ preventScroll: true }); }
+				refocus = '';
+			});
 		}
 		document.addEventListener('pagapress:sidecart-rendered', observeViews);
 	});

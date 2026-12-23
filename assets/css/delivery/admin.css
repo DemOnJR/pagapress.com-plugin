@@ -1,8 +1,11 @@
 /* PagaPress → Delivery admin (schedule + editor). */
-.pagapress-delivery-schedule-wrap { overflow-x: auto; margin-bottom: 24px; }
+/* Positioned, so that the hidden screen reader texts in far cells stay inside the box and do not widen the page. */
+.pagapress-delivery-schedule-wrap { position: relative; overflow-x: auto; margin-bottom: 24px; }
 .pagapress-delivery-schedule th, .pagapress-delivery-schedule td { white-space: nowrap; vertical-align: top; }
 .pagapress-delivery-schedule td.pagapress-delivery-full { background: #fcf0f1; }
 .pagapress-delivery-closed { color: #646970; font-weight: 400; }
+/* A fieldset is as wide as its content unless told otherwise. */
+.pagapress-dl-row, .pagapress-dl-weekdays { min-width: 0; }
 .pagapress-dl-row { margin: 0 0 12px; padding: 12px 16px; border: 1px solid #c3c4c7; border-radius: 4px; background: #fff; }
 .pagapress-dl-row legend { padding: 0 4px; font-weight: 600; }
 .pagapress-dl-location { background: #f6f7f7; }
@@ -28,7 +31,7 @@
 .pagapress-delivery-calendar__day { display: flex; flex-direction: column; gap: 4px; min-height: 84px; padding: 8px; color: #1d2327; text-decoration: none; }
 .pagapress-delivery-calendar__day:hover, .pagapress-delivery-calendar__day:focus { background: #f0f6fc; }
 .pagapress-delivery-calendar__num { font-weight: 600; }
-.pagapress-delivery-calendar td.is-other .pagapress-delivery-calendar__num { color: #8c8f94; font-weight: 400; }
+.pagapress-delivery-calendar td.is-other .pagapress-delivery-calendar__num { color: #646970; font-weight: 400; }
 .pagapress-delivery-calendar td.is-today .pagapress-delivery-calendar__num { align-self: flex-start; padding: 0 6px; border-radius: 10px; background: #2271b1; color: #fff; }
 .pagapress-delivery-calendar td.is-closed { background: #f6f7f7; }
 .pagapress-delivery-calendar td.is-full { background: #fcf0f1; }
@@ -39,6 +42,12 @@
 @media (max-width: 782px) {
 	.pagapress-delivery-calendar__day { min-height: 56px; padding: 4px; }
 	.pagapress-delivery-calendar__count { font-size: 11px; padding: 0 3px; }
+}
+/* Phones: the opening hours scroll sideways instead of the page. */
+@media screen and (max-width: 782px) {
+	.pagapress-dl-hours-box > div { position: relative; max-width: 100%; overflow-x: auto; }
+	.pagapress-dl-hours th, .pagapress-dl-hours td { padding-inline: 4px; }
+	.pagapress-dl-wide { min-width: 0; }
 }
 @media print {
 	#adminmenumain, #wpadminbar, #wpfooter, .pagapress-shell__head, .pagapress-shell__tabs, .pagapress-delivery-nav .button, .pagapress-delivery-views, .notice { display: none !important; }
