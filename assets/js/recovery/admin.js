@@ -35,12 +35,23 @@
 		return node && node.classList && node.classList.contains('pagapress-rc-editor-body');
 	}
 
+	/** The owner changed the text in the box: from then on it is no longer the stored email. */
+	function touched(e) {
+		if (inBody(e.target)) { e.target.pagapressTouched = true; }
+	}
+	// Capturing: the change event of the Code mode buttons does not bubble.
+	document.addEventListener('input', touched, true);
+	document.addEventListener('change', touched, true);
+
 	if (window.jQuery) {
+		// The link window only tells jQuery.
+		window.jQuery(document).on('change', 'textarea.pagapress-rc-editor-body', touched);
 		window.jQuery(document).on('tinymce-editor-init', function (event, ed) {
 			var area = ed.getElement();
 			if (!inBody(area)) { return; }
-			// What the visual editor makes of an untouched email, to tell an edit from its own reformatting.
-			if (area.value === area.defaultValue) { area.pagapressBaseline = ed.getContent(); }
+			// What the visual editor makes of an untouched email, to tell an edit from its own reformatting. The box may
+			// already be reformatted when the email opened in Code mode, so ask whether anything was typed.
+			if (!area.pagapressTouched) { area.pagapressBaseline = ed.getContent(); }
 			ed.on('focus', function () { lastFocused = area; });
 			ed.on('input change keyup undo redo', function () {
 				var pane = paneOf(area);
@@ -60,6 +71,7 @@
 		var end = field.selectionEnd || 0;
 		var v = field.value;
 		field.value = v.slice(0, start) + text + v.slice(end);
+		field.pagapressTouched = true;
 		var caret = start + (text.indexOf('{/') > 0 ? text.indexOf('{/') : text.length);
 		field.focus();
 		field.setSelectionRange(caret, caret);
@@ -228,6 +240,7 @@
 				['subject', 'preheader', 'heading', 'body'].forEach(function (k) {
 					form.querySelector('[name="' + prefix + '[' + k + ']"]').value = tpl[k] || '';
 				});
+				body.pagapressTouched = true;
 				var ed = editorOf(body);
 				if (ed) { ed.setContent(tpl.body || ''); }
 				if (tpl.coupon) { form.querySelector('input[type="checkbox"][name="' + prefix + '[coupon]"]').checked = true; }

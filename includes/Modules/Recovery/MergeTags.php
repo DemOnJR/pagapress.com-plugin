@@ -51,6 +51,7 @@ final class MergeTags {
 	 */
 	public static function render( string $template, array $vars, bool $html = true ): string {
 		$has_coupon = isset( $vars['coupon_code'] ) && '' !== (string) $vars['coupon_code'];
+		$template   = self::bare_links( $template );
 		$template   = self::conditional( $template, 'if_coupon', $has_coupon );
 		$template   = self::conditional( $template, 'if_no_coupon', ! $has_coupon );
 
@@ -72,6 +73,14 @@ final class MergeTags {
 			},
 			$template
 		);
+	}
+
+	/**
+	 * The tags that stand for a link already start with http. WordPress's link button adds another "http://" in front of
+	 * them, which breaks the link.
+	 */
+	public static function bare_links( string $template ): string {
+		return (string) preg_replace( '#(?:https?://)+(?=\{(?:' . implode( '|', self::URLS ) . ')\})#i', '', $template );
 	}
 
 	/**

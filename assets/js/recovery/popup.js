@@ -80,12 +80,13 @@
 			form.email.focus();
 			return;
 		}
+		form.email.removeAttribute('aria-invalid');
 		var consentBox = form.querySelector('input[name="consent"]');
 		if (consentBox && !consentBox.checked) {
+			hint(i18n.tickBox || 'Please tick the box so we can save your cart.');
 			consentBox.focus();
 			return;
 		}
-		form.email.removeAttribute('aria-invalid');
 		var btn = form.querySelector('button[type="submit"]');
 		btn.setAttribute('aria-busy', 'true');
 		btn.disabled = true;
@@ -111,6 +112,12 @@
 				wrap.appendChild(document.createTextNode(parts[1] || ''));
 				hint('', wrap);
 				if (!res.stored) { return; }
+			}
+			if (!res.stored) {
+				var sorry = i18n.notSaved || 'We could not save your cart.';
+				hint(sorry);
+				PagaPress.announce(sorry);
+				return;
 			}
 			hint(i18n.saved || 'Your cart is saved.');
 			PagaPress.announce(i18n.saved || 'Your cart is saved.');

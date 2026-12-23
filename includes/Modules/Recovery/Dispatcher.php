@@ -378,13 +378,23 @@ final class Dispatcher {
 		$unsub_url    = $this->s->link()->unsubscribe_url( $cart );
 
 		$locale   = (string) apply_filters( 'pagapress_recovery_locale', (string) $cart['locale'], $cart );
+		// An email whose words nobody has changed is Paga's own. Told apart before switching to the shopper's
+		// language.
+		$saved    = isset( Settings::all()['recovery']['sequence'] );
+		$ours     = ! $saved || $this->has_own_words( $step, $n );
 		$switched = '' !== $locale && function_exists( 'switch_to_locale' ) && $locale !== determine_locale() && switch_to_locale( $locale );
 		try {
-			if ( $switched && ! isset( Settings::all()['recovery']['sequence'] ) ) {
-				// Emails nobody has changed are Paga's own: they exist in the shopper's language too.
-				$own               = $this->s->steps()[ $n ] ?? $step;
-				$own['translated'] = $own['subject'] . $own['body'] !== $step['subject'] . $step['body'];
-				$step              = $own;
+			if ( $ours && '' !== $locale && determine_locale() === $locale ) {
+				// It exists in the shopper's language too. A translation the owner made in WPML or Polylang wins.
+				$own    = $saved ? ( Sequence::defaults()[ $n - 1 ] ?? $step ) : ( $this->s->steps()[ $n ] ?? $step );
+				$theirs = $this->s->emails()->translate_step( $step, $locale );
+				$before = $step['subject'] . $step['body'];
+				foreach ( Sequence::WORDS as $field ) {
+					if ( $theirs[ $field ] === $step[ $field ] ) {
+						$step[ $field ] = $own[ $field ];
+					}
+				}
+				$step['translated'] = $before !== $step['subject'] . $step['body'];
 			}
 			$reader = array( 'locale' => $locale ) + $cart;
 			$vars   = $this->s->emails()->vars( $reader, $recovery_url, $unsub_url, $coupon );
@@ -455,6 +465,24 @@ final class Dispatcher {
 		$repo->update_message( (int) $row['id'], $update );
 		Services::log( sprintf( 'Cart #%d step %d %s failed (attempt %d): %s', $cart['id'], $n, $channel_id, $attempts, $update['error'] ), 'warning' );
 		return null === $retry ? array( 'result' => 'failed' ) : array( 'result' => 'retry', 'retry_at' => $retry );
+	}
+
+	/**
+	 * Whether a saved step still has Paga's words. They were saved in the language of the owner's screens: the site's, or
+	 * English in many shops that are not.
+	 */
+	private function has_own_words( array $step, int $n ): bool {
+		foreach ( array_unique( array( get_locale(), 'en_US' ) ) as $locale ) {
+			$switched = function_exists( 'switch_to_locale' ) && $locale !== determine_locale() && switch_to_locale( $locale );
+			$default  = Sequence::defaults()[ $n - 1 ] ?? null;
+			if ( $switched ) {
+				restore_previous_locale();
+			}
+			if ( $default && Sequence::is_default_text( $step, $default ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** SMS goes out with its step, unless that falls in quiet hours (store timezone): then deferred. */

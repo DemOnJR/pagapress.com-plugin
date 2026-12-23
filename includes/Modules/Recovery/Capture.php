@@ -832,6 +832,8 @@ final class Capture {
 				'didYouMean' => __( 'Did you mean %s?', 'paga' ),
 				'useIt'      => __( 'Use suggested address', 'paga' ),
 				'saved'      => __( 'Your cart is saved.', 'paga' ),
+				'notSaved'   => __( 'We could not save your cart.', 'paga' ),
+				'tickBox'    => __( 'Please tick the box so we can save your cart.', 'paga' ),
 				'invalid'    => __( 'Please enter a valid email address.', 'paga' ),
 				'optOut'     => __( 'Don\'t save my cart', 'paga' ),
 				'optedOut'   => __( 'OK, your cart is not saved.', 'paga' ),

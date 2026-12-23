@@ -171,6 +171,53 @@
 		return input.closest('#billing_email_field') || input.closest('.wc-block-components-text-input') || input.parentNode;
 	}
 
+	/** Whether the node still belongs to the row: after it, with no other form row in between. */
+	function follows(row, node) {
+		for (var el = row.nextElementSibling; el; el = el.nextElementSibling) {
+			if (el === node) { return true; }
+			if (el.classList.contains('form-row')) { return false; }
+		}
+		return false;
+	}
+
+	/** Two half-width rows sit side by side: nothing goes between them, or the second drops to a line of its own. */
+	function lastOfPair(row) {
+		if (!row || !row.classList.contains('form-row-first')) { return row; }
+		for (var el = row.nextElementSibling; el; el = el.nextElementSibling) {
+			if (el.classList.contains('form-row')) { return el.classList.contains('form-row-last') ? el : row; }
+		}
+		return row;
+	}
+
+	/**
+	 * WooCommerce re-sorts the classic form rows by moving them to the end of their wrapper, which leaves our elements
+	 * behind. Bring them back after their row. Nothing is touched while they are there.
+	 */
+	function keepAfter(row, nodes) {
+		if (!row || nodes.every(function (node) { return follows(row, node); })) { return; }
+		var active = document.activeElement;
+		var after = row;
+		var hadFocus = false;
+		nodes.forEach(function (node) {
+			hadFocus = hadFocus || node.contains(active);
+			row.parentNode.insertBefore(node, after.nextSibling);
+			after = node;
+		});
+		if (hadFocus && document.activeElement !== active) { active.focus({ preventScroll: true }); }
+	}
+
+	/** Classic checkout only: the Checkout block keeps its own order. */
+	function placeUi() {
+		var hp = document.getElementById('pagapress-rc-hp');
+		// Phone first: where both go after the same row, the email's own notice ends up nearest to it.
+		keepAfter(lastOfPair(document.getElementById('billing_phone_field')), [document.getElementById('pagapress-rc-sms-wrap')].filter(Boolean));
+		keepAfter(lastOfPair(document.getElementById('billing_email_field')), [
+			document.getElementById('pagapress-rc-hint'),
+			document.getElementById('pagapress-rc-consent-wrap'),
+			hp && hp.parentNode
+		].filter(Boolean));
+	}
+
 	function ensureUi() {
 		var input = find(EMAIL);
 		if (!input) { return; }
@@ -242,6 +289,8 @@
 				scb.addEventListener('change', function () { sms.given = scb.checked; save(!scb.checked); });
 			}
 		}
+
+		placeUi();
 	}
 
 	function setInputValue(input, value) {
@@ -296,7 +345,10 @@
 			mo.observe(document.body, { childList: true, subtree: true });
 		}
 		if (window.jQuery) {
-			window.jQuery(document.body).on('updated_checkout', ensureUi);
+			// Later, so that it runs after WooCommerce has sorted the rows on the same events.
+			window.jQuery(document.body).on('country_to_state_changing updated_checkout', function () {
+				window.setTimeout(ensureUi, 0);
+			});
 		}
 		// Prefilled fields (returning customers, browser autofill).
 		window.setTimeout(save, Math.max(1500, (cfg.minFill || 0) * 1000 + 200));

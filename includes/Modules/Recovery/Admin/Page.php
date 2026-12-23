@@ -119,7 +119,8 @@ final class Page {
 			return;
 		}
 		$msg  = sanitize_text_field( wp_unslash( $_GET['pagapress_msg'] ) );
-		$type = isset( $_GET['pagapress_type'] ) && 'error' === $_GET['pagapress_type'] ? 'error' : 'success';
+		$type = isset( $_GET['pagapress_type'] ) ? sanitize_key( wp_unslash( $_GET['pagapress_type'] ) ) : '';
+		$type = in_array( $type, array( 'error', 'warning' ), true ) ? $type : 'success';
 		// phpcs:enable
 		echo '<div class="notice notice-' . esc_attr( $type ) . ' is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 	}
@@ -171,7 +172,7 @@ final class Page {
 			echo '<p>' . esc_html__( 'No emails are switched on.', 'paga' ) . ' <a href="' . esc_url( $this->url( array( 'tab' => 'sequence' ) ) ) . '">' . esc_html__( 'Set up the emails', 'paga' ) . '</a></p>';
 		} else {
 			$cols = array( __( 'Email', 'paga' ), __( 'Sent', 'paga' ), __( 'Clicked', 'paga' ), __( 'Click rate', 'paga' ), __( 'Recovered', 'paga' ), __( 'Recovered ÷ sent', 'paga' ), __( 'Revenue', 'paga' ), __( 'Failed', 'paga' ) );
-			echo '<table class="widefat striped pagapress-rc-steps"><thead><tr>';
+			echo '<div class="pagapress-scroll" tabindex="0" role="region" aria-label="' . esc_attr__( 'Each email', 'paga' ) . '"><table class="widefat striped pagapress-rc-steps"><thead><tr>';
 			foreach ( $cols as $c ) {
 				echo '<th scope="col">' . esc_html( $c ) . '</th>';
 			}
@@ -183,7 +184,7 @@ final class Page {
 				echo '<td>' . esc_html( number_format_i18n( $r['sent'] ) ) . '</td><td>' . esc_html( number_format_i18n( $r['clicks'] ) ) . '</td><td>' . esc_html( ToolStats::pct( $r['click_rate'] ) ) . '</td>';
 				echo '<td>' . esc_html( number_format_i18n( $r['recovered'] ) ) . '</td><td>' . esc_html( ToolStats::pct( $r['recovery_rate'] ) ) . '</td><td>' . esc_html( ToolStats::money( $r['revenue'] ) ) . '</td><td>' . esc_html( number_format_i18n( $r['failed'] ) ) . '</td></tr>';
 			}
-			echo '</tbody></table>';
+			echo '</tbody></table></div>';
 			echo '<p class="description">' . esc_html__( 'A recovered order counts for the last email whose link the shopper clicked.', 'paga' ) . '</p>';
 		}
 
@@ -195,12 +196,12 @@ final class Page {
 		if ( ! $products ) {
 			echo '<p>' . esc_html__( 'No abandoned carts in this range.', 'paga' ) . '</p>';
 		} else {
-			echo '<table class="widefat striped pagapress-rc-products"><thead><tr><th scope="col">' . esc_html__( 'Product', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Carts', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Quantity', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Value left in carts', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Recovered', 'paga' ) . '</th></tr></thead><tbody>';
+			echo '<div class="pagapress-scroll" tabindex="0" role="region" aria-label="' . esc_attr__( 'Most abandoned products', 'paga' ) . '"><table class="widefat striped pagapress-rc-products"><thead><tr><th scope="col">' . esc_html__( 'Product', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Carts', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Quantity', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Value left in carts', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Recovered', 'paga' ) . '</th></tr></thead><tbody>';
 			foreach ( $products as $p ) {
 				$link = get_edit_post_link( $p['product_id'] );
 				echo '<tr><th scope="row">' . ( $link ? '<a href="' . esc_url( $link ) . '">' . esc_html( $p['name'] ) . '</a>' : esc_html( $p['name'] ) ) . '</th><td>' . esc_html( number_format_i18n( $p['carts'] ) ) . '</td><td>' . esc_html( wc_stock_amount( $p['quantity'] ) ) . '</td><td>' . esc_html( ToolStats::money( $p['value'] ) ) . '</td><td>' . esc_html( number_format_i18n( $p['recovered'] ) ) . '</td></tr>';
 			}
-			echo '</tbody></table>';
+			echo '</tbody></table></div>';
 		}
 
 		// Reasons.
@@ -215,11 +216,11 @@ final class Page {
 				'cart'  => __( 'Whole cart', 'paga' ),
 				'email' => __( 'One email', 'paga' ),
 			);
-			echo '<table class="widefat striped pagapress-rc-reasons"><thead><tr><th scope="col">' . esc_html__( 'Reason', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Skipped', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Count', 'paga' ) . '</th></tr></thead><tbody>';
+			echo '<div class="pagapress-scroll" tabindex="0" role="region" aria-label="' . esc_attr__( 'Why carts were not emailed', 'paga' ) . '"><table class="widefat striped pagapress-rc-reasons"><thead><tr><th scope="col">' . esc_html__( 'Reason', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Skipped', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Count', 'paga' ) . '</th></tr></thead><tbody>';
 			foreach ( $reasons as $r ) {
 				echo '<tr><th scope="row">' . esc_html( $r['label'] ) . '</th><td>' . esc_html( $kinds[ $r['kind'] ] ) . '</td><td>' . esc_html( number_format_i18n( $r['count'] ) ) . '</td></tr>';
 			}
-			echo '</tbody></table>';
+			echo '</tbody></table></div>';
 			echo '<p class="description">' . esc_html__( 'Rules for who gets reminders are on the Settings tab.', 'paga' ) . '</p>';
 		}
 	}
@@ -299,7 +300,7 @@ final class Page {
 			__( 'Last activity', 'paga' )  => esc_html( self::human_time( (string) $cart['last_activity_gmt'] ) ),
 			__( 'Abandoned', 'paga' )      => esc_html( self::human_time( (string) $cart['abandoned_at_gmt'] ) ),
 			__( 'Next message', 'paga' )   => esc_html( $next ) . ( $cart['paused'] ? ' <em>' . esc_html__( '(paused)', 'paga' ) . '</em>' : '' ),
-			__( 'Reminders', 'paga' )      => ! empty( $cart['meta']['ineligible'] ) ? esc_html( Rules::label( (string) $cart['meta']['ineligible'] ) ) : ( $cart['holdout'] ? esc_html__( 'None: in the control group', 'paga' ) : esc_html__( 'Allowed', 'paga' ) ),
+			__( 'Reminders', 'paga' )      => esc_html( self::reminders_text( $cart ) ),
 			__( 'Order', 'paga' )          => $order_html,
 			__( 'Consent', 'paga' )        => esc_html( $cart['consent_source'] ? $cart['consent_source'] . ' · ' . self::human_time( (string) $cart['consent_gmt'] ) . ' · ' . __( 'text version', 'paga' ) . ' ' . $cart['consent_hash'] : '—' ),
 			__( 'SMS consent', 'paga' )    => esc_html( $cart['sms_consent_gmt'] ? self::human_time( (string) $cart['sms_consent_gmt'] ) : '—' ),
@@ -362,13 +363,41 @@ final class Page {
 						$bits[] = $reasons[ $m['error'] ] ?? Problem::clean( (string) $m['error'] );
 					}
 				}
-				/* translators: %d: email number */
-				$title = 0 === (int) $m['step'] ? __( 'Cart link (webhook / integration)', 'paga' ) : sprintf( 'sms' === $m['channel'] ? __( 'Text message %d', 'paga' ) : __( 'Email %d', 'paga' ), (int) $m['step'] );
+				if ( 0 === (int) $m['step'] ) {
+					$title = __( 'Cart link (sent to another tool)', 'paga' );
+				} elseif ( 'sms' === $m['channel'] ) {
+					/* translators: %d: number of the text message */
+					$title = sprintf( __( 'Text message %d', 'paga' ), (int) $m['step'] );
+				} else {
+					/* translators: %d: email number */
+					$title = sprintf( __( 'Email %d', 'paga' ), (int) $m['step'] );
+				}
 				echo '<li class="pagapress-rc-timeline__item pagapress-rc-timeline__item--' . esc_attr( $m['status'] ) . '"><strong>' . esc_html( $title ) . '</strong> <span class="pagapress-rc-badge">' . esc_html( Progress::message_label( (string) $m['status'] ) ) . '</span><br /><span class="description">' . esc_html( implode( ' · ', $bits ) ) . '</span></li>';
 			}
 			echo '</ol>';
 		}
 		echo '</div></div>';
+	}
+
+	/** Whether this cart can get reminders, and if not why. The status comes first: it overrules the rest. */
+	public static function reminders_text( array $cart ): string {
+		switch ( $cart['status'] ?? '' ) {
+			case Status::ANONYMOUS:
+				return __( 'None: no email address yet', 'paga' );
+			case Status::UNSUBSCRIBED:
+				return __( 'None: the shopper unsubscribed', 'paga' );
+			case Status::BLOCKED:
+				return __( 'None: the cart was blocked', 'paga' );
+			case Status::CONVERTED:
+			case Status::RECOVERED:
+				return __( 'None: the order is placed', 'paga' );
+			case Status::LOST:
+				return __( 'None: the cart was not recovered', 'paga' );
+		}
+		if ( ! empty( $cart['meta']['ineligible'] ) ) {
+			return Rules::label( (string) $cart['meta']['ineligible'] );
+		}
+		return ! empty( $cart['holdout'] ) ? __( 'None: in the control group', 'paga' ) : __( 'Allowed', 'paga' );
 	}
 
 	/** The button that makes a fresh link for the owner to paste into a chat or an email of their own. */
@@ -524,9 +553,9 @@ final class Page {
 		$rows   = array(
 			__( 'Last problem', 'paga' )         => $this->last_problem(),
 			__( 'Last cart saved', 'paga' )      => esc_html( $ago( $last_cap ) ),
-			__( 'Scheduler last ran', 'paga' )   => ( $disp->is_stale() ? $warn : $ok ) . esc_html( $ago( $last_run ) ) . ( $next_run ? ' · ' . esc_html( sprintf( /* translators: %s: time */ __( 'next in %s', 'paga' ), human_time_diff( Services::now(), (int) $next_run ) ) ) : '' ),
+			__( 'Last look for due emails', 'paga' ) => ( $disp->is_stale() ? $warn : $ok ) . esc_html( $ago( $last_run ) ) . ( $next_run ? ' · ' . esc_html( sprintf( /* translators: %s: time */ __( 'next in %s', 'paga' ), human_time_diff( Services::now(), (int) $next_run ) ) ) : '' ),
 			__( 'Last message sent', 'paga' )    => esc_html( $ago( $last_snd ) ),
-			__( 'Scheduler', 'paga' )            => ( function_exists( 'as_schedule_recurring_action' ) ? $ok . esc_html__( 'Runs every 5 minutes (Action Scheduler)', 'paga' ) : $warn . esc_html__( 'Action Scheduler not available', 'paga' ) ) . ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ? ' · ' . esc_html__( 'DISABLE_WP_CRON is set: make sure a server cron calls wp-cron.php every 5 minutes.', 'paga' ) : '' ),
+			__( 'Timed sending', 'paga' )        => ( function_exists( 'as_schedule_recurring_action' ) ? $ok . esc_html__( 'Looks for due emails every 5 minutes', 'paga' ) : $warn . esc_html__( 'Not available. Update WooCommerce.', 'paga' ) ) . ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ? ' · ' . esc_html__( 'WordPress\'s own timer is switched off (DISABLE_WP_CRON). Ask your host to open wp-cron.php every 5 minutes.', 'paga' ) : '' ),
 			__( 'Carts waiting for an email', 'paga' ) => esc_html( number_format_i18n( $queued ) ),
 			__( 'Messages sent', 'paga' )        => esc_html( number_format_i18n( (int) ( $msg['sent'] ?? 0 ) + (int) ( $msg['clicked'] ?? 0 ) ) ),
 			__( 'Could not be sent', 'paga' )    => $failed ? $warn . '<a href="' . esc_url( $this->url( array( 'tab' => 'carts', 'failed' => 1 ) ) ) . '">' . esc_html( number_format_i18n( $failed ) ) . '</a>' : $ok . '0',
@@ -569,7 +598,7 @@ final class Page {
 			echo '<p>' . esc_html__( 'No From address configured (WooCommerce → Settings → Emails).', 'paga' ) . '</p>';
 		} else {
 			$dns = $this->dns( $domain );
-			echo '<p>' . esc_html( sprintf( /* translators: 1: address, 2: domain */ __( 'From address %1$s → domain %2$s. Informational only, cached for 12 hours.', 'paga' ), $from, $domain ) ) . '</p>';
+			echo '<p>' . esc_html( sprintf( /* translators: 1: address, 2: domain */ __( 'From address %1$s → domain %2$s. For your information only; checked again every 12 hours.', 'paga' ), $from, $domain ) ) . '</p>';
 			echo '<table class="widefat striped pagapress-rc-kv"><tbody>';
 			echo '<tr><th scope="row">SPF</th><td>' . ( $dns['spf'] ? $ok . '<code>' . esc_html( $dns['spf'] ) . '</code>' : $warn . esc_html__( 'No SPF record found. Ask your host for the SPF record of your mail server.', 'paga' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '<tr><th scope="row">DMARC</th><td>' . ( $dns['dmarc'] ? $ok . '<code>' . esc_html( $dns['dmarc'] ) . '</code>' : $warn . esc_html__( 'No DMARC record found (_dmarc TXT). Gmail and Yahoo require DMARC for bulk senders.', 'paga' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -683,8 +712,8 @@ final class Page {
 		if ( 'export' === $do ) {
 			$this->export( array( $id ) );
 		}
-		$msg = $this->apply( $do, array( $id ) );
-		$this->back( $msg, 'success', $back );
+		list( $msg, $type ) = $this->apply( $do, array( $id ) );
+		$this->back( $msg, $type, $back );
 	}
 
 	public function handle_bulk(): void {
@@ -703,14 +732,16 @@ final class Page {
 		if ( 'export' === $do ) {
 			$this->export( $ids );
 		}
-		$this->back( $this->apply( $do, $ids ), 'success', self::list_state_from_url( (string) wp_get_referer() ) );
+		list( $msg, $type ) = $this->apply( $do, $ids );
+		$this->back( $msg, $type, self::list_state_from_url( (string) wp_get_referer() ) );
 	}
 
-	/** Apply an action to carts; returns a notice. */
-	private function apply( string $do, array $ids ): string {
-		$repo  = $this->s->repo();
-		$done  = 0;
-		$steps = $this->s->steps();
+	/** Apply an action to carts; returns the notice and its type. */
+	private function apply( string $do, array $ids ): array {
+		$repo   = $this->s->repo();
+		$done   = 0;
+		$unsent = array(); // Why an email did not go out, one reason per cart.
+		$steps  = $this->s->steps();
 		foreach ( $ids as $id ) {
 			$cart = $repo->find( (int) $id );
 			if ( ! $cart ) {
@@ -719,7 +750,11 @@ final class Page {
 			switch ( $do ) {
 				case 'send_now':
 					$r = $this->s->dispatcher()->send_now( (int) $id );
-					$done += 'sent' === $r ? 1 : 0;
+					if ( 'sent' === $r ) {
+						$done++;
+					} else {
+						$unsent[] = $this->unsent_reason( $r, (int) $id );
+					}
 					break;
 				case 'pause':
 					$repo->update( (int) $id, array( 'paused' => 1 ) );
@@ -756,7 +791,64 @@ final class Page {
 					break;
 			}
 		}
-		return self::done_message( $do, $done );
+		if ( 'send_now' === $do ) {
+			return self::send_notice( $done, $unsent );
+		}
+		return array( self::done_message( $do, $done ), 'success' );
+	}
+
+	/** Why "send now" sent nothing for a cart. $result is what Dispatcher::send_now() answered. */
+	private function unsent_reason( string $result, int $id ): string {
+		$repo   = $this->s->repo();
+		$labels = Stats::reason_labels();
+		if ( 'failed' === $result || 'retry' === $result ) {
+			$error = '';
+			foreach ( $repo->messages_for( $id ) as $message ) {
+				if ( 'email' === $message['channel'] && 'failed' === $message['status'] && $message['error'] ) {
+					$error = (string) $message['error'];
+				}
+			}
+			return Problem::describe( $error );
+		}
+		if ( 0 === strpos( $result, 'skipped:' ) ) {
+			$code = substr( $result, 8 );
+			return $labels[ $code ] ?? $code;
+		}
+		if ( 'duplicate' === $result ) {
+			return __( 'That email was already sent.', 'paga' );
+		}
+		if ( 'locked' === $result ) {
+			return __( 'Paga is busy with this cart. Try again in a minute.', 'paga' );
+		}
+		$cart = $repo->find( $id );
+		if ( $cart && Status::ABANDONED !== $cart['status'] ) {
+			return Status::labels()[ $cart['status'] ] ?? $labels['status'];
+		}
+		return __( 'There is no email left to send.', 'paga' );
+	}
+
+	/**
+	 * The notice after "send now".
+	 *
+	 * @param int      $sent   Carts that got an email.
+	 * @param string[] $unsent One reason for each cart that did not.
+	 * @return array{0: string, 1: string} Message and notice type.
+	 */
+	public static function send_notice( int $sent, array $unsent ): array {
+		if ( ! $unsent && $sent ) {
+			return array( self::done_message( 'send_now', $sent ), 'success' );
+		}
+		$total = $sent + count( $unsent );
+		/* translators: 1: number of carts that got an email, 2: number of carts chosen */
+		$text = $sent ? sprintf( _n( 'The next email was sent for %1$d of %2$d cart.', 'The next email was sent for %1$d of %2$d carts.', $total, 'paga' ), $sent, $total ) : __( 'No email was sent.', 'paga' );
+		if ( $unsent ) {
+			$counts = array_count_values( $unsent );
+			arsort( $counts );
+			/* translators: %s: why an email was not sent */
+			$why   = count( $counts ) > 1 ? __( 'Most common reason: %s', 'paga' ) : __( 'Reason: %s', 'paga' );
+			$text .= ' ' . sprintf( $why, (string) key( $counts ) );
+		}
+		return array( $text, 'warning' );
 	}
 
 	/** What a row or bulk action did, in words. */
@@ -852,7 +944,9 @@ final class Page {
 			if ( isset( $posted['body'] ) && Sequence::same_text( (string) $posted['body'], (string) $saved[ $n ]['body'] ) ) {
 				$step['body'] = $saved[ $n ]['body'];
 			}
-			$steps[] = $step;
+			$step['body']     = MergeTags::bare_links( $step['body'] );
+			$step['sms_body'] = MergeTags::bare_links( $step['sms_body'] );
+			$steps[]          = $step;
 		}
 		// Steps keep their slot (carts mid-sequence point at a slot number); broken steps are switched off, not sent.
 		$checked = Sequence::check( $steps );

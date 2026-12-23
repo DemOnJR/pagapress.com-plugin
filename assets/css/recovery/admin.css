@@ -40,7 +40,7 @@
 .pagapress-rc-tagbar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
 .pagapress-rc-tags { margin: 8px 0 16px; }
 .pagapress-rc-tags summary { cursor: pointer; font-weight: 600; }
-.pagapress-rc-muted th, .pagapress-rc-muted td { opacity: .7; }
+.pagapress-rc-muted th, .pagapress-rc-muted td { opacity: .8; }
 .pagapress-rc-inline { margin: 12px 0; }
 .pagapress-rc-ok { display: inline-block; padding: 0 6px; border-radius: 3px; background: #e6f4ea; color: #135e2c; font-weight: 600; }
 .pagapress-rc-warn { display: inline-block; padding: 0 6px; border-radius: 3px; background: #fcf0e3; color: #8a4b00; font-weight: 600; }
