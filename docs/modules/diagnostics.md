@@ -22,6 +22,15 @@ Tools to find conflicts fast and to switch Paga off safely. Enabled by default; 
 - **Log**: last 200 lines of the `pagapress` log (file or database log handler).
 - **Hook inspector, for developers** (folded at the end, open for ten minutes after a capture): every callback on `woocommerce_checkout_*`, `woocommerce_before/after_checkout_form`, `woocommerce_review_order_*`, `woocommerce_checkout_fields`, `woocommerce_thankyou`, `woocommerce_before_thankyou`, `woocommerce_payment_complete`, `woocommerce_package_rates`, `woocommerce_cart_calculate_fees`, `woocommerce_before_calculate_totals`, with priority, callback, the plugin/theme it comes from (via Reflection → file path) and file:line. Third-party rows are highlighted. Many plugins register checkout hooks only on the front end, so use **Capture hooks on the checkout page** (opens the checkout with a nonce; the snapshot is stored for 24 h) for the complete picture.
 
+**Paga → Diagnostics → Save & load settings** (`tab=backup`): everything you set up in Paga as one file, to keep it safe or to move it to another shop.
+
+- **In the file**: settings and texts of all tools and which are on, checkout fields, delivery times with pickup places and holidays, promotions, order bumps, after-purchase offers and thank-you content.
+- **Not in the file**: orders, carts, figures, affiliates, blocked customers, and passwords and keys (Google, Twilio, webhooks). Settings that belong to one server stay as they are too: safe mode, the log, erasing on delete, the proxy setting and the addresses that are never limited.
+- **Loading** has two steps. First you see which shop the file is from, what is in it and which products are not found; then you choose what to load. Settings are replaced. Promotions and offers with the same name are changed, new ones are added, and none is deleted.
+- **Products, categories and pages** have other numbers in another shop. Paga finds them by SKU, or by their web address (slug). If one is missing, it is left out, and a promotion or offer that needs it is loaded switched off. Pictures are found by their name in the media library.
+- **Shipping methods** cannot be matched between shops: check the delivery settings after loading.
+- **Undo** puts back what was there before the last file was loaded.
+
 ## For developers
 
 ```php

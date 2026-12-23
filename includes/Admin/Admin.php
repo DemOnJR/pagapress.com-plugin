@@ -38,6 +38,7 @@ final class Admin {
 		add_action( 'admin_post_pagapress_save_settings', array( __CLASS__, 'save' ) );
 		add_action( 'admin_post_pagapress_hide_checklist', array( Overview::class, 'hide_checklist' ) );
 		SafeMode::init();
+		BackupPage::init();
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'menu_styles' ) );
 		add_filter( 'submenu_file', array( __CLASS__, 'submenu_file' ), 10, 2 );
@@ -223,6 +224,8 @@ final class Admin {
 				TextsPage::render();
 			} elseif ( 'all' === $tab['key'] ) {
 				OffersHub::render( self::enabled() );
+			} elseif ( 'backup' === $tab['key'] ) {
+				BackupPage::render();
 			} elseif ( 'dashboard' === $tab['key'] ) {
 				do_action( 'pagapress_admin_dashboard' );
 			}

@@ -150,6 +150,17 @@ final class Hub {
 				),
 			),
 			array(
+				'id'          => 'withdrawal',
+				'group'       => 'operations',
+				'slug'        => 'pagapress-withdrawals',
+				'title'       => __( 'Withdrawals', 'paga' ),
+				'description' => __( 'Customers in the EU who withdraw from an order, and what is still to do.', 'paga' ),
+				'tabs'        => array(
+					self::tab( 'requests', __( 'Requests', 'paga' ), 'pagapress-withdrawals', array(), 'screen', array( 'withdrawal' ) ),
+					self::tab( 'settings', __( 'Settings', 'paga' ), 'pagapress-withdrawals', array( 'tab' => 'settings' ), 'settings', array( 'withdrawal' ) ),
+				),
+			),
+			array(
 				'id'          => 'reports',
 				'group'       => 'tools',
 				'slug'        => 'pagapress-reports',
@@ -178,6 +189,7 @@ final class Hub {
 				'description' => __( 'Find conflicts with other plugins, see logs and copy a system report.', 'paga' ),
 				'tabs'        => array(
 					self::tab( 'diagnostics', __( 'Diagnostics', 'paga' ), 'pagapress-diagnostics', array(), 'screen', array( 'diagnostics' ) ),
+					self::tab( 'backup', __( 'Save & load settings', 'paga' ), 'pagapress-diagnostics', array( 'tab' => 'backup' ), 'core', array() ),
 					self::tab( 'settings', __( 'Settings', 'paga' ), 'pagapress-diagnostics', array( 'tab' => 'settings' ), 'settings', array( 'diagnostics' ) ),
 				),
 			),

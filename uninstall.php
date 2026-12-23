@@ -12,6 +12,12 @@ if ( empty( $pagapress_settings['diagnostics']['delete_data'] ) ) {
 	return;
 }
 
+// The page Paga made for withdrawals, unless something else was written on it.
+$pagapress_page = get_post( (int) get_option( 'pagapress_withdrawal_page' ) );
+if ( $pagapress_page && '[pagapress_withdrawal]' === trim( preg_replace( '/<!--.*?-->/s', '', $pagapress_page->post_content ) ) ) {
+	wp_trash_post( $pagapress_page->ID );
+}
+
 global $wpdb;
 // Table names follow the module convention {prefix}pagapress_*.
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall: list the plugin's own tables to drop.

@@ -21,8 +21,9 @@ Formerly PagaPress. The plugin is called **Paga** on WordPress.org (slug and tex
 | [Delivery slots](docs/modules/delivery.md) | Delivery dates and pickup times with capacity, cutoffs, holidays, fees, extra preparation days per product, reminders, and customers who move their own date. |
 | [Affiliates](docs/modules/affiliates.md) | Referral links and coupons, commission rules, refund reversal, payouts and a link test. |
 | [Checkout protection](docs/modules/guard.md) | Attempt limits and lockouts against card-testing attacks, and blocking a customer. |
+| [Withdrawal button](docs/modules/withdrawal.md) | For shops that sell to consumers in the EU: a two-step online withdrawal, also for guests, with a confirmation by email and a list of requests. |
 | [Reports](docs/modules/analytics.md) | Funnel and revenue per tool, measured on your own server. |
-| [Diagnostics](docs/modules/diagnostics.md) | Known conflicts, a report for support, a checkout without Paga to compare, safe mode and a hook inspector. |
+| [Diagnostics](docs/modules/diagnostics.md) | Known conflicts, a report for support, a checkout without Paga to compare, safe mode, a hook inspector, and all settings as a file for another shop. |
 | [Texts and languages](docs/modules/texts.md) | Reword what shoppers read, and translate it with WPML or Polylang. |
 
 ## Principles
