@@ -170,7 +170,8 @@ class Module extends AbstractModule {
 			);
 		}
 		add_filter( 'woocommerce_update_order_review_fragments', array( $this, 'checkout_fragments' ) );
-		add_filter( 'render_block_woocommerce/checkout-order-summary-block', array( $this, 'render_block_summary' ), 10, 2 );
+		// The block itself, not its order summary: a page made with an early version of the block has no inner blocks.
+		add_filter( 'render_block_woocommerce/checkout', array( $this, 'render_block_summary' ) );
 		add_filter( 'pagapress_bumps_for_slot', array( $this, 'filter_for_slot' ), 10, 3 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue' ), 20 );
 
@@ -724,13 +725,12 @@ class Module extends AbstractModule {
 	}
 
 	/**
-	 * Checkout block: render the bump slot alongside the order summary. React owns the block DOM, so the markup is
-	 * also passed to JS (pagapressFront.modules.bumps.blockHtml), which mounts it into the rendered summary.
+	 * Checkout block: render the bump slot after the block. React owns the block DOM, so the markup is also passed to
+	 * JS (pagapressFront.modules.bumps.blockHtml), which mounts it into the rendered order summary.
 	 *
 	 * @param string $content Block HTML.
-	 * @param array  $block   Parsed block.
 	 */
-	public function render_block_summary( $content, $block = array() ) {
+	public function render_block_summary( $content ) {
 		if ( ! Context::is_checkout_form() ) {
 			return $content;
 		}

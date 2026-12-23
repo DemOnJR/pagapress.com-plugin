@@ -4,7 +4,7 @@ One-click add-on offers shown on the checkout (classic and Checkout block) and i
 
 ## For store owners
 
-**Paga → Offers → Order bumps** (`pagapress-bumps`) lists every bump with honest numbers: views, accepts, conversion (accepts ÷ views), orders and revenue. Revenue is the bump line total (excluding tax) of orders that were actually placed.
+**Paga → Offers → Order bumps** (`pagapress-bumps`) lists every bump with honest numbers: views, accepts, conversion (accepts ÷ views), orders and revenue. Orders and revenue count paid orders only: a bank transfer is added when you mark it as paid, and cancelled, failed or fully refunded orders are taken off. Revenue is the bump line total (excluding tax), minus refunds. With Reports on, the figures cover the last 7, 30 or 90 days; with it off, they are all-time totals.
 
 Each bump has:
 
@@ -63,4 +63,4 @@ Settings (**Paga → Offers → Settings**, shared with after-purchase offers): 
 | `pagapress_bumps_order_attributed` | action | `WC_Order $order, array $data` | After `_pagapress_bumps` is stored. |
 | `pagapress_bumps_saved` | action | `int $id, array $config` | After the admin saves a bump. |
 
-Also filters Woo hooks: `woocommerce_get_item_data` (label), `woocommerce_cart_item_quantity`, `woocommerce_store_api_product_quantity_editable`, `woocommerce_update_order_review_fragments`, `render_block_woocommerce/checkout-order-summary-block`; and applies `woocommerce_add_to_cart_validation` before adding a bump.
+Also filters Woo hooks: `woocommerce_get_item_data` (label), `woocommerce_cart_item_quantity`, `woocommerce_store_api_product_quantity_editable`, `woocommerce_update_order_review_fragments`, `render_block_woocommerce/checkout`; and applies `woocommerce_add_to_cart_validation` before adding a bump.

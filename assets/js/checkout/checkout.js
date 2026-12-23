@@ -149,6 +149,14 @@
 	 * Multi-step
 	 * ---------------------------------------------------------------- */
 
+	/** A step is done when its fields are right and nothing else on it (the delivery picker) still needs an answer. */
+	function stepDone(panel) {
+		if (!validateContainer(panel)) { return false; }
+		try {
+			return document.dispatchEvent(new CustomEvent('pagapress:leave_step', { cancelable: true, detail: { panel: panel } }));
+		} catch (e) { return true; }
+	}
+
 	function MultiStep(form) {
 		this.form = form;
 		this.nav = form.querySelector('.pagapress-stepper');
@@ -158,6 +166,10 @@
 		Array.prototype.forEach.call(form.querySelectorAll('[data-pagapress-step-item]'), function (li) {
 			self.labels[li.getAttribute('data-pagapress-step-item')] = li.querySelector('.pagapress-stepper__label').textContent;
 		});
+		// What changes when the Shipping step comes or goes.
+		this.shippingItem = form.querySelector('[data-pagapress-step-item="shipping"]');
+		this.shippingNext = Array.prototype.map.call(form.querySelectorAll('[data-pagapress-next="shipping"]'), function (b) { return { button: b, text: b.textContent }; });
+		this.shippingBack = Array.prototype.slice.call(form.querySelectorAll('[data-pagapress-back="shipping"]'));
 		this.init();
 	}
 
@@ -165,7 +177,7 @@
 		return this.form.querySelector('[data-pagapress-panel="' + step + '"]');
 	};
 
-	/** Shipping step is skipped when it has nothing to fill in (virtual cart, no notes). */
+	/** Whether the Shipping step has something to fill in (not for a virtual cart without notes) or to say about delivery. */
 	MultiStep.prototype.shippingHasContent = function () {
 		var panel = this.panel('shipping');
 		if (!panel) { return false; }
@@ -175,7 +187,32 @@
 			return el.type !== 'hidden' && isVisible(el);
 		});
 		this.form.setAttribute('data-pagapress-step', saved || 'information');
-		return has;
+		return has || !!panel.querySelector('.pagapress-delivery:not([hidden])');
+	};
+
+	/**
+	 * Leave the Shipping step out while it is empty, and bring it back when it fills: another shipping method can need a
+	 * delivery date. It never goes while the customer is on it.
+	 */
+	MultiStep.prototype.syncShipping = function () {
+		var form = this.form;
+		var labels = this.labels;
+		var has = this.current === 'shipping' || this.shippingHasContent();
+		if (has === (this.steps.indexOf('shipping') !== -1)) { return; }
+		this.steps = has ? ['information', 'shipping', 'payment'] : ['information', 'payment'];
+		// A step that turns up behind the customer is not done yet.
+		this.shippingUnseen = has && this.current === 'payment';
+		var next = form.querySelector('[data-pagapress-step-item="payment"]');
+		if (this.shippingItem && next) {
+			if (has) { next.parentNode.insertBefore(this.shippingItem, next); } else { this.shippingItem.remove(); }
+		}
+		this.shippingNext.forEach(function (n) {
+			n.button.setAttribute('data-pagapress-next', has ? 'shipping' : 'payment');
+			n.button.textContent = has ? n.text : n.text.replace(labels.shipping || '', labels.payment || '');
+		});
+		this.shippingBack.forEach(function (b) { b.setAttribute('data-pagapress-back', has ? 'shipping' : 'information'); });
+		Array.prototype.forEach.call(form.querySelectorAll('.pagapress-stepper__num'), function (n, i) { n.textContent = String(i + 1); });
+		if (this.current) { this.paintSteps(); }
 	};
 
 	MultiStep.prototype.init = function () {
@@ -183,17 +220,7 @@
 		var form = this.form;
 		form.classList.add('pagapress-steps-on');
 		form.setAttribute('data-pagapress-step', 'information');
-		if (!this.shippingHasContent()) {
-			this.steps = ['information', 'payment'];
-			var li = form.querySelector('[data-pagapress-step-item="shipping"]');
-			if (li) { li.remove(); }
-			Array.prototype.forEach.call(form.querySelectorAll('[data-pagapress-next="shipping"]'), function (b) {
-				b.setAttribute('data-pagapress-next', 'payment');
-				b.textContent = b.textContent.replace(self.labels.shipping || '', self.labels.payment || '');
-			});
-			Array.prototype.forEach.call(form.querySelectorAll('[data-pagapress-back="shipping"]'), function (b) { b.setAttribute('data-pagapress-back', 'information'); });
-			Array.prototype.forEach.call(form.querySelectorAll('.pagapress-stepper__num'), function (n, i) { n.textContent = String(i + 1); });
-		}
+		this.syncShipping();
 		if (this.nav) { this.nav.hidden = false; }
 		Array.prototype.forEach.call(form.querySelectorAll('.pagapress-step-nav'), function (n) { n.hidden = false; });
 		var recap = this.panel('payment');
@@ -223,7 +250,10 @@
 		onWoo('checkout_error', function () {
 			window.setTimeout(function () { self.revealError(); }, 50);
 		});
-		onWoo('updated_checkout', function () { if (self.current === 'payment') { self.renderRecap(); } });
+		onWoo('updated_checkout', function () {
+			self.syncShipping();
+			if (self.current === 'payment') { self.renderRecap(); }
+		});
 
 		this.current = 'information';
 		this.render(false);
@@ -237,8 +267,8 @@
 		if (to > from) {
 			for (var i = from; i < to; i++) {
 				var panel = this.panel(this.steps[i]);
-				if (panel && !validateContainer(panel)) {
-					if (i !== from) { this.current = this.steps[i]; this.render(false); validateContainer(this.panel(this.steps[i])); }
+				if (panel && !stepDone(panel)) {
+					if (i !== from) { this.current = this.steps[i]; this.render(false); stepDone(panel); }
 					return;
 				}
 			}
@@ -247,21 +277,28 @@
 		this.render(true);
 	};
 
-	MultiStep.prototype.render = function (moveFocus) {
+	/** Mark the current and the completed steps in the step bar. */
+	MultiStep.prototype.paintSteps = function () {
 		var self = this;
+		var idx = this.steps.indexOf(this.current);
+		Array.prototype.forEach.call(this.form.querySelectorAll('[data-pagapress-step-item]'), function (li) {
+			var key = li.getAttribute('data-pagapress-step-item');
+			var pos = self.steps.indexOf(key);
+			var done = pos < idx && !(key === 'shipping' && self.shippingUnseen);
+			var btn = li.querySelector('button');
+			var state = li.querySelector('.pagapress-stepper__state');
+			li.classList.toggle('is-done', done);
+			if (pos === idx) { btn.setAttribute('aria-current', 'step'); } else { btn.removeAttribute('aria-current'); }
+			if (state) { state.textContent = done ? ' (' + (i18n.completed || 'completed') + ')' : ''; }
+		});
+	};
+
+	MultiStep.prototype.render = function (moveFocus) {
 		var form = this.form;
 		var idx = this.steps.indexOf(this.current);
 		form.setAttribute('data-pagapress-step', this.current);
-
-		Array.prototype.forEach.call(form.querySelectorAll('[data-pagapress-step-item]'), function (li) {
-			var key = li.getAttribute('data-pagapress-step-item');
-			var pos = self.steps.indexOf(key);
-			var btn = li.querySelector('button');
-			var state = li.querySelector('.pagapress-stepper__state');
-			li.classList.toggle('is-done', pos < idx);
-			if (pos === idx) { btn.setAttribute('aria-current', 'step'); } else { btn.removeAttribute('aria-current'); }
-			if (state) { state.textContent = pos < idx ? ' (' + (i18n.completed || 'completed') + ')' : ''; }
-		});
+		if (this.current === 'shipping') { this.shippingUnseen = false; }
+		this.paintSteps();
 
 		if (this.current === 'payment') { this.renderRecap(); }
 
@@ -324,6 +361,7 @@
 			return label ? label.textContent.trim() : '';
 		}).filter(Boolean);
 		if (methods.length) { rows.push([i18n.method, methods.join('; '), null]); }
+		try { document.dispatchEvent(new CustomEvent('pagapress:recap', { detail: { rows: rows } })); } catch (e) { /* noop */ }
 
 		list.textContent = '';
 		rows.forEach(function (r) {
@@ -356,7 +394,8 @@
 
 	MultiStep.prototype.revealError = function () {
 		var form = this.form;
-		var ids = Array.prototype.map.call(document.querySelectorAll('.woocommerce-NoticeGroup-checkout li[data-id], .woocommerce-error li[data-id]'), function (li) { return li.getAttribute('data-id'); });
+		// Classic themes mark each line of the error list; block themes mark the banner itself when there is one error.
+		var ids = Array.prototype.map.call(document.querySelectorAll('.woocommerce-NoticeGroup-checkout [data-id], .woocommerce-error [data-id]'), function (n) { return n.getAttribute('data-id'); });
 		var target = null;
 		ids.some(function (id) { target = document.getElementById(id) || form.querySelector('[name="' + id + '"]'); return !!target; });
 		if (!target) { target = form.querySelector('.woocommerce-invalid input, .woocommerce-invalid select'); }
@@ -368,7 +407,8 @@
 				this.current = step;
 				this.render(false);
 			}
-			window.setTimeout(function () { target.focus(); }, 30);
+			var input = target.matches('input, select, textarea') ? target : target.querySelector('input:not([type="hidden"]):not(:disabled), select, textarea');
+			window.setTimeout(function () { (input || target).focus(); }, 30);
 		}
 	};
 

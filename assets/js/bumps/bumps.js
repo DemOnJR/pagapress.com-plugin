@@ -108,17 +108,26 @@
 
 	/* ---------- Checkout block mounting ---------- */
 
+	function isVisible(node) {
+		return node.getClientRects().length > 0 && window.getComputedStyle(node).visibility !== 'hidden';
+	}
+
+	/** The order summary the shopper sees: WooCommerce renders two, and hides one of them depending on the screen. */
 	function summaryTarget() {
 		var selectors = (data.blockTargets || [
 			'.wp-block-woocommerce-checkout-order-summary-block',
 			'.wc-block-components-checkout-order-summary__content',
 			'.wc-block-checkout__sidebar'
 		]);
+		var first = null;
 		for (var i = 0; i < selectors.length; i++) {
-			var node = document.querySelector(selectors[i]);
-			if (node) { return node; }
+			var nodes = document.querySelectorAll(selectors[i]);
+			for (var n = 0; n < nodes.length; n++) {
+				if (isVisible(nodes[n])) { return nodes[n]; }
+				first = first || nodes[n];
+			}
 		}
-		return null;
+		return first;
 	}
 
 	function mountBlockSlot() {
@@ -240,8 +249,10 @@
 		observeViews();
 		if (data.isBlockCheckout) {
 			mountBlockSlot();
+			// Class changes too: opening the summary at the top of a phone hides the one above the order button.
 			var mo = new MutationObserver(PagaPress.debounce(mountBlockSlot, 50));
-			mo.observe(document.body, { childList: true, subtree: true });
+			mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+			window.addEventListener('resize', PagaPress.debounce(mountBlockSlot, 150));
 			watchBlockCart();
 		}
 		if ($) {

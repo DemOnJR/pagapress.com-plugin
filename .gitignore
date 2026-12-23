@@ -1,6 +1,8 @@
 # Build output and release zips
 /build/
 *.zip
+# Tools of the full order test (tests/e2e)
+node_modules/
 # Local logs and tool output
 *.log
 .pcp*

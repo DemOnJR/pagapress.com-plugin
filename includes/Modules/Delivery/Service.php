@@ -318,6 +318,9 @@ final class Service {
 
 	public static function error_message( string $code, array $ctx ): string {
 		$pickup = 'pickup' === $ctx['type'];
+		if ( in_array( $code, array( 'date_required', 'date_unavailable', 'day_full' ), true ) && ! self::available_dates( $ctx ) ) {
+			return $pickup ? __( 'There are no pickup dates available at the moment. Please contact us.', 'paga' ) : __( 'There are no delivery dates available at the moment. Please contact us.', 'paga' );
+		}
 		switch ( $code ) {
 			case 'location_required':
 				return __( 'Please choose a pickup location.', 'paga' );

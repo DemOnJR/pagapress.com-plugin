@@ -4,7 +4,7 @@ Cart abandonment recovery that lives entirely inside WordPress: capture on class
 email (and optional SMS) sequence, unique coupons, an exact-cart recovery link and honest stats with a holdout
 control group. Block checkout support: **full**.
 
-Admin: **Paga → Cart recovery** (tabs *Carts*, *Emails*, *Health*, *Settings*).
+Admin: **Paga → Cart recovery** (tabs *Overview*, *Carts*, *Emails*, *Health*, *Settings*).
 
 ## For store owners
 
@@ -58,7 +58,8 @@ carts are never counted in statistics.
   results per email (sent, clicked, recovered, revenue; a recovered order counts for the last email clicked), the
   most abandoned products, and why carts were not emailed (cart rules, holdout, emails skipped when due). The
   **Carts** tab is the list with filters, search and bulk actions.
-* **Privacy**: consent modes *notice* (default), *checkbox* (nothing is stored until ticked) or *none*. Consent time,
+* **Privacy**: consent modes *notice* (default), *checkbox* (nothing that identifies the shopper is stored until ticked: the bot shield
+  still applies, but a rejected address is not listed among the blocked carts) or *none*. Consent time,
   source and a text-version hash are stored per cart. IPs are stored only as salted hashes. Data is deleted after
   90 days (configurable). WordPress privacy export/erase is supported. On erase, only a keyed hash of the email
   stays on the opt-out list, so the person is never emailed again. Every email has RFC 8058 one-click

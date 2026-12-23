@@ -111,6 +111,7 @@
 .pagapress-page .woocommerce-checkout-review-order-table {
 	width: 100%;
 	border-collapse: collapse;
+	background: transparent;
 	color: var(--pagapress-text);
 }
 .pagapress-page .woocommerce-checkout-review-order-table th,
@@ -138,8 +139,19 @@
 .pagapress-page .woocommerce-privacy-policy-text,
 .pagapress-page .woocommerce-terms-and-conditions-wrapper { color: var(--pagapress-muted); }
 
-/* ---------- Layout: one-page / multi-step (our template) ---------- */
-.pagapress-form { display: block; }
+/* ---------- Layout: one-page / multi-step (our template) ----------
+   Long selectors, because themes (Astra, Blocksy, Storefront) and WooCommerce's stylesheets for the Twenty Twenty to
+   Twenty Twenty-Three themes turn the form into a table, float its columns and put boxes around them. */
+.pagapress-page .pagapress-form.checkout.woocommerce-checkout { display: block; }
+.pagapress-page .pagapress-form.checkout.woocommerce-checkout :is(.col2-set, .col2-set .col-1, .col2-set .col-2, #pagapress-summary #order_review, #pagapress-summary #order_review_heading) {
+	float: none;
+	width: auto;
+	margin-left: 0;
+	margin-right: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+}
 .pagapress-form::after { content: ""; display: table; clear: both; }
 .pagapress-form .col2-set,
 .pagapress-form .col2-set .col-1,
@@ -152,6 +164,7 @@
 .pagapress-form .col2-set .col-2 { margin-top: var(--pagapress-gap); }
 .pagapress-form .col2-set::before,
 .pagapress-form .col2-set::after { display: none; }
+.pagapress-page .pagapress-form__summary > .ct-order-review { padding: 0; border: 0; } /* Blocksy's own box around it. */
 .pagapress-form__summary {
 	margin-top: calc(var(--pagapress-gap) * 1.5);
 	padding: var(--pagapress-gap);
@@ -162,17 +175,17 @@
 .pagapress-form #order_review_heading { margin-top: 0; }
 
 @media (min-width: 900px) {
-	.pagapress-form {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+	/* Two columns when the theme's content area is wide enough for both, else the summary goes below. */
+	.pagapress-page .pagapress-form.checkout.woocommerce-checkout {
+		display: flex;
+		flex-wrap: wrap;
 		gap: calc(var(--pagapress-gap) * 2);
-		align-items: start;
+		align-items: flex-start;
 	}
-	.pagapress-form > .woocommerce-NoticeGroup,
-	.pagapress-form > .woocommerce-error,
-	.pagapress-form > .woocommerce-message,
-	.pagapress-form > .woocommerce-info { grid-column: 1 / -1; }
-	.pagapress-form__summary { margin-top: 0; }
+	.pagapress-form::after { display: none; }
+	.pagapress-form > * { flex: 1 1 100%; }
+	.pagapress-form > .pagapress-form__main { flex: 999 1 0; min-width: min(100%, 360px); }
+	.pagapress-form > .pagapress-form__summary { flex: 1 1 clamp(320px, 42%, 420px); box-sizing: border-box; min-width: 0; margin-top: 0; }
 	.pagapress-form--sticky .pagapress-form__summary.is-sticky { position: sticky; top: 24px; }
 	.admin-bar .pagapress-form--sticky .pagapress-form__summary.is-sticky { top: 56px; }
 	.pagapress-summary-toggle { display: none !important; }
@@ -209,7 +222,7 @@
 /* ---------- Multi-step ---------- */
 .pagapress-stepper[hidden],
 .pagapress-step-nav[hidden] { display: none; }
-.pagapress-stepper { margin: 0 0 calc(var(--pagapress-gap) * 1.5); }
+.pagapress-stepper { margin: 0 0 calc(var(--pagapress-gap) * 1.5); container-type: inline-size; }
 .pagapress-stepper__list {
 	display: flex;
 	gap: 8px;
@@ -218,7 +231,7 @@
 	list-style: none;
 	counter-reset: none;
 }
-.pagapress-stepper__item { flex: 1; margin: 0; }
+.pagapress-stepper__item { flex: 1; min-width: 0; margin: 0; }
 .pagapress-stepper__btn {
 	display: flex;
 	align-items: center;
@@ -250,7 +263,17 @@
 .pagapress-stepper__item.is-done .pagapress-stepper__btn { color: var(--pagapress-text); border-bottom-color: var(--pagapress-success); }
 .pagapress-stepper__item.is-done .pagapress-stepper__num { background: var(--pagapress-success); border-color: var(--pagapress-success); color: var(--pagapress-bg); }
 .pagapress-stepper__btn:focus-visible { outline: 2px solid var(--pagapress-primary); outline-offset: 2px; }
-@media (max-width: 520px) {
+.pagapress-stepper__label { min-width: 0; overflow-wrap: anywhere; }
+/* Themes style every button and list of a page: these longer selectors keep the step bar and the coupon link as drawn here. */
+.pagapress-page .pagapress-form .pagapress-stepper .pagapress-stepper__list { margin: 0; padding: 0; }
+.pagapress-page .pagapress-form :is(.pagapress-stepper .pagapress-stepper__btn, .pagapress-coupon .pagapress-coupon__toggle) { background: transparent; box-shadow: none; letter-spacing: normal; text-transform: none; }
+.pagapress-page .pagapress-form .pagapress-stepper .pagapress-stepper__btn { color: var(--pagapress-muted); }
+.pagapress-page .pagapress-form .pagapress-stepper :is([aria-current="step"], .is-done > .pagapress-stepper__btn).pagapress-stepper__btn { color: var(--pagapress-text); }
+.pagapress-page .pagapress-form .pagapress-coupon .pagapress-coupon__toggle { color: var(--pagapress-link, var(--pagapress-primary)); }
+/* Phones, and themes that leave the form a narrow column: the number goes above the name. */
+@container (max-width: 480px) {
+	.pagapress-stepper__btn { flex-direction: column; gap: 4px; padding-inline: 4px; text-align: center; }
+	.pagapress-stepper__num { flex: none; width: 28px; }
 	.pagapress-stepper__label { font-size: 0.85em; }
 }
 
@@ -359,7 +382,8 @@
 .pagapress-express__or::after { content: ""; flex: 1; border-top: 1px solid var(--pagapress-border); }
 
 /* ---------- Trust ---------- */
-.pagapress-trust { margin-top: var(--pagapress-gap); color: var(--pagapress-muted); font-size: 0.92em; }
+/* Padding, not margin: "Place order" floats in many themes and a cleared margin would vanish next to it. */
+.pagapress-trust { clear: both; padding-top: var(--pagapress-gap); color: var(--pagapress-muted); font-size: 0.92em; }
 .pagapress-trust__badges {
 	display: flex; flex-wrap: wrap; gap: 8px 16px;
 	margin: 0; padding: 0; list-style: none;

@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 			<strong><?php esc_html_e( 'Express pay and required fields', 'paga' ); ?></strong><br />
 			<?php
 			/* translators: %s: list of field labels */
-			echo esc_html( sprintf( __( 'Apple Pay, Google Pay and other express buttons pay from their own sheet and cannot show these required fields: %s.', 'paga' ), implode( ', ', $express['labels'] ) ) );
+			echo esc_html( sprintf( __( 'Apple Pay, Google Pay and similar buttons (Stripe or WooPayments) pay from their own sheet and cannot show these required fields: %s.', 'paga' ), implode( ', ', $express['labels'] ) ) );
 			echo ' ';
 			if ( 'strict' === $express['mode'] ) {
 				esc_html_e( 'You chose to keep them required, so an express payment fails when they are empty.', 'paga' );

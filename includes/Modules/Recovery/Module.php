@@ -102,7 +102,7 @@ final class Module extends AbstractModule {
 			'webhook_secret'         => '',
 			// Privacy.
 			'retention_days'         => 90,
-			// Sequence (edited on PagaPress → Cart recovery → Sequence).
+			// Sequence (edited on Paga → Cart recovery → Emails).
 			'sequence'               => Sequence::defaults(),
 		);
 	}
@@ -110,7 +110,7 @@ final class Module extends AbstractModule {
 	public function fields(): array {
 		$d = $this->defaults();
 		return array(
-			array( 'type' => 'heading', 'label' => __( 'Capture', 'paga' ), 'help' => sprintf( /* translators: %s: link */ __( 'Carts are tracked server-side from WooCommerce cart hooks, so every add-to-cart button works. Edit emails on the <a href="%s">sequence editor</a>.', 'paga' ), esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=sequence' ) ) ) ),
+			array( 'type' => 'heading', 'label' => __( 'Capture', 'paga' ), 'help' => sprintf( /* translators: %s: link */ __( 'Carts are tracked server-side from WooCommerce cart hooks, so every add-to-cart button works. Edit emails on the <a href="%s">Emails tab</a>.', 'paga' ), esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=sequence' ) ) ) ),
 			array( 'key' => 'capture_logged_in', 'type' => 'checkbox', 'label' => __( 'Capture logged-in customers automatically', 'paga' ), 'default' => $d['capture_logged_in'] ),
 			array( 'key' => 'capture_phone', 'type' => 'checkbox', 'label' => __( 'Capture phone number', 'paga' ), 'default' => $d['capture_phone'] ),
 			array( 'key' => 'anonymous_carts', 'type' => 'checkbox', 'label' => __( 'Store anonymous carts (no email yet)', 'paga' ), 'help' => __( 'Kept with status "anonymous" for a short time, never emailed and never counted in statistics.', 'paga' ), 'default' => $d['anonymous_carts'] ),
@@ -170,7 +170,7 @@ final class Module extends AbstractModule {
 			array( 'key' => 'exclude_products', 'type' => 'products', 'label' => __( 'Exclude carts containing products', 'paga' ), 'default' => array() ),
 			array( 'key' => 'exclude_categories', 'type' => 'categories', 'label' => __( 'Exclude carts containing categories', 'paga' ), 'default' => array() ),
 			array( 'key' => 'include_categories', 'type' => 'categories', 'label' => __( 'Only carts containing categories', 'paga' ), 'help' => __( 'Leave empty for all.', 'paga' ), 'default' => array() ),
-			array( 'key' => 'holdout_percent', 'type' => 'number', 'label' => __( 'Holdout control group (%)', 'paga' ), 'help' => __( 'This share of eligible carts receives no messages, so the dashboard can show the true incremental uplift of your reminders. 10% is a good start; 0 disables.', 'paga' ), 'min' => 0, 'max' => 50, 'default' => 0 ),
+			array( 'key' => 'holdout_percent', 'type' => 'number', 'label' => __( 'Holdout control group (%)', 'paga' ), 'help' => __( 'This share of eligible carts receives no messages, so the Overview tab can show the true incremental uplift of your reminders. 10% is a good start; 0 disables.', 'paga' ), 'min' => 0, 'max' => 50, 'default' => 0 ),
 
 			array( 'type' => 'heading', 'label' => __( 'Coupons', 'paga' ), 'help' => __( 'Created only when a step with "coupon" is actually sent: unique, single use, locked to the shopper email, auto-applied by the recovery link and deleted once expired and unused.', 'paga' ) ),
 			array(
@@ -199,7 +199,7 @@ final class Module extends AbstractModule {
 			array( 'key' => 'show_images', 'type' => 'checkbox', 'label' => __( 'Show product images in the item table', 'paga' ), 'default' => true ),
 			array( 'key' => 'passwordless_login', 'type' => 'checkbox', 'label' => __( 'Log registered customers in from the recovery link', 'paga' ), 'help' => __( 'Off by default. Only for the cart owner\'s own customer account (never staff accounts), first click only.', 'paga' ), 'default' => false ),
 
-			array( 'type' => 'heading', 'label' => __( 'SMS (Twilio)', 'paga' ), 'help' => __( 'Optional. Shoppers must tick an SMS consent checkbox. Max one SMS per cart, never during quiet hours (store timezone). Enable SMS per step in the sequence editor.', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'SMS (Twilio)', 'paga' ), 'help' => __( 'Optional. Shoppers must tick an SMS consent checkbox. Max one SMS per cart, never during quiet hours (store timezone). Turn on SMS for each step on the Emails tab.', 'paga' ) ),
 			array( 'key' => 'sms_enabled', 'type' => 'checkbox', 'label' => __( 'Enable SMS reminders', 'paga' ), 'default' => false ),
 			array( 'key' => 'twilio_sid', 'type' => 'text', 'label' => __( 'Twilio Account SID', 'paga' ), 'default' => '' ),
 			array( 'key' => 'twilio_token', 'type' => 'secret', 'label' => __( 'Twilio Auth token', 'paga' ), 'default' => '' ),
@@ -213,7 +213,7 @@ final class Module extends AbstractModule {
 			array( 'key' => 'owner_alert_threshold', 'type' => 'number', 'label' => __( 'Cart value threshold', 'paga' ), 'min' => 0, 'step' => '0.01', 'default' => 200 ),
 			array( 'key' => 'owner_alert_email', 'type' => 'email', 'label' => __( 'Alert recipient', 'paga' ), 'help' => __( 'Defaults to the site admin email.', 'paga' ), 'default' => '' ),
 
-			array( 'type' => 'heading', 'label' => __( 'Webhooks', 'paga' ), 'help' => __( 'POST JSON for cart.abandoned, cart.recovered, cart.lost and message.sent (Zapier, Make, n8n, WhatsApp tools). Signed with HMAC-SHA256: header X-Paga-Signature = sha256=HMAC(secret, timestamp + "." + body), header X-Paga-Timestamp.', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Webhooks', 'paga' ), 'help' => __( 'POST JSON for cart.abandoned, cart.recovered, cart.lost and message.sent (Zapier, Make, n8n, WhatsApp tools). Signed with HMAC-SHA256: header X-PagaPress-Signature = sha256=HMAC(secret, timestamp + "." + body), header X-PagaPress-Timestamp.', 'paga' ) ),
 			array( 'key' => 'webhook_urls', 'type' => 'textarea', 'label' => __( 'Webhook URLs', 'paga' ), 'help' => __( 'One HTTPS URL per line.', 'paga' ), 'default' => '' ),
 			array( 'key' => 'webhook_secret', 'type' => 'text', 'label' => __( 'Signing secret', 'paga' ), 'help' => __( 'Leave empty to generate one automatically (shown on the Health tab).', 'paga' ), 'default' => '' ),
 

@@ -163,6 +163,7 @@ final class AdminPage {
 		$tab  = isset( $_GET['tab'] ) && 'editor' === sanitize_key( wp_unslash( $_GET['tab'] ) ) ? 'editor' : 'schedule'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		// Header and tabs come from the shared admin shell.
 		echo '<div class="pagapress-delivery-admin-page">';
+		$this->render_no_picker_warning();
 
 		if ( 'editor' === $tab ) {
 			echo '<div id="pagapress-delivery-editor" class="pagapress-delivery-editor"><p>' . esc_html__( 'Loading editor…', 'paga' ) . '</p></div>';
@@ -187,6 +188,14 @@ final class AdminPage {
 			}
 		}
 		echo '</div>';
+	}
+
+	private function render_no_picker_warning(): void {
+		if ( ! Schedule::no_picker_recent( (int) get_option( Module::NO_PICKER_OPTION, 0 ), time() ) ) {
+			return;
+		}
+		echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'An order came in without the date picker being shown. This usually means your theme or page builder leaves out part of WooCommerce\'s checkout. Agree the date with the customer.', 'paga' );
+		echo ' <a href="' . esc_url( self::url( array( 'view' => 'missing' ) ) ) . '">' . esc_html__( 'See orders without a date', 'paga' ) . '</a></p></div>';
 	}
 
 	private static function url( array $args = array() ): string {
@@ -426,7 +435,7 @@ final class AdminPage {
 		}
 	}
 
-	/** Open orders paid with express pay before a required date / time was chosen. */
+	/** Open orders that came in without a required date / time. */
 	private function render_missing(): void {
 		$orders = wc_get_orders(
 			OrderEditor::missing_args() + array(
@@ -437,7 +446,7 @@ final class AdminPage {
 			)
 		);
 		echo '<h2>' . esc_html__( 'Orders without a delivery date', 'paga' ) . '</h2>';
-		echo '<p class="description">' . esc_html__( 'These open orders were paid with Apple Pay, Google Pay or a similar button, which cannot show the date picker. Open an order to set its date and time.', 'paga' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'These open orders came in without a date: paid with an Apple Pay, Google Pay or similar button from Stripe or WooPayments, which cannot show the date picker, or placed on a checkout that did not show it. Open an order to set its date and time.', 'paga' ) . '</p>';
 		if ( ! $orders ) {
 			echo '<p>' . esc_html__( 'Nothing to do: every open order has its date.', 'paga' ) . '</p>';
 			return;

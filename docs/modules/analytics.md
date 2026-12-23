@@ -1,4 +1,4 @@
-# Analytics (`analytics`)
+# Reports (`analytics`)
 
 Honest checkout metrics measured from real orders, stored in your own database. Block support: full.
 
@@ -18,9 +18,9 @@ How numbers are measured:
 | Metric | Source |
 |---|---|
 | Checkout views | `checkout_view`, recorded server-side when a non-empty checkout renders, once per session per day (plus client events, de-duplicated). |
-| Orders / revenue / AOV | `order_placed` on `woocommerce_checkout_order_processed` and `woocommerce_store_api_checkout_order_processed`, value = order total minus refunds, once per order. |
-| Bump revenue | `bump_revenue` per bump at order time, from line item meta `_pagapress_bump_id` (line total excl. tax, minus refunds). |
-| Upsell revenue | `upsell_revenue`, when a linked upsell order is paid. |
+| Orders / revenue / AOV | `order_placed` on `woocommerce_checkout_order_processed` and `woocommerce_store_api_checkout_order_processed`, once per order; counted only once the order is paid, value = order total minus refunds. |
+| Bump revenue | `bump_revenue` per bump, recorded at order time and counted once the order is paid, from line item meta `_pagapress_bump_id` (line total excl. tax, minus refunds). |
+| Upsell revenue | `upsell_revenue`, when a linked upsell order is paid; minus refunds. |
 | Recovered revenue | `cart_recovered` value (Recovery module). |
 | Abandoned carts | `cart_abandoned` count (Recovery module). |
 

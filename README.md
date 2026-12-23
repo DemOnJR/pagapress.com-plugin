@@ -41,18 +41,23 @@ Download the latest zip from the [releases page](https://github.com/DemOnJR/paga
 
 ## Development
 
-```bash
-cd dev && docker compose up -d        # WordPress + WooCommerce at http://127.0.0.1:8089 (admin / admin, local only)
-docker compose exec -T cli wp plugin activate paga
-```
-
-Unit tests are plain PHP and need no WordPress:
+A shop to work in, with your copy of the plugin (Docker needed):
 
 ```bash
-docker run --rm -v "$PWD:/app" -w /app php:8.3-cli php tests/run.php
+cd dev && docker compose up -d
+docker compose exec -T cli sh wp-content/plugins/paga/tests/e2e/setup.sh   # the first time: WordPress, WooCommerce and test products
 ```
 
-The code must also pass `php -l` on PHP 7.4. `bin/build-zip.sh` builds the release zip. Architecture notes are in [SPEC.md](SPEC.md), and the actions and filters in [docs/HOOKS.md](docs/HOOKS.md).
+It opens at http://127.0.0.1:8089 (admin / admin, local only), and the emails it sends at http://127.0.0.1:8026.
+
+| Check | Command |
+|---|---|
+| Unit tests (plain PHP, no WordPress) | `docker run --rm -v "$PWD:/app" -w /app php:8.3-cli php tests/run.php` |
+| Full order test: buys on the classic checkout and the Checkout block with a real browser, then runs WordPress.org's Plugin Check | `bash tests/e2e/run.sh` (needs Docker, Node and Google Chrome) |
+| Translation template, after changing a text | `docker run --rm -u 0 -v "$PWD:/app" -w /app wordpress:cli-php8.3 bash bin/make-pot.sh` |
+| Release zip | `bash bin/build-zip.sh` |
+
+Every pull request runs all of these, plus a PHP 7.4 syntax check and the order test on the oldest supported WordPress and WooCommerce. Architecture notes are in [SPEC.md](SPEC.md), and the actions and filters in [docs/HOOKS.md](docs/HOOKS.md).
 
 ## Contributing
 

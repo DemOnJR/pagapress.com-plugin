@@ -34,6 +34,9 @@
 	font: inherit; font-weight: 600; line-height: 1.2;
 	cursor: pointer; text-decoration: none;
 }
+/* Themes style every button and link of a page, some with long selectors (Twenty Twenty-One): repeating the class wins. */
+.pagapress-btn.pagapress-btn.pagapress-btn.pagapress-btn { background: var(--pagapress-primary); color: var(--pagapress-primary-contrast); letter-spacing: normal; text-decoration: none; text-transform: none; }
+.pagapress-btn.pagapress-btn.pagapress-btn.pagapress-btn--ghost { background: transparent; color: var(--pagapress-text); }
 .pagapress-btn:hover { filter: brightness(0.95); }
 .pagapress-btn--ghost { background: transparent; color: var(--pagapress-text); border-color: var(--pagapress-border); }
 .pagapress-btn[disabled], .pagapress-btn[aria-busy="true"] { opacity: 0.6; cursor: progress; }

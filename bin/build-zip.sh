@@ -16,6 +16,14 @@ if [ "$VERSION" != "$STABLE" ]; then
 	echo "Version mismatch: $SLUG.php says $VERSION, readme.txt Stable tag says $STABLE" >&2
 	exit 1
 fi
+if ! grep -q "define( 'PAGAPRESS_VERSION', '$VERSION' );" "$ROOT/$SLUG.php"; then
+	echo "Version mismatch: PAGAPRESS_VERSION in $SLUG.php is not $VERSION" >&2
+	exit 1
+fi
+if ! tr -d '\r' < "$ROOT/readme.txt" | grep -qx "= $VERSION ="; then
+	echo "readme.txt has no changelog entry for $VERSION" >&2
+	exit 1
+fi
 
 rm -rf "$STAGE" "$ZIP"
 mkdir -p "$STAGE"
@@ -31,7 +39,7 @@ done < "$ROOT/.distignore"
 ( cd "$ROOT" && tar -cf - "${EXCLUDES[@]}" . ) | ( cd "$STAGE" && tar -xf - )
 
 # Safety net: nothing development-only may slip into the package.
-for forbidden in dev tests bin README.md SPEC.md docs .distignore CLAUDE.md AGENTS.md .claude; do
+for forbidden in dev tests bin demo README.md SPEC.md docs .distignore .github .wordpress-org CLAUDE.md AGENTS.md .claude; do
 	if [ -e "$STAGE/$forbidden" ]; then echo "Refusing to build: $forbidden is still in the package" >&2; exit 1; fi
 done
 

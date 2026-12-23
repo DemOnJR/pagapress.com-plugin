@@ -4,7 +4,7 @@
 
 ## How it was checked
 
-- [ ] Unit tests pass (`php tests/run.php`)
-- [ ] `php -l` is clean on PHP 7.4
+The checks on this page run the unit tests, the PHP 7.4 syntax check and a full order on both checkouts.
+
 - [ ] Tried on the classic checkout and the Checkout block, where it applies
 - [ ] Docs in `docs/modules/` updated when behaviour changed

@@ -14,8 +14,11 @@ defined( 'ABSPATH' ) || exit;
 
 final class OrderEditor {
 
-	/** Order meta: the order was paid with express pay before a required date / time was chosen. */
+	/** Order meta: the order came in without a required date / time. Holds the wallet type, or NO_PICKER. */
 	const META_MISSING = '_pagapress_delivery_missing';
+
+	/** META_MISSING value: the date picker was not shown at checkout. */
+	const NO_PICKER = 'no_picker';
 
 	public function hooks(): void {
 		add_action( 'woocommerce_admin_order_data_after_shipping_address', array( $this, 'render' ), 20 );
@@ -58,8 +61,12 @@ final class OrderEditor {
 		}
 
 		echo '<div class="pagapress-delivery-order-edit" style="clear:both;padding-top:12px;">';
-		if ( $order->get_meta( self::META_MISSING ) ) {
-			echo '<p class="pagapress-delivery-order-missing" style="color:#8a2424;"><strong>' . esc_html__( 'Paid with express pay before a delivery date or time was chosen. Agree one with the customer and set it here.', 'paga' ) . '</strong></p>';
+		$missing = (string) $order->get_meta( self::META_MISSING );
+		if ( '' !== $missing ) {
+			$why = self::NO_PICKER === $missing
+				? __( 'The date picker was not shown at checkout. Agree a delivery date and time with the customer and set it here.', 'paga' )
+				: __( 'Paid with express pay before a delivery date or time was chosen. Agree one with the customer and set it here.', 'paga' );
+			echo '<p class="pagapress-delivery-order-missing" style="color:#8a2424;"><strong>' . esc_html( $why ) . '</strong></p>';
 		}
 		echo '<p class="form-field form-field-wide"><label for="pagapress_delivery_date">' . esc_html__( 'Delivery / pickup date', 'paga' ) . '</label>';
 		echo '<input type="date" id="pagapress_delivery_date" name="pagapress_delivery_date" value="' . esc_attr( (string) ( $meta['date'] ?? '' ) ) . '" /></p>';

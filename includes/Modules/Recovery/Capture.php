@@ -156,7 +156,7 @@ final class Capture {
 			$this->withdraw_sms_consent(); // Before any check below: a withdrawal always counts.
 		}
 		$mode = (string) $this->s->opt( 'consent_mode', 'notice' );
-		if ( 'checkbox' === $mode && ! $consent ) {
+		if ( ! self::may_keep_contact( $mode, $consent ) ) {
 			$this->withdraw_consent();
 		}
 
@@ -188,11 +188,12 @@ final class Capture {
 			if ( BotShield::REASON_RATE_LIMITED === $reason ) {
 				wp_send_json_success( array( 'stored' => false ) );
 			}
-			$this->block_current( $reason, $raw_email );
+			// The bot verdict still applies without consent, but the typed address is not kept.
+			$this->block_current( $reason, self::may_keep_contact( $mode, $consent ) ? $raw_email : '' );
 			wp_send_json_success( array( 'stored' => false ) );
 		}
 
-		if ( 'checkbox' === $mode && ! $consent ) {
+		if ( ! self::may_keep_contact( $mode, $consent ) ) {
 			wp_send_json_success( array( 'stored' => false, 'suggestion' => $suggestion ) );
 		}
 		if ( WC()->session ) {
@@ -412,6 +413,11 @@ final class Capture {
 			do_action( 'pagapress_recovery_email_captured', $stored );
 		}
 		return $stored;
+	}
+
+	/** Whether what the visitor typed may be stored: in checkbox mode only with the box ticked. Pure. */
+	public static function may_keep_contact( string $mode, bool $consent ): bool {
+		return 'checkbox' !== $mode || $consent;
 	}
 
 	/** What the SMS checkbox says: true, false, or null when the page has no such checkbox (nothing changes). Pure. */

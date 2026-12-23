@@ -157,4 +157,77 @@ class FieldsConfigTest extends PagaPress_TestCase {
 		$this->assertSame( 'Yes', FC::display_value( array( 'type' => 'checkbox' ), '1' ) );
 		$this->assertSame( 'No', FC::display_value( array( 'type' => 'checkbox' ), '' ) );
 	}
+
+	public function test_protected_fields_take_no_display_rules() {
+		$rules = array( 'rules' => array( array( 'type' => 'cart_product', 'operator' => 'contains', 'value' => array( 1 ) ) ) );
+		$out   = FC::sanitize(
+			array(
+				'billing'  => array(
+					array( 'key' => 'billing_email', 'conditions' => $rules ),
+					array( 'key' => 'billing_country', 'conditions' => $rules ),
+					array( 'key' => 'billing_company', 'conditions' => $rules ),
+				),
+				'shipping' => array( array( 'key' => 'shipping_country', 'conditions' => $rules ) ),
+			)
+		);
+		$this->assertFalse( isset( $out['billing'][0]['conditions'] ) );
+		$this->assertFalse( isset( $out['billing'][1]['conditions'] ) );
+		$this->assertTrue( isset( $out['billing'][2]['conditions'] ) );
+		$this->assertFalse( isset( $out['shipping'][0]['conditions'] ) );
+	}
+
+	public function test_old_saved_rules_on_protected_fields_are_ignored() {
+		$rules = array( 'rules' => array( array( 'type' => 'cart_product', 'operator' => 'contains', 'value' => array( 1 ) ) ) );
+		update_option( 'pagapress_fields_config', json_encode( array( 'billing' => array( array( 'key' => 'billing_email', 'conditions' => $rules ) ) ) ) );
+		$config = ( new \PagaPress\Modules\Fields\Module() )->config();
+		$this->assertSame( array(), FC::hidden_by_conditions( $config, array( 'values' => array(), 'products' => array() ) ) );
+		$this->assertFalse( isset( $config['billing'][0]['conditions'] ) );
+	}
+
+	public function test_required_is_not_forced_where_the_country_hides_the_field() {
+		$fields  = array(
+			'billing_postcode' => array( 'required' => false ),
+			'billing_state'    => array( 'required' => false, 'hidden' => true ),
+			'billing_city'     => array( 'required' => false ),
+		);
+		$fields  = FC::mark_country_hidden( $fields, array( 'postcode' => array( 'hidden' => true ), 'city' => array( 'hidden' => false ) ), 'billing_' );
+		$entries = array(
+			array( 'key' => 'billing_postcode', 'required' => true ),
+			array( 'key' => 'billing_state', 'required' => true ),
+			array( 'key' => 'billing_city', 'required' => true ),
+		);
+		// Twice, as on the checkout: the address filter first, then the checkout fields filter.
+		$out = FC::apply( FC::apply( $fields, $entries ), $entries );
+		$this->assertFalse( $out['billing_postcode']['required'] );
+		$this->assertFalse( $out['billing_state']['required'] );
+		$this->assertTrue( $out['billing_city']['required'] );
+	}
+
+	public function test_country_locale_never_requires_a_hidden_field() {
+		update_option( 'pagapress_fields_config', json_encode( array( 'billing' => array( array( 'key' => 'billing_postcode', 'required' => true ) ) ) ) );
+		$locale = ( new \PagaPress\Modules\Fields\Module() )->filter_locale(
+			array(
+				'AE' => array( 'postcode' => array( 'required' => false, 'hidden' => true ) ),
+				'IT' => array(),
+			)
+		);
+		$this->assertFalse( $locale['AE']['postcode']['required'] );
+		$this->assertTrue( $locale['IT']['postcode']['required'] );
+	}
+
+	public function test_fields_with_rules_become_optional_where_rules_do_not_run() {
+		$fields  = array(
+			'billing_company' => array( 'required' => true ),
+			'billing_city'    => array( 'required' => true ),
+		);
+		$entries = array(
+			array( 'key' => 'billing_company', 'required' => true, 'conditions' => array( 'rules' => array( array( 'type' => 'subtotal' ) ) ) ),
+			array( 'key' => 'billing_city', 'required' => true ),
+			array( 'key' => 'billing_gone', 'conditions' => array( 'rules' => array( array( 'type' => 'subtotal' ) ) ) ),
+		);
+		$out = FC::relax_conditional( $fields, $entries );
+		$this->assertFalse( $out['billing_company']['required'] );
+		$this->assertTrue( $out['billing_city']['required'] );
+		$this->assertFalse( isset( $out['billing_gone'] ) );
+	}
 }

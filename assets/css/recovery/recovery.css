@@ -35,7 +35,7 @@
 	background: transparent; border: 0; border-radius: 50%; color: var(--pagapress-muted); font-size: 26px; line-height: 1; cursor: pointer;
 }
 .pagapress-rc-popup__close:hover { background: var(--pagapress-surface); color: var(--pagapress-text); }
-.pagapress-rc-popup__title { margin: 0 32px 8px 0; font-size: 1.35rem; line-height: 1.25; color: inherit; }
+.pagapress-rc-popup__title { margin: 0 32px 8px 0; font-size: 1.35em; line-height: 1.25; color: inherit; }
 .pagapress-rc-popup__text { margin: 0 0 16px; color: var(--pagapress-muted); }
 .pagapress-rc-popup__label { display: block; margin-bottom: 6px; font-weight: 600; }
 .pagapress-rc-popup__form input[type="email"] {

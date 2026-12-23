@@ -8,7 +8,7 @@ An accessible slide-out cart with quantity controls, coupons, a multi-tier rewar
 
 **Drawer contents**: items with image, name, variation/item data, a quantity stepper (− / number / +) and a remove button; order bumps placed in the "Side cart" position; recommendations; coupon form; applied coupons and reward discounts; subtotal; **Checkout** and **View cart** buttons. An empty cart shows a "Continue shopping" link.
 
-**Rewards bar** (Settings → Side cart → Rewards bar): up to 5 tiers on the subtotal (before or after coupon discounts):
+**Rewards bar** (**Paga → Checkout design → Side cart**, section *Rewards bar*): up to 5 tiers on the subtotal (before or after coupon discounts):
 
 - *Free shipping* — all shipping rates cost 0 except local pickup, or only the methods you select.
 - *Percentage* / *Fixed discount* — applied as a Paga virtual coupon line "Reward: …" when the Promotions module is enabled (tax-correct, shows in blocks/emails/refunds); falls back to a negative cart fee when Promotions is disabled (WooCommerce lowers the tax with it). A percentage is of the price customers see, whichever way prices are entered. Discounts do not stack; the best unlocked one applies.
@@ -20,7 +20,7 @@ The bar shows progress, "Spend X more to unlock Y" and each tier's locked/unlock
 
 **Options**: enable on mobile, auto-open, use on the cart page (on) / checkout page (off), coupon form, bumps, drawer title. Colors come from the Paga skin variables (`--pagapress-*`).
 
-### Fast checkout (Settings → Side cart → Fast checkout)
+### Fast checkout (Paga → Checkout design → Side cart → Fast checkout)
 
 - **Checkout button: page or drawer.** In *drawer* mode the Checkout button opens your **real checkout page** inside the drawer, as an iframe at `checkout_url?pagapress_embed=1`. The drawer widens to `min(560px, 100vw)` and is full screen on phones. Its heading becomes "Checkout", with a "Back to cart" button and an iframe titled "Secure checkout". Because it is the real page (same URL, same hooks, same `wc-ajax=checkout` / Store API submit), every gateway, shipping and field plugin keeps working.
 - **Buy now** on single product pages, for simple and variable products. Variable products use the chosen variation, and the button is disabled until one is chosen. It submits the normal add-to-cart form (quantity, variation, add-on fields) to `product_url?pagapress_buy_now=1`, so it works without JavaScript and with product add-on plugins. Woo's own form handler adds the product, then `woocommerce_add_to_cart_redirect` sends the customer to checkout. In drawer mode the JS submits the form in the background and opens the drawer checkout. An option empties the cart first (applied coupons are removed too).

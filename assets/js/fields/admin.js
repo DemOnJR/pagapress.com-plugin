@@ -284,7 +284,8 @@
 			]);
 			details.appendChild(flags);
 		}
-		details.appendChild(conditionsBox(it));
+		// A field WooCommerce needs cannot have display rules.
+		details.appendChild(it.protected ? h('p', { class: 'description', text: t.alwaysShown }) : conditionsBox(it));
 		if (it.custom) {
 			details.appendChild(h('p', {}, [h('button', { type: 'button', class: 'button-link button-link-delete pagapress-fe__remove', text: t.remove })]));
 		}

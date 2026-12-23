@@ -5,7 +5,7 @@ Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,7 +100,7 @@ Terms: https://www.twilio.com/en-us/legal/tos. Privacy: https://www.twilio.com/e
 Used only if you add webhook URLs in **Cart recovery**. Your server sends cart events (abandoned, recovered, lost, message sent) to those URLs, including the cart contents, totals, the shopper's email and phone number if given, and your site's address in the User-Agent header, signed with HMAC-SHA256. The receiving service is chosen and controlled by you, for example Zapier, Make or n8n.
 
 = Google Analytics 4 (data layer only) =
-Off by default. If you switch on "Push GA4 ecommerce events" in **Analytics**, Paga adds checkout and purchase events (products, prices, order total, currency, order number) to the page's `window.dataLayer`. Paga does not load any Google script and sends nothing itself: the events reach Google only if your site already runs Google Tag Manager or the Google tag. Terms: https://marketingplatform.google.com/about/analytics/terms/us/. Privacy: https://policies.google.com/privacy
+Off by default. If you switch on "Push GA4 ecommerce events" in **Reports**, Paga adds checkout and purchase events (products, prices, order total, currency, order number) to the page's `window.dataLayer`. Paga does not load any Google script and sends nothing itself: the events reach Google only if your site already runs Google Tag Manager or the Google tag. Terms: https://marketingplatform.google.com/about/analytics/terms/us/. Privacy: https://policies.google.com/privacy
 
 = DNS lookups =
 * If you enable "Check that the email domain can receive mail" (off by default), your server does a DNS MX lookup of the domain part of the shopper's email address through its own DNS resolver.
@@ -112,10 +112,23 @@ Off by default. If you switch on "Push GA4 ecommerce events" in **Analytics**, P
 2. Side cart with the rewards bar and recommendations.
 3. Cart recovery: abandoned carts list and the email sequence editor.
 4. Promotions: rule editor with conditions and stacking.
-5. Analytics dashboard: conversion, bump, upsell and recovered revenue.
+5. Reports: conversion, bump, upsell and recovered revenue.
 6. Delivery slots on the Checkout block.
 
 == Changelog ==
+
+= 1.5.2 =
+* Order bumps: the offer shows again on the Checkout block on computers. Recent WooCommerce versions draw two order summaries, and the offer was placed in the hidden one. It also shows on checkout pages made with an early version of the block.
+* Checkout block: ticking an offer or choosing a delivery date right after typing the address no longer empties the address fields.
+* Themes: the checkout, the side cart and their buttons keep their size, colours and look in many more themes. If you coloured Paga's buttons with your own CSS, look at them after this update: write `--pagapress-primary: #000` instead of `background: #000`. This fixes squeezed address fields in Astra, double boxes in Astra and Blocksy, a narrow order summary in Twenty Twenty-Three, and "Place order" out of reach with WooCommerce 8.2 and a block theme. Trust badges no longer overlap "Place order".
+* Phones: the step bar of the multi-step checkout fits, so the page no longer scrolls sideways.
+* Side cart: the Checkout and View cart buttons no longer run past the edge in block themes, and "Buy now" lines up with "Add to cart".
+* Delivery dates in the multi-step checkout: "After the address fields" puts the date picker inside the Shipping step. "Continue" asks for a required date and time, and the last step shows what was chosen, or what is still missing after a change of shipping method.
+* Multi-step checkout: in block themes an error after "Place order" takes the shopper to the step with the field, as in other themes.
+* Delivery dates: an order is no longer refused because the shopper never saw a date picker. When a theme or page builder leaves the picker out, the order goes through, is marked, and Delivery & pickup shows a warning. When no date is free at all, the shopper is told so.
+* Checkout fields: email and country are always shown. Fields with display rules are optional on the My Account address forms. A required postcode or state is not asked for in countries without one.
+* Cart recovery: with the opt-in checkbox, an address that fails the spam check is not kept without consent.
+* Texts: help texts use the real screen names (the statistics are called Reports), the Webhooks help lists the headers really sent, and ready-made offer texts no longer make promises for your shop.
 
 = 1.5.1 =
 * Address autocomplete: choosing a new address clears the apartment of the previous one. An apartment typed for the new address is kept.
