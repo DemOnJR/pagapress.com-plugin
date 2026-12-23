@@ -352,7 +352,7 @@ final class AdminPage {
 		$prod  = $c['offer_id'] ? wc_get_product( $c['offer_id'] ) : null;
 
 		echo '<h2>' . esc_html( $id ? __( 'Edit order bump', 'paga' ) : __( 'Add order bump', 'paga' ) ) . '</h2>';
-		echo '<p><a href="' . esc_url( $this->url() ) . '">' . \PagaPress\Admin\Shell::arrow( true ) . ' ' . esc_html__( 'All bumps', 'paga' ) . '</a></p>';
+		echo '<p><a href="' . esc_url( $this->url() ) . '">' . \PagaPress\Admin\Shell::arrow( true ) . ' ' . esc_html__( 'All bumps', 'paga' ) . '</a></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A fixed entity.
 		$this->notice();
 		if ( $id ) {
 			$this->status_line( $id, $c );
