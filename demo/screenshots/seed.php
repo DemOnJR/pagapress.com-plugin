@@ -123,7 +123,7 @@ for ( $ago = 59; $ago >= 0; $ago-- ) {
 		$event( 'checkout_view', $time - 300, $session );
 		$event( 'step_view', $time - 240, $session, array( 'meta' => array( 'step' => 'shipping' ) ) );
 		$event( 'step_view', $time - 120, $session, array( 'meta' => array( 'step' => 'payment' ) ) );
-		$event( 'order_placed', $time, '', array( 'order_id' => $id, 'value' => $total ) );
+		$event( 'order_placed', $time, $session, array( 'order_id' => $id, 'value' => $total ) );
 		$event( 'bump_view', $time - 120, $session, array( 'object_id' => $filters_bump ) );
 		if ( $chance( 60 ) || isset( $took[ $cart_bump ] ) ) {
 			$event( 'bump_view', $time - 400, $session, array( 'object_id' => $cart_bump ) );
@@ -146,7 +146,7 @@ for ( $ago = 59; $ago >= 0; $ago-- ) {
 		}
 	}
 	// Shoppers who looked at the checkout and left.
-	for ( $n = 0; $n < (int) round( $count * 0.75 ); $n++ ) {
+	for ( $n = 0; $n < (int) round( $count * 2.2 ); $n++ ) {
 		$session = md5( "left $ago $n" );
 		$time    = $day->setTime( mt_rand( 8, 22 ), mt_rand( 0, 59 ) )->getTimestamp();
 		$event( 'checkout_view', $time, $session );
@@ -168,7 +168,7 @@ $wpdb->query( "DELETE FROM {$carts}" );
 $gmt   = static function ( int $time ): string {
 	return gmdate( 'Y-m-d H:i:s', $time );
 };
-$cart  = static function ( array $who, string $status, int $time, array $more = array() ) use ( $wpdb, $carts, $gmt, $pick, $product, $coffees, $gear ): int {
+$cart  = static function ( array $who, string $status, int $time, array $more = array() ) use ( $wpdb, $carts, $gmt, $pick, $product, $coffees, $gear, $event ): int {
 	static $n = 0;
 	$items    = array();
 	foreach ( array( array( $pick( $coffees ), mt_rand( 1, 3 ) ), array( $pick( $gear ), 1 ) ) as $line ) {
@@ -201,7 +201,9 @@ $cart  = static function ( array $who, string $status, int $time, array $more = 
 			'updated_gmt'       => $gmt( $time ),
 		)
 	);
-	return (int) $wpdb->insert_id;
+	$id = (int) $wpdb->insert_id;
+	$event( 'cart_abandoned', $time + 900, '', array( 'object_id' => $id, 'value' => $total ) );
+	return $id;
 };
 $sent = static function ( int $cart_id, int $steps, int $time, bool $clicked ) use ( $wpdb, $messages, $gmt ): void {
 	foreach ( array( HOUR_IN_SECONDS, DAY_IN_SECONDS, 3 * DAY_IN_SECONDS ) as $i => $after ) {
