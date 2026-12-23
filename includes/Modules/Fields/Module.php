@@ -213,6 +213,19 @@ class Module extends AbstractModule {
 	 * Boot
 	 * ---------------------------------------------------------------- */
 
+	public function boot_stats(): void {
+		( new Privacy(
+			function () {
+				return array_filter(
+					FieldConfig::index( $this->config() ),
+					static function ( $e ) {
+						return ! empty( $e['custom'] );
+					}
+				);
+			}
+		) )->hooks();
+	}
+
 	public function boot(): void {
 		add_filter( 'woocommerce_checkout_fields', array( $this, 'filter_checkout_fields' ), 9999 );
 		// Also with "apply to My Account" off: the checkout needs to know which fields the country hides.
@@ -233,7 +246,10 @@ class Module extends AbstractModule {
 		}
 
 		add_action( 'woocommerce_order_details_after_customer_details', array( $this, 'render_thankyou' ) );
+		add_action( 'woocommerce_thankyou', array( $this, 'render_confirmation' ), 20 );
 		add_filter( 'woocommerce_email_order_meta_fields', array( $this, 'email_fields' ), 10, 3 );
+		// The "PDF Invoices & Packing Slips" plugin, when it is there.
+		add_action( 'wpo_wcpdf_after_order_data', array( $this, 'render_pdf' ), 20, 2 );
 
 		// Express pay: ask for skipped required fields after payment.
 		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'block_express_order' ) );
@@ -877,6 +893,19 @@ class Module extends AbstractModule {
 	}
 
 	/**
+	 * Order confirmation of a block theme: it shows the order table, but leaves out the customer details
+	 * where the answers come.
+	 *
+	 * @param int $order_id Order id.
+	 */
+	public function render_confirmation( $order_id ): void {
+		$order = did_action( 'woocommerce_order_details_after_customer_details' ) ? null : wc_get_order( (int) $order_id );
+		if ( $order instanceof \WC_Order ) {
+			$this->render_thankyou( $order );
+		}
+	}
+
+	/**
 	 * @param array     $fields        Email meta fields.
 	 * @param bool      $sent_to_admin Admin email.
 	 * @param \WC_Order $order         Order.
@@ -889,6 +918,18 @@ class Module extends AbstractModule {
 			$fields[ 'pagapress_' . $key ] = $row;
 		}
 		return $fields;
+	}
+
+	/**
+	 * Invoice and packing slip: the same answers as in the order emails.
+	 *
+	 * @param string    $type  Document type.
+	 * @param \WC_Order $order Order.
+	 */
+	public function render_pdf( $type, $order ): void {
+		foreach ( $this->email_fields( array(), false, $order ) as $row ) {
+			echo '<tr class="pagapress-field"><th>' . esc_html( $row['label'] ) . ':</th><td>' . nl2br( esc_html( $row['value'] ) ) . '</td></tr>';
+		}
 	}
 
 	/* ------------------------------------------------------------------

@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 		<tbody>
 			<?php foreach ( $values as $pagapress_row ) : ?>
 				<tr>
-					<th scope="row"><?php echo esc_html( $pagapress_row['label'] ); ?></th>
+					<th scope="row" style="text-align:start"><?php echo esc_html( $pagapress_row['label'] ); ?></th>
 					<td><?php echo nl2br( esc_html( $pagapress_row['value'] ) ); ?></td>
 				</tr>
 			<?php endforeach; ?>

@@ -263,7 +263,7 @@ final class Page {
 
 	private function render_detail( int $id ): void {
 		$cart = $this->s->repo()->find( $id );
-		echo '<p><a href="' . esc_url( $this->url( array( 'tab' => 'carts' ) ) ) . '">&larr; ' . esc_html__( 'All carts', 'paga' ) . '</a></p>';
+		echo '<p><a href="' . esc_url( $this->url( array( 'tab' => 'carts' ) ) ) . '">' . \PagaPress\Admin\Shell::arrow( true ) . ' ' . esc_html__( 'All carts', 'paga' ) . '</a></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A fixed entity.
 		if ( ! $cart ) {
 			echo '<div class="notice notice-error"><p>' . esc_html__( 'Cart not found.', 'paga' ) . '</p></div>';
 			return;

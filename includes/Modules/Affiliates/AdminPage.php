@@ -269,7 +269,7 @@ final class AdminPage {
 		$groups  = $this->s->repo()->groups();
 		$coupons = $this->s->coupons_for( $id );
 		echo '<h2>' . esc_html( $this->s->affiliate_name( $a ) ) . ' <small>(' . esc_html( $user ? $user->user_email : '' ) . ')</small></h2>';
-		echo '<p><a href="' . esc_url( $this->url( array( 'tab' => 'affiliates' ) ) ) . '">&larr; ' . esc_html__( 'All affiliates', 'paga' ) . '</a> · <a href="' . esc_url( $this->url( array( 'tab' => 'commissions', 'affiliate_id' => $id ) ) ) . '">' . esc_html__( 'Commissions', 'paga' ) . '</a></p>';
+		echo '<p><a href="' . esc_url( $this->url( array( 'tab' => 'affiliates' ) ) ) . '">' . \PagaPress\Admin\Shell::arrow( true ) . ' ' . esc_html__( 'All affiliates', 'paga' ) . '</a> · <a href="' . esc_url( $this->url( array( 'tab' => 'commissions', 'affiliate_id' => $id ) ) ) . '">' . esc_html__( 'Commissions', 'paga' ) . '</a></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A fixed entity.
 		echo '<p>' . esc_html__( 'Referral link:', 'paga' ) . ' <code>' . esc_html( $this->s->link_for( $a ) ) . '</code> · <code>' . esc_html( $this->s->pretty_link( $a ) ) . '</code></p>';
 		if ( $a['website'] || $a['promotion'] ) {
 			echo '<p><strong>' . esc_html__( 'Application:', 'paga' ) . '</strong> ' . ( $a['website'] ? '<a href="' . esc_url( $a['website'] ) . '" rel="noopener noreferrer" target="_blank">' . esc_html( $a['website'] ) . '</a> — ' : '' ) . esc_html( (string) $a['promotion'] ) . '</p>';
@@ -320,7 +320,7 @@ final class AdminPage {
 		if ( $adj ) {
 			echo '<div class="pagapress-aff-scroll"><table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Date', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Type', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Amount', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Note', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Payout', 'paga' ) . '</th></tr></thead><tbody>';
 			foreach ( $adj as $x ) {
-				echo '<tr><td>' . self::date( $x['created_at'] ) . '</td><td>' . esc_html( Explain::adjustment_label( (string) $x['type'] ) ) . '</td><td>' . self::money( $x['amount'], (string) $x['currency'] ) . '</td><td>' . esc_html( $x['note'] ) . '</td><td>' . ( (int) $x['payout_id'] ? '#' . (int) $x['payout_id'] : '—' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<tr><td>' . self::date( $x['created_at'] ) . '</td><td>' . esc_html( Explain::adjustment_label( (string) $x['type'], (float) $x['amount'] ) ) . '</td><td>' . self::money( $x['amount'], (string) $x['currency'] ) . '</td><td>' . esc_html( $x['note'] ) . '</td><td>' . ( (int) $x['payout_id'] ? '#' . (int) $x['payout_id'] : '—' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 			echo '</tbody></table></div>';
 		}
@@ -731,7 +731,7 @@ final class AdminPage {
 		echo '<p class="description">' . esc_html( sprintf( /* translators: %s: date */ __( 'Counted once a day, last on %s. Cancelled and rejected commissions are left out.', 'paga' ), '' !== $last ? $last : __( 'never', 'paga' ) ) ) . '</p>';
 		echo $this->button( 'rollup', array(), __( 'Count again now', 'paga' ), 'button' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
-		echo '<h2>' . esc_html__( 'Top affiliates', 'paga' ) . '</h2><table class="widefat striped pagapress-aff-table"><thead><tr>';
+		echo '<h2>' . esc_html__( 'Top affiliates', 'paga' ) . '</h2><div class="pagapress-aff-scroll pagapress-aff-scroll--few"><table class="widefat striped pagapress-aff-table"><thead><tr>';
 		foreach ( array( __( 'Affiliate', 'paga' ), __( 'Clicks', 'paga' ), __( 'Orders', 'paga' ), __( 'Revenue', 'paga' ), __( 'Commission', 'paga' ) ) as $h ) {
 			echo '<th scope="col">' . esc_html( $h ) . '</th>';
 		}
@@ -744,9 +744,9 @@ final class AdminPage {
 			$a = $repo->affiliate( (int) $t['affiliate_id'] );
 			echo '<tr><td>' . esc_html( $a ? $this->s->affiliate_name( $a ) : '#' . (int) $t['affiliate_id'] ) . '</td><td>' . (int) $t['visits'] . '</td><td>' . (int) $t['conversions'] . '</td><td>' . self::money( $t['revenue'] ) . '</td><td>' . self::money( $t['commission'] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
-		echo '</tbody></table>';
+		echo '</tbody></table></div>';
 
-		echo '<h2>' . esc_html__( 'By day', 'paga' ) . '</h2><table class="widefat striped pagapress-aff-table"><thead><tr>';
+		echo '<h2>' . esc_html__( 'By day', 'paga' ) . '</h2><div class="pagapress-aff-scroll pagapress-aff-scroll--few"><table class="widefat striped pagapress-aff-table"><thead><tr>';
 		foreach ( array( __( 'Day', 'paga' ), __( 'Clicks', 'paga' ), __( 'Orders', 'paga' ), __( 'Revenue', 'paga' ), __( 'Commission', 'paga' ) ) as $h ) {
 			echo '<th scope="col">' . esc_html( $h ) . '</th>';
 		}
@@ -754,7 +754,7 @@ final class AdminPage {
 		foreach ( array_reverse( $days ) as $d ) {
 			echo '<tr><td>' . esc_html( $d['day'] ) . '</td><td>' . (int) $d['visits'] . '</td><td>' . (int) $d['conversions'] . '</td><td>' . self::money( $d['revenue'] ) . '</td><td>' . self::money( $d['commission'] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
-		echo '</tbody></table>';
+		echo '</tbody></table></div>';
 	}
 
 	// ---- Actions --------------------------------------------------------------------------------------------

@@ -306,6 +306,9 @@ final class Ledger {
 		$ref = $this->s->repo()->referral_by_order( (int) $order->get_id(), true );
 		if ( ! $ref ) {
 			$ref = $this->revive( $order );
+		} elseif ( ReferralStatus::needs_clawback( $ref['status'] ) || (int) $ref['payout_id'] > 0 ) {
+			$this->give_back( $order, $ref );
+			return;
 		}
 		if ( ! $ref || ! empty( $ref['hold_until'] ) || ! in_array( $ref['status'], array( ReferralStatus::PENDING, ReferralStatus::FLAGGED ), true ) ) {
 			return;
@@ -376,6 +379,37 @@ final class Ledger {
 			return $repo->referral( (int) $ref['id'] );
 		}
 		return null;
+	}
+
+	/**
+	 * The commission was already paid out (or is on its way) when the order was cancelled, so it was taken off the
+	 * affiliate's balance. The order counts again: put it back on the balance, less what was refunded.
+	 */
+	private function give_back( \WC_Order $order, array $ref ): void {
+		$repo  = $this->s->repo();
+		$id    = (int) $ref['id'];
+		$taken = RefundMath::taken_by_order( $repo->adjustments_for( $id ), $this->s->decimals() );
+		if ( $taken <= 0 || ! $order->is_paid() || (float) $order->get_remaining_refund_amount() <= 0 ) {
+			return;
+		}
+		$adj = $repo->insert_adjustment(
+			array(
+				'referral_id'  => $id,
+				'affiliate_id' => (int) $ref['affiliate_id'],
+				'type'         => 'clawback', // The type that counts for the balance; the amount says which way.
+				'amount'       => $taken,
+				'currency'     => (string) $ref['currency'],
+				'wc_refund_id' => null,
+				'note'         => __( 'Order paid after all', 'paga' ),
+			)
+		);
+		if ( $adj <= 0 ) {
+			return;
+		}
+		$this->set_reversals( RefundMath::restore( $this->math_lines( $id ), RefundMath::refunded( $repo->adjustments_for( $id ) ), $this->s->decimals() )['reversed'] );
+		$order->add_order_note( __( 'The order was paid after all: its affiliate commission is active again.', 'paga' ) );
+		do_action( 'pagapress_affiliates_adjustment_created', $adj, $ref, 'clawback', $taken );
+		$this->apply_refunds( $order ); // Refunds made while there was nothing left to take back.
 	}
 
 	/** Do the stored commission lines still point at product or shipping lines of the order? */

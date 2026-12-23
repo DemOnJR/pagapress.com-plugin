@@ -22,7 +22,7 @@ Visits and clicks of people who can manage the shop (`manage_woocommerce`) are n
 | Checkout views | `checkout_view`, recorded server-side when a non-empty checkout renders, once per session per day (plus client events, de-duplicated). |
 | Orders / revenue / AOV | `order_placed` on `woocommerce_checkout_order_processed` and `woocommerce_store_api_checkout_order_processed`, once per order; counted only once the order is paid, value = order total minus refunds. |
 | Bump revenue | `bump_revenue` per bump, recorded at order time and counted once the order is paid, from line item meta `_pagapress_bump_id` (line total excl. tax, minus refunds). |
-| After-purchase revenue | `upsell_revenue`, when a linked upsell order is paid; minus refunds. |
+| After-purchase revenue | `upsell_revenue`, when a linked upsell order is paid: the products of that order, without tax and shipping, minus refunds. |
 | Recovered revenue | `cart_recovered` value (Recovery module). |
 | Abandoned carts | `cart_abandoned` count (Recovery module). |
 
@@ -76,6 +76,8 @@ the last 7, 30 or 90 local days (today included, `?days=`), compared with the pe
 - **Promotions**: orders with a discount, discount given, average discount and order totals, and the same figures per promotion in the list. These come from the promotions' own usage table, so they work with Reports off too; an order that used two promotions counts once in the cards.
 - **Cart recovery → Overview**: abandoned carts, recovered orders, recovery rate, recovered revenue, revenue per email, discount cost and holdout uplift, all for the carts abandoned in the range (from the recovery tables, so Reports is not needed). Below: each email's sent, clicked and recovered figures (a recovered order counts for the last email clicked), the most abandoned products, and why carts were not emailed (cart rules, holdout, and emails skipped on send).
 - **Overview**: what each tool did in the last 30 days. *Added* rows (bump lines, paid after-purchase orders, recovered orders) add up to "Added by Paga", with a bump inside a recovered order counted once; *Influenced* rows (whole orders with a next-order coupon or an affiliate referral) overlap and are not added; *Cost* is discounts given.
+
+A tool that is switched off has no repeated background jobs. Only the nightly clean-up stays for as long as there is old data to delete.
 
 With Reports off there are no dated events: the bump list shows its all-time counters, All offers shows the list without figures, and the offer pages say how to turn Reports on.
 

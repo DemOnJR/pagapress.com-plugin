@@ -1036,7 +1036,7 @@ final class Module extends AbstractModule {
 			array(
 				'order_id'     => $order->get_id(),
 				'object_id'    => (int) $order->get_meta( '_pagapress_upsell_offer_id' ),
-				'value'        => (float) $order->get_total(),
+				'value'        => \PagaPress\OrderStats::offer_net( $order ),
 				'parent_order' => (int) $order->get_meta( '_pagapress_upsell_parent' ),
 			)
 		);

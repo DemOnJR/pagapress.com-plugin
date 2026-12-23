@@ -739,6 +739,26 @@ final class Engine {
 		return self::allocate( $total, $bases, $d, $bases );
 	}
 
+	/**
+	 * The percentage that also goes off whatever the shopper adds; 0 when that depends on the product or the promotion
+	 * has reached its maximum.
+	 *
+	 * @param array $rule  Compiled promotion.
+	 * @param float $total What it takes off now.
+	 * @param float $rate  Currency rate of the maximum.
+	 */
+	public static function off_everything( array $rule, float $total, float $rate = 1.0 ): float {
+		$t   = $rule['targets'] ?? array();
+		$cap = (float) ( $rule['max_discount'] ?? 0 ) * $rate;
+		if ( 'cart' !== $rule['type'] || 'percent' !== ( $rule['discount']['type'] ?? '' ) || ( $cap > 0 && $total >= $cap - self::EPS ) ) {
+			return 0.0;
+		}
+		if ( ! empty( $t['products'] ) || ! empty( $t['categories'] ) || ! empty( $t['exclude_products'] ) || ! empty( $t['exclude_categories'] ) || ! empty( $t['exclude_sale'] ) ) {
+			return 0.0;
+		}
+		return min( 100.0, (float) $rule['discount']['value'] );
+	}
+
 	/** What is still discountable on a line: price × qty minus coupon amounts already allocated. */
 	private function line_base( string $key ): float {
 		$base = $this->price[ $key ] * $this->ctx->lines[ $key ]['qty'];
@@ -1027,6 +1047,7 @@ final class Engine {
 				'type'  => (string) $rule['type'],
 				'lines' => $l,
 				'total' => $total,
+				'off'   => self::off_everything( $rule, $total, $this->ctx->rate ),
 			);
 			$savings       += $total;
 			$amounts[ $id ] = ( $amounts[ $id ] ?? 0 ) + $total;

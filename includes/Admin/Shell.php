@@ -180,6 +180,11 @@ final class Shell {
 		echo '<span class="description">' . esc_html__( 'Site time, today included.', 'paga' ) . '</span></div>';
 	}
 
+	/** Arrow of a link that goes back or on, in the reading direction. */
+	public static function arrow( bool $back ): string {
+		return $back !== is_rtl() ? '&larr;' : '&rarr;';
+	}
+
 	/** An empty state: what this is for, and the one thing to do next. */
 	public static function empty_state( string $title, string $text, string $url = '', string $cta = '' ): void {
 		echo '<div class="pagapress-empty"><h2>' . esc_html( $title ) . '</h2><p>' . esc_html( $text ) . '</p>';

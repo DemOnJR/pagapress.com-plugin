@@ -295,6 +295,11 @@ final class Module extends AbstractModule {
 		$this->services()->boot();
 	}
 
+	/** Nightly clean-up while this tool is off (see Jobs). */
+	public function clean_up(): void {
+		$this->services()->dispatcher()->daily();
+	}
+
 	public function boot_stats(): void {
 		// Saved carts can be exported and erased while this tool is off, too.
 		$this->services()->privacy()->hooks();

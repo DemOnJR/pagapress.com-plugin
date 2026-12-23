@@ -323,6 +323,11 @@ final class Module extends AbstractModule {
 	}
 
 	/** What is kept about an affiliate can be exported and erased while this tool is off, too. */
+	/** Nightly clean-up while this tool is off (see Jobs). */
+	public function clean_up(): void {
+		$this->services()->ledger()->daily();
+	}
+
 	public function boot_stats(): void {
 		$this->services()->privacy()->hooks();
 	}

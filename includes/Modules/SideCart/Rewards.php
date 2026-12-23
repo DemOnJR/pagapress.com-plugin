@@ -79,9 +79,14 @@ final class Rewards {
 		$cart  = function_exists( 'WC' ) ? WC()->cart : null;
 		$ships = ! $cart || $cart->needs_shipping();
 		$tiers = array();
+		$off   = $cart && 'after_discounts' === $this->module->option( 'rewards_basis' ) ? self::percent_off( $cart ) : 0.0;
+		$have  = $off > 0 ? $this->amount( $cart ) : 0.0;
 		foreach ( $this->calculator()->tiers() as $tier ) {
 			if ( ( 'free_shipping' === $tier['type'] && ! $ships ) || ( 'free_gift' === $tier['type'] && ! self::gift( (int) $tier['value'], (int) $tier['index'], $cart ) ) ) {
 				continue;
+			}
+			if ( $off > 0 && $have + RewardsCalculator::EPSILON < $tier['amount'] ) {
+				$tier['have'] = Rules::have( $have, (float) $tier['amount'], $off, wc_get_price_decimals() );
 			}
 			$tiers[] = $tier;
 		}
@@ -121,16 +126,9 @@ final class Rewards {
 		if ( '' === $country || ! array_key_exists( $country, (array) WC()->countries->get_shipping_countries() ) ) {
 			return null;
 		}
-		$coupon   = false;
-		$percents = array();
+		$coupon = false;
 		foreach ( (array) $cart->get_coupons() as $applied ) {
-			if ( ! $applied->is_valid() ) {
-				continue;
-			}
-			$coupon = $coupon || $applied->get_free_shipping();
-			if ( self::on_everything( $applied ) ) {
-				$percents[] = (float) $applied->get_amount();
-			}
+			$coupon = $coupon || ( $applied->get_free_shipping() && $applied->is_valid() );
 		}
 		$numbers = array(
 			'subtotal'     => (float) $cart->get_displayed_subtotal(),
@@ -138,7 +136,7 @@ final class Rewards {
 			'discount_tax' => (float) $cart->get_discount_tax(),
 			'incl_tax'     => $cart->display_prices_including_tax(),
 			'coupon'       => $coupon,
-			'percent'      => Rules::percent_off( $percents, 'yes' === get_option( 'woocommerce_calc_discounts_sequentially', 'no' ) ),
+			'percent'      => self::percent_off( $cart ),
 			'decimals'     => wc_get_price_decimals(),
 		);
 		$goals   = array();
@@ -168,6 +166,23 @@ final class Rewards {
 			$goals[] = $goal;
 		}
 		return Rules::closest_goal( $goals );
+	}
+
+	/**
+	 * Percentage that goes off everything, also off what the shopper still adds.
+	 *
+	 * @param \WC_Cart $cart Cart.
+	 */
+	private static function percent_off( $cart ): float {
+		$percents = array();
+		foreach ( (array) $cart->get_coupons() as $applied ) {
+			if ( self::on_everything( $applied ) && $applied->is_valid() ) {
+				$percents[] = (float) $applied->get_amount();
+			}
+		}
+		/** Percentages off everything from automatic discounts (Paga's promotions add theirs). */
+		$percents = array_filter( array_map( 'floatval', (array) apply_filters( 'pagapress_sidecart_percents_off', $percents, $cart ) ) );
+		return Rules::percent_off( $percents, 'yes' === get_option( 'woocommerce_calc_discounts_sequentially', 'no' ) );
 	}
 
 	/** A percentage off that whatever the shopper adds will get as well. */

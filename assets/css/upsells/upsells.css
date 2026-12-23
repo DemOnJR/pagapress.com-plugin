@@ -44,7 +44,7 @@
 .pagapress-upsell__price del { color: var(--pagapress-muted); margin-inline-end: 6px; }
 .pagapress-upsell__price ins { text-decoration: none; font-weight: 700; }
 .pagapress-upsell__shipping, .pagapress-upsell__note { color: var(--pagapress-muted); font-size: 0.9em; }
-.pagapress-upsell__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.pagapress-upsell__actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 14px; }
 .pagapress-upsell__actions form { margin: 0; }
 .pagapress-upsell .pagapress-btn:focus-visible, .pagapress-ty .pagapress-btn:focus-visible { outline: none; box-shadow: var(--pagapress-focus); }
 /* 44px buttons, also where a theme makes its own smaller. */

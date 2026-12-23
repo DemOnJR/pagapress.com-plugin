@@ -99,7 +99,7 @@ final class OfferAdmin {
 
 		echo '<tr><th scope="row"><label for="pagapress-upsell-priority">' . esc_html__( 'Priority', 'paga' ) . '</label></th><td>';
 		echo '<input type="number" step="1" class="small-text" id="pagapress-upsell-priority" name="pagapress_upsell[priority]" value="' . esc_attr( $offer ? (string) $offer['priority'] : '10' ) . '" aria-describedby="pagapress-upsell-priority-help" />';
-		echo '<p class="description" id="pagapress-upsell-priority-help">' . esc_html__( 'When several offers match, the one with the highest priority is shown. Only one offer is shown per order.', 'paga' ) . '</p></td></tr>';
+		echo '<p class="description" id="pagapress-upsell-priority-help">' . esc_html__( 'Only one offer is shown per order. When several fit, the one with the highest number wins.', 'paga' ) . '</p></td></tr>';
 		echo '</tbody></table>';
 	}
 
@@ -206,7 +206,7 @@ final class OfferAdmin {
 				$card( __( 'Offers shown', 'paga' ), 'upsell_view' ),
 				$card( __( 'Accepted', 'paga' ), 'upsell_accept' ),
 				$ts::card( __( 'Accept rate', 'paga' ), $ts::pct( $rate_c ), (float) $rate_c, (float) $rate_p, __( 'Accepted ÷ shown', 'paga' ) ),
-				$card( __( 'Paid revenue', 'paga' ), 'upsell_revenue', 'sum', __( 'Linked orders that were paid', 'paga' ) ),
+				$card( __( 'Paid revenue', 'paga' ), 'upsell_revenue', 'sum', __( 'Paid offers, without tax and shipping, minus refunds', 'paga' ) ),
 			),
 			__( 'After-purchase offer results', 'paga' ),
 			$days
@@ -242,7 +242,7 @@ final class OfferAdmin {
 			echo '</div>';
 			return;
 		}
-		echo '<p>' . esc_html__( 'After paying, the customer sees one offer on the thank-you page. If they accept it, a second order is made and they pay for it: nobody is charged without confirming.', 'paga' ) . '</p>';
+		echo '<p>' . esc_html__( 'After paying, the customer sees one offer on the thank-you page. If they accept it, a second order is made and they pay for it: nobody is charged without confirming.', 'paga' ) . ' ' . esc_html__( 'When several offers fit, the first one in this list is shown.', 'paga' ) . '</p>';
 		$by = self::render_stats();
 		$query = new \WP_Query(
 			array(
@@ -251,6 +251,12 @@ final class OfferAdmin {
 				'posts_per_page' => 100,
 				'no_found_rows'  => true,
 			)
+		);
+		usort(
+			$query->posts,
+			static function ( $a, $b ) {
+				return array( (int) get_post_meta( $b->ID, '_pagapress_priority', true ), $a->ID ) <=> array( (int) get_post_meta( $a->ID, '_pagapress_priority', true ), $b->ID );
+			}
 		);
 		if ( ! $query->posts ) {
 			echo '<p>' . esc_html__( 'No offers yet.', 'paga' ) . ' <a href="' . esc_url( $add ) . '">' . esc_html__( 'Create your first offer', 'paga' ) . '</a></p></div>';

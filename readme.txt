@@ -5,7 +5,7 @@ Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.7.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,19 @@ Off by default. If you switch on "Send checkout and purchase events to Google Ta
 8. Order bump editor.
 
 == Changelog ==
+
+= 1.7.1 =
+Correct amounts, personal data and block themes. No new settings.
+
+* Side cart: the free shipping bar now counts percentage discounts of your own promotions, so the amount still to spend is right.
+* After-purchase offers: their revenue is counted like that of order bumps, without tax and shipping and minus refunds. Earlier figures are corrected by themselves after the update.
+* Affiliates: when a cancelled order is completed after all, a commission that was taken back after a payout is given back, once.
+* Privacy: answers to your own checkout fields are in the personal data export of WordPress, and are erased with it.
+* Order confirmation with a block theme: answers to your own checkout fields were missing.
+* Invoices and packing slips of "PDF Invoices & Packing Slips" show the answers to your own fields, next to the delivery date.
+* Offers: both lists say which offer shoppers see first.
+* A tool that is switched off no longer runs in the background. Old personal data is still deleted on time.
+* Admin: affiliate reports fit on a phone, links in the commissions list are underlined, and switches and arrows are right in right-to-left languages.
 
 = 1.7.0 =
 Everything new is off until you switch it on.
@@ -266,6 +279,9 @@ Fixed:
 * First release: checkout designs and layouts, field editor, address autocomplete, order bumps, side cart, post-purchase offers, cart recovery, analytics and diagnostics.
 
 == Upgrade Notice ==
+
+= 1.7.1 =
+Correct amounts for the free shipping bar, after-purchase revenue and affiliate commissions, and your own checkout fields in personal data exports. After-purchase revenue can be lower than before: tax and shipping no longer count.
 
 = 1.7.0 =
 Limits for promotions, sizes and colours inside offers, an email after a failed payment, and customers can move their delivery date. New features are off until you switch them on.

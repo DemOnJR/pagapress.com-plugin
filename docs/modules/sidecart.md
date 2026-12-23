@@ -19,7 +19,7 @@ An accessible slide-out cart with quantity controls, coupons, a rewards bar, pro
 - *Percentage discount* / *Money off*: a Paga virtual coupon line "Reward: …" when the Promotions tool is on; a negative cart fee when it is off. A percentage is of the price customers see. Discounts do not stack; the best one reached applies.
 - *Free gift*: the product is added at price 0, quantity 1, and removed again below the goal. A product with options needs one option chosen. The goal is hidden while the gift cannot be bought, and a gift that sells out, or whose last piece the shopper is buying, leaves the cart.
 
-Under *More reward settings*: whether goals count the cart before or after coupons (not used by the shipping-zone goal), the bar on the cart and checkout pages, and the free shipping methods.
+Percentage discounts of your own promotions count too: with 10% off, a goal of 60 € needs products for 66.67 €. Under *More reward settings*: whether goals count the cart before or after coupons (not used by the shipping-zone goal), the bar on the cart and checkout pages, and the free shipping methods.
 
 **Other currencies**: goal amounts and money off are multiplied by the rate of the `pagapress_promotions_currency_rate` filter (the one Promotions uses). The shipping-zone minimum is not: it is read from the zone's method, where currency plugins convert it themselves. A plugin that only changes the method's availability can be handled with `pagapress_sidecart_zone_minimum`.
 
@@ -86,6 +86,7 @@ Drawer checkout: the heading changes to "Checkout" and the close button label to
 | `pagapress_sidecart_zone_minimum` | filter | `$min_amount, WC_Shipping_Method $method` | Minimum of a zone's "Free shipping" as the bar uses it. |
 | `pagapress_sidecart_rewards_amount` | filter | `float $amount, WC_Cart $cart` | Qualifying amount. |
 | `pagapress_sidecart_rewards_view` | filter | `array $state, string $context` | Bar view model (`drawer` / `page`). |
+| `pagapress_sidecart_percents_off` | filter | `float[] $percents, WC_Cart $cart` | Percentages off everything, used for the amount still to spend. |
 | `pagapress_sidecart_reward_discount` | filter | `float $amount, array $tier, WC_Cart $cart` | Discount fee amount. |
 | `pagapress_sidecart_free_shipping_excluded_methods` | filter | `string[] $method_ids` | Methods never made free (default `local_pickup`, `pickup_location`). |
 | `pagapress_sidecart_eligible_gifts` | filter | `array $tier_index_to_product_id, WC_Cart $cart` | Gifts to keep in the cart. |

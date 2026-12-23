@@ -5,7 +5,8 @@
  * - An order counts once it is paid: a paid status (processing, completed), or any other status after a payment date
  *   was set (custom statuses, on hold after payment). Waiting for payment, failed, cancelled, fully refunded, draft and
  *   trashed orders do not count.
- * - Its value is the order total minus refunds.
+ * - Its value is the order total minus refunds. What an offer brought in (order bumps, after-purchase offers) is the
+ *   price of its products without tax and shipping, minus refunds.
  *
  * Whenever that answer may have changed, `pagapress_order_stats` runs and each tool brings its own figures in line
  * (see `boot_stats()` in the modules). Listeners set absolute values, so running it again changes nothing.
@@ -85,6 +86,15 @@ final class OrderStats {
 
 	public static function order_net( \WC_Order $order ): float {
 		return self::net( (float) $order->get_total(), (float) $order->get_total_refunded() );
+	}
+
+	/** What the products of an order brought in: excluding tax and shipping, after refunds. For after-purchase offers. */
+	public static function offer_net( \WC_Order $order ): float {
+		$lines = array();
+		foreach ( $order->get_items() as $item_id => $item ) {
+			$lines[] = array( 1, (float) $item->get_total(), (float) $order->get_total_refunded_for_item( (int) $item_id ) );
+		}
+		return self::bump_totals( $lines, self::order_net( $order ) )[1] ?? 0.0;
 	}
 
 	/** @return array<int,float> bump id => revenue excluding tax, after refunds. */

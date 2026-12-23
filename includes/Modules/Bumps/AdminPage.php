@@ -215,7 +215,7 @@ final class AdminPage {
 		} else {
 			\PagaPress\Admin\ToolStats::unavailable_note();
 		}
-		echo '<p class="description">' . esc_html__( 'Views, accepts and revenue are measured from real visits and orders (revenue = bump line totals of paid orders, excluding tax and minus refunds).', 'paga' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Views, accepts and revenue are measured from real visits and orders (revenue = bump line totals of paid orders, excluding tax and minus refunds).', 'paga' ) . ' ' . esc_html__( 'Shoppers see the offers in the order of this list.', 'paga' ) . '</p>';
 
 		$reasons = Visibility::all( $bumps );
 		echo '<div class="pagapress-bumps-scroll"><table class="widefat striped pagapress-bumps-table"><thead><tr>';
@@ -352,7 +352,7 @@ final class AdminPage {
 		$prod  = $c['offer_id'] ? wc_get_product( $c['offer_id'] ) : null;
 
 		echo '<h2>' . esc_html( $id ? __( 'Edit order bump', 'paga' ) : __( 'Add order bump', 'paga' ) ) . '</h2>';
-		echo '<p><a href="' . esc_url( $this->url() ) . '">' . ( is_rtl() ? '&rarr; ' : '&larr; ' ) . esc_html__( 'All bumps', 'paga' ) . '</a></p>';
+		echo '<p><a href="' . esc_url( $this->url() ) . '">' . \PagaPress\Admin\Shell::arrow( true ) . ' ' . esc_html__( 'All bumps', 'paga' ) . '</a></p>';
 		$this->notice();
 		if ( $id ) {
 			$this->status_line( $id, $c );
@@ -429,7 +429,7 @@ final class AdminPage {
 		echo '</summary>';
 		$this->table_start();
 		$this->row( 'pagapress-bump-title', __( 'Your own name for it', 'paga' ), '<input type="text" class="regular-text" id="pagapress-bump-title" name="title" value="' . esc_attr( $title ) . '" />', __( 'Only you see it, in the list.', 'paga' ) );
-		$this->row( 'pagapress-bump-priority', __( 'Order among offers', 'paga' ), '<input type="number" class="small-text" id="pagapress-bump-priority" name="priority" value="' . esc_attr( (string) $c['priority'] ) . '" />', __( 'Lower numbers are shown first.', 'paga' ) );
+		$this->row( 'pagapress-bump-priority', __( 'Order among offers', 'paga' ), '<input type="number" class="small-text" id="pagapress-bump-priority" name="priority" value="' . esc_attr( (string) $c['priority'] ) . '" />', __( 'The lowest number is shown first.', 'paga' ) );
 		$this->row( 'pagapress-bump-start', __( 'Start', 'paga' ), '<input type="datetime-local" id="pagapress-bump-start" name="start" value="' . esc_attr( $this->datetime_value( (int) $c['start'] ) ) . '" />', __( 'Leave empty to start now. Your site\'s time zone.', 'paga' ) );
 		$this->row( 'pagapress-bump-end', __( 'End', 'paga' ), '<input type="datetime-local" id="pagapress-bump-end" name="end" value="' . esc_attr( $this->datetime_value( (int) $c['end'] ) ) . '" />', __( 'Leave empty to keep it running.', 'paga' ) );
 		$select = '<select id="pagapress-bump-incart" name="in_cart">';
