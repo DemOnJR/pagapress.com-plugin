@@ -258,6 +258,71 @@ final class Repository {
 		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET order_counts = %d, order_total = %f WHERE order_id = %d', $this->carts_table(), $counts ? 1 : 0, $net, $order_id ) );
 	}
 
+	/**
+	 * Carts saved for one visitor: this session's, the one it points at, and those of the signed-in account. Ordered
+	 * carts stay: they belong to the order.
+	 *
+	 * @return int[]
+	 */
+	public function ids_of_visitor( string $session_key, int $user_id, int $pointer ): array {
+		global $wpdb;
+		return array_map(
+			'intval',
+			(array) $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT id FROM %i WHERE ( ( %s <> '' AND session_key = %s ) OR ( %d > 0 AND user_id = %d ) OR id = %d ) AND status NOT IN ('converted','recovered') LIMIT 200",
+					$this->carts_table(),
+					$session_key,
+					$session_key,
+					$user_id,
+					$user_id,
+					$pointer
+				)
+			)
+		);
+	}
+
+	/**
+	 * The latest reminder that was tried since a time: did it go out? Null when none.
+	 */
+	public function latest_message( string $since_gmt ): ?array {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE step > 0 AND status IN ('sent','clicked','opened','failed') AND COALESCE(sent_gmt, scheduled_gmt, created_gmt) >= %s ORDER BY COALESCE(sent_gmt, scheduled_gmt, created_gmt) DESC, id DESC LIMIT 1", $this->messages_table(), $since_gmt ), ARRAY_A );
+		return $row ? $row : null;
+	}
+
+	/** The latest reminder that failed since a time, null when none. */
+	public function latest_failure( string $since_gmt ): ?array {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE step > 0 AND status = 'failed' AND COALESCE(scheduled_gmt, created_gmt) >= %s ORDER BY COALESCE(scheduled_gmt, created_gmt) DESC, id DESC LIMIT 1", $this->messages_table(), $since_gmt ), ARRAY_A );
+		return $row ? $row : null;
+	}
+
+	/**
+	 * How many emails each of these carts got, and whether one failed.
+	 *
+	 * @param int[] $ids Cart ids.
+	 * @return array<int,array{sent:int,failed:bool}>
+	 */
+	public function email_summary( array $ids ): array {
+		global $wpdb;
+		$ids = array_values( array_filter( array_map( 'intval', $ids ) ) );
+		if ( ! $ids ) {
+			return array();
+		}
+		$marks = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$sql   = "SELECT cart_id, SUM(status IN ('sent','clicked','opened')) AS sent, SUM(status = 'failed') AS failed FROM %i WHERE channel = 'email' AND step > 0 AND cart_id IN (" . $marks . ') GROUP BY cart_id';
+		$rows  = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( $this->messages_table() ), $ids ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Only %d placeholders are built into $sql; every value is bound by prepare().
+		$out   = array();
+		foreach ( (array) $rows as $r ) {
+			$out[ (int) $r['cart_id'] ] = array(
+				'sent'   => (int) $r['sent'],
+				'failed' => (int) $r['failed'] > 0,
+			);
+		}
+		return $out;
+	}
+
 	public function delete( int $id ): void {
 		global $wpdb;
 		$wpdb->delete( $this->messages_table(), array( 'cart_id' => $id ), array( '%d' ) );
@@ -339,6 +404,7 @@ final class Repository {
 				'search'   => '',
 				'from'     => '',
 				'to'       => '',
+				'failed'   => false,
 				'orderby'  => 'last_activity_gmt',
 				'order'    => 'DESC',
 				'per_page' => 20,
@@ -351,6 +417,10 @@ final class Repository {
 		if ( '' !== $q['status'] && Status::is_valid( $q['status'] ) ) {
 			$where[] = 'status = %s';
 			$args[]  = $q['status'];
+		}
+		if ( ! empty( $q['failed'] ) ) {
+			$where[] = "id IN (SELECT cart_id FROM %i WHERE status = 'failed')";
+			$args[]  = $this->messages_table();
 		}
 		if ( '' !== $q['search'] ) {
 			$where[] = '(email LIKE %s OR phone LIKE %s)';

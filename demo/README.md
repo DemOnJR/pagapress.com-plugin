@@ -10,6 +10,7 @@ blueprint sets DISALLOW_FILE_MODS / DISALLOW_FILE_EDIT and the mu-plugin hides i
 | `blueprint.json` | the Playground steps: install WooCommerce from wordpress.org and the zip, write the mu-plugin, run the seed |
 | `pagapress-demo.php` | the must-use plugin: `pagapress_demo_seed()` (the demo content and settings, run once) and the demo frame (notice, badge, hidden menus) |
 | `products/` | the product pictures, drawn by `products/make.mjs` |
+| `screenshots/` | the pictures of the WordPress.org page and the website: `run.sh` fills a throwaway shop and photographs it, `publish.py` makes the files |
 | `index.html`, `demo.css` | the page at demo.pagapress.com |
 | `nginx.conf`, `Dockerfile`, `Dockerfile.dockerignore` | the image: builds the release zip from this repo, serves it with the files above (CORS for Playground) |
 

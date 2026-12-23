@@ -76,19 +76,14 @@ final class CatalogPrices {
 		}
 		$parent = (int) $product->get_parent_id();
 		$main   = $parent ? $parent : (int) $product->get_id();
-		$cats   = $product->get_category_ids();
-		if ( $parent ) {
-			$parent_product = wc_get_product( $parent );
-			$cats           = $cats ? $cats : ( $parent_product ? $parent_product->get_category_ids() : array() );
-		}
-		$new = self::price_for(
+		$new    = self::price_for(
 			array(
 				'product_id'   => $main,
 				'variation_id' => $id === $main ? 0 : $id,
 				'price'        => $price,
 				'regular'      => $regular > 0 ? $regular : $price,
 				'on_sale'      => $on_sale,
-				'categories'   => array_map( 'intval', (array) $cats ),
+				'categories'   => CartBridge::categories( $product ),
 				'subscription' => CartBridge::is_subscription( $product ),
 				'gift'         => false,
 				'bump'         => false,

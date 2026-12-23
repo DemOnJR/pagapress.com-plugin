@@ -2,6 +2,19 @@
  * PagaPress → Delivery editor: repeaters for time slots, pickup locations (with hours + own slots) and holidays.
  * Vanilla JS; saves JSON to REST pagapress/v1/delivery/config (X-WP-Nonce, manage_woocommerce).
  */
+/* Settings: the lead time and its unit on one line ("How soon [2] days"). Without JavaScript they stay two rows. */
+(function (document) {
+	'use strict';
+	var value = document.getElementById('pagapress-delivery-lead_value');
+	var unit = document.getElementById('pagapress-delivery-lead_unit');
+	if (!value || !unit) { return; }
+	var row = unit.closest('tr');
+	unit.setAttribute('aria-label', row.querySelector('label').textContent);
+	value.parentNode.insertBefore(unit, value.nextSibling);
+	value.parentNode.insertBefore(document.createTextNode(' '), unit);
+	row.hidden = true;
+})(document);
+
 (function (window, document) {
 	'use strict';
 
@@ -12,6 +25,7 @@
 	var state = normalize(cfg.config || {});
 	var uid = 0;
 	var live;
+	var D = window.pagapressDecimal;
 
 	function normalize(c) {
 		return {
@@ -60,6 +74,7 @@
 			var el = e.target;
 			if (type === 'checkbox') { obj[key] = el.checked; }
 			else if (type === 'number') { obj[key] = el.value === '' ? 0 : Number(el.value); }
+			else if (type === 'amount') { obj[key] = D.parse(el.value) || 0; }
 			else { obj[key] = el.value; }
 		};
 	}
@@ -67,6 +82,7 @@
 	function input(obj, key, type, extra) {
 		var attrs = Object.assign({ type: type || 'text', on: { input: bind(obj, key, type), change: bind(obj, key, type) } }, extra || {});
 		if (type === 'checkbox') { attrs.checked = !!obj[key]; } else { attrs.value = obj[key] === undefined || obj[key] === null ? '' : String(obj[key]); }
+		if (type === 'amount') { attrs = Object.assign(attrs, D.attrs({ 'class': 'pagapress-decimal', value: D.show(obj[key]) })); }
 		return h('input', attrs);
 	}
 
@@ -111,7 +127,7 @@
 						field(t.start, input(slot, 'start', 'time', { required: true })),
 						field(t.end, input(slot, 'end', 'time', { required: true })),
 						field(t.capacity, input(slot, 'capacity', 'number', { min: 0, step: 1 })),
-						field(t.fee + ' (' + cfg.currency + ')', input(slot, 'fee', 'number', { min: 0, step: '0.01' })),
+						field(t.fee + ' (' + cfg.currency + ')', input(slot, 'fee', 'amount')),
 						field(t.label, input(slot, 'label', 'text', { maxlength: 80 }), 'pagapress-dl-wide')
 					]),
 					weekdaysPicker(slot, t.weekdays),
@@ -204,7 +220,7 @@
 						return ta;
 					})(), 'pagapress-dl-wide'),
 					hoursBox(loc),
-					h('h4', { text: t.slots }),
+					h('h4', { text: t.pickupSlots }),
 					slotsBox,
 					addSlot,
 					h('p', {}, [removeButton(list, i, function () { render(false); }, name)])
@@ -318,6 +334,8 @@
 			e.preventDefault();
 			var problem = hoursProblem();
 			if (problem) { status.textContent = problem; return; }
+			var wrong = D.wrong(form);
+			if (wrong) { status.textContent = wrong.title; wrong.focus(); return; }
 			save.disabled = true;
 			status.textContent = t.saving;
 			fetch(cfg.rest, {

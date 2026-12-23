@@ -80,7 +80,7 @@ final class AdminPage {
 			return;
 		}
 		wp_enqueue_style( 'pagapress-delivery-admin', PAGAPRESS_URL . 'assets/css/delivery/admin.css', array(), Assets::version( 'css/delivery/admin.css' ) );
-		wp_enqueue_script( 'pagapress-delivery-admin', PAGAPRESS_URL . 'assets/js/delivery/admin.js', array(), Assets::version( 'js/delivery/admin.js' ), true );
+		wp_enqueue_script( 'pagapress-delivery-admin', PAGAPRESS_URL . 'assets/js/delivery/admin.js', array( 'pagapress-admin' ), Assets::version( 'js/delivery/admin.js' ), true );
 		wp_localize_script(
 			'pagapress-delivery-admin',
 			'pagapressDeliveryAdmin',
@@ -93,6 +93,7 @@ final class AdminPage {
 				'i18n'     => array(
 					'slots'         => __( 'Delivery time slots', 'paga' ),
 					'slotsHelp'     => __( 'Capacity = orders per slot per day (0 = unlimited). Leave weekdays empty to offer the slot on every delivery day.', 'paga' ),
+					'pickupSlots'   => __( 'Pickup time slots', 'paga' ),
 					'locations'     => __( 'Pickup locations', 'paga' ),
 					'locationsHelp' => __( 'Each location has its own opening hours, preparation time, slots and capacity.', 'paga' ),
 					'holidays'      => __( 'Holidays and blocked dates', 'paga' ),
@@ -391,7 +392,7 @@ final class AdminPage {
 			return;
 		}
 
-		echo '<table class="widefat striped pagapress-delivery-day"><thead><tr>';
+		echo '<div class="pagapress-scroll" tabindex="0" role="region" aria-label="' . esc_attr( Service::format_date( $date ) ) . '"><table class="widefat striped pagapress-delivery-day"><thead><tr>';
 		foreach ( array( __( 'Time', 'paga' ), __( 'Method', 'paga' ), __( 'Order', 'paga' ), __( 'Customer', 'paga' ), __( 'Address', 'paga' ), __( 'Items', 'paga' ), __( 'Status', 'paga' ), __( 'Total', 'paga' ) ) as $h ) {
 			echo '<th scope="col">' . esc_html( $h ) . '</th>';
 		}
@@ -421,17 +422,17 @@ final class AdminPage {
 				);
 			}
 		}
-		echo '</tbody></table>';
+		echo '</tbody></table></div>';
 
 		$pick = Schedule::pick_list( $lines );
 		if ( $pick ) {
 			echo '<h2>' . esc_html__( 'Pick list', 'paga' ) . '</h2>';
 			echo '<p class="description">' . esc_html__( 'Everything to prepare for this day, added up across its orders.', 'paga' ) . '</p>';
-			echo '<table class="widefat striped pagapress-delivery-pick"><thead><tr><th scope="col">' . esc_html__( 'Product', 'paga' ) . '</th><th scope="col">' . esc_html__( 'SKU', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Quantity', 'paga' ) . '</th></tr></thead><tbody>';
+			echo '<div class="pagapress-scroll" tabindex="0" role="region" aria-label="' . esc_attr__( 'Pick list', 'paga' ) . '"><table class="widefat striped pagapress-delivery-pick"><thead><tr><th scope="col">' . esc_html__( 'Product', 'paga' ) . '</th><th scope="col">' . esc_html__( 'SKU', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Quantity', 'paga' ) . '</th></tr></thead><tbody>';
 			foreach ( $pick as $p ) {
 				echo '<tr><td>' . esc_html( $p['name'] ) . '</td><td>' . esc_html( $p['sku'] ) . '</td><td>' . esc_html( (string) ( $p['qty'] + 0 ) ) . '</td></tr>';
 			}
-			echo '</tbody></table>';
+			echo '</tbody></table></div>';
 		}
 	}
 
@@ -536,7 +537,7 @@ final class AdminPage {
 			$slots  = $engine->uses_slots() ? $rules['slots'] : array( array( 'id' => '', 'start' => '', 'end' => '', 'label' => __( 'Orders', 'paga' ), 'capacity' => 0, 'weekdays' => array() ) );
 
 			echo '<h2>' . esc_html( $title ) . '</h2>';
-			echo '<div class="pagapress-delivery-schedule-wrap"><table class="widefat striped pagapress-delivery-schedule"><caption class="screen-reader-text">' . esc_html( $title ) . '</caption><thead><tr><th scope="col">' . esc_html__( 'Date', 'paga' ) . '</th>';
+			echo '<div class="pagapress-delivery-schedule-wrap" tabindex="0" role="region" aria-label="' . esc_attr( $title ) . '"><table class="widefat striped pagapress-delivery-schedule"><caption class="screen-reader-text">' . esc_html( $title ) . '</caption><thead><tr><th scope="col">' . esc_html__( 'Date', 'paga' ) . '</th>';
 			foreach ( $slots as $slot ) {
 				echo '<th scope="col">' . esc_html( '' !== $slot['id'] ? Service::slot_label( $slot ) : $slot['label'] ) . '</th>';
 			}

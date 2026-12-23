@@ -11,6 +11,7 @@
 
 namespace PagaPress\Admin;
 
+use PagaPress\Modules\AbstractModule;
 use PagaPress\Plugin;
 use PagaPress\Settings;
 
@@ -106,11 +107,12 @@ final class Shell {
 				echo '<p class="description">' . esc_html( $module->description() ) . '</p>';
 			}
 			self::block_support_note( $module->block_support() );
+			Status::render( Status::of( $module ) );
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="pagapress-settings-form">';
 			wp_nonce_field( 'pagapress_save_settings' );
 			echo '<input type="hidden" name="action" value="pagapress_save_settings" />';
 			echo '<input type="hidden" name="tab" value="' . esc_attr( $id ) . '" />';
-			Fields::render_table( $id, $module->fields(), Settings::module( $id ) );
+			Fields::render_table( $id, $module->fields(), Settings::module( $id ), $module->defaults() );
 			/* translators: %s: module title */
 			submit_button( $many ? sprintf( __( 'Save %s settings', 'paga' ), $module->title() ) : __( 'Save settings', 'paga' ) );
 			echo '</form></section>';
@@ -122,7 +124,7 @@ final class Shell {
 			return;
 		}
 		$msg = 'partial' === $support
-			? __( 'Your checkout page uses the WooCommerce Checkout block. Some of these options only apply to the classic (shortcode) checkout; they are marked in the help text.', 'paga' )
+			? __( 'Your checkout page uses the WooCommerce Checkout block. Some of these settings only work on the classic checkout; they are marked "Classic checkout only".', 'paga' )
 			: __( 'Your checkout page uses the WooCommerce Checkout block. This tool only works with the classic [woocommerce_checkout] shortcode checkout.', 'paga' );
 		echo '<div class="notice notice-info inline"><p>' . esc_html( $msg ) . '</p></div>';
 	}

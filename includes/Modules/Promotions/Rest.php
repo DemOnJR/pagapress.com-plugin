@@ -71,7 +71,7 @@ final class Rest {
 	 * @param int $days 7|30|90.
 	 */
 	public static function rows( int $days = 30 ): array {
-		$range = \PagaPress\Admin\ToolStats::range( \PagaPress\Admin\ToolStats::days( array( 'days' => $days ) ), time(), \PagaPress\Admin\ToolStats::offset() );
+		$range = \PagaPress\Admin\ToolStats::range( \PagaPress\Admin\ToolStats::days( array( 'days' => $days ) ), time(), wp_timezone() );
 		$stats = Repository::stats( $range['from'], $range['to'] );
 		$tz    = wp_timezone_string();
 		$rows  = array();
@@ -80,19 +80,72 @@ final class Rest {
 			if ( 'active' !== $status && 'paused' !== $status && in_array( $status, array( 'off_day', 'off_hours' ), true ) ) {
 				$status = 'waiting';
 			}
+			$used   = $stats[ $id ] ?? array(
+				'orders'   => 0,
+				'discount' => 0.0,
+				'revenue'  => 0.0,
+			);
 			$rows[] = array(
 				'rule'    => $rule,
+				'names'   => self::names( $rule ),
+				'when'    => self::when_text( $rule['schedule'] ),
+				'money'   => array(
+					'discount' => html_entity_decode( \PagaPress\Admin\ToolStats::money( (float) $used['discount'] ), ENT_QUOTES, 'UTF-8' ),
+					'revenue'  => html_entity_decode( \PagaPress\Admin\ToolStats::money( (float) $used['revenue'] ), ENT_QUOTES, 'UTF-8' ),
+				),
 				'phase'   => RuleSchema::phase_of( $rule['type'] ),
 				'state'   => $status,
-				'invalid' => (bool) RuleSchema::errors( $rule ),
-				'stats'   => $stats[ $id ] ?? array(
-					'orders'   => 0,
-					'discount' => 0.0,
-					'revenue'  => 0.0,
-				),
+				'problem' => Repository::problem( $rule ),
+				'stats'   => $used,
 			);
 		}
 		return $rows;
+	}
+
+	/** The names of the products and categories a rule uses, for the editor's search boxes. */
+	private static function names( array $rule ): array {
+		$out = array(
+			'products'   => array(),
+			'categories' => array(),
+		);
+		$ids = RuleSchema::referenced( $rule );
+		foreach ( $ids['products'] as $id ) {
+			$product = wc_get_product( $id );
+			/* translators: %d: number of something that no longer exists */
+			$out['products'][ $id ] = $product ? html_entity_decode( wp_strip_all_tags( $product->get_formatted_name() ), ENT_QUOTES, 'UTF-8' ) : sprintf( __( 'Deleted (#%d)', 'paga' ), $id );
+		}
+		foreach ( $ids['categories'] as $id ) {
+			$term = get_term( $id, 'product_cat' );
+			/* translators: %d: number of something that no longer exists */
+			$out['categories'][ $id ] = $term instanceof \WP_Term ? html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ) : sprintf( __( 'Deleted (#%d)', 'paga' ), $id );
+		}
+		return $out;
+	}
+
+	/** A schedule in the shop's own date format, e.g. "From 3 May until 9 May, Monday". */
+	private static function when_text( array $s ): string {
+		global $wp_locale;
+		$format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+		$parts  = array();
+		if ( '' !== $s['start'] ) {
+			/* translators: %s: date and time */
+			$parts[] = sprintf( __( 'from %s', 'paga' ), mysql2date( $format, $s['start'] . ':00' ) );
+		}
+		if ( '' !== $s['end'] ) {
+			/* translators: %s: date and time */
+			$parts[] = sprintf( __( 'until %s', 'paga' ), mysql2date( $format, $s['end'] . ':00' ) );
+		}
+		if ( $s['days'] ) {
+			$days = array();
+			foreach ( $s['days'] as $d ) {
+				$days[] = $wp_locale->get_weekday_abbrev( $wp_locale->get_weekday( $d % 7 ) );
+			}
+			$parts[] = implode( ' ', $days );
+		}
+		if ( '' !== $s['from'] || '' !== $s['to'] ) {
+			$parts[] = ( '' !== $s['from'] ? $s['from'] : '00:00' ) . "\u{2013}" . ( '' !== $s['to'] ? $s['to'] : '24:00' );
+		}
+		return $parts ? implode( ', ', $parts ) : __( 'Always', 'paga' );
 	}
 
 	public function list( \WP_REST_Request $request ): \WP_REST_Response {

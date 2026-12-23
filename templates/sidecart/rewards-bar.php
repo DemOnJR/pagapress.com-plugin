@@ -37,7 +37,7 @@ foreach ( $state['tiers'] as $pagapress_tier ) {
 	<div class="pagapress-rewards__track" role="progressbar" aria-label="<?php echo esc_attr__( 'Rewards progress', 'paga' ); ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr( (string) round( $state['progress'] ) ); ?>" aria-valuetext="<?php echo esc_attr( wp_strip_all_tags( wc_price( $state['amount'] ) ) . ' / ' . wp_strip_all_tags( wc_price( $state['max'] ) ) ); ?>">
 		<span class="pagapress-rewards__fill" style="width:<?php echo esc_attr( (string) (float) $state['progress'] ); ?>%"></span>
 		<?php foreach ( $state['tiers'] as $pagapress_tier ) : ?>
-			<span class="pagapress-rewards__marker<?php echo $pagapress_tier['unlocked'] ? ' is-unlocked' : ''; ?>" style="left:<?php echo esc_attr( (string) (float) $pagapress_tier['position'] ); ?>%" aria-hidden="true"></span>
+			<span class="pagapress-rewards__marker<?php echo $pagapress_tier['unlocked'] ? ' is-unlocked' : ''; ?>" style="inset-inline-start:<?php echo esc_attr( (string) (float) $pagapress_tier['position'] ); ?>%" aria-hidden="true"></span>
 		<?php endforeach; ?>
 	</div>
 	<ol class="pagapress-rewards__tiers">

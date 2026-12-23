@@ -4,32 +4,38 @@ Automatic, code-less discounts with a deterministic rule engine, promo links, "Y
 
 ## For store owners
 
-Create rules on **Paga → Discounts** (`pagapress-promotions`; list with status, schedule, priority, stacking, orders, discount given and order totals, the full value of orders that used the promotion, not extra revenue it caused; add/edit form). Those figures count paid orders only. Engine and display options live on **Paga → Discounts → Settings**.
+Create promotions on **Paga → Promotions** (`pagapress-promotions`). The list shows each promotion's kind, status, schedule, orders, discount given and order totals (the full value of orders that used it, not extra revenue it caused); those figures count paid orders only. While one promotion is edited the figures and the list are hidden and **All promotions** goes back. The editor asks, in this order: the offer (name shoppers see, what it does), the discount, on which products (searched by name), when, for whom, how it looks, and under **More options** your own name for it, its place in the order, how it combines, the most it can take off and subscription products.
 
-### Rule types and phases
+**Paga → Promotions → Settings**: a status line (how many promotions are running), how two promotions on one product combine, what shoppers see (You saved, crossed-out prices, shop prices), and the folded sections Limits, Promotion links, Welcome popup and For testing.
 
-Phases always run in this order, each seeing the result of the previous one:
+### What a promotion can do
 
-| Phase | Type | What it does | Applied as |
-|---|---|---|---|
-| 1 item | Item price | % off, amount off or fixed price per unit (sales, role pricing, scheduled sales) | cart line price |
-| 2 tiers | Quantity tiers | `bulk` (all units get the highest tier reached) or `tiered` (each band its own price); counted per line, per product or across the matching set; optional volume table on the product page | cart line price |
-| 3 bogo | Buy X get Y | same products (cheapest units rewarded) or other products/categories; free, % off or amount off; max applications | virtual coupon (per-line amounts) |
-| 4 cart | Cart discount | % or fixed off the subtotal after phases 1–3 (or off matching items) | virtual coupon |
-| 5 shipping | Shipping | free or % off, optionally only some methods (local pickup excluded by default) | `woocommerce_package_rates` |
-| 6 gift | Free gift | adds a product at price 0, quantity locked, removed when the rule stops applying | zero-price line (`pagapress_promo_gift`) |
+The kinds always run in this order, and each one sees the result of the one before:
 
-**Priority** (lower first, tie → id) orders rules inside a phase. **Stacking**: *stackable* (default), *exclusive in its phase* (lower-priority rules of the phase are skipped when it applies), *exclusive* (all other rules except shipping and gifts are skipped when it gives a discount). When several item/tier rules match a line, **the best price for the customer wins** (setting: or first by priority, or compound). BOGO units are rewarded once across all BOGO rules.
+| What it does | Choices | Applied as |
+|---|---|---|
+| Lower product prices | A percentage off, an amount off or a fixed price for each item. | cart line price |
+| Buy more, pay less | *All items get the best discount reached*, or *Each group of items gets its own discount*. Counted together: the same product with the same options, the same product in all its options, or all matching products. A price table on the product page is optional. | cart line price |
+| Buy X, get Y | The same products (the cheapest is discounted) or other products and categories; free, a percentage or an amount off; how many times it can count in one cart. | virtual coupon (amounts per line) |
+| Discount on the cart | A percentage or an amount off what is left after the promotions above, or off the chosen products only. | virtual coupon |
+| Free or cheaper shipping | Free or a percentage off, for every method except local pickup or only for those you tick. | `woocommerce_package_rates` |
+| Free gift | A product at price 0. Its quantity is fixed, and it leaves the cart when the promotion no longer applies or the gift sells out. | zero-price line (`pagapress_promo_gift`) |
 
-**Guards, applied last**: per-rule *maximum discount*, optional per-order maximum (% of subtotal), and a *margin floor* (minimum % of the original price per line, never below 0). Coupon amounts are taken back first, then item adjustments.
+**On which products**: only these products or categories, not these products or categories, not products already on sale, and (More options) not subscription products, which is ticked at first. A category includes the categories inside it.
 
-**Products this rule applies to**: include products/categories, exclude products/categories, exclude items on sale, exclude subscription products (default on).
+**When**: start and end, days of the week and hours of the day, all in your shop's time zone. Hours such as 22:00 to 02:00 belong to the day they start.
 
-**Conditions** (groups OR-ed, conditions inside a group AND-ed, cheap checks first): cart subtotal, item count, cart contains products/categories, customer role (incl. "guest"), logged in, first order, previous order count, total spent (HPOS-safe, cached 12 h per customer, busted on order status changes), billing country, coupon applied / not applied, arrived via promo link.
+**For whom**: what the cart is worth, the number of items, products or categories in the cart, the customer's role (also "Guest"), signed in or not, their first order, how many orders they placed and what they spent before, the billing country, a coupon, or a promotion link. All conditions of a group must be true; with several groups, one group is enough. For guests, the email address typed at the checkout tells whether it is their first order, so the total is right before they pay.
 
-**Schedule**: start/end date-time, weekdays and daily hours, all in the store timezone (overnight windows such as 22:00–02:00 belong to the day they start). Optional badge text and countdown on product pages/shop for item, tier and BOGO rules.
+**More options**
+- *Place in the order*: promotions of the same kind run from the lowest number.
+- *With other promotions*: *Combines with them* (the default), *No other promotion of the same kind* (those of its kind that come later are skipped), or *No other discount*: the shopper gets what is better for them, this promotion alone or the others without it. Free shipping and gifts still apply.
+- *Most it can take off one order*: a limit for this promotion.
+- *Also with coupons that cannot be combined*: while a shopper uses a coupon marked "individual use only", buy X get Y and cart discounts stop unless this is ticked. Lower product prices still apply.
 
-**Manual coupons**: while a manual *individual-use* coupon is applied, BOGO and cart rules are skipped unless "Also apply with individual-use coupons" is ticked; item prices still apply. Use the "Coupon" condition for anything finer.
+When two promotions fit one product, **the shopper gets the better price**. The settings can change this to "only the one with the higher place in the order counts" (then *No other discount* stops the others as soon as it takes something off) or "both count, one after the other". An item is rewarded by one buy X get Y promotion at most.
+
+Two limits in the settings are applied last: the most Paga takes off one order, and the lowest price an item may be sold for (a share of its price, never below 0).
 
 ### Templates
 
@@ -39,13 +45,13 @@ Phases always run in this order, each seeing the result of the previous one:
 
 - Coupon-phase rules become one Paga-managed **virtual coupon per promotion** (`pagapress-promo-{id}`, no coupon post), labelled with the rule label. They are added/removed automatically, cannot be typed by customers, and have no remove link in the classic cart/checkout. If a customer removes one anyway (Cart/Checkout block chip), it stays removed for the rest of their session. Gifts removed in the block cart are not re-added that session either.
 - **Shop and product pages** show item price promotions without conditions (a store-wide sale, for example) as a crossed-out price and the new price, also for variations and in the data search engines read (setting). Promotions with conditions show from the cart on, because they depend on the cart or the customer. Grouped products keep their own price text. With a page cache, clear it when a promotion starts or ends.
-- **"You saved $X"** (rule savings + regular sale savings, setting): classic cart and checkout, side cart, Cart/Checkout blocks (order-meta slot), thank-you page, My Account and emails (`woocommerce_get_order_item_totals`).
+- **"You saved $X"** (rule savings + regular sale savings, setting): classic cart and checkout, side cart, Cart/Checkout blocks (order-meta slot), thank-you page, My Account and emails (`woocommerce_get_order_item_totals`). On orders (confirmation, My Account, emails) a **Promotions** row under it names the promotions that took something off, from what is saved on the order: names only, no amounts. The admin order screen names them too.
 - **Strikethrough**: native in the blocks; classic cart and side cart via `woocommerce_cart_item_price`; order lines show the original subtotal struck through.
-- Shop managers can enable a "Why this price?" trace in the classic cart/checkout; every order has a **Promotions** meta box with applied rules, amounts and why others were skipped.
+- Under *For testing*, shop managers can switch on a list in the classic cart and checkout that shows why each price is what it is; every order has a **Promotions** box with the promotions that applied, their amounts and why others were skipped.
 
 ### Promo links
 
-`https://shop.example/any-page/?pagapress_promo=CODE` — CODE is either a promotion code (a rule with the condition *Arrived via promo link* = CODE) or a normal WooCommerce coupon. The visitor gets a WooCommerce session cookie, the code is stored in the session (coupons are applied as soon as the cart has items, including Store API add-to-cart), and they are redirected (302, no-cache) to the same URL without the parameter. Optional short links `/go/CODE/` (prefix configurable, `?to=/page/` to choose the landing page; no rewrite rules needed).
+`https://shop.example/any-page/?pagapress_promo=CODE` — CODE is either a promotion code (a promotion with the condition *They came from a promotion link*, *with the code* CODE) or a normal WooCommerce coupon. The visitor gets a WooCommerce session cookie, the code is stored in the session (coupons are applied as soon as the cart has items, including Store API add-to-cart), and they are redirected (302, no-cache) to the same URL without the parameter. Optional short links `/go/CODE/` (prefix configurable, `?to=/page/` to choose the landing page; no rewrite rules needed).
 
 **Page caches**: the link response is always a redirect, which WP Super Cache (and other caches) never store, so every visit to a link reaches PHP. Note: WP Super Cache *does* cache other query-string URLs unless "Don't cache pages with GET parameters" is on (this dev stack: `$wp_cache_no_cache_for_get = 0`); in mod_rewrite mode its rules require an empty query string. Because the landing page itself may be served from cache (where WooCommerce notices are not printed), the notice is also passed in a 2-minute `pagapress_promo_notice` cookie and shown once as an accessible toast by `assets/js/promotions/front.js`.
 
@@ -62,7 +68,7 @@ When this module is active, the rewards bar's percent/fixed tiers become the vir
 - Rules are compiled on save (sorted, ID maps, cheap-first conditions) into one non-autoloaded option + object cache; evaluating a cart needs no query once warm (customer history only when a rule uses it, then cached).
 - One evaluation per totals pass, memoized by cart/customer/currency signature within the request. Item prices are always recomputed from the original price kept in cart item data (`pagapress_promo_orig`), so repeated `calculate_totals()` calls never compound.
 - **Safety valve**: if evaluation throws, no promotions are applied for that pass (original prices, no rule coupons), the error is logged (Diagnostics debug log, or the WC logger `pagapress` for errors) and a notice is shown on Paga admin screens for a day. Every hook is wrapped so the Store API never fatals. A slow evaluation (over 50 ms, `pagapress_promotions_budget_ms`) is only logged: customers keep their discount.
-- Multi-currency: prices are captured with `get_price('edit')` after other plugins have run, so filter-based currency switchers convert the discounted price like any price. For switchers that write converted prices into the cart, return the rate from `pagapress_promotions_currency_rate` to convert fixed amounts and thresholds.
+- Multi-currency: percentages are always right. Fixed amounts, fixed prices and spending goals are in the shop's currency; return the rate from `pagapress_promotions_currency_rate` to have Paga multiply them (only for switchers that do not convert the price Paga sets afterwards, or it converts twice). When a known switcher is active and the shop uses an amount somewhere (a promotion, a side cart goal, an order bump, an after-purchase offer or a fee for a delivery time), the Overview and Diagnostics say where; Promotions says it when a promotion does. Promotions and goals are left out while something uses that filter (`CurrencySwitchers`; the filter `pagapress_currency_switchers` changes the list of switchers found).
 
 ## Data
 
@@ -93,6 +99,7 @@ Pure classes (no WordPress): `RuleSchema` (normalize/validate/compile), `Conditi
 | `pagapress_promotions_result` | `$result, $ctx, $cart` | Engine output before it is applied. |
 | `pagapress_promotions_budget_ms` | `$ms` | Evaluations slower than this are logged (default 50). |
 | `pagapress_promotions_currency_rate` | `$rate, $currency` | Multiplier for fixed amounts/thresholds. |
+| `pagapress_currency_switchers` | `string[] $names` | Currency switchers found on the site (empty = no warning). |
 | `pagapress_promotions_customer_history` | `$history, $user_id, $email` | `order_count`, `total_spent`. |
 | `pagapress_promotions_history_statuses` | `$statuses` | Order statuses counted as history. |
 | `pagapress_promotions_virtual_coupons` | `$entries, $cart` | Paga virtual coupons about to be applied. |
@@ -129,5 +136,5 @@ Templates (theme-overridable under `yourtheme/pagapress/promotions/`): `savings-
 - Order-bump lines (`pagapress_bump_id`) and side-cart gift lines are never discounted by promotions; bump discounts are not part of the engine yet.
 - No total-uses / per-customer usage limits or budget caps per rule yet (usage is recorded, so they can be added).
 - Recalculating an order in the admin keeps rule-coupon amounts (saved per line); API coupons (side cart reward) recalculate as a plain fixed-cart discount.
-- Multi-currency plugins that convert via price filters work as is; others need the `pagapress_promotions_currency_rate` filter (no built-in WPML/CURCY/Aelia adapters yet).
+- No built-in adapter for any currency switcher: Paga warns instead (see Performance and safety).
 - WooCommerce's own incl-tax discount display can show a 1-cent rounding difference in the order "Discount" row (same as with any core coupon); totals and tax are exact.

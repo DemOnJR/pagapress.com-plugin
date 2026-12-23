@@ -8,6 +8,8 @@
 
 namespace PagaPress\Modules\Upsells;
 
+use PagaPress\Decimal;
+use PagaPress\Multilingual;
 use PagaPress\Templates;
 
 defined( 'ABSPATH' ) || exit;
@@ -63,15 +65,41 @@ final class ThankYouContent {
 		if ( ! $blocks || $order->has_status( array( 'failed', 'cancelled', 'refunded' ) ) ) {
 			return;
 		}
-		$ctx = (array) apply_filters( 'pagapress_upsells_order_context', Offers::context( $order ), $order );
-		$tags = array(
-			'order_number' => esc_html( $order->get_order_number() ),
-			'first_name'   => esc_html( $order->get_billing_first_name() ),
-			'email'        => esc_html( $order->get_billing_email() ),
-			'account_url'  => esc_url( wc_get_page_permalink( 'myaccount' ) ),
+		$ctx  = (array) apply_filters( 'pagapress_upsells_order_context', Offers::context( $order ), $order );
+		$tags = self::tags( $order, (string) $order->get_billing_first_name(), (string) $order->get_billing_email() );
+		self::output( $order, $blocks, $ctx, $position, $tags );
+	}
+
+	/** Merge tag values, escaped. */
+	private static function tags( \WC_Order $order, string $first_name, string $email ): array {
+		return array(
+			'order_number'  => esc_html( $order->get_order_number() ),
+			'first_name'    => esc_html( $first_name ),
+			'email'         => esc_html( $email ),
+			'account_url'   => esc_url( wc_get_page_permalink( 'myaccount' ) ),
 			'downloads_url' => esc_url( wc_get_account_endpoint_url( 'downloads' ) ),
 		);
+	}
+
+	/** The words of every block that is on: name => text. Translations hang on the names: never change them. */
+	public static function texts(): array {
+		$texts = array();
+		foreach ( self::all() as $block ) {
+			if ( $block['enabled'] ) {
+				$texts[ 'thankyou_' . $block['id'] . '_heading' ] = $block['heading'];
+				$texts[ 'thankyou_' . $block['id'] . '_html' ]    = $block['html'];
+			}
+		}
+		return $texts;
+	}
+
+	/** Print the matching blocks of a position; returns their ids. */
+	private static function output( \WC_Order $order, array $blocks, array $ctx, string $position, array $tags ): array {
+		$shown = array();
 		foreach ( ContentBlocks::select( $blocks, $ctx, $position ) as $block ) {
+			foreach ( array( 'heading', 'html' ) as $key ) {
+				$block[ $key ] = Multilingual::translate( 'thankyou_' . $block['id'] . '_' . $key, (string) $block[ $key ] );
+			}
 			$html = ContentBlocks::merge( (string) $block['html'], $tags );
 			/**
 			 * Filter a content block's HTML before output (run through wp_kses_post afterwards).
@@ -92,7 +120,9 @@ final class ThankYouContent {
 					'order' => $order,
 				)
 			);
+			$shown[] = $block['id'];
 		}
+		return $shown;
 	}
 
 	/* ------------------------------------------------------------------ admin */
@@ -117,7 +147,7 @@ final class ThankYouContent {
 			$cond['shipping_methods'] = array_map( 'sanitize_text_field', (array) ( $cond['shipping_methods'] ?? array() ) );
 			$cond['products']         = array_map( 'absint', (array) ( $cond['products'] ?? array() ) );
 			$cond['categories']       = array_map( 'absint', (array) ( $cond['categories'] ?? array() ) );
-			$cond['min_total']        = isset( $cond['min_total'] ) ? wc_format_decimal( sanitize_text_field( (string) $cond['min_total'] ) ) : '';
+			$cond['min_total']        = Decimal::parse( $cond['min_total'] ?? '' );
 			$blocks[]                 = array(
 				'id'         => isset( $row['id'] ) ? sanitize_key( (string) $row['id'] ) : '',
 				'title'      => isset( $row['title'] ) ? sanitize_text_field( (string) $row['title'] ) : '',
@@ -132,17 +162,72 @@ final class ThankYouContent {
 		}
 		self::save( $blocks );
 		do_action( 'pagapress_upsells_content_saved', self::all() );
-		wp_safe_redirect(
-			add_query_arg(
-				array(
-					'page'  => 'pagapress-upsells',
-					'tab'   => 'content',
-					'saved' => 1,
-				),
-				admin_url( 'admin.php' )
+		$args = array(
+			'page'  => 'pagapress-upsells',
+			'tab'   => 'content',
+			'saved' => 1,
+		);
+		if ( isset( $_POST['pagapress_preview'] ) ) {
+			$args['preview'] = 1;
+		}
+		wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
+	/**
+	 * What the saved blocks show after the latest order, inside this screen: the real thank-you page is not opened, so
+	 * no purchase is tracked twice. Names and email are shortened.
+	 */
+	private static function render_preview(): void {
+		$orders = wc_get_orders(
+			array(
+				'type'    => 'shop_order',
+				'status'  => array( 'processing', 'completed', 'on-hold' ),
+				'limit'   => 1,
+				'orderby' => 'date',
+				'order'   => 'DESC',
 			)
 		);
-		exit;
+		$order  = $orders ? reset( $orders ) : null;
+		echo '<div class="pagapress-cb-preview" id="pagapress-cb-preview" tabindex="-1"><h2>' . esc_html__( 'Preview with your latest order', 'paga' ) . '</h2>';
+		if ( ! $order instanceof \WC_Order ) {
+			echo '<p>' . esc_html__( 'There is no order to preview with yet. Place a test order first.', 'paga' ) . '</p></div>';
+			return;
+		}
+		$name = trim( ContentBlocks::initial( (string) $order->get_billing_first_name() ) . ' ' . ContentBlocks::initial( (string) $order->get_billing_last_name() ) );
+		$line = array(
+			/* translators: %s: order number */
+			sprintf( __( 'Order #%s', 'paga' ), $order->get_order_number() ),
+			$order->get_date_created() ? wc_format_datetime( $order->get_date_created() ) : '',
+			html_entity_decode( wp_strip_all_tags( $order->get_formatted_order_total() ), ENT_QUOTES, 'UTF-8' ),
+			$name,
+		);
+		echo '<p class="description">' . esc_html( implode( ' · ', array_filter( $line ) ) ) . '</p>';
+
+		$blocks = self::all();
+		$ctx    = (array) apply_filters( 'pagapress_upsells_order_context', Offers::context( $order ), $order );
+		$tags   = self::tags( $order, ContentBlocks::initial( (string) $order->get_billing_first_name() ), ContentBlocks::short_email( (string) $order->get_billing_email() ) );
+		$shown  = array();
+		foreach ( ContentBlocks::POSITIONS as $position ) {
+			if ( 'after' === $position ) {
+				echo '<p class="pagapress-cb-preview__order">' . esc_html__( 'Order details from WooCommerce', 'paga' ) . '</p>';
+			}
+			$shown = array_merge( $shown, self::output( $order, $blocks, $ctx, $position, $tags ) );
+		}
+		$hidden = array();
+		foreach ( $blocks as $block ) {
+			if ( ! in_array( $block['id'], $shown, true ) ) {
+				$hidden[] = '' !== $block['title'] ? $block['title'] : ( '' !== $block['heading'] ? $block['heading'] : __( '(untitled block)', 'paga' ) );
+			}
+		}
+		if ( ! $shown ) {
+			echo '<p><strong>' . esc_html__( 'No block shows after this order.', 'paga' ) . '</strong></p>';
+		}
+		if ( $hidden ) {
+			/* translators: %s: names of content blocks */
+			echo '<p>' . esc_html( sprintf( __( 'Not shown for this order (turned off, or the order does not match): %s', 'paga' ), implode( ', ', $hidden ) ) ) . '</p>';
+		}
+		echo '</div>';
 	}
 
 	private static function product_options( array $ids ): string {
@@ -243,7 +328,7 @@ final class ThankYouContent {
 		}
 		echo '</select></td></tr>';
 
-		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-min' ) . '">' . esc_html__( 'Order total at least', 'paga' ) . '</label></th><td><input type="number" min="0" step="any" class="small-text" id="' . esc_attr( $id . '-min' ) . '" name="' . esc_attr( $n . '[conditions][min_total]' ) . '" value="' . esc_attr( null === $c['min_total'] ? '' : (string) $c['min_total'] ) . '" /> ' . esc_html( get_woocommerce_currency_symbol() ) . '</td></tr>';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-min' ) . '">' . esc_html__( 'Order total at least', 'paga' ) . '</label></th><td>' . Decimal::box( $id . '-min', $n . '[conditions][min_total]', $c['min_total'] ) . ' ' . esc_html( get_woocommerce_currency_symbol() ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
 
 		foreach ( array(
 			'payment_methods'  => array( __( 'Paid with', 'paga' ), $ctx['gateways'], __( 'None checked = any payment method.', 'paga' ) ),
@@ -286,6 +371,9 @@ final class ThankYouContent {
 		if ( isset( $_GET['saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Thank-you content saved.', 'paga' ) . '</p></div>';
 		}
+		if ( isset( $_GET['preview'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only, staff only (checked above).
+			self::render_preview();
+		}
 		echo '<p>' . esc_html__( 'Show extra content on the thank-you page only when an order matches, e.g. download instructions for ebooks or care instructions for a category. Every matching block is shown, highest priority first. All filled-in conditions of a block must match; leave them empty to show the block after every order.', 'paga' ) . '</p>';
 		echo '<p class="description" id="pagapress-cb-tags">' . esc_html__( 'HTML allowed (same as posts). Merge tags: {order_number}, {first_name}, {email}, {account_url}, {downloads_url}.', 'paga' ) . '</p>';
 		echo '<p class="description" id="pagapress-cb-priority-help">' . esc_html__( 'Priority: higher numbers are shown first.', 'paga' ) . '</p>';
@@ -305,7 +393,7 @@ final class ThankYouContent {
 		self::render_row( '__i__', array(), $ctx );
 		echo '</template>';
 		echo '<p><button type="button" class="button" data-pagapress-cb-add data-next="' . esc_attr( (string) ( $i + 1 ) ) . '" hidden>' . esc_html__( 'Add another block', 'paga' ) . '</button></p>';
-		submit_button( __( 'Save thank-you content', 'paga' ) );
+		echo '<p class="submit">' . get_submit_button( __( 'Save thank-you content', 'paga' ), 'primary', 'submit', false ) . ' ' . get_submit_button( __( 'Save and preview with my latest order', 'paga' ), 'secondary', 'pagapress_preview', false ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress's own buttons.
 		echo '</form>';
 		$css = 'css/upsells/thankyou-admin.css';
 		$js  = 'js/upsells/thankyou-admin.js';

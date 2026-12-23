@@ -41,25 +41,25 @@ final class OffersHub {
 
 	/** Bumps and after-purchase offers of the tools that are on, without figures. */
 	private static function items( array $enabled ): array {
-		$items = array();
-		$now   = time();
+		$items  = array();
+		$status = array(
+			''            => __( 'Showing', 'paga' ),
+			'off'         => __( 'Off', 'paga' ),
+			'not_started' => __( 'Scheduled', 'paga' ),
+			'ended'       => __( 'Ended', 'paga' ),
+		);
 		if ( in_array( 'bumps', $enabled, true ) && class_exists( '\PagaPress\Modules\Bumps\Repository' ) ) {
-			$slots = \PagaPress\Modules\Bumps\AdminPage::slot_labels();
-			foreach ( \PagaPress\Modules\Bumps\Repository::all() as $bump ) {
+			$slots   = \PagaPress\Modules\Bumps\AdminPage::slot_labels();
+			$bumps   = \PagaPress\Modules\Bumps\Repository::all();
+			$reasons = \PagaPress\Modules\Bumps\Visibility::all( $bumps );
+			foreach ( $bumps as $bump ) {
 				$c = $bump['config'];
-				if ( ! $c['active'] ) {
-					$status = __( 'Inactive', 'paga' );
-				} elseif ( ! \PagaPress\Modules\Bumps\BumpConfig::in_schedule( $c, $now ) ) {
-					$status = $c['start'] && $now < $c['start'] ? __( 'Scheduled', 'paga' ) : __( 'Ended', 'paga' );
-				} else {
-					$status = __( 'Active', 'paga' );
-				}
 				$items[] = array(
 					'type'   => 'bump',
 					'id'     => (int) $bump['id'],
 					'title'  => $bump['title'] ? $bump['title'] : ( $c['headline'] ? $c['headline'] : __( '(no title)', 'paga' ) ),
 					'where'  => $slots[ $c['slot'] ] ?? $c['slot'],
-					'status' => $status,
+					'status' => $status[ $reasons[ $bump['id'] ] ] ?? __( 'Not showing', 'paga' ),
 					'url'    => add_query_arg( array( 'page' => 'pagapress-bumps', 'tab' => 'bumps', 'action' => 'edit', 'id' => (int) $bump['id'] ), admin_url( 'admin.php' ) ),
 				);
 			}
@@ -73,14 +73,15 @@ final class OffersHub {
 					'no_found_rows'  => true,
 				)
 			);
+			$on = (bool) \PagaPress\Settings::get( 'upsells', 'offers', true );
 			foreach ( $posts as $post ) {
-				$status  = get_post_status_object( $post->post_status );
+				$offer   = \PagaPress\Modules\Upsells\Offers::get( $post->ID );
 				$items[] = array(
 					'type'   => 'upsell',
 					'id'     => (int) $post->ID,
 					'title'  => $post->post_title ? $post->post_title : __( '(no title)', 'paga' ),
 					'where'  => __( 'Thank-you page', 'paga' ),
-					'status' => 'publish' === $post->post_status ? __( 'Active', 'paga' ) : ( $status ? $status->label : $post->post_status ),
+					'status' => 'publish' !== $post->post_status ? $status['off'] : ( $on && $offer && \PagaPress\Modules\Upsells\Module::shoppers_can_get( $offer ) ? $status[''] : __( 'Not showing', 'paga' ) ),
 					'url'    => (string) get_edit_post_link( $post->ID, 'raw' ),
 				);
 			}
@@ -136,7 +137,8 @@ final class OffersHub {
 		if ( $dated ) {
 			$cols = array_merge( $cols, array( __( 'Shown', 'paga' ), __( 'Accepted', 'paga' ), __( 'Accept rate', 'paga' ), __( 'Orders', 'paga' ), __( 'Revenue added', 'paga' ) ) );
 		}
-		echo '<table class="widefat striped pagapress-offers-all"><thead><tr>';
+		// On a narrow screen the table scrolls inside this box; it takes the focus so that the keyboard can scroll it too.
+		echo '<div class="pagapress-scroll" tabindex="0" role="region" aria-label="' . esc_attr__( 'All offers', 'paga' ) . '"><table class="widefat striped pagapress-offers-all"><thead><tr>';
 		foreach ( $cols as $col ) {
 			echo '<th scope="col">' . esc_html( $col ) . '</th>';
 		}
@@ -149,7 +151,7 @@ final class OffersHub {
 			}
 			echo '</tr>';
 		}
-		echo '</tbody></table>';
+		echo '</tbody></table></div>';
 		echo '<p class="description">' . esc_html__( 'Revenue added is the bump line (excluding tax) for order bumps, and the paid linked order for after-purchase offers.', 'paga' ) . '</p>';
 	}
 
@@ -164,7 +166,7 @@ final class OffersHub {
 			$kinds[] = array( __( 'Next-order coupon', 'paga' ), __( 'A coupon given after the order to bring the customer back. Set up under Settings.', 'paga' ), admin_url( 'admin.php?page=pagapress-bumps&tab=settings' ), __( 'Set up coupon', 'paga' ) );
 		}
 		if ( in_array( 'promotions', $enabled, true ) ) {
-			$kinds[] = array( __( 'Automatic discount', 'paga' ), __( 'A sale, quantity tier, buy X get Y or free shipping applied by itself in the cart. Lives under Discounts.', 'paga' ), admin_url( 'admin.php?page=pagapress-promotions' ), __( 'Open Discounts', 'paga' ) );
+			$kinds[] = array( __( 'Automatic discount', 'paga' ), __( 'A sale, quantity tier, buy X get Y or free shipping applied by itself in the cart. Lives under Promotions.', 'paga' ), admin_url( 'admin.php?page=pagapress-promotions' ), __( 'Open Promotions', 'paga' ) );
 		}
 		if ( ! $kinds ) {
 			return;

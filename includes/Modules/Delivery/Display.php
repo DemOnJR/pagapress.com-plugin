@@ -24,6 +24,9 @@ final class Display {
 		add_action( 'woocommerce_thankyou', array( $this, 'render_thankyou' ), 20 );
 		add_action( 'woocommerce_email_order_meta', array( $this, 'render_email' ), 15, 4 );
 		add_action( 'woocommerce_admin_order_data_after_shipping_address', array( $this, 'render_admin' ) );
+		add_filter( 'woocommerce_admin_shipping_fields', array( $this, 'hide_block_fields' ), 20 );
+		// The "PDF Invoices & Packing Slips" plugin, when it is there.
+		add_action( 'wpo_wcpdf_after_order_data', array( $this, 'render_pdf' ), 10, 2 );
 	}
 
 	public function admin_column_hooks(): void {
@@ -94,6 +97,37 @@ final class Display {
 				'heading' => self::heading( $meta ),
 			)
 		);
+	}
+
+	/**
+	 * The order screen would print the Checkout block's own date fields next to our section: the same date twice.
+	 *
+	 * @param mixed $fields Admin shipping fields.
+	 */
+	public function hide_block_fields( $fields ) {
+		if ( is_array( $fields ) ) {
+			foreach ( array_keys( $fields ) as $key ) {
+				if ( false !== strpos( (string) $key, 'pagapress/delivery-' ) ) {
+					unset( $fields[ $key ] );
+				}
+			}
+		}
+		return $fields;
+	}
+
+	/**
+	 * Rows of the invoice / packing slip's order data table.
+	 *
+	 * @param string $type  Document type.
+	 * @param mixed  $order Order.
+	 */
+	public function render_pdf( $type, $order ): void {
+		if ( ! $order instanceof \WC_Order ) {
+			return;
+		}
+		foreach ( Service::display_rows( Service::order_meta( $order ) ) as $row ) {
+			echo '<tr class="pagapress-delivery"><th>' . esc_html( $row[0] ) . ':</th><td>' . nl2br( esc_html( $row[1] ) ) . '</td></tr>';
+		}
 	}
 
 	/** @param \WC_Order $order Order. */

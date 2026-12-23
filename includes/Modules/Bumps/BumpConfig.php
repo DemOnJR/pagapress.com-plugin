@@ -30,6 +30,14 @@ final class BumpConfig {
 		return array_merge( array_keys( self::CLASSIC_SLOTS ), array( self::SIDE_CART ) );
 	}
 
+	/** What shoppers read of a bump. */
+	const TEXTS = array( 'headline', 'description', 'checkbox_label' );
+
+	/** The name a text of a bump has in WPML and Polylang. Translations hang on it: never change it. */
+	public static function text_name( int $id, string $key ): string {
+		return 'bump_' . $id . '_' . $key;
+	}
+
 	public static function defaults(): array {
 		return array(
 			'offer_id'        => 0,

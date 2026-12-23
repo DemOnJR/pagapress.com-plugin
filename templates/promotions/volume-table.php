@@ -28,10 +28,13 @@ $pagapress_id = 'pagapress-promo-tiers-' . (int) $rule['id'];
 			<?php foreach ( $rows as $pagapress_r ) : ?>
 				<tr>
 					<th scope="row">
-						<?php
-						/* translators: %d: minimum quantity */
-						echo esc_html( sprintf( __( '%d+', 'paga' ), $pagapress_r['min'] ) );
-						?>
+						<?php // "3+" keeps its order in right-to-left shops. ?>
+						<bdi>
+							<?php
+							/* translators: %d: minimum quantity */
+							echo esc_html( sprintf( __( '%d+', 'paga' ), $pagapress_r['min'] ) );
+							?>
+						</bdi>
 					</th>
 					<td>
 						<?php echo $pagapress_r['unit'] ? wp_kses_post( $pagapress_r['unit'] ) : ''; ?>

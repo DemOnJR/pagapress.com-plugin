@@ -24,6 +24,9 @@ final class Sequence {
 
 	const MAX_ATTEMPTS = 3;
 
+	/** The texts of an email that Paga has its own translations of. */
+	const WORDS = array( 'subject', 'preheader', 'heading', 'body' );
+
 	/** Default step definition. */
 	public static function blank_step(): array {
 		return array(
@@ -228,6 +231,27 @@ final class Sequence {
 			'steps'  => $steps,
 			'issues' => $issues,
 		);
+	}
+
+	/**
+	 * The stored text when the posted one is the same apart from line endings, so that opening an email and saving it
+	 * never rewrites it (the HTML filter would otherwise touch tables or links).
+	 */
+	public static function same_text( string $posted, string $stored ): bool {
+		$plain = static function ( string $s ): string {
+			return trim( str_replace( array( "\r\n", "\r" ), "\n", $s ) );
+		};
+		return $plain( $posted ) === $plain( $stored );
+	}
+
+	/** Whether the words of a step are still the ones Paga came with, so that they can be shown in another language. */
+	public static function is_default_text( array $step, array $default ): bool {
+		foreach ( self::WORDS as $field ) {
+			if ( ! self::same_text( (string) ( $step[ $field ] ?? '' ), (string) ( $default[ $field ] ?? '' ) ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** Lost after the sequence is over: last scheduled point + $lost_days. */

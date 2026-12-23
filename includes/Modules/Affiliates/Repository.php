@@ -105,6 +105,17 @@ final class Repository {
 		return (int) $this->db()->get_var( $this->db()->prepare( "SELECT COUNT(*) FROM {$this->t('affiliates')} WHERE status = %s", $status ) );
 	}
 
+	/** When the longest waiting application arrived (UTC), '' when none waits. */
+	public function oldest_pending(): string {
+		return (string) $this->db()->get_var( "SELECT MIN(created_at) FROM {$this->t('affiliates')} WHERE status = 'pending'" );
+	}
+
+	/** The longest standing active affiliate, preferably not the user's own account. */
+	public function first_active( int $not_user = 0 ): ?array {
+		$row = $this->db()->get_row( $this->db()->prepare( "SELECT * FROM {$this->t('affiliates')} WHERE status = 'active' ORDER BY ( user_id = %d ) ASC, id ASC LIMIT 1", $not_user ), ARRAY_A );
+		return $row ? $row : null;
+	}
+
 	/** Unique URL-safe slug derived from $base. */
 	public function unique_slug( string $base, int $exclude_id = 0 ): string {
 		$base = strtolower( preg_replace( '/[^A-Za-z0-9_-]+/', '-', remove_accents( $base ) ) );
@@ -206,6 +217,11 @@ final class Repository {
 		return (int) $this->db()->query( $this->db()->prepare( "DELETE FROM {$this->t('visits')} WHERE created_at < %s LIMIT %d", $before, $limit ) );
 	}
 
+	/** Time (UTC) of the last visit of one computer through an affiliate's link, '' when none. */
+	public function last_visit( int $affiliate_id, string $ip_hash ): string {
+		return (string) $this->db()->get_var( $this->db()->prepare( "SELECT MAX(created_at) FROM {$this->t('visits')} WHERE affiliate_id = %d AND ip_hash = %s", $affiliate_id, $ip_hash ) );
+	}
+
 	public function visits_since( int $affiliate_id, string $since ): int {
 		return (int) $this->db()->get_var( $this->db()->prepare( "SELECT COUNT(*) FROM {$this->t('visits')} WHERE affiliate_id = %d AND created_at >= %s", $affiliate_id, $since ) );
 	}
@@ -215,6 +231,11 @@ final class Repository {
 	public function referral( int $id ): ?array {
 		$row = $this->db()->get_row( $this->db()->prepare( "SELECT * FROM {$this->t('referrals')} WHERE id = %d", $id ), ARRAY_A );
 		return $row ? $row : null;
+	}
+
+	/** The commission of an order that counts, or else the most recent one that was cancelled or rejected. */
+	public function referral_of_order( int $order_id ): ?array {
+		return $this->referral_by_order( $order_id, true ) ?? $this->referral_by_order( $order_id );
 	}
 
 	/** Most recent referral for an order (any status). */
@@ -383,6 +404,10 @@ final class Repository {
 		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT * FROM {$this->t('adjustments')} WHERE referral_id = %d ORDER BY id ASC", $referral_id ), ARRAY_A );
 	}
 
+	public function update_adjustment( int $id, array $data ): void {
+		$this->db()->update( $this->t( 'adjustments' ), $data, array( 'id' => $id ) );
+	}
+
 	public function has_refund_adjustment( int $refund_id, int $referral_id ): bool {
 		return (bool) $this->db()->get_var( $this->db()->prepare( "SELECT id FROM {$this->t('adjustments')} WHERE wc_refund_id = %d AND referral_id = %d", $refund_id, $referral_id ) );
 	}
@@ -499,6 +524,15 @@ final class Repository {
 
 	public function payouts_for_affiliate( int $affiliate_id, int $limit = 50 ): array {
 		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT * FROM {$this->t('payouts')} WHERE affiliate_id = %d ORDER BY id DESC LIMIT %d", $affiliate_id, $limit ), ARRAY_A );
+	}
+
+	/** @return array<string,float> Payout status => amount, for one affiliate. */
+	public function payout_totals( int $affiliate_id ): array {
+		$out = array();
+		foreach ( (array) $this->db()->get_results( $this->db()->prepare( "SELECT status, SUM(amount) amount FROM {$this->t('payouts')} WHERE affiliate_id = %d GROUP BY status", $affiliate_id ), ARRAY_A ) as $r ) {
+			$out[ (string) $r['status'] ] = (float) $r['amount'];
+		}
+		return $out;
 	}
 
 	public function payout( int $id ): ?array {

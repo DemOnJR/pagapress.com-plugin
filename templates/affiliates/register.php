@@ -44,7 +44,7 @@ defined( 'ABSPATH' ) || exit;
 			<?php if ( ! $logged_in ) : ?>
 				<p class="form-row form-row-wide">
 					<label for="pagapress-aff-email"><?php esc_html_e( 'Email address', 'paga' ); ?> <span class="required" aria-hidden="true">*</span></label>
-					<input type="email" class="input-text" id="pagapress-aff-email" name="pagapress_aff_email" autocomplete="email" required aria-required="true" value="<?php echo esc_attr( $values['email'] ); ?>" />
+					<input type="email" class="input-text" id="pagapress-aff-email" name="pagapress_aff_email" dir="ltr" autocomplete="email" required aria-required="true" value="<?php echo esc_attr( $values['email'] ); ?>" />
 				</p>
 				<p class="form-row form-row-wide">
 					<label for="pagapress-aff-first-name"><?php esc_html_e( 'First name', 'paga' ); ?></label>
@@ -57,13 +57,13 @@ defined( 'ABSPATH' ) || exit;
 			<?php endif; ?>
 
 			<p class="form-row form-row-wide">
-				<label for="pagapress-aff-payout-email"><?php esc_html_e( 'PayPal / payout email', 'paga' ); ?></label>
-				<input type="email" class="input-text" id="pagapress-aff-payout-email" name="pagapress_aff_payout_email" autocomplete="email" aria-describedby="pagapress-aff-payout-help" value="<?php echo esc_attr( $values['payout_email'] ); ?>" />
+				<label for="pagapress-aff-payout-email"><?php esc_html_e( 'PayPal email', 'paga' ); ?></label>
+				<input type="email" class="input-text" id="pagapress-aff-payout-email" name="pagapress_aff_payout_email" dir="ltr" autocomplete="email" aria-describedby="pagapress-aff-payout-help" value="<?php echo esc_attr( $values['payout_email'] ); ?>" />
 				<span class="description" id="pagapress-aff-payout-help"><?php esc_html_e( 'Optional. Defaults to your account email.', 'paga' ); ?></span>
 			</p>
 			<p class="form-row form-row-wide">
 				<label for="pagapress-aff-website"><?php esc_html_e( 'Website or social profile', 'paga' ); ?></label>
-				<input type="url" class="input-text" id="pagapress-aff-website" name="pagapress_aff_website" autocomplete="url" value="<?php echo esc_attr( $values['website'] ); ?>" />
+				<input type="url" class="input-text" id="pagapress-aff-website" name="pagapress_aff_website" dir="ltr" autocomplete="url" value="<?php echo esc_attr( $values['website'] ); ?>" />
 			</p>
 			<p class="form-row form-row-wide">
 				<label for="pagapress-aff-promotion"><?php esc_html_e( 'How will you promote us?', 'paga' ); ?></label>

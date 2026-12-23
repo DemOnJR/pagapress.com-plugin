@@ -146,6 +146,7 @@ final class OrderEditor {
 				return 'unchanged';
 			}
 			$order->delete_meta_data( Service::META_KEY );
+			Service::sync_plain_meta( $order, array() );
 			$order->save_meta_data();
 			Bookings::delete( $order_id );
 			Service::flush_memo();
@@ -159,6 +160,11 @@ final class OrderEditor {
 			return 'invalid';
 		}
 		if ( ! empty( $old['date'] ) && $old['date'] === $date && ( $old['type'] ?? 'delivery' ) === $t['type'] && (string) ( $old['location_id'] ?? '' ) === $t['location_id'] && (string) ( $old['slot_id'] ?? '' ) === $t['slot_id'] ) {
+			// An order from before the plain metas gets them when it is saved.
+			if ( '' === (string) $order->get_meta( '_paga_delivery_date' ) ) {
+				Service::sync_plain_meta( $order, $old );
+				$order->save_meta_data();
+			}
 			return 'unchanged';
 		}
 		$ctx = Service::ctx( $t['type'], '', $t['location_id'] );
@@ -178,6 +184,7 @@ final class OrderEditor {
 
 		$code = Service::engine( $ctx )->check( $date, $t['slot_id'], Service::now(), Service::booked( $ctx, $order_id ) );
 		$order->update_meta_data( Service::META_KEY, $meta );
+		Service::sync_plain_meta( $order, $meta );
 		$order->delete_meta_data( self::META_MISSING );
 		$order->save_meta_data();
 		Bookings::reserve( $order_id, Service::booking_from_meta( $meta ) );
@@ -194,6 +201,16 @@ final class OrderEditor {
 		$note = sprintf( __( 'Delivery / pickup changed by the shop. %s', 'paga' ), implode( '; ', $rows ) );
 		if ( in_array( $code, array( 'slot_full', 'day_full' ), true ) ) {
 			$note .= ' ' . __( 'Note: this is now over capacity.', 'paga' );
+		}
+		// Too early for a slow product: the shop decides, so this only warns. Counted from the day of the order.
+		$extra   = PrepDays::in_order( $order );
+		$created = $order->get_date_created();
+		if ( $extra['days'] > 0 && $created ) {
+			$earliest = Service::engine( array_merge( $ctx, array( 'extra_days' => $extra['days'] ) ) )->earliest( new \DateTimeImmutable( '@' . $created->getTimestamp() ) )->format( 'Y-m-d' );
+			if ( $date < $earliest ) {
+				/* translators: 1: product name, 2: number of days, 3: date. */
+				$note .= ' ' . sprintf( _n( 'Note: “%1$s” needs %2$d extra preparation day; the earliest date for this order was %3$s.', 'Note: “%1$s” needs %2$d extra preparation days; the earliest date for this order was %3$s.', $extra['days'], 'paga' ), $extra['name'], $extra['days'], Service::format_date( $earliest ) );
+			}
 		}
 		$order->add_order_note( $note, 0, true );
 		/**

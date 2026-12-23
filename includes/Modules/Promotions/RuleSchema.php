@@ -61,6 +61,24 @@ final class RuleSchema {
 		'total_spent' => 9,
 	);
 
+	/** The name a text of a promotion has in WPML and Polylang. Translations hang on it: never change it. */
+	public static function text_name( int $id, string $key ): string {
+		return 'promotion_' . $id . '_' . $key;
+	}
+
+	/** What shoppers read a promotion is called: its own label, or the shop's name for it. */
+	public static function label( array $rule ): string {
+		return '' !== (string) ( $rule['label'] ?? '' ) ? (string) $rule['label'] : (string) $rule['name'];
+	}
+
+	/** The texts of a promotion that shoppers read: name => text. */
+	public static function texts( array $rule ): array {
+		return array(
+			self::text_name( (int) $rule['id'], 'label' ) => self::label( $rule ),
+			self::text_name( (int) $rule['id'], 'badge' ) => (string) $rule['display']['badge'],
+		);
+	}
+
 	public static function phase_of( string $type ): string {
 		return self::TYPES[ $type ] ?? 'cart';
 	}
@@ -234,26 +252,26 @@ final class RuleSchema {
 		$spend = array( array( array( 'type' => 'subtotal', 'op' => 'gte', 'value' => 50 ) ) );
 		$raw   = array(
 			'spend_save'    => array(
-				'label' => 'Spend 50, save 10%',
-				'hint'  => 'A cart discount once the subtotal reaches an amount. Raises the average order.',
-				'rule'  => array( 'name' => 'Spend 50, save 10%', 'label' => '10% off orders over 50', 'type' => 'cart', 'discount' => array( 'type' => 'percent', 'value' => 10 ), 'conditions' => $spend ),
+				'label' => __( 'Spend 50, save 10%', 'paga' ),
+				'hint'  => __( 'A discount once the cart reaches an amount.', 'paga' ),
+				'rule'  => array( 'name' => __( 'Spend 50, save 10%', 'paga' ), 'label' => __( '10% off orders over 50', 'paga' ), 'type' => 'cart', 'discount' => array( 'type' => 'percent', 'value' => 10 ), 'conditions' => $spend ),
 			),
 			'free_shipping' => array(
-				'label' => 'Free shipping over 50',
-				'hint'  => 'Free shipping once the subtotal reaches an amount.',
-				'rule'  => array( 'name' => 'Free shipping over 50', 'label' => 'Free shipping', 'type' => 'shipping', 'shipping' => array( 'type' => 'free' ), 'conditions' => $spend ),
+				'label' => __( 'Free shipping over 50', 'paga' ),
+				'hint'  => __( 'Free shipping once the cart reaches an amount.', 'paga' ),
+				'rule'  => array( 'name' => __( 'Free shipping over 50', 'paga' ), 'label' => __( 'Free shipping', 'paga' ), 'type' => 'shipping', 'shipping' => array( 'type' => 'free' ), 'conditions' => $spend ),
 			),
 			'first_order'   => array(
-				'label' => '10% off the first order',
-				'hint'  => 'A welcome discount for customers who have not ordered before.',
-				'rule'  => array( 'name' => 'First order: 10% off', 'label' => 'Welcome discount', 'type' => 'cart', 'discount' => array( 'type' => 'percent', 'value' => 10 ), 'conditions' => array( array( array( 'type' => 'first_order', 'op' => 'is', 'value' => true ) ) ) ),
+				'label' => __( '10% off the first order', 'paga' ),
+				'hint'  => __( 'A welcome discount for new customers.', 'paga' ),
+				'rule'  => array( 'name' => __( 'First order: 10% off', 'paga' ), 'label' => __( 'Welcome discount', 'paga' ), 'type' => 'cart', 'discount' => array( 'type' => 'percent', 'value' => 10 ), 'conditions' => array( array( array( 'type' => 'first_order', 'op' => 'is', 'value' => true ) ) ) ),
 			),
 			'bulk'          => array(
-				'label' => 'Buy more, save more',
-				'hint'  => 'Quantity tiers on each product: 5% from 3, 10% from 5, 15% from 10. Shows the price table on the product page.',
+				'label' => __( 'Buy more, save more', 'paga' ),
+				'hint'  => __( '5% off from 3 items, 10% from 5, 15% from 10, with a price table on the product page.', 'paga' ),
 				'rule'  => array(
-					'name'    => 'Buy more, save more',
-					'label'   => 'Quantity discount',
+					'name'    => __( 'Buy more, save more', 'paga' ),
+					'label'   => __( 'Quantity discount', 'paga' ),
 					'type'    => 'tiers',
 					'tiers'   => array(
 						'mode'  => 'bulk',
@@ -268,19 +286,19 @@ final class RuleSchema {
 				),
 			),
 			'bogo'          => array(
-				'label' => 'Buy 2, get 1 free',
-				'hint'  => 'The cheapest of every three matching items is free.',
-				'rule'  => array( 'name' => 'Buy 2, get 1 free', 'label' => 'Buy 2, get 1 free', 'type' => 'bogo', 'bogo' => array( 'buy_qty' => 2, 'get_qty' => 1, 'get' => 'same', 'discount_type' => 'free' ) ),
+				'label' => __( 'Buy 2, get 1 free', 'paga' ),
+				'hint'  => __( 'The cheapest of every three matching items is free.', 'paga' ),
+				'rule'  => array( 'name' => __( 'Buy 2, get 1 free', 'paga' ), 'label' => __( 'Buy 2, get 1 free', 'paga' ), 'type' => 'bogo', 'bogo' => array( 'buy_qty' => 2, 'get_qty' => 1, 'get' => 'same', 'discount_type' => 'free' ) ),
 			),
 			'sale'          => array(
-				'label' => 'Store-wide sale: 15% off',
-				'hint'  => 'Lowers item prices across the shop, skipping products already on sale. Add a schedule to end it automatically.',
-				'rule'  => array( 'name' => 'Store-wide sale', 'label' => 'Sale', 'type' => 'product', 'discount' => array( 'type' => 'percent', 'value' => 15 ), 'targets' => array( 'exclude_sale' => true ), 'display' => array( 'badge' => 'Sale', 'countdown' => true ) ),
+				'label' => __( 'Store-wide sale: 15% off', 'paga' ),
+				'hint'  => __( 'Lower prices across the shop, except products already on sale.', 'paga' ),
+				'rule'  => array( 'name' => __( 'Store-wide sale', 'paga' ), 'label' => __( 'Sale', 'paga' ), 'type' => 'product', 'discount' => array( 'type' => 'percent', 'value' => 15 ), 'targets' => array( 'exclude_sale' => true ), 'display' => array( 'badge' => __( 'Sale', 'paga' ), 'countdown' => true ) ),
 			),
 			'loyal'         => array(
-				'label' => '5% for returning customers',
-				'hint'  => 'A standing discount for customers with three or more past orders.',
-				'rule'  => array( 'name' => 'Returning customers: 5% off', 'label' => 'Loyalty discount', 'type' => 'cart', 'discount' => array( 'type' => 'percent', 'value' => 5 ), 'conditions' => array( array( array( 'type' => 'order_count', 'op' => 'gte', 'value' => 3 ) ) ) ),
+				'label' => __( '5% for returning customers', 'paga' ),
+				'hint'  => __( 'For customers with three or more past orders.', 'paga' ),
+				'rule'  => array( 'name' => __( 'Returning customers: 5% off', 'paga' ), 'label' => __( 'Loyalty discount', 'paga' ), 'type' => 'cart', 'discount' => array( 'type' => 'percent', 'value' => 5 ), 'conditions' => array( array( array( 'type' => 'order_count', 'op' => 'gte', 'value' => 3 ) ) ) ),
 			),
 		);
 		foreach ( $raw as $key => $tpl ) {
@@ -289,40 +307,106 @@ final class RuleSchema {
 		return $raw;
 	}
 
+	/**
+	 * The promotions that are switched on and inside their schedule at this moment.
+	 *
+	 * @param array  $rules Normalized rules.
+	 * @param int    $now   Unix timestamp.
+	 * @param string $tz    Timezone string.
+	 */
+	public static function running( array $rules, int $now, string $tz ): array {
+		return array_filter(
+			$rules,
+			static function ( $rule ) use ( $now, $tz ) {
+				return 'active' === $rule['status'] && Schedule::is_active( $rule['schedule'], $now, $tz );
+			}
+		);
+	}
+
+	/**
+	 * Does a rule hold an amount of money: money off, a fixed price, a limit or a spending condition? Percentages and
+	 * numbers of items are right in every currency; an amount is typed in the shop's own.
+	 *
+	 * @param array $rule Normalized rule.
+	 */
+	public static function has_amount( array $rule ): bool {
+		if ( $rule['max_discount'] > 0 ) {
+			return true;
+		}
+		foreach ( $rule['conditions'] as $group ) {
+			foreach ( $group as $c ) {
+				if ( in_array( $c['type'], array( 'subtotal', 'total_spent' ), true ) && $c['value'] > 0 ) {
+					return true;
+				}
+			}
+		}
+		if ( 'tiers' === $rule['type'] ) {
+			return (bool) array_diff( array_column( $rule['tiers']['tiers'], 'type' ), array( 'percent' ) );
+		}
+		if ( 'bogo' === $rule['type'] ) {
+			return 'fixed' === $rule['bogo']['discount_type'];
+		}
+		return in_array( $rule['type'], array( 'product', 'cart' ), true ) && 'percent' !== $rule['discount']['type'];
+	}
+
+	/**
+	 * Every product and category a rule names, so that screens can show their names.
+	 *
+	 * @param array $rule Normalized rule.
+	 * @return array{products:int[],categories:int[]}
+	 */
+	public static function referenced( array $rule ): array {
+		$products   = array_merge( $rule['targets']['products'], $rule['targets']['exclude_products'], $rule['bogo']['get_products'], array( $rule['gift']['product_id'] ) );
+		$categories = array_merge( $rule['targets']['categories'], $rule['targets']['exclude_categories'], $rule['bogo']['get_categories'] );
+		foreach ( $rule['conditions'] as $group ) {
+			foreach ( $group as $c ) {
+				if ( 'products' === $c['type'] ) {
+					$products = array_merge( $products, $c['value'] );
+				} elseif ( 'categories' === $c['type'] ) {
+					$categories = array_merge( $categories, $c['value'] );
+				}
+			}
+		}
+		return array(
+			'products'   => array_values( array_unique( array_filter( array_map( 'intval', $products ) ) ) ),
+			'categories' => array_values( array_unique( array_filter( array_map( 'intval', $categories ) ) ) ),
+		);
+	}
+
 	/** Validation errors for the admin ('' keys = OK). */
 	public static function errors( array $rule ): array {
 		$e = array();
 		if ( '' === $rule['name'] ) {
-			$e['name'] = 'Name is required.';
+			$e['name'] = __( 'Give the promotion a name.', 'paga' );
 		}
 		switch ( $rule['type'] ) {
 			case 'product':
 			case 'cart':
 				if ( $rule['discount']['value'] <= 0 && 'price' !== $rule['discount']['type'] ) {
-					$e['discount'] = 'Discount value must be greater than 0.';
+					$e['discount'] = __( 'The discount must be more than 0.', 'paga' );
 				}
 				break;
 			case 'tiers':
 				if ( ! $rule['tiers']['tiers'] ) {
-					$e['tiers'] = 'Add at least one quantity tier.';
+					$e['tiers'] = __( 'Add at least one quantity and its discount.', 'paga' );
 				}
 				break;
 			case 'bogo':
 				if ( 'products' === $rule['bogo']['get'] && ! $rule['bogo']['get_products'] && ! $rule['bogo']['get_categories'] ) {
-					$e['bogo'] = 'Choose the products or categories the customer gets.';
+					$e['bogo'] = __( 'Choose the products or categories the shopper gets.', 'paga' );
 				}
 				if ( 'free' !== $rule['bogo']['discount_type'] && $rule['bogo']['value'] <= 0 ) {
-					$e['bogo'] = 'Discount value must be greater than 0.';
+					$e['bogo'] = __( 'The discount must be more than 0.', 'paga' );
 				}
 				break;
 			case 'gift':
 				if ( ! $rule['gift']['product_id'] ) {
-					$e['gift'] = 'Choose the gift product.';
+					$e['gift'] = __( 'Choose the gift product.', 'paga' );
 				}
 				break;
 		}
 		if ( '' !== $rule['schedule']['start'] && '' !== $rule['schedule']['end'] && $rule['schedule']['end'] <= $rule['schedule']['start'] ) {
-			$e['schedule'] = 'The end must be after the start.';
+			$e['schedule'] = __( 'The end must be after the start.', 'paga' );
 		}
 		return $e;
 	}
@@ -529,7 +613,12 @@ final class RuleSchema {
 	}
 
 	private static function text( $v, int $max ): string {
-		return is_scalar( $v ) ? substr( sanitize_text_field( (string) $v ), 0, $max ) : '';
+		if ( ! is_scalar( $v ) ) {
+			return '';
+		}
+		$v = sanitize_text_field( (string) $v );
+		// Never cut a letter in half: translated texts are not only ASCII.
+		return function_exists( 'mb_substr' ) ? mb_substr( $v, 0, $max ) : substr( $v, 0, $max );
 	}
 
 	private static function bool( $v ): bool {

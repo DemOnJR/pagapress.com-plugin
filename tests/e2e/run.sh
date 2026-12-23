@@ -14,7 +14,7 @@ export MSYS_NO_PATHCONV=1 # Git Bash on Windows: leave /paths for the container 
 [ -n "${E2E_WOO:-}" ] || unset E2E_WOO
 
 bash ../../bin/build-zip.sh
-[ -d node_modules/playwright-core ] || npm ci --no-fund --no-audit
+[ -d node_modules/axe-core ] || npm ci --no-fund --no-audit
 
 stop() {
 	if [ -n "${KEEP:-}" ]; then

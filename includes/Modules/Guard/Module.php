@@ -12,6 +12,7 @@
 
 namespace PagaPress\Modules\Guard;
 
+use PagaPress\Admin\SafeMode;
 use PagaPress\Assets;
 use PagaPress\Modules\AbstractModule;
 
@@ -28,6 +29,9 @@ final class Module extends AbstractModule {
 	/** @var bool The classic checkout attempt of this request was already counted. */
 	private $counted = false;
 
+	/** @var bool A blocked customer's request was already logged. */
+	private $refused = false;
+
 	public function id(): string {
 		return self::ID;
 	}
@@ -37,7 +41,7 @@ final class Module extends AbstractModule {
 	}
 
 	public function description(): string {
-		return __( 'Stops card-testing bots: limits order attempts per visitor, locks out visitors after repeated failed payments and protects the Store API.', 'paga' );
+		return __( 'Limits how often one visitor can try to order, locks out visitors after repeated failed payments, and lets you block a customer from their order.', 'paga' );
 	}
 
 	public function defaults(): array {
@@ -51,25 +55,49 @@ final class Module extends AbstractModule {
 			'token'            => false,
 			'behind_proxy'     => false,
 			'allow_ips'        => '',
+			'alert_email'      => true,
 		);
 	}
 
 	public function fields(): array {
 		return array(
-			array( 'type' => 'heading', 'label' => __( 'Order attempts', 'paga' ), 'help' => __( 'A real customer places one order and may retry a few times. A card-testing bot tries dozens of cards in minutes.', 'paga' ) ),
-			array( 'key' => 'attempts_limit', 'type' => 'number', 'min' => 0, 'max' => 200, 'label' => __( 'Order attempts allowed per visitor', 'paga' ), 'help' => __( 'Counts every press of "Place order", on the classic checkout, the Checkout block and express buttons. 0 turns this limit off.', 'paga' ) ),
-			array( 'key' => 'attempts_minutes', 'type' => 'number', 'min' => 1, 'max' => 1440, 'label' => __( 'Within this many minutes', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Order attempts', 'paga' ), 'help' => __( 'A real customer places one order and may try a few times. A bot testing stolen cards tries dozens in minutes.', 'paga' ) ),
+			array( 'key' => 'attempts_limit', 'type' => 'number', 'min' => 0, 'max' => 200, 'label' => __( 'Order attempts per visitor', 'paga' ), 'help' => __( 'Each press of "Place order" counts. 0 switches this limit off.', 'paga' ) ),
+			array( 'key' => 'attempts_minutes', 'type' => 'number', 'min' => 1, 'max' => 1440, 'label' => __( 'Counted within', 'paga' ), 'after' => __( 'minutes', 'paga' ) ),
 			array( 'type' => 'heading', 'label' => __( 'Failed payments', 'paga' ) ),
-			array( 'key' => 'fail_limit', 'type' => 'number', 'min' => 0, 'max' => 50, 'label' => __( 'Failed payments before a visitor is locked out', 'paga' ), 'help' => __( 'Counts orders that end as "Failed". 0 turns the lock off.', 'paga' ) ),
-			array( 'key' => 'fail_minutes', 'type' => 'number', 'min' => 1, 'max' => 1440, 'label' => __( 'Within this many minutes', 'paga' ) ),
-			array( 'key' => 'lock_minutes', 'type' => 'number', 'min' => 1, 'max' => 10080, 'label' => __( 'Lock length in minutes', 'paga' ), 'help' => __( 'While locked, the visitor cannot place orders or add payment methods. The lock ends by itself.', 'paga' ) ),
-			array( 'type' => 'heading', 'label' => __( 'Store API and bots', 'paga' ) ),
-			array( 'key' => 'store_api_limit', 'type' => 'checkbox', 'label' => __( 'Turn on WooCommerce\'s Store API rate limiting', 'paga' ), 'help' => __( 'WooCommerce ships this switched off. It limits how fast one visitor can call the cart and checkout endpoints.', 'paga' ) ),
-			array( 'key' => 'token', 'type' => 'checkbox', 'label' => __( 'Strict: only accept orders from a browser that loaded a shop page', 'paga' ), 'help' => __( 'Refuses order requests posted straight to the checkout endpoints. Leave off if a mobile app or a headless storefront places orders through the Store API.', 'paga' ) ),
-			array( 'type' => 'heading', 'label' => __( 'Who is counted', 'paga' ) ),
-			array( 'key' => 'behind_proxy', 'type' => 'checkbox', 'label' => __( 'My site is behind a CDN or proxy (Cloudflare, a load balancer)', 'paga' ), 'help' => __( 'Reads the visitor address from the forwarding headers. Tick it only if it is true: without a proxy, bots can fake those headers to look like many visitors, and with a proxy but unticked, all visitors look like one.', 'paga' ) ),
-			array( 'key' => 'allow_ips', 'type' => 'textarea', 'label' => __( 'Addresses that are never limited', 'paga' ), 'help' => __( 'One IP address per line, for example your office or a point-of-sale device. An entry ending in a dot (203.0.113.) matches every address that starts with it. Shop managers who are logged in are never limited.', 'paga' ) ),
+			array( 'key' => 'fail_limit', 'type' => 'number', 'min' => 0, 'max' => 50, 'label' => __( 'Failed payments before a visitor is locked out', 'paga' ), 'help' => __( '0 switches the lock off.', 'paga' ) ),
+			array( 'key' => 'fail_minutes', 'type' => 'number', 'min' => 1, 'max' => 1440, 'label' => __( 'Counted within', 'paga' ), 'after' => __( 'minutes', 'paga' ) ),
+			array( 'key' => 'lock_minutes', 'type' => 'number', 'min' => 1, 'max' => 10080, 'label' => __( 'Locked out for', 'paga' ), 'after' => __( 'minutes', 'paga' ), 'help' => __( 'The visitor cannot order until the lock ends by itself.', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Telling you', 'paga' ) ),
+			array( 'key' => 'alert_email', 'type' => 'checkbox', 'label' => __( 'Email me when many orders are refused', 'paga' ), 'help' => __( 'At most one email a day, to the site\'s admin address, from 20 refused attempts.', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Bots and other apps', 'paga' ), 'fold' => true ),
+			array( 'key' => 'store_api_limit', 'type' => 'checkbox', 'label' => __( 'Limit how fast one visitor can use the cart and checkout', 'paga' ), 'help' => __( 'Switches on WooCommerce\'s own speed limit, which it leaves off.', 'paga' ) ),
+			array( 'key' => 'token', 'type' => 'checkbox', 'label' => __( 'Only accept orders from a browser that opened a shop page', 'paga' ), 'help' => __( 'Refuses bots that order without ever opening your shop. Leave off if a phone app or another website places orders in your shop.', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Visitors behind a proxy, and people who are never limited', 'paga' ), 'fold' => true ),
+			array( 'key' => 'behind_proxy', 'type' => 'checkbox', 'label' => __( 'My site is behind a CDN or proxy (for example Cloudflare)', 'paga' ), 'help' => __( 'Tick it only if this is true. Otherwise bots can pretend to be many visitors.', 'paga' ) ),
+			array( 'key' => 'allow_ips', 'type' => 'textarea', 'label' => __( 'Addresses that are never limited', 'paga' ), 'help' => __( 'One IP address per line, for example your office. An entry ending in a dot (203.0.113.) covers all addresses that start with it. Shop managers who are logged in are never limited.', 'paga' ) ),
 		);
+	}
+
+	/** What is protected right now, as state, sentence and first word. */
+	public function protection(): array {
+		if ( SafeMode::is_on() ) {
+			return array( 'off', __( 'Paga safe mode is on, so nothing is being protected.', 'paga' ), __( 'Off', 'paga' ) );
+		}
+		if ( (int) $this->opt( 'attempts_limit' ) <= 0 && (int) $this->opt( 'fail_limit' ) <= 0 ) {
+			return array( 'warning', __( 'Both limits are off: a bot can try stolen cards again and again.', 'paga' ), '' );
+		}
+		if ( ! $this->opt( 'behind_proxy' ) && Limiter::looks_proxied( $_SERVER ) ) {
+			return array( 'warning', __( 'Your site seems to be behind a CDN or proxy, so all visitors may look like one and lock each other out. Tick "My site is behind a CDN or proxy".', 'paga' ), '' );
+		}
+		$today = wp_date( 'Y-m-d' );
+		/* translators: %d: number of order attempts refused today */
+		return array( 'on', sprintf( __( 'Protecting classic checkout, Checkout block and pay-for-order. Refused today: %d.', 'paga' ), Log::totals( self::read_log(), $today, $today )['blocked'] ), __( 'On', 'paga' ) );
+	}
+
+	public function status(): array {
+		list( $state, $text, $label ) = $this->protection();
+		return array( array( $state, $text, admin_url( 'admin.php?page=pagapress-guard' ), __( 'See what was refused', 'paga' ), $label ) );
 	}
 
 	public function admin_pages(): array {
@@ -82,7 +110,15 @@ final class Module extends AbstractModule {
 		);
 	}
 
+	/** Export and erase work even while the tool is off: the list of blocked customers is still stored. */
+	public function boot_stats(): void {
+		( new Privacy() )->hooks();
+	}
+
 	public function boot(): void {
+		add_action( 'woocommerce_after_checkout_validation', array( $this, 'classic_block' ), 20, 2 );
+		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'store_api_block' ), 1 );
+		add_action( Alert::HOOK, array( $this, 'send_alert' ) );
 		if ( $this->opt( 'store_api_limit' ) ) {
 			add_filter( 'woocommerce_store_api_rate_limit_options', array( $this, 'store_api_options' ) );
 		}
@@ -102,6 +138,14 @@ final class Module extends AbstractModule {
 
 	public function admin_boot(): void {
 		add_filter( 'pagapress_overview_alerts', array( $this, 'overview_alerts' ) );
+		add_action( 'pagapress_admin_enqueue', array( $this, 'enqueue_admin' ) );
+		( new OrderBox() )->hooks();
+	}
+
+	public function enqueue_admin( $hook ): void {
+		if ( false !== strpos( (string) $hook, 'pagapress-guard' ) ) {
+			wp_enqueue_style( 'pagapress-guard-admin', PAGAPRESS_URL . 'assets/css/guard/admin.css', array(), Assets::version( 'css/guard/admin.css' ) );
+		}
 	}
 
 	/* ------------------------------------------------------------------
@@ -232,6 +276,12 @@ final class Module extends AbstractModule {
 		if ( ! empty( $_POST['terms-field'] ) && empty( $_POST['terms'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the pay nonce before this hook.
 			return; // WooCommerce stops here: no payment is tried.
 		}
+		$message = is_object( $order ) ? $this->blocked( 'pay_page', array( array( $order->get_billing_email(), $order->get_billing_phone() ) ) ) : '';
+		if ( '' !== $message ) {
+			wc_add_notice( $message, 'error' );
+			wp_safe_redirect( $order->get_checkout_payment_url() );
+			exit;
+		}
 		$this->tag_and_save( $order );
 	}
 
@@ -250,15 +300,33 @@ final class Module extends AbstractModule {
 			return $response;
 		}
 		$message = $this->attempt( 'store_api', (string) $request->get_header( self::HEADER ) );
-		if ( '' === $message ) {
-			$order_id = self::paid_order_id( (string) $request->get_route() );
-			$order    = $order_id && function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : null;
-			if ( $order instanceof \WC_Order && hash_equals( $order->get_order_key(), (string) $request->get_param( 'key' ) ) ) {
-				$this->tag_and_save( $order );
-			}
-			return $response;
+		if ( '' !== $message ) {
+			return new \WP_Error( 'pagapress_guard_blocked', $message, array( 'status' => 429 ) );
 		}
-		return new \WP_Error( 'pagapress_guard_blocked', $message, array( 'status' => 429 ) );
+		$order_id = self::paid_order_id( (string) $request->get_route() );
+		$order    = $order_id && function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : null;
+		$order    = $order instanceof \WC_Order && hash_equals( $order->get_order_key(), (string) $request->get_param( 'key' ) ) ? $order : null;
+
+		// Refused here, before WooCommerce makes or changes an order.
+		$billing = $request->get_param( 'billing_address' );
+		$billing = is_array( $billing ) ? $billing : array();
+		$pairs   = array( array( self::scalar( $billing['email'] ?? '' ), self::scalar( $billing['phone'] ?? '' ) ) );
+		if ( $order ) {
+			$pairs[] = array( $order->get_billing_email(), $order->get_billing_phone() );
+		}
+		$message = $this->blocked( 'store_api', $pairs );
+		if ( '' !== $message ) {
+			return new \WP_Error( 'pagapress_guard_blocked', $message, array( 'status' => 403 ) );
+		}
+		if ( $order ) {
+			$this->tag_and_save( $order );
+		}
+		return $response;
+	}
+
+	/** @param mixed $value */
+	private static function scalar( $value ): string {
+		return is_scalar( $value ) ? (string) $value : '';
 	}
 
 	/** Is this REST call one that places or pays an order through the Store API? WordPress matches routes in any letter case. Pure. */
@@ -288,6 +356,89 @@ final class Module extends AbstractModule {
 			wc_add_notice( $message, 'error' );
 		}
 		return false;
+	}
+
+	/* ------------------------------------------------------------------
+	 * Blocked customers
+	 * ---------------------------------------------------------------- */
+
+	/** What a blocked customer reads. It does not say that anybody is blocked. */
+	public static function blocked_message(): string {
+		return __( 'We cannot take this order online. Please contact us.', 'paga' );
+	}
+
+	/**
+	 * Refuse a blocked email or phone. Returns '' when the order may go on, else the message to show.
+	 *
+	 * @param string   $where checkout | store_api | pay_page.
+	 * @param array[]  $pairs [ email, phone ] pairs of this request.
+	 */
+	private function blocked( string $where, array $pairs ): string {
+		$list = Blocklist::all();
+		if ( ! $list ) {
+			return '';
+		}
+		foreach ( $pairs as $pair ) {
+			if ( ! Blocklist::find( $list, (string) $pair[0], (string) $pair[1] ) ) {
+				continue;
+			}
+			$ip = $this->ip();
+			if ( $this->skip( $ip, $where ) ) {
+				return '';
+			}
+			if ( ! $this->refused ) {
+				$this->refused = true; // One refusal of one request is one line in the log.
+				$this->log( 'customer', $where, $ip );
+			}
+			return self::blocked_message();
+		}
+		return '';
+	}
+
+	/**
+	 * Classic checkout, before the order is made.
+	 *
+	 * @param array     $data   Posted checkout fields.
+	 * @param \WP_Error $errors Checkout errors.
+	 */
+	public function classic_block( $data, $errors ): void {
+		$data    = (array) $data;
+		$message = $this->blocked( 'checkout', array( array( $data['billing_email'] ?? '', $data['billing_phone'] ?? '' ) ) );
+		if ( '' !== $message && is_object( $errors ) ) {
+			$errors->add( 'pagapress_guard_customer', $message );
+		}
+	}
+
+	/**
+	 * Checkout block and express buttons, after the order is filled in and before payment. A backstop for requests
+	 * that carried no address of their own (it then came from the visitor's session).
+	 *
+	 * @param \WC_Order $order Order about to be paid.
+	 * @throws \Automattic\WooCommerce\StoreApi\Exceptions\RouteException When the customer is blocked.
+	 */
+	public function store_api_block( $order ): void {
+		if ( ! is_object( $order ) || ! method_exists( $order, 'get_billing_email' ) ) {
+			return;
+		}
+		$message = $this->blocked( 'store_api', array( array( $order->get_billing_email(), $order->get_billing_phone() ) ) );
+		if ( '' !== $message ) {
+			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'pagapress_guard_blocked', esc_html( $message ), 403 );
+		}
+	}
+
+	/**
+	 * Let a visitor try again at once: their attempts, failed payments and lock are forgotten.
+	 *
+	 * @param string $who Hashed visitor key.
+	 */
+	public static function forget( string $who ): void {
+		delete_transient( 'pagapress_guard_' . $who );
+	}
+
+	public function send_alert( $count = 0 ): void {
+		if ( $this->opt( 'alert_email' ) ) {
+			Alert::send( $count, (bool) $this->opt( 'token' ) );
+		}
 	}
 
 	/* ------------------------------------------------------------------
@@ -353,7 +504,7 @@ final class Module extends AbstractModule {
 		list( $state, $locked ) = Limiter::hit( $this->state( $who ), Limiter::FAILURE, $this->cfg(), time() );
 		$this->save_state( $who, $state );
 		if ( $locked ) {
-			$this->log( 'lock', 'checkout', '', (string) ( $parts[1] ?? '' ) );
+			$this->log( 'lock', 'checkout', '', (string) ( $parts[1] ?? '' ), $who );
 		}
 	}
 
@@ -399,11 +550,15 @@ final class Module extends AbstractModule {
 		return Log::clean( get_option( self::LOG_OPTION, array() ) );
 	}
 
-	private function log( string $reason, string $where, string $ip, string $masked = '' ): void {
-		$log = Log::add( self::read_log(), wp_date( 'Y-m-d' ), $reason, time(), $where, '' !== $masked ? $masked : Limiter::mask( $ip ) );
+	private function log( string $reason, string $where, string $ip, string $masked = '', string $who = '' ): void {
+		$today = wp_date( 'Y-m-d' );
+		$log   = Log::add( self::read_log(), $today, $reason, time(), $where, '' !== $masked ? $masked : Limiter::mask( $ip ), '' !== $who ? $who : $this->who( $ip ) );
 		update_option( self::LOG_OPTION, $log, false );
+		if ( 'lock' !== $reason && $this->opt( 'alert_email' ) ) {
+			Alert::queue( Log::totals( $log, $today, $today )['blocked'] );
+		}
 		/**
-		 * Checkout protection refused a request (reason rate | locked | token) or started a lock (reason lock).
+		 * Checkout protection refused a request (reason rate | locked | token | customer) or started a lock (reason lock).
 		 *
 		 * @param string $reason Reason.
 		 * @param string $where  checkout | store_api | pay_page | payment_method.

@@ -23,7 +23,6 @@ defined( 'ABSPATH' ) || exit;
 final class ToolStats {
 
 	const RANGES = array( 7, 30, 90 );
-	const DAY    = 86400;
 
 	/** Range length from the query, default 30. */
 	public static function days( array $get ): int {
@@ -32,25 +31,26 @@ final class ToolStats {
 	}
 
 	/**
-	 * GMT bounds of the last $days local days (today included) and the period before.
+	 * GMT bounds of the last $days local days (today included) and the period before. A day starts at local midnight, also
+	 * when the clocks changed in between.
 	 *
-	 * @param int $days   Days.
-	 * @param int $now    Unix time.
-	 * @param int $offset Site offset from UTC in seconds.
-	 * @return array{from:string,to:string,prev_from:string,prev_to:string,days:int}
+	 * @param int           $days Days.
+	 * @param int           $now  Unix time.
+	 * @param \DateTimeZone $tz   The shop's time zone.
+	 * @return array{from:string,to:string,prev_from:string,prev_to:string,start_date:string,days:int}
 	 */
-	public static function range( int $days, int $now, int $offset = 0 ): array {
-		$days        = max( 1, $days );
-		$local_now   = $now + $offset;
-		$local_today = $local_now - ( ( $local_now % self::DAY ) + self::DAY ) % self::DAY;
-		$from        = $local_today - ( $days - 1 ) * self::DAY - $offset;
-		$to          = $from + $days * self::DAY - 1;
+	public static function range( int $days, int $now, \DateTimeZone $tz ): array {
+		$dates = self::local_dates( $days, $now, $tz );
+		$gmt   = static function ( string $day, int $seconds = 0 ) use ( $tz ): string {
+			return gmdate( 'Y-m-d H:i:s', ( new \DateTimeImmutable( $day, $tz ) )->getTimestamp() + $seconds );
+		};
 		return array(
-			'from'      => gmdate( 'Y-m-d H:i:s', $from ),
-			'to'        => gmdate( 'Y-m-d H:i:s', $to ),
-			'prev_from' => gmdate( 'Y-m-d H:i:s', $from - $days * self::DAY ),
-			'prev_to'   => gmdate( 'Y-m-d H:i:s', $from - 1 ),
-			'days'      => $days,
+			'from'       => $gmt( $dates['from'] ),
+			'to'         => $gmt( $dates['to'] . ' +1 day', -1 ),
+			'prev_from'  => $gmt( $dates['prev_from'] ),
+			'prev_to'    => $gmt( $dates['from'], -1 ),
+			'start_date' => $dates['from'],
+			'days'       => max( 1, $days ),
 		);
 	}
 
@@ -59,15 +59,17 @@ final class ToolStats {
 	 *
 	 * @return array{from:string,to:string,prev_from:string,prev_to:string}
 	 */
-	public static function local_dates( int $days, int $now, int $offset = 0 ): array {
+	public static function local_dates( int $days, int $now, \DateTimeZone $tz ): array {
 		$days  = max( 1, $days );
-		$local = $now + $offset;
-		$today = $local - ( ( $local % self::DAY ) + self::DAY ) % self::DAY;
+		$today = ( new \DateTimeImmutable( '@' . $now ) )->setTimezone( $tz );
+		$ago   = static function ( int $n ) use ( $today ): string {
+			return $today->modify( '-' . $n . ' days' )->format( 'Y-m-d' );
+		};
 		return array(
-			'from'      => gmdate( 'Y-m-d', $today - ( $days - 1 ) * self::DAY ),
-			'to'        => gmdate( 'Y-m-d', $today ),
-			'prev_from' => gmdate( 'Y-m-d', $today - ( 2 * $days - 1 ) * self::DAY ),
-			'prev_to'   => gmdate( 'Y-m-d', $today - $days * self::DAY ),
+			'from'      => $ago( $days - 1 ),
+			'to'        => $ago( 0 ),
+			'prev_from' => $ago( 2 * $days - 1 ),
+			'prev_to'   => $ago( $days ),
 		);
 	}
 
@@ -165,11 +167,6 @@ final class ToolStats {
 		return $wpdb->prefix . 'pagapress_events';
 	}
 
-	/** Site offset from UTC in seconds. */
-	public static function offset(): int {
-		return (int) round( (float) get_option( 'gmt_offset', 0 ) * 3600 );
-	}
-
 	/**
 	 * Counts and sums per event for the current and the previous period (cached 5 minutes).
 	 *
@@ -177,7 +174,7 @@ final class ToolStats {
 	 * @return array{range:array,cur:array,prev:array}
 	 */
 	public static function period( array $events, int $days ): array {
-		$range = self::range( $days, time(), self::offset() );
+		$range = self::range( $days, time(), wp_timezone() );
 		$key   = 'pagapress_toolstats_' . md5( implode( ',', $events ) . '|' . $range['from'] );
 		$hit   = wp_cache_get( $key, 'pagapress' );
 		if ( is_array( $hit ) ) {

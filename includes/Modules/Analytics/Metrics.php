@@ -1,6 +1,6 @@
 <?php
 /**
- * Pure analytics math: rates, AOV, deltas vs previous period, funnel, date ranges, daily series.
+ * Pure analytics math: rates, AOV, deltas vs previous period, funnel, daily series. Date ranges: Admin\ToolStats::range().
  *
  * No WordPress calls. Unit-tested in tests/unit/AnalyticsMetricsTest.php.
  *
@@ -51,33 +51,6 @@ final class Metrics {
 	public static function sanitize_days( $days ): int {
 		$days = (int) $days;
 		return in_array( $days, self::RANGES, true ) ? $days : 30;
-	}
-
-	/**
-	 * Date range covering the last $days local calendar days (today included) and the period before it.
-	 *
-	 * @param int $days   Number of days.
-	 * @param int $now    Current Unix timestamp (UTC).
-	 * @param int $offset Site timezone offset from UTC in seconds.
-	 * @return array{from:string,to:string,prev_from:string,prev_to:string,start_date:string,days:int} GMT datetimes.
-	 */
-	public static function range( int $days, int $now, int $offset = 0 ): array {
-		$days        = max( 1, $days );
-		$local_now   = $now + $offset;
-		$local_today = $local_now - ( $local_now % self::DAY ); // Local midnight, as a "local" timestamp.
-		$start_local = $local_today - ( $days - 1 ) * self::DAY;
-		$from        = $start_local - $offset; // Back to UTC.
-		$to          = $from + $days * self::DAY - 1;
-		$prev_to     = $from - 1;
-		$prev_from   = $from - $days * self::DAY;
-		return array(
-			'from'       => gmdate( 'Y-m-d H:i:s', $from ),
-			'to'         => gmdate( 'Y-m-d H:i:s', $to ),
-			'prev_from'  => gmdate( 'Y-m-d H:i:s', $prev_from ),
-			'prev_to'    => gmdate( 'Y-m-d H:i:s', $prev_to ),
-			'start_date' => gmdate( 'Y-m-d', $start_local ),
-			'days'       => $days,
-		);
 	}
 
 	/**

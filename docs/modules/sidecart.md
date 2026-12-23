@@ -1,24 +1,33 @@
 # Side cart (`sidecart`)
 
-An accessible slide-out cart with quantity controls, coupons, a multi-tier rewards bar, recommendations and order bumps.
+An accessible slide-out cart with quantity controls, coupons, a rewards bar, product suggestions, order bumps and a cart icon for the header.
 
 ## For store owners
 
-**Opening the drawer**: the floating cart button (optional, bottom left/right, with an item-count badge), any element with the class `pagapress-open-cart`, any link to `#pagapress-cart`, and automatically after adding to cart (AJAX buttons, product blocks, and normal product-page forms after the redirect).
+**Opening the drawer**: the floating cart button (optional, on the right or left, with an item count), the cart icon `[paga_cart]`, any element with the class `pagapress-open-cart`, any link to `#pagapress-cart`, and automatically after adding to cart (AJAX buttons, product blocks, and normal product-page forms after the redirect).
 
-**Drawer contents**: items with image, name, variation/item data, a quantity stepper (− / number / +) and a remove button; order bumps placed in the "Side cart" position; recommendations; coupon form; applied coupons and reward discounts; subtotal; **Checkout** and **View cart** buttons. An empty cart shows a "Continue shopping" link.
+**Cart icon for a header or menu**: the shortcode `[paga_cart]` (a Shortcode block works) shows an icon with the item count in the colour and size of the text around it. `text="Cart"` adds a word, `total="yes"` adds the cart total. A click opens the side cart, or goes to the cart page where there is no side cart (cart page or checkout turned off, a hidden page, a phone when phones are off). The count comes from the cart fragments, so it stays right with page caching. It prints nothing while the Side cart tool is off.
 
-**Rewards bar** (**Paga → Checkout design → Side cart**, section *Rewards bar*): up to 5 tiers on the subtotal (before or after coupon discounts):
+**Where it shows** (folded on the settings screen): phones, the cart page, the checkout page, order bumps in the cart, and **Hide the side cart on these pages**. On a hidden page no side cart, floating button or rewards bar loads, and add to cart and "Buy now" behave as in WooCommerce.
 
-- *Free shipping* — all shipping rates cost 0 except local pickup, or only the methods you select.
-- *Percentage* / *Fixed discount* — applied as a Paga virtual coupon line "Reward: …" when the Promotions module is enabled (tax-correct, shows in blocks/emails/refunds); falls back to a negative cart fee when Promotions is disabled (WooCommerce lowers the tax with it). A percentage is of the price customers see, whichever way prices are entered. Discounts do not stack; the best unlocked one applies.
-- *Free gift* — the product (ID) is added automatically at price 0, quantity locked to 1, not removable while the customer qualifies, removed again below the threshold.
+**Drawer contents**: items with image, name, variation/item data, a quantity stepper and a remove button; order bumps placed in the "Side cart" position; suggestions; coupon box; applied coupons and reward discounts; subtotal; **Checkout** and **View cart** buttons. An empty cart shows a "Continue shopping" link. While a line is being saved its buttons wait; the last quantity asked for wins. The drawer and counts refresh when a page comes back from the browser's memory or the cart changed in another tab.
 
-The bar shows progress, "Spend X more to unlock Y" and each tier's locked/unlocked state. It can also be shown on the cart and checkout pages.
+**Rewards bar** (**Paga → Checkout design → Side cart**, *Rewards bar*): up to 5 goals, each "when the cart reaches an amount → a reward", with an optional text of your own.
 
-**Recommendations**: cross-sells of the cart items first, then (your choice) upsells and/or a product list; hidden, out-of-stock and in-cart products are skipped. Simple products get an "Add" button; others link to the product.
+- *Free shipping, as in my shipping zones*: no amount to type. The bar takes the minimum of WooCommerce's own "Free shipping" method in the shopper's zone and counts as that method does (prices as displayed, coupons unless the method ignores them, its coupon where it needs one). Paga changes no rate. The goal is not shown when the zone has no such method, a needed coupon is missing, nothing in the cart ships, the country is unknown or not shipped to, or the cart is split into several packages. Before the shopper types an address, the country is the one WooCommerce assumes (see *WooCommerce → Settings → General → Default customer location*).
+- *Free shipping* (own amount): all rates cost 0 except local pickup, or only those ticked under "Free shipping applies to" (a method for all zones, or one zone's rate). Hidden when nothing in the cart ships.
+- *Percentage discount* / *Money off*: a Paga virtual coupon line "Reward: …" when the Promotions tool is on; a negative cart fee when it is off. A percentage is of the price customers see. Discounts do not stack; the best one reached applies.
+- *Free gift*: the product is added at price 0, quantity 1, and removed again below the goal. A product with options needs one option chosen. The goal is hidden while the gift cannot be bought, and a gift that sells out, or whose last piece the shopper is buying, leaves the cart.
 
-**Options**: enable on mobile, auto-open, use on the cart page (on) / checkout page (off), coupon form, bumps, drawer title. Colors come from the Paga skin variables (`--pagapress-*`).
+Under *More reward settings*: whether goals count the cart before or after coupons (not used by the shipping-zone goal), the bar on the cart and checkout pages, and the free shipping methods.
+
+**Other currencies**: goal amounts and money off are multiplied by the rate of the `pagapress_promotions_currency_rate` filter (the one Promotions uses). The shipping-zone minimum is not: it is read from the zone's method, where currency plugins convert it themselves. A plugin that only changes the method's availability can be handled with `pagapress_sidecart_zone_minimum`.
+
+**Look**: the colour, corners and font chosen in *Checkout design → Layout & style* also apply to the side cart, floating button, "Buy now" and the icon's badge. With nothing chosen (or that tool off) they look as before. Right-to-left shops get a mirrored drawer.
+
+**Suggestions**: cross-sells of the cart items first, then (your choice) upsells and/or a product list; hidden, out-of-stock and in-cart products are skipped. Simple products get an "Add" button; others link to the product.
+
+**Other options**: open after add to cart, drawer title, coupon box.
 
 ### Fast checkout (Paga → Checkout design → Side cart → Fast checkout)
 
@@ -55,7 +64,10 @@ Drawer checkout: the heading changes to "Checkout" and the close button label to
 - Recommendation buttons post to Woo's own `wc-ajax=add_to_cart` and trigger jQuery `added_to_cart`.
 - Gift lines carry cart item data `pagapress_gift` (= tier index).
 - Event: `reward_unlocked` (client, `{tier}`), `sidecart_open` (client).
-- Pure classes (unit-tested): `RewardsCalculator`, `Recommendations`.
+- Pure classes (unit-tested): `RewardsCalculator`, `Recommendations`, `Rules` (zone goal, currency, hidden pages, look).
+- Settings keys: `hide_pages` (page ids); goals keep `tierN_amount`, `tierN_type` (also `zone_free_shipping`), `tierN_value`, `tierN_label`. `tierN_gift` is only the settings screen's search box and is saved into `tierN_value`.
+- Shortcode `[paga_cart text="" total="yes"]`; fragment `span.paga-cart-total`.
+- The `sc_*` endpoints also write WooCommerce's cart cookies, so other tabs see the change.
 - Templates: `sidecart/drawer.php`, `sidecart/contents.php` (keep the root `div.pagapress-sc__contents`), `sidecart/rewards-bar.php`, `sidecart/embed.php`, `sidecart/break-out.php`, `sidecart/buy-now.php`.
 - Pure class `FastCheckoutRules` (embed URL, embed / buy-now / break-out / skip-cart decisions; unit-tested). WordPress glue: `FastCheckout`.
 - Embed postMessage protocol (same origin only): `{type:'pagapress-embed', action:'ready'|'escape'|'leave'|'unload', url?}`. DOM event `pagapress:sidecart-checkout`.
@@ -71,13 +83,13 @@ Drawer checkout: the heading changes to "Checkout" and the close button label to
 | `pagapress_sidecart_item_removable` | filter | `bool $removable, array $cart_item` | Hide/deny the remove button. |
 | `pagapress_sidecart_recommendation_ids` | filter | `int[] $ids, int[] $cart_ids` | Final recommendation list. |
 | `pagapress_sidecart_reward_tiers` | filter | `array $tiers` | Tiers before normalization (`index, amount, type, value, label`). |
+| `pagapress_sidecart_zone_minimum` | filter | `$min_amount, WC_Shipping_Method $method` | Minimum of a zone's "Free shipping" as the bar uses it. |
 | `pagapress_sidecart_rewards_amount` | filter | `float $amount, WC_Cart $cart` | Qualifying amount. |
 | `pagapress_sidecart_rewards_view` | filter | `array $state, string $context` | Bar view model (`drawer` / `page`). |
 | `pagapress_sidecart_reward_discount` | filter | `float $amount, array $tier, WC_Cart $cart` | Discount fee amount. |
 | `pagapress_sidecart_free_shipping_excluded_methods` | filter | `string[] $method_ids` | Methods never made free (default `local_pickup`, `pickup_location`). |
 | `pagapress_sidecart_eligible_gifts` | filter | `array $tier_index_to_product_id, WC_Cart $cart` | Gifts to keep in the cart. |
 | `pagapress_sidecart_gift_added` | action | `string $cart_key, int $product_id, int $tier_index` | After a gift line is added. |
-
 | `pagapress_sidecart_checkout_mode` | filter | `string $mode` | `page` or `drawer`. |
 | `pagapress_sidecart_embed_frame_ancestors` | filter | `string $value` | CSP `frame-ancestors` for the embed (default `'self'`; `''` sends none). |
 | `pagapress_sidecart_buy_now_types` | filter | `string[] $types, WC_Product` | Product types with Buy now (default simple, variable). |

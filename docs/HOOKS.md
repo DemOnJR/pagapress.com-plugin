@@ -1,7 +1,7 @@
 # Paga — hooks index
 
 Each module documents every hook it exposes in `docs/modules/<id>.md`:
-[checkout](modules/checkout.md) · [fields](modules/fields.md) · [address](modules/address.md) · [bumps](modules/bumps.md) · [sidecart](modules/sidecart.md) · [upsells](modules/upsells.md) · [recovery](modules/recovery.md) · [analytics](modules/analytics.md) · [diagnostics](modules/diagnostics.md) · [guard](modules/guard.md) · [delivery](modules/delivery.md) · [promotions](modules/promotions.md) · [affiliates](modules/affiliates.md)
+[checkout](modules/checkout.md) · [fields](modules/fields.md) · [address](modules/address.md) · [bumps](modules/bumps.md) · [sidecart](modules/sidecart.md) · [upsells](modules/upsells.md) · [recovery](modules/recovery.md) · [analytics](modules/analytics.md) · [diagnostics](modules/diagnostics.md) · [guard](modules/guard.md) · [delivery](modules/delivery.md) · [promotions](modules/promotions.md) · [affiliates](modules/affiliates.md). Texts and translations: [texts](modules/texts.md)
 
 ## Core
 | Hook | Type | Purpose |
@@ -10,6 +10,8 @@ Each module documents every hook it exposes in `docs/modules/<id>.md`:
 | `pagapress_loaded` | action | After all enabled modules booted (`init` priority 0). |
 | `pagapress_is_bypassed` | filter | Force/deny bypass mode (stock Woo checkout). |
 | `pagapress_template_path` / `pagapress_template_vars` | filter | Template resolution / variables. Theme override: `yourtheme/pagapress/<name>.php`. |
+| `pagapress_currency_switchers` | filter | `( string[] $names )` currency switchers found on the site. An empty list means no warning about typed amounts. |
+| `pagapress_translatable_texts` | filter | `( array $texts )` name => text that the owner typed, offered to WPML and Polylang ([texts](modules/texts.md)). |
 | `pagapress_front_data` | filter | The `window.pagapressFront` object. |
 | `pagapress_track` | action | `( $event, $props )` — every tracked event (analytics persists it). |
 | `pagapress_client_events` | filter | Whitelist of events the browser may send to `wc-ajax=pagapress_track`. |

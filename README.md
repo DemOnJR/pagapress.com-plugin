@@ -13,16 +13,17 @@ Formerly PagaPress. The plugin is called **Paga** on WordPress.org (slug and tex
 | [Checkout](docs/modules/checkout.md) | One-page or multi-step layout, five accessible designs (WCAG 2.2 AA), your logo and colours, a distraction-free page. |
 | [Checkout fields](docs/modules/fields.md) | Add, edit, reorder and hide fields, with display rules that also run on the Checkout block. |
 | [Address autocomplete](docs/modules/address.md) | Works without an API key (OpenStreetMap); Google Places optional. |
-| [Side cart](docs/modules/sidecart.md) | Slide-out cart with a rewards bar, recommendations and fast checkout. |
-| [Order bumps](docs/modules/bumps.md) | Offers at checkout and in the side cart, with templates, a live preview and statistics. |
+| [Side cart](docs/modules/sidecart.md) | Slide-out cart with a rewards bar, product suggestions, fast checkout and a cart icon for the header. |
+| [Order bumps](docs/modules/bumps.md) | Offers at checkout and in the side cart, with templates and a live preview. The list says why an offer does not show. |
 | [Thank-you page and offers](docs/modules/upsells.md) | After-purchase offers, a next-order coupon and rule-based content. |
-| [Cart recovery](docs/modules/recovery.md) | Email and SMS sequence, unique coupons, exact-cart links, a bot shield and consent tools. |
+| [Cart recovery](docs/modules/recovery.md) | Reminder emails and SMS, unique coupons, exact-cart links, a bot shield, consent tools and one clear status per cart. |
 | [Promotions](docs/modules/promotions.md) | Buy X get Y, quantity tiers, cart discounts, free shipping and gifts, with correct tax. |
-| [Delivery slots](docs/modules/delivery.md) | Delivery dates and pickup times with capacity, cutoffs, holidays and fees. |
-| [Affiliates](docs/modules/affiliates.md) | Referral links and coupons, commission rules, refund reversal and payouts. |
-| [Checkout protection](docs/modules/guard.md) | Attempt limits and lockouts against card-testing attacks. |
-| [Analytics](docs/modules/analytics.md) | Funnel and revenue per tool, measured on your own server. |
-| [Diagnostics](docs/modules/diagnostics.md) | Conflict hints, a hook inspector, a bypass link and safe mode. |
+| [Delivery slots](docs/modules/delivery.md) | Delivery dates and pickup times with capacity, cutoffs, holidays, fees and extra preparation days per product. |
+| [Affiliates](docs/modules/affiliates.md) | Referral links and coupons, commission rules, refund reversal, payouts and a link test. |
+| [Checkout protection](docs/modules/guard.md) | Attempt limits and lockouts against card-testing attacks, and blocking a customer. |
+| [Reports](docs/modules/analytics.md) | Funnel and revenue per tool, measured on your own server. |
+| [Diagnostics](docs/modules/diagnostics.md) | Known conflicts, a report for support, a checkout without Paga to compare, safe mode and a hook inspector. |
+| [Texts and languages](docs/modules/texts.md) | Reword what shoppers read, and translate it with WPML or Polylang. |
 
 ## Principles
 
@@ -37,7 +38,7 @@ WordPress 6.3+, WooCommerce 8.2+, PHP 7.4+. Compatible with High-Performance Ord
 
 ## Install
 
-Download the latest zip from the [releases page](https://github.com/DemOnJR/pagapress.com-plugin/releases) or from [demo.pagapress.com/pagapress.zip](https://demo.pagapress.com/pagapress.zip), then upload it (`paga-<version>.zip`) under **Plugins → Add New → Upload Plugin**. WooCommerce must be active.
+Download the latest zip from the [releases page](https://github.com/DemOnJR/pagapress.com-plugin/releases) or from [demo.pagapress.com/pagapress.zip](https://demo.pagapress.com/pagapress.zip), then upload the zip under **Plugins → Add New → Upload Plugin**. WooCommerce must be active.
 
 ## Development
 

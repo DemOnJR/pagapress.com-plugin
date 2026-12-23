@@ -50,6 +50,27 @@ final class Token {
 		return hash_equals( self::sign( $payload, $secret, strlen( $signature ) ), $signature );
 	}
 
+	/**
+	 * A link the owner copies by hand: it carries its own cart and expiry, signed, so it is stored nowhere and making
+	 * one never breaks a link that was emailed before.
+	 */
+	public static function manual( int $cart_id, int $expires, string $created, string $secret ): string {
+		return 'm_' . $cart_id . '_' . $expires . '_' . self::sign( 'manual|' . $cart_id . '|' . $expires . '|' . $created, $secret );
+	}
+
+	/** @return array{cart_id:int,expires:int}|null The parts of a copied link's token; not yet verified. */
+	public static function parse_manual( string $token ): ?array {
+		return preg_match( '/^m_(\d{1,19})_(\d{9,11})_[a-f0-9]{32}$/', $token, $m ) ? array(
+			'cart_id' => (int) $m[1],
+			'expires' => (int) $m[2],
+		) : null;
+	}
+
+	public static function verify_manual( string $token, string $created, string $secret ): bool {
+		$parts = self::parse_manual( $token );
+		return $parts && '' !== $secret && hash_equals( self::manual( $parts['cart_id'], $parts['expires'], $created, $secret ), $token );
+	}
+
 	/** Payload signed for the unsubscribe link of a cart. */
 	public static function unsubscribe_payload( int $cart_id, string $email ): string {
 		return 'unsub|' . $cart_id . '|' . strtolower( trim( $email ) );

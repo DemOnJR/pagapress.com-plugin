@@ -83,7 +83,12 @@ final class Ledger {
 			}
 		}
 
+		$by_hand  = 'manual' === ( $meta['source'] ?? '' );
 		$existing = $repo->referral_for( $order_id, $aff_id );
+		if ( $existing && $by_hand && in_array( $existing['status'], array( ReferralStatus::VOID, ReferralStatus::REJECTED ), true ) ) {
+			$this->bring_back( $order, $existing, Fraud::flags( $meta['flags'] ?? array() ) );
+			return (int) $existing['id'];
+		}
 		if ( $existing ) {
 			$untouched = in_array( $existing['status'], array( ReferralStatus::PENDING, ReferralStatus::FLAGGED ), true ) && empty( $existing['hold_until'] ) && 0 === (int) $existing['payout_id'] && ! $repo->adjustments_for( (int) $existing['id'] );
 			if ( $untouched && ! $order->is_paid() ) {
@@ -154,10 +159,40 @@ final class Ledger {
 		);
 		do_action( 'pagapress_affiliates_referral_created', $id, $order, $aff, $calc );
 
+		if ( $by_hand ) {
+			$this->apply_refunds( $order );
+		}
 		if ( $order->is_paid() ) {
 			$this->on_paid( $order_id );
 		}
 		return $id;
+	}
+
+	/**
+	 * The shop credits an order to an affiliate whose commission on it was cancelled or rejected: it counts again.
+	 *
+	 * @param string[] $flags What to check about it.
+	 */
+	private function bring_back( \WC_Order $order, array $ref, array $flags ): void {
+		$id = (int) $ref['id'];
+		if ( ! $this->set_status( $id, ReferralStatus::PENDING ) ) {
+			return;
+		}
+		if ( $flags ) {
+			$this->s->repo()->update_referral( $id, array( 'flags' => implode( ',', $flags ) ) );
+			$this->set_status( $id, ReferralStatus::FLAGGED );
+		}
+		$this->apply_refunds( $order );
+		if ( $order->is_paid() ) {
+			$this->on_paid( $order->get_id() );
+		}
+	}
+
+	/** An order credited after a refund: what was refunded earns nothing. Each refund counts once for a commission. */
+	private function apply_refunds( \WC_Order $order ): void {
+		foreach ( $order->get_refunds() as $refund ) {
+			$this->handle_refund( (int) $order->get_id(), (int) $refund->get_id() );
+		}
 	}
 
 	/**
@@ -216,7 +251,7 @@ final class Ledger {
 				'affiliate_id' => (int) $aff['id'],
 				'group_id'     => $group ? (int) $group['id'] : 0,
 				'is_renewal'   => $is_renewal,
-				'first_order'  => $this->is_first_order( $order ),
+				'first_order'  => in_array( 'first_order', array_column( $rules, 'applies_to' ), true ) && $this->is_first_order( $order ),
 				'renewal_rule' => $renewal_rule,
 				'tie_break'    => (string) $this->s->opt( 'category_tie_break', 'highest' ),
 				'decimals'     => $this->s->decimals(),
@@ -240,12 +275,24 @@ final class Ledger {
 		return $rules;
 	}
 
+	/** Did this customer buy nothing before? Without an account they are known by their email address. */
 	private function is_first_order( \WC_Order $order ): bool {
-		$uid = (int) $order->get_customer_id();
-		if ( $uid > 0 ) {
-			return (int) wc_get_customer_order_count( $uid ) <= 1;
+		$who = array_values( array_filter( array( (int) $order->get_customer_id(), (string) $order->get_billing_email() ) ) );
+		if ( ! $who ) {
+			return false;
 		}
-		return false;
+		$created = $order->get_date_created();
+		return ! wc_get_orders(
+			array(
+				'type'         => 'shop_order',
+				'customer'     => $who,
+				'status'       => array_merge( wc_get_is_paid_statuses(), array( 'refunded' ) ),
+				'exclude'      => array( (int) $order->get_id() ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- One id.
+				'date_created' => '<' . ( $created ? $created->getTimestamp() : time() ),
+				'limit'        => 1,
+				'return'       => 'ids',
+			)
+		);
 	}
 
 	// ---- Hold period ----------------------------------------------------------------------------------------
@@ -411,14 +458,17 @@ final class Ledger {
 		if ( ReferralStatus::FLAGGED === $to && '' === (string) $ref['flags'] ) {
 			$extra['flags'] = 'manual';
 		}
-		if ( ReferralStatus::PENDING === $to && ReferralStatus::FLAGGED === $ref['status'] ) {
-			$extra['flags'] = ''; // Unflag = reviewed; the hold period still applies.
+		if ( ReferralStatus::PENDING === $to ) {
+			$extra['flags'] = ''; // Set back by the shop = reviewed; the hold period still applies.
 		}
 		$back = null;
 		if ( ReferralStatus::PENDING === $to && ReferralStatus::VOID === $ref['status'] && (float) $ref['amount'] <= 0 ) {
 			// Voiding set the commission to 0: give back what real refunds did not take.
 			$back            = RefundMath::restore( $this->math_lines( $referral_id ), RefundMath::refunded( $this->s->repo()->adjustments_for( $referral_id ) ), $this->s->decimals() );
 			$extra['amount'] = $back['amount'];
+			if ( $back['amount'] <= 0 ) {
+				return false; // The whole order was refunded: there is nothing to give back.
+			}
 		}
 		if ( ! $this->s->repo()->cas_status( $referral_id, $ref['status'], $to, $extra ) ) {
 			return false;
@@ -519,7 +569,7 @@ final class Ledger {
 				/* translators: 1: amount, 2: type */
 				__( 'Affiliate commission reduced by %1$s (%2$s).', 'paga' ),
 				wp_strip_all_tags( wc_price( $math['total'], array( 'currency' => $order->get_currency() ) ) ),
-				$type
+				Explain::adjustment_label( $type )
 			)
 		);
 		do_action( 'pagapress_affiliates_adjustment_created', $adj_id, $ref, $type, -1 * (float) $math['total'] );
@@ -565,6 +615,29 @@ final class Ledger {
 			$this->apply_line_reversals( (int) $ref['id'], $lines, $left['lines'] );
 		}
 		do_action( 'pagapress_affiliates_referral_status_changed', (int) $ref['id'], $ref['status'], ReferralStatus::VOID, $actor );
+	}
+
+	/** A payout did not go through: its commissions can go on the next list, less what was refunded in the meantime. */
+	public function release_payout( int $payout_id ): void {
+		$repo = $this->s->repo();
+		foreach ( $repo->referrals_for_payout( $payout_id ) as $ref ) {
+			if ( ReferralStatus::APPROVED !== $ref['status'] ) {
+				continue;
+			}
+			$left = RefundMath::fold( (float) $ref['amount'], $repo->adjustments_for( (int) $ref['id'] ), $payout_id, $this->s->decimals() );
+			if ( ! $left['types'] ) {
+				continue;
+			}
+			foreach ( $left['types'] as $adjustment_id => $type ) {
+				$repo->update_adjustment( $adjustment_id, array( 'type' => $type, 'payout_id' => 0 ) );
+			}
+			if ( $left['amount'] > 0 ) {
+				$repo->update_referral( (int) $ref['id'], array( 'amount' => $left['amount'] ) );
+			} elseif ( $repo->cas_status( (int) $ref['id'], ReferralStatus::APPROVED, ReferralStatus::VOID, array( 'amount' => '0', 'payout_id' => '0' ) ) ) {
+				do_action( 'pagapress_affiliates_referral_status_changed', (int) $ref['id'], ReferralStatus::APPROVED, ReferralStatus::VOID, ReferralStatus::ACTOR_SYSTEM );
+			}
+		}
+		$repo->unlock_payout( $payout_id );
 	}
 
 	private function claw_back_remaining( array $ref, string $note ): void {

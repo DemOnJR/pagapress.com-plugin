@@ -33,7 +33,7 @@ final class Module extends AbstractModule {
 	}
 
 	public function description(): string {
-		return __( 'Honest checkout metrics from real orders: funnel, conversion rate, AOV, order bump, upsell and recovered revenue. Optional GA4 dataLayer events.', 'paga' );
+		return __( 'What your checkout sells, from real orders: visits, orders, average order value and what each tool added. Can also send events to Google Tag Manager.', 'paga' );
 	}
 
 	public function defaults(): array {
@@ -49,22 +49,23 @@ final class Module extends AbstractModule {
 			array(
 				'key'   => 'track_client_events',
 				'type'  => 'checkbox',
-				'label' => __( 'Record browser events', 'paga' ),
-				'help'  => __( 'Store step, bump and side-cart views sent by the browser. No personal data is stored; sessions are hashed.', 'paga' ),
+				'label' => __( 'Count views of checkout steps, offers and the side cart', 'paga' ),
+				'help'  => __( 'Kept on your site, without names or addresses.', 'paga' ),
 			),
 			array(
 				'key'   => 'ga4_datalayer',
 				'type'  => 'checkbox',
-				'label' => __( 'Push GA4 ecommerce events', 'paga' ),
-				'help'  => __( 'Pushes begin_checkout, add_shipping_info, add_payment_info and purchase to window.dataLayer (for Google Tag Manager). Leave off if another plugin (e.g. GTM4WP) already sends GA4 ecommerce events, to avoid duplicates.', 'paga' ),
+				'label' => __( 'Send checkout and purchase events to Google Tag Manager (GA4)', 'paga' ),
+				'help'  => __( 'Leave off if another plugin already sends them, or each sale is counted twice.', 'paga' ),
 			),
 			array(
 				'key'   => 'retention_days',
 				'type'  => 'number',
-				'label' => __( 'Keep events for (days)', 'paga' ),
+				'label' => __( 'Keep the figures for', 'paga' ),
+				'after' => __( 'days', 'paga' ),
 				'min'   => 30,
 				'max'   => 3650,
-				'help'  => __( 'Older events are deleted daily by a background job.', 'paga' ),
+				'help'  => __( 'Older ones are deleted every day.', 'paga' ),
 			),
 		);
 	}
@@ -139,6 +140,10 @@ final class Module extends AbstractModule {
 		if ( ! EventSanitizer::is_valid_event( $event ) ) {
 			return;
 		}
+		// The owner and staff looking at their own shop would spoil the figures. Their orders still count.
+		if ( EventSanitizer::is_browsing_event( $event ) && current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
 		$props = is_array( $props ) ? $props : array();
 		/**
 		 * Filter event props before they are normalised and stored. Return false to skip storing.
@@ -161,7 +166,7 @@ final class Module extends AbstractModule {
 			if ( '' === $row['session'] ) {
 				return; // Views without a session are bots / cookie-less requests.
 			}
-			$since = Metrics::range( 1, time(), Report::offset() )['from'];
+			$since = \PagaPress\Admin\ToolStats::range( 1, time(), wp_timezone() )['from'];
 			if ( $repo->view_exists( $event, $row['session'], $row['object_id'], EventSanitizer::view_discriminator( $row['meta'] ), $since ) ) {
 				return;
 			}
@@ -396,9 +401,9 @@ final class Module extends AbstractModule {
 		$conv  = $value( 'conversion_rate' );
 		$cards = is_array( $cards ) ? $cards : array();
 		$cards[] = array( __( 'Added by Paga', 'paga' ), $money( $added ), __( 'Order bumps, after-purchase offers and recovered carts', 'paga' ) );
-		$cards[] = array( __( 'Recovered carts', 'paga' ), $money( $value( 'recovered_revenue' ) ) );
-		$cards[] = array( __( 'Checkout conversion', 'paga' ), null === $conv ? '—' : number_format_i18n( (float) $conv, 2 ) . '%' );
-		$cards[] = array( __( 'Average order value', 'paga' ), $money( $value( 'aov' ) ) );
+		$cards[] = array( __( 'Recovered carts', 'paga' ), $money( $value( 'recovered_revenue' ) ), __( 'Paid orders that came back from cart recovery', 'paga' ) );
+		$cards[] = array( __( 'Checkout conversion', 'paga' ), null === $conv ? '—' : number_format_i18n( (float) $conv, 2 ) . '%', __( 'Paid orders for every 100 checkout views', 'paga' ) );
+		$cards[] = array( __( 'Average order value', 'paga' ), $money( $value( 'aov' ) ), __( 'What a paid order is worth on average', 'paga' ) );
 		return $cards;
 	}
 

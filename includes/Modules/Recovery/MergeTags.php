@@ -51,6 +51,7 @@ final class MergeTags {
 	 */
 	public static function render( string $template, array $vars, bool $html = true ): string {
 		$has_coupon = isset( $vars['coupon_code'] ) && '' !== (string) $vars['coupon_code'];
+		$template   = self::bare_links( $template );
 		$template   = self::conditional( $template, 'if_coupon', $has_coupon );
 		$template   = self::conditional( $template, 'if_no_coupon', ! $has_coupon );
 
@@ -72,6 +73,48 @@ final class MergeTags {
 			},
 			$template
 		);
+	}
+
+	/**
+	 * The tags that stand for a link already start with http. WordPress's link button adds another "http://" in front of
+	 * them, which breaks the link.
+	 */
+	public static function bare_links( string $template ): string {
+		return (string) preg_replace( '#(?:https?://)+(?=\{(?:' . implode( '|', self::URLS ) . ')\})#i', '', $template );
+	}
+
+	/**
+	 * The visual editor puts a lone tag in a paragraph of its own. A table or button inside a paragraph breaks in some
+	 * mail programs, so the paragraph goes.
+	 */
+	public static function unwrap_blocks( string $template ): string {
+		return (string) preg_replace( '#<p>\s*\{(cart_items|/?if_coupon|/?if_no_coupon)\}\s*</p>#', '{$1}', $template );
+	}
+
+	/** Whether a language is written from right to left. */
+	public static function is_rtl_locale( string $locale ): bool {
+		return (bool) preg_match( '/^(ar|arc|ary|azb|ckb|dv|fa|haz|he|ps|sd|skr|ug|ur|yi)($|[_\-])/i', $locale );
+	}
+
+	/** An email body with its own writing direction; our item table is mirrored for right-to-left. */
+	public static function directed( string $html, bool $rtl ): string {
+		if ( $rtl ) {
+			$html = (string) preg_replace_callback(
+				'#<table class="pagapress-cart-items".*?</table>#s',
+				static function ( $m ) {
+					return strtr(
+						$m[0],
+						array(
+							'text-align:left;'  => 'text-align:right;',
+							'text-align:right;' => 'text-align:left;',
+							'margin-right:10px' => 'margin-left:10px',
+						)
+					);
+				},
+				$html
+			);
+		}
+		return '<div dir="' . ( $rtl ? 'rtl' : 'ltr' ) . '" style="direction:' . ( $rtl ? 'rtl' : 'ltr' ) . ';text-align:' . ( $rtl ? 'right' : 'left' ) . ';">' . $html . '</div>';
 	}
 
 	/** Plain-text render for subjects, preheaders and SMS. */

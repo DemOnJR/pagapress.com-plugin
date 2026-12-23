@@ -30,6 +30,12 @@
 		return Date.now() - seen < days * 86400000;
 	}
 
+	// "Don't save my cart" at checkout: asked in the browser, because shop pages may come from a cache.
+	function saidNo() {
+		var cookie = cfg.cookie || {};
+		return !!cfg.optedOut || document.cookie.indexOf((cookie.name || 'pagapress_rc_optout') + '=1') !== -1;
+	}
+
 	function markSeen() {
 		var s = store();
 		try {
@@ -39,7 +45,7 @@
 	}
 
 	function open() {
-		if (opened || !root || cfg.known || recentlySeen()) { return; }
+		if (opened || !root || cfg.known || saidNo() || recentlySeen()) { return; }
 		opened = true;
 		markSeen();
 		root.hidden = false;
@@ -74,12 +80,13 @@
 			form.email.focus();
 			return;
 		}
+		form.email.removeAttribute('aria-invalid');
 		var consentBox = form.querySelector('input[name="consent"]');
 		if (consentBox && !consentBox.checked) {
+			hint(i18n.tickBox || 'Please tick the box so we can save your cart.');
 			consentBox.focus();
 			return;
 		}
-		form.email.removeAttribute('aria-invalid');
 		var btn = form.querySelector('button[type="submit"]');
 		btn.setAttribute('aria-busy', 'true');
 		btn.disabled = true;
@@ -105,6 +112,12 @@
 				wrap.appendChild(document.createTextNode(parts[1] || ''));
 				hint('', wrap);
 				if (!res.stored) { return; }
+			}
+			if (!res.stored) {
+				var sorry = i18n.notSaved || 'We could not save your cart.';
+				hint(sorry);
+				PagaPress.announce(sorry);
+				return;
 			}
 			hint(i18n.saved || 'Your cart is saved.');
 			PagaPress.announce(i18n.saved || 'Your cart is saved.');

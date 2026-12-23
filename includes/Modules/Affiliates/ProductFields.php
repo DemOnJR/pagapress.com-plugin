@@ -8,6 +8,8 @@
 
 namespace PagaPress\Modules\Affiliates;
 
+use PagaPress\Decimal;
+
 defined( 'ABSPATH' ) || exit;
 
 final class ProductFields {
@@ -54,9 +56,9 @@ final class ProductFields {
 
 	private static function type_options(): array {
 		return array(
-			''        => __( 'Use default rules', 'paga' ),
-			'percent' => __( 'Percentage', 'paga' ),
-			'flat'    => __( 'Flat amount per item', 'paga' ),
+			''        => __( 'As the rules and settings say', 'paga' ),
+			'percent' => __( 'A percentage of the price', 'paga' ),
+			'flat'    => __( 'A fixed amount for each item', 'paga' ),
 		);
 	}
 
@@ -99,18 +101,18 @@ final class ProductFields {
 			return;
 		}
 		$type = isset( $_POST['pagapress_aff_rate_type'] ) ? sanitize_key( wp_unslash( $_POST['pagapress_aff_rate_type'] ) ) : '';
-		$rate = isset( $_POST['pagapress_aff_rate'] ) ? wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['pagapress_aff_rate'] ) ) ) : '';
-		self::write( $product, $type, (string) $rate, ! empty( $_POST['pagapress_aff_exclude'] ) );
+		$rate = Decimal::parse( isset( $_POST['pagapress_aff_rate'] ) ? sanitize_text_field( wp_unslash( $_POST['pagapress_aff_rate'] ) ) : '' );
+		self::write( $product, $type, $rate, ! empty( $_POST['pagapress_aff_exclude'] ) );
 	}
 
-	private static function write( \WC_Data $obj, string $type, string $rate, bool $exclude ): void {
+	private static function write( \WC_Data $obj, string $type, ?float $rate, bool $exclude ): void {
 		$type = in_array( $type, array( 'percent', 'flat' ), true ) ? $type : '';
-		if ( '' === $type || '' === $rate ) {
+		if ( '' === $type || null === $rate ) {
 			$obj->delete_meta_data( self::TYPE );
 			$obj->delete_meta_data( self::RATE );
 		} else {
 			$obj->update_meta_data( self::TYPE, $type );
-			$obj->update_meta_data( self::RATE, (string) max( 0, (float) $rate ) );
+			$obj->update_meta_data( self::RATE, wc_format_decimal( max( 0.0, $rate ) ) );
 		}
 		if ( $exclude ) {
 			$obj->update_meta_data( self::EXCLUDE, 'yes' );
@@ -160,7 +162,7 @@ final class ProductFields {
 		}
 		$loop = (int) $loop;
 		$type = isset( $_POST['pagapress_aff_v_type'][ $loop ] ) ? sanitize_key( wp_unslash( $_POST['pagapress_aff_v_type'][ $loop ] ) ) : '';
-		$rate = isset( $_POST['pagapress_aff_v_rate'][ $loop ] ) ? (string) wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['pagapress_aff_v_rate'][ $loop ] ) ) ) : '';
+		$rate = Decimal::parse( isset( $_POST['pagapress_aff_v_rate'][ $loop ] ) ? sanitize_text_field( wp_unslash( $_POST['pagapress_aff_v_rate'][ $loop ] ) ) : '' );
 		self::write( $v, $type, $rate, false );
 		$v->save();
 	}
@@ -189,7 +191,7 @@ final class ProductFields {
 			echo '<option value="' . esc_attr( $k ) . '" ' . selected( $type, $k, false ) . '>' . esc_html( $l ) . '</option>';
 		}
 		echo '</select></td></tr>';
-		echo '<tr class="form-field"><th scope="row"><label for="pagapress-aff-term-rate">' . esc_html__( 'Affiliate commission rate', 'paga' ) . '</label></th><td><input type="text" inputmode="decimal" id="pagapress-aff-term-rate" name="pagapress_aff_rate" value="' . esc_attr( (string) get_term_meta( $id, self::TERM_RATE, true ) ) . '" /></td></tr>';
+		echo '<tr class="form-field"><th scope="row"><label for="pagapress-aff-term-rate">' . esc_html__( 'Affiliate commission rate', 'paga' ) . '</label></th><td><input type="text" inputmode="decimal" id="pagapress-aff-term-rate" name="pagapress_aff_rate" value="' . esc_attr( Decimal::show( get_term_meta( $id, self::TERM_RATE, true ) ) ) . '" /></td></tr>';
 		echo '<tr class="form-field"><th scope="row"><label for="pagapress-aff-term-priority">' . esc_html__( 'Affiliate rate priority', 'paga' ) . '</label></th><td><input type="number" id="pagapress-aff-term-priority" name="pagapress_aff_priority" value="' . esc_attr( (string) (int) get_term_meta( $id, self::TERM_PRIORITY, true ) ) . '" /><p class="description">' . esc_html__( 'Used when a product is in several categories at the same depth. Higher wins.', 'paga' ) . '</p></td></tr>';
 		echo '<tr class="form-field"><th scope="row">' . esc_html__( 'Exclude', 'paga' ) . '</th><td><label><input type="checkbox" name="pagapress_aff_exclude" value="1" ' . checked( 'yes', get_term_meta( $id, self::TERM_EXCLUDE, true ), false ) . ' /> ' . esc_html__( 'No affiliate commission on products in this category', 'paga' ) . '</label></td></tr>';
 	}
@@ -200,10 +202,10 @@ final class ProductFields {
 		}
 		$term_id = (int) $term_id;
 		$type    = isset( $_POST['pagapress_aff_rate_type'] ) ? sanitize_key( wp_unslash( $_POST['pagapress_aff_rate_type'] ) ) : '';
-		$rate    = isset( $_POST['pagapress_aff_rate'] ) ? (string) wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['pagapress_aff_rate'] ) ) ) : '';
-		if ( in_array( $type, array( 'percent', 'flat' ), true ) && '' !== $rate ) {
+		$rate    = Decimal::parse( isset( $_POST['pagapress_aff_rate'] ) ? sanitize_text_field( wp_unslash( $_POST['pagapress_aff_rate'] ) ) : '' );
+		if ( in_array( $type, array( 'percent', 'flat' ), true ) && null !== $rate ) {
 			update_term_meta( $term_id, self::TERM_TYPE, $type );
-			update_term_meta( $term_id, self::TERM_RATE, (string) max( 0, (float) $rate ) );
+			update_term_meta( $term_id, self::TERM_RATE, wc_format_decimal( max( 0.0, $rate ) ) );
 		} else {
 			delete_term_meta( $term_id, self::TERM_TYPE );
 			delete_term_meta( $term_id, self::TERM_RATE );

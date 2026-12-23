@@ -35,11 +35,11 @@ final class Module extends AbstractModule {
 	}
 
 	public function title(): string {
-		return __( 'Thank-you page & upsells', 'paga' );
+		return __( 'Thank-you page & after-purchase offer', 'paga' );
 	}
 
 	public function description(): string {
-		return __( 'Order status timeline, next steps, buy again, guest account creation, rule-based content, a next-order coupon and one post-purchase offer on the thank-you page. Accepted offers become a linked order paid on the order-pay page (any gateway).', 'paga' );
+		return __( 'A more useful thank-you page: order progress, what happens next, buy again, an account for guests, your own content, one offer after the purchase and a coupon for the next order.', 'paga' );
 	}
 
 	/** Public read access for helper classes. */
@@ -72,6 +72,10 @@ final class Module extends AbstractModule {
 		return $out;
 	}
 
+	public function texts(): array {
+		return array( 'next_steps_html' );
+	}
+
 	public function defaults(): array {
 		return array(
 			'timeline'            => true,
@@ -102,32 +106,40 @@ final class Module extends AbstractModule {
 	}
 
 	public function fields(): array {
+		$coupon = array( 'key' => 'nc_enabled' );
+		$offers = array( 'key' => 'offers' );
 		return array(
 			array(
 				'type'  => 'heading',
 				'key'   => 'h_ty',
 				'label' => __( 'Thank-you page', 'paga' ),
+				'help'  => sprintf(
+					/* translators: %s: link */
+					__( 'For text shown only after some orders, such as care instructions, use <a href="%s">Thank-you content</a>.', 'paga' ),
+					esc_url( admin_url( 'admin.php?page=pagapress-upsells&tab=content' ) )
+				),
 			),
 			array(
 				'key'   => 'timeline',
 				'type'  => 'checkbox',
-				'label' => __( 'Order status timeline', 'paga' ),
-				'help'  => __( 'Placed → processing → shipped → delivered. Custom statuses can be mapped with the pagapress_upsells_timeline_status_map filter.', 'paga' ),
+				'label' => __( 'Order progress', 'paga' ),
+				'help'  => __( 'Shows placed, processing, shipped and delivered.', 'paga' ),
 			),
 			array(
 				'key'   => 'next_steps',
 				'type'  => 'checkbox',
-				'label' => __( '"What happens next" block', 'paga' ),
+				'label' => __( '"What happens next"', 'paga' ),
 			),
 			array(
 				'key'   => 'next_steps_html',
 				'type'  => 'html',
-				'label' => __( '"What happens next" text', 'paga' ),
+				'label' => __( 'Its text', 'paga' ),
+				'when'  => array( 'key' => 'next_steps' ),
 			),
 			array(
 				'key'   => 'customer_note',
 				'type'  => 'checkbox',
-				'label' => __( 'Show the customer\'s order note', 'paga' ),
+				'label' => __( 'The note the customer wrote', 'paga' ),
 			),
 			array(
 				'key'   => 'buy_again',
@@ -137,158 +149,198 @@ final class Module extends AbstractModule {
 			array(
 				'key'   => 'account_prompt',
 				'type'  => 'checkbox',
-				'label' => __( 'Offer account creation to guests', 'paga' ),
-				'help'  => __( 'Only when guest checkout is allowed and no account exists for the email. Uses WooCommerce\'s own customer creation and links the order.', 'paga' ),
+				'label' => __( 'Let guests create an account', 'paga' ),
+				'help'  => __( 'Shown to guests who have no account yet.', 'paga' ),
 			),
 			array(
 				'type'  => 'heading',
 				'key'   => 'h_offers',
-				'label' => __( 'Post-purchase offers', 'paga' ),
+				'label' => __( 'After-purchase offer', 'paga' ),
 				'help'  => sprintf(
 					/* translators: %s: link to offers page */
-					__( 'Manage offers in <a href="%s">Offers → After-purchase offers</a>. Accepting an offer creates a new linked order and redirects to its payment page. With saved payment methods (e.g. Stripe, WooPayments) that is one click; it works with every gateway. True charge-without-confirmation needs a gateway-specific handler (filter pagapress_upsells_accept_handler).', 'paga' ),
+					__( 'One offer on the thank-you page. Accepting it makes a second order that the customer pays. <a href="%s">Manage offers</a>.', 'paga' ),
 					esc_url( admin_url( 'admin.php?page=pagapress-upsells' ) )
 				),
 			),
 			array(
 				'key'   => 'offers',
 				'type'  => 'checkbox',
-				'label' => __( 'Show post-purchase offers', 'paga' ),
+				'label' => __( 'Show after-purchase offers', 'paga' ),
 			),
 			array(
 				'key'   => 'offer_minutes',
 				'type'  => 'number',
-				'label' => __( 'Offer expires after (minutes)', 'paga' ),
+				'label' => __( 'The offer lasts', 'paga' ),
+				'after' => __( 'minutes', 'paga' ),
 				'min'   => 1,
 				'max'   => 1440,
+				'when'  => $offers,
 			),
 			array(
 				'key'     => 'shipping_mode',
 				'type'    => 'select',
-				'label'   => __( 'Shipping on the linked order', 'paga' ),
+				'label'   => __( 'Shipping for the added item', 'paga' ),
 				'options' => array(
-					'free' => __( 'Free (ships with the original order)', 'paga' ),
-					'flat' => __( 'Flat amount', 'paga' ),
+					'free' => __( 'Free (ships with the first order)', 'paga' ),
+					'flat' => __( 'A fixed amount', 'paga' ),
 					'none' => __( 'No shipping line', 'paga' ),
 				),
+				'when'    => $offers,
 			),
 			array(
 				'key'   => 'shipping_flat',
 				'type'  => 'number',
-				'label' => __( 'Flat shipping amount', 'paga' ),
+				'label' => __( 'Shipping amount', 'paga' ),
 				'min'   => 0,
 				'step'  => 'any',
+				'when'  => array( 'key' => 'shipping_mode', 'value' => 'flat' ),
 			),
 			array(
 				'key'   => 'cancel_unpaid_hours',
 				'type'  => 'number',
-				'label' => __( 'Cancel unpaid linked orders after (hours)', 'paga' ),
+				'label' => __( 'Cancel it if unpaid after', 'paga' ),
+				'after' => __( 'hours', 'paga' ),
 				'min'   => 0,
 				'max'   => 720,
-				'help'  => __( '0 = never.', 'paga' ),
+				'help'  => __( '0 keeps it forever.', 'paga' ),
+				'when'  => $offers,
 			),
 			array(
 				'type'  => 'heading',
 				'key'   => 'h_nc',
-				'label' => __( 'Next-order coupon', 'paga' ),
-				'help'  => __( 'A unique, single-use coupon locked to the customer\'s billing email, created once per order and shown on the thank-you page and in the order email. Never issued for cancelled, failed or refunded orders; if the order is cancelled or refunded before the coupon is used, the coupon is moved to the trash.', 'paga' ),
+				'label' => __( 'Coupon for the next order', 'paga' ),
+				'help'  => __( 'Each customer gets their own single-use code after buying, on the thank-you page and by email.', 'paga' ),
 			),
 			array(
 				'key'   => 'nc_enabled',
 				'type'  => 'checkbox',
-				'label' => __( 'Issue next-order coupons', 'paga' ),
+				'label' => __( 'Give a coupon after each order', 'paga' ),
 			),
 			array(
 				'key'     => 'nc_type',
 				'type'    => 'select',
-				'label'   => __( 'Discount type', 'paga' ),
+				'label'   => __( 'Discount', 'paga' ),
 				'options' => array(
-					'percent'       => __( 'Percentage discount', 'paga' ),
-					'fixed_cart'    => __( 'Fixed cart discount', 'paga' ),
+					'percent'       => __( 'Percentage off', 'paga' ),
+					'fixed_cart'    => __( 'Amount off', 'paga' ),
 					'free_shipping' => __( 'Free shipping', 'paga' ),
 				),
 				'help'    => __( 'Free shipping needs a shipping method set to "A valid free shipping coupon".', 'paga' ),
+				'when'    => $coupon,
 			),
 			array(
 				'key'   => 'nc_amount',
 				'type'  => 'number',
-				'label' => __( 'Amount', 'paga' ),
+				'label' => __( 'How much off', 'paga' ),
 				'min'   => 0,
 				'step'  => 'any',
-				'help'  => __( 'Percent or amount. Not used for free shipping.', 'paga' ),
+				'when'  => array( 'key' => 'nc_type', 'value' => array( 'percent', 'fixed_cart' ) ),
+			),
+			array(
+				'type'  => 'heading',
+				'key'   => 'h_nc_more',
+				'label' => __( 'More coupon options', 'paga' ),
+				'fold'  => true,
 			),
 			array(
 				'key'   => 'nc_expiry_days',
 				'type'  => 'number',
-				'label' => __( 'Valid for (days)', 'paga' ),
+				'label' => __( 'Valid for', 'paga' ),
+				'after' => __( 'days', 'paga' ),
 				'min'   => 0,
 				'max'   => 3650,
-				'help'  => __( '0 = no expiry.', 'paga' ),
+				'help'  => __( '0 means it never expires.', 'paga' ),
 			),
 			array(
 				'key'   => 'nc_min_spend',
 				'type'  => 'number',
-				'label' => __( 'Minimum spend on the next order', 'paga' ),
+				'label' => __( 'The next order must be at least', 'paga' ),
 				'min'   => 0,
 				'step'  => 'any',
 			),
 			array(
 				'key'   => 'nc_min_order_total',
 				'type'  => 'number',
-				'label' => __( 'Only for orders with a total of at least', 'paga' ),
+				'label' => __( 'Only after orders of at least', 'paga' ),
 				'min'   => 0,
 				'step'  => 'any',
-				'help'  => __( 'The current order\'s total must reach this amount to earn a coupon. 0 = every order.', 'paga' ),
+				'help'  => __( '0 means after every order.', 'paga' ),
 			),
 			array(
 				'key'   => 'nc_exclude_sale',
 				'type'  => 'checkbox',
-				'label' => __( 'Exclude sale items', 'paga' ),
+				'label' => __( 'Not on sale items', 'paga' ),
 			),
 			array(
 				'key'   => 'nc_individual_use',
 				'type'  => 'checkbox',
-				'label' => __( 'Individual use only (cannot be combined with other coupons)', 'paga' ),
+				'label' => __( 'Cannot be combined with other coupons', 'paga' ),
 			),
 			array(
 				'key'     => 'nc_statuses',
 				'type'    => 'multiselect',
-				'label'   => __( 'Issue when the order becomes', 'paga' ),
+				'label'   => __( 'Give it when the order becomes', 'paga' ),
 				'options' => $this->coupon_status_options(),
-				'help'    => __( 'The first of these statuses the order reaches issues the coupon (once).', 'paga' ),
 			),
 			array(
 				'key'   => 'nc_skip_redeemed',
 				'type'  => 'checkbox',
-				'label' => __( 'No new coupon for orders that used a next-order coupon', 'paga' ),
+				'label' => __( 'No new coupon for an order paid with one', 'paga' ),
 			),
 			array(
 				'key'   => 'nc_thankyou',
 				'type'  => 'checkbox',
-				'label' => __( 'Show the coupon on the thank-you page', 'paga' ),
+				'label' => __( 'Show it on the thank-you page', 'paga' ),
 			),
 			array(
 				'key'   => 'nc_email',
 				'type'  => 'checkbox',
-				'label' => __( 'Include the coupon in the "Processing order" and "Completed order" customer emails', 'paga' ),
+				'label' => __( 'Put it in the order emails', 'paga' ),
+				'help'  => __( 'The "Processing order" and "Completed order" emails.', 'paga' ),
 			),
 			array(
 				'key'   => 'nc_prefix',
 				'type'  => 'text',
-				'label' => __( 'Code prefix', 'paga' ),
-				'help'  => __( 'Letters and digits only, e.g. THANKS gives THANKS-7KQ2M9XP.', 'paga' ),
-			),
-			array(
-				'type'  => 'heading',
-				'key'   => 'h_content',
-				'label' => __( 'Rule-based thank-you content', 'paga' ),
-				'help'  => sprintf(
-					/* translators: %s: link */
-					__( 'Manage content blocks (e.g. download or care instructions shown only for matching orders) in <a href="%s">Offers → Thank-you content</a>.', 'paga' ),
-					esc_url( admin_url( 'admin.php?page=pagapress-upsells&tab=content' ) )
-				),
+				'label' => __( 'Codes start with', 'paga' ),
+				'help'  => __( 'Letters and digits. THANKS gives codes like THANKS-7KQ2M9XP.', 'paga' ),
 			),
 		);
+	}
+
+	public function status(): array {
+		$manage = admin_url( 'admin.php?page=pagapress-upsells' );
+		$items  = array();
+		if ( ! $this->opt( 'offers' ) ) {
+			$items[] = array( 'off', __( 'After-purchase offers are switched off.', 'paga' ) );
+		} else {
+			$offers = Offers::published();
+			$usable = count( array_filter( $offers, array( __CLASS__, 'shoppers_can_get' ) ) );
+			if ( ! $offers ) {
+				$items[] = array( 'off', __( 'No after-purchase offer is published yet.', 'paga' ), $manage, __( 'Open offers', 'paga' ) );
+			} elseif ( ! $usable ) {
+				$items[] = array( 'warning', __( 'No after-purchase offer can show: its product cannot be offered.', 'paga' ), $manage, __( 'Open offers', 'paga' ) );
+			} else {
+				/* translators: %d: number of offers */
+				$items[] = array( 'on', sprintf( _n( '%d after-purchase offer is ready for the thank-you page of paid orders.', '%d after-purchase offers are ready; each paid order sees the best one that fits.', $usable, 'paga' ), $usable ), $manage, __( 'Open offers', 'paga' ) );
+			}
+		}
+		$coupon = $this->next_coupon()->settings();
+		if ( $coupon['enabled'] ) {
+			if ( 'free_shipping' !== $coupon['type'] && $coupon['amount'] <= 0 ) {
+				$items[] = array( 'warning', __( 'The next-order coupon has no amount, so none is given.', 'paga' ) );
+			} elseif ( ! $coupon['statuses'] ) {
+				$items[] = array( 'warning', __( 'No order status is chosen for the next-order coupon, so none is given.', 'paga' ) );
+			} else {
+				$items[] = array( 'on', __( 'A coupon for the next order is given after buying.', 'paga' ) );
+			}
+		}
+		return $items;
+	}
+
+	/** A published offer whose product a shopper can buy (staff can also buy drafts, shoppers cannot). */
+	public static function shoppers_can_get( array $offer ): bool {
+		$product = Offers::product( $offer );
+		return $product && 'publish' === $product->get_status();
 	}
 
 	public function block_support(): string {
@@ -299,6 +351,7 @@ final class Module extends AbstractModule {
 		add_action( 'init', array( Offers::class, 'register' ) );
 
 		add_action( 'woocommerce_before_thankyou', array( $this, 'render_offer' ), 20 );
+		add_action( 'woocommerce_thankyou', array( $this, 'render_offer_unpaid' ), 20 );
 		add_action( 'woocommerce_thankyou', array( $this, 'render_top' ), 5 );
 		add_action( 'woocommerce_thankyou', array( $this, 'render_next_coupon' ), 6 );
 		add_action( 'woocommerce_thankyou', array( $this, 'render_content_before' ), 7 );
@@ -327,6 +380,12 @@ final class Module extends AbstractModule {
 		OfferAdmin::init();
 		ThankYouContent::admin_init();
 		add_filter( 'pagapress_overview_alerts', array( $this, 'overview_alerts' ) );
+		add_filter( 'pagapress_translatable_texts', array( $this, 'translatable_texts' ) );
+	}
+
+	/** The words of the offers and the thank-you content, for WPML and Polylang. */
+	public function translatable_texts( $texts ): array {
+		return array_merge( (array) $texts, Offers::texts(), ThankYouContent::texts() );
 	}
 
 	/** Published offers whose product cannot be offered: they are skipped. */
@@ -349,7 +408,7 @@ final class Module extends AbstractModule {
 		return array(
 			array(
 				'slug'   => 'pagapress-upsells',
-				'title'  => __( 'Post-purchase offers', 'paga' ),
+				'title'  => __( 'After-purchase offers', 'paga' ),
 				'menu_title' => __( 'After-purchase offers', 'paga' ),
 				'render' => array( OfferAdmin::class, 'render_list' ),
 			),
@@ -442,12 +501,44 @@ final class Module extends AbstractModule {
 		);
 	}
 
+	/**
+	 * On top of the page for a paid order. An order still waiting for money (bank transfer, cheque) gets it below
+	 * WooCommerce's order details, so the payment instructions are read first.
+	 */
 	public function render_offer( $order_id ): void {
-		if ( ! $this->opt( 'offers' ) ) {
+		$this->offer_for( $order_id, false );
+	}
+
+	public function render_offer_unpaid( $order_id ): void {
+		$this->offer_for( $order_id, true );
+	}
+
+	private function offer_for( $order_id, bool $unpaid ): void {
+		$order = $this->thankyou_order( $order_id );
+		// A failed or cancelled order shows WooCommerce's "please try again": nothing is offered next to it.
+		if ( ! $order || $unpaid !== $order->has_status( 'on-hold' ) || $order->has_status( array( 'failed', 'cancelled', 'refunded' ) ) || ! $this->order_eligible( $order ) || ! $this->is_same_customer( $order ) ) {
 			return;
 		}
-		$order = $this->thankyou_order( $order_id );
-		if ( ! $order || ! $this->order_eligible( $order ) || ! $this->is_same_customer( $order ) ) {
+		// An accepted offer that is not paid yet takes the offer's place, also when offers were switched off since.
+		$child = $this->unpaid_child( $order );
+		if ( $child ) {
+			$names = array();
+			foreach ( $child->get_items() as $item ) {
+				$names[] = $item->get_name();
+			}
+			Templates::render(
+				'upsells/offer-unpaid',
+				array(
+					'names'      => $names,
+					'total_html' => $child->get_formatted_order_total(),
+					'pay_url'    => $child->get_checkout_payment_url(),
+					'order'      => $order,
+					'child'      => $child,
+				)
+			);
+			return;
+		}
+		if ( ! $this->opt( 'offers' ) ) {
 			return;
 		}
 		$now   = time();
@@ -507,7 +598,7 @@ final class Module extends AbstractModule {
 		Templates::render(
 			'upsells/offer',
 			array(
-				'offer'         => $offer,
+				'offer'         => Offers::translated( $offer ),
 				'product'       => $product,
 				'price_html'    => wc_price( $display ),
 				'regular_html'  => $display < $regular ? wc_price( $regular ) : '',
@@ -519,6 +610,16 @@ final class Module extends AbstractModule {
 				'order'         => $order,
 			)
 		);
+	}
+
+	/** The order of an accepted offer that still waits for its payment (pending or failed), if any. */
+	private function unpaid_child( \WC_Order $order ): ?\WC_Order {
+		$id    = absint( $order->get_meta( '_pagapress_upsell_child' ) );
+		$child = $id ? wc_get_order( $id ) : null;
+		if ( ! $child instanceof \WC_Order || (int) $child->get_meta( '_pagapress_upsell_parent' ) !== (int) $order->get_id() ) {
+			return null;
+		}
+		return $child->needs_payment() ? $child : null;
 	}
 
 	public function render_top( $order_id ): void {
@@ -553,8 +654,8 @@ final class Module extends AbstractModule {
 				);
 			}
 		}
-		if ( $this->opt( 'next_steps' ) ) {
-			$html = (string) apply_filters( 'pagapress_upsells_next_steps_html', (string) $this->opt( 'next_steps_html' ), $order );
+		if ( $this->opt( 'next_steps' ) && ! $order->has_status( array( 'failed', 'cancelled', 'refunded' ) ) ) {
+			$html = (string) apply_filters( 'pagapress_upsells_next_steps_html', $this->text( 'next_steps_html' ), $order );
 			if ( '' !== trim( wp_strip_all_tags( $html ) ) ) {
 				Templates::render(
 					'upsells/next-steps',
@@ -698,6 +799,12 @@ final class Module extends AbstractModule {
 		$offer_id = isset( $_POST['offer_id'] ) ? absint( $_POST['offer_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ( ! $order || ! $this->is_same_customer( $order ) ) {
 			$this->fail( __( 'Sorry, we could not verify this order. Please contact us to add the item.', 'paga' ), $order, 403 );
+			return;
+		}
+		// Accepted before (a page kept in a cache, the back button): back to the payment, not "expired".
+		$child = $this->order_eligible( $order ) ? $this->unpaid_child( $order ) : null;
+		if ( $child ) {
+			$this->succeed( array( 'order_id' => $child->get_id() ), $child->get_checkout_payment_url() );
 			return;
 		}
 		$state = $order->get_meta( self::META_STATE );
@@ -928,7 +1035,7 @@ final class Module extends AbstractModule {
 		$parent = wc_get_order( (int) $order->get_meta( '_pagapress_upsell_parent' ) );
 		if ( $parent ) {
 			/* translators: %s: linked order number */
-			$parent->add_order_note( sprintf( __( 'Linked post-purchase order #%s was paid.', 'paga' ), $order->get_order_number() ) );
+			$parent->add_order_note( sprintf( __( 'The after-purchase offer order #%s was paid.', 'paga' ), $order->get_order_number() ) );
 		}
 		do_action( 'pagapress_upsells_revenue', $order );
 	}

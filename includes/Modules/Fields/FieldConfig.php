@@ -1,7 +1,7 @@
 <?php
 /**
  * Field editor configuration: sanitizing the editor JSON and merging it into WooCommerce's field arrays.
- * Pure PHP: only uses sanitize_key / sanitize_text_field (stubbed in tests).
+ * Pure PHP: only uses sanitize_key / sanitize_text_field / __ (stubbed in tests).
  *
  * Config shape (stored as JSON in option `pagapress_fields_config`):
  * {
@@ -32,6 +32,26 @@ final class FieldConfig {
 	const PROTECTED_KEYS = array( 'billing_email', 'billing_country', 'shipping_country' );
 
 	const MAX_PER_SECTION = 100;
+
+	/**
+	 * What the editor calls each type, in the order of TYPES.
+	 *
+	 * @param bool $block Whether the shop uses the Checkout block, which draws some types differently.
+	 * @return array<string,string> type => name
+	 */
+	public static function type_labels( bool $block = false ): array {
+		return array(
+			'text'     => __( 'Short text', 'paga' ),
+			'textarea' => $block ? __( 'Longer text (one line in the Checkout block)', 'paga' ) : __( 'Longer text', 'paga' ),
+			'select'   => __( 'Dropdown', 'paga' ),
+			'radio'    => $block ? __( 'One choice (a dropdown in the Checkout block)', 'paga' ) : __( 'One choice (buttons)', 'paga' ),
+			'checkbox' => __( 'Tick box', 'paga' ),
+			'date'     => __( 'Date', 'paga' ),
+			'tel'      => __( 'Phone number', 'paga' ),
+			'email'    => __( 'Email address', 'paga' ),
+			'number'   => __( 'Number', 'paga' ),
+		);
+	}
 
 	/* ------------------------------------------------------------------
 	 * Sanitize
@@ -434,6 +454,48 @@ final class FieldConfig {
 			}
 		}
 		return $hidden;
+	}
+
+	/**
+	 * The name a text of a field has in WPML and Polylang. Translations hang on it: never change it.
+	 *
+	 * @param string $key   Field key.
+	 * @param string $what  'label', 'placeholder' or 'choice'.
+	 * @param string $value The stored value of the choice.
+	 */
+	public static function text_name( string $key, string $what, string $value = '' ): string {
+		return 'field_' . $key . '_' . $what . ( 'choice' === $what ? '_' . ( strlen( $value ) > 60 ? md5( $value ) : $value ) : '' );
+	}
+
+	/** The texts of a field that shoppers read: name => text. */
+	public static function texts( array $e ): array {
+		$texts = array();
+		self::translated(
+			$e,
+			static function ( $name, $text ) use ( &$texts ) {
+				$texts[ $name ] = $text;
+				return $text;
+			}
+		);
+		return $texts;
+	}
+
+	/**
+	 * The field with its texts put through $translate( $name, $text ). Its key and the values orders store stay.
+	 *
+	 * @param array    $e         Entry.
+	 * @param callable $translate Returns the text to show.
+	 */
+	public static function translated( array $e, callable $translate ): array {
+		foreach ( array( 'label', 'placeholder' ) as $what ) {
+			if ( '' !== (string) ( $e[ $what ] ?? '' ) ) {
+				$e[ $what ] = $translate( self::text_name( (string) $e['key'], $what ), (string) $e[ $what ] );
+			}
+		}
+		foreach ( (array) ( $e['options'] ?? array() ) as $i => $o ) {
+			$e['options'][ $i ]['label'] = $translate( self::text_name( (string) $e['key'], 'choice', (string) $o['value'] ), (string) $o['label'] );
+		}
+		return $e;
 	}
 
 	/** Human-readable value for display (checkbox → yes/no label, select/radio → option label). */

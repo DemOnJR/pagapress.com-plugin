@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
 ?>
 <div class="pagapress-promo-badge pagapress-promo-badge--<?php echo esc_attr( $context ); ?>">
 	<?php if ( '' !== $text ) : ?>
-		<span class="pagapress-promo-badge__text"><?php echo esc_html( $text ); ?></span>
+		<span class="pagapress-promo-badge__text"><bdi><?php echo esc_html( $text ); ?></bdi></span>
 	<?php endif; ?>
 	<?php if ( $end ) : ?>
 		<span class="pagapress-promo-countdown" data-end="<?php echo esc_attr( (string) $end ); ?>">

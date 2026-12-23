@@ -133,6 +133,34 @@ final class RefundMath {
 		return 'void' === $last;
 	}
 
+	/**
+	 * A payout did not go through, so its commissions are unpaid again: what was taken back in the meantime comes off the
+	 * commission itself, as for any unpaid one. Kept apart, a later refund would take it a second time.
+	 *
+	 * @param float   $amount      The commission.
+	 * @param array[] $adjustments Its adjustments.
+	 * @param int     $payout_id   The payout. What another payout already settled stays as it is.
+	 * @return array{amount: float, types: array<int,string>} What is left of it; adjustment id => its new type.
+	 */
+	public static function fold( float $amount, array $adjustments, int $payout_id, int $decimals = 2 ): array {
+		$ids = array();
+		foreach ( $adjustments as $a ) {
+			if ( 'clawback' === ( $a['type'] ?? '' ) && in_array( (int) ( $a['payout_id'] ?? 0 ), array( 0, $payout_id ), true ) ) {
+				$amount               += (float) $a['amount'];
+				$ids[ (int) $a['id'] ] = ! empty( $a['wc_refund_id'] );
+			}
+		}
+		$amount = round( max( 0.0, $amount ), $decimals );
+		$types  = array();
+		foreach ( $ids as $id => $by_refund ) {
+			$types[ $id ] = $by_refund ? ( $amount > 0 ? 'partial_refund' : 'refund' ) : 'void';
+		}
+		return array(
+			'amount' => $amount,
+			'types'  => $types,
+		);
+	}
+
 	/** Commission taken back by real WooCommerce refunds (positive). */
 	public static function refunded( array $adjustments ): float {
 		$sum = 0.0;

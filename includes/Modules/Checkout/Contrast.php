@@ -60,6 +60,12 @@ final class Contrast {
 		return self::ratio( $light, $bg ) >= self::ratio( $dark, $bg ) ? $light : $dark;
 	}
 
+	/** Does a page of this colour need light text? */
+	public static function is_dark( string $bg ): bool {
+		$bg = self::normalize( $bg );
+		return '' !== $bg && '#ffffff' === self::readable_on( $bg );
+	}
+
 	/**
 	 * Darken or lighten $fg (towards black or white, whichever increases contrast with $bg)
 	 * until the ratio reaches $min. Returns the adjusted colour.

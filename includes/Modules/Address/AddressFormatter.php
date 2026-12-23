@@ -112,6 +112,30 @@ final class AddressFormatter {
 		);
 	}
 
+	/**
+	 * Whether the chosen street still needs its house number: neither the suggestion nor what was typed has one.
+	 *
+	 * @param array  $place            Normalized provider result.
+	 * @param string $query            What the customer typed.
+	 * @param string $fallback_country Country selected in the form.
+	 * @return string '' when nothing is missing, else where the number is written: 'before' or 'after' the street.
+	 */
+	public function missing_number( array $place, string $query = '', string $fallback_country = '' ): string {
+		$p       = array_merge( self::blank(), array_map( array( __CLASS__, 'clean' ), $place ) );
+		$country = strtoupper( '' !== $p['country_code'] ? $p['country_code'] : $fallback_country );
+		$country = 'UK' === $country ? 'GB' : $country;
+		$street  = '' === $p['street'] && 'street' === $p['type'] ? $p['name'] : $p['street'];
+		// A place without a street, or a named house ("Rose Cottage"), has no number to ask for.
+		if ( '' === $street || '' !== $p['housenumber'] || ( '' !== $p['name'] && self::is_building_name( $p ) ) ) {
+			return '';
+		}
+		$first = $this->housenumber_first( $country );
+		if ( '' !== self::parse_query( $query, $first )['housenumber'] ) {
+			return '';
+		}
+		return $first ? 'before' : 'after';
+	}
+
 	public function street_line( string $country, string $street, string $hn ): string {
 		if ( '' === $street ) {
 			return '';

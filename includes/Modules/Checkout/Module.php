@@ -11,6 +11,7 @@
 
 namespace PagaPress\Modules\Checkout;
 
+use PagaPress\Admin\Status;
 use PagaPress\Assets;
 use PagaPress\Context;
 use PagaPress\Modules\AbstractModule;
@@ -32,11 +33,15 @@ class Module extends AbstractModule {
 	}
 
 	public function description(): string {
-		return __( 'Accessible skins, a distraction-free focus shell, one-page or multi-step layouts, trust badges and inline validation. Keeps every WooCommerce hook so gateways and shipping plugins keep working.', 'paga' );
+		return __( 'How your checkout looks: colours and font, layout, a page without your theme\'s menu, and trust badges. Payment and shipping plugins keep working.', 'paga' );
 	}
 
 	public function block_support(): string {
 		return 'partial';
+	}
+
+	public function texts(): array {
+		return array( 'secure_text', 'footer_text', 'express_heading', 'guarantee_html' );
 	}
 
 	public function defaults(): array {
@@ -64,89 +69,113 @@ class Module extends AbstractModule {
 	}
 
 	public function fields(): array {
-		$block_note = ' ' . __( '(Classic checkout only.)', 'paga' );
+		$shell  = array( 'key' => 'focus_shell' );
+		$layout = array(
+			'key'   => 'layout',
+			'value' => array( 'one-page', 'multi-step' ),
+		);
 		return array(
-			array( 'type' => 'heading', 'label' => __( 'Appearance', 'paga' ), 'help' => __( 'Skins are colour/spacing themes built on CSS variables. All five pass WCAG AA contrast. They apply to the classic and the block checkout.', 'paga' ) ),
-			array( 'key' => 'skin', 'type' => 'select', 'label' => __( 'Skin', 'paga' ), 'options' => Skins::options() ),
-			array( 'key' => 'logo', 'type' => 'url', 'label' => __( 'Logo URL', 'paga' ), 'help' => __( 'Shown in the focus shell header. Leave empty to use the theme custom logo or the site name.', 'paga' ) ),
-			array( 'key' => 'primary_color', 'type' => 'color', 'label' => __( 'Primary colour', 'paga' ), 'help' => __( 'Optional. Button text colour is chosen automatically for contrast, and link colour is adjusted to stay readable.', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Style', 'paga' ) ),
+			array( 'key' => 'skin', 'type' => 'select', 'label' => __( 'Look', 'paga' ), 'options' => Skins::options() ),
+			array( 'key' => 'primary_color', 'type' => 'color', 'label' => __( 'Main colour', 'paga' ), 'help' => __( 'Buttons and links. Text on it stays readable by itself.', 'paga' ) ),
 			array(
 				'key'     => 'font',
 				'type'    => 'select',
 				'label'   => __( 'Font', 'paga' ),
 				'options' => array(
-					'inherit' => __( 'Inherit from theme', 'paga' ),
-					'system'  => __( 'System UI (fast, no download)', 'paga' ),
+					'inherit' => __( 'The same as your theme', 'paga' ),
+					'system'  => __( 'The font of the shopper\'s device', 'paga' ),
 					'serif'   => __( 'Serif', 'paga' ),
 				),
 			),
 			array(
 				'key'     => 'radius',
 				'type'    => 'select',
-				'label'   => __( 'Corner radius', 'paga' ),
+				'label'   => __( 'Corners', 'paga' ),
 				'options' => array(
-					''   => __( 'Skin default', 'paga' ),
-					'0'  => '0 px',
-					'4'  => '4 px',
-					'8'  => '8 px',
-					'12' => '12 px',
-					'20' => '20 px',
+					''   => __( 'As the look has them', 'paga' ),
+					'0'  => __( 'Square', 'paga' ),
+					'4'  => __( 'Slightly rounded', 'paga' ),
+					'8'  => __( 'Rounded', 'paga' ),
+					'12' => __( 'More rounded', 'paga' ),
+					'20' => __( 'Very rounded', 'paga' ),
 				),
 			),
-			array( 'key' => 'custom_css', 'type' => 'code', 'label' => __( 'Custom CSS', 'paga' ), 'help' => __( 'Loaded only on checkout, thank-you and order-pay pages.', 'paga' ) ),
+			array( 'key' => 'logo', 'type' => 'url', 'label' => __( 'Logo', 'paga' ), 'placeholder' => 'https://', 'help' => __( 'Web address of a picture, for the page without your theme\'s menu. Empty: your site logo or name.', 'paga' ) ),
 
-			array( 'type' => 'heading', 'label' => __( 'Focus shell', 'paga' ), 'help' => __( 'A distraction-free page: your logo, a secure badge and a back-to-cart link instead of the theme header and footer. wp_head() and wp_footer() still run, so tracking, chat and gateway scripts keep working.', 'paga' ) ),
-			array( 'key' => 'focus_shell', 'type' => 'checkbox', 'label' => __( 'Enable focus shell', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Layout', 'paga' ) ),
+			array(
+				'key'     => 'layout',
+				'type'    => 'select',
+				'label'   => __( 'Checkout layout', 'paga' ),
+				'classic' => true,
+				'options' => array(
+					'one-page'   => __( 'One page, two columns', 'paga' ),
+					'multi-step' => __( 'Three steps: information, shipping, payment', 'paga' ),
+					'standard'   => __( 'Your theme\'s own layout', 'paga' ),
+				),
+			),
+			array( 'key' => 'sticky_summary', 'type' => 'checkbox', 'label' => __( 'Order summary stays in view on computers', 'paga' ), 'classic' => true, 'when' => $layout ),
+			array( 'key' => 'mobile_summary', 'type' => 'checkbox', 'label' => __( 'Order summary folds away on phones', 'paga' ), 'classic' => true, 'when' => $layout ),
+			array( 'key' => 'inline_validation', 'type' => 'checkbox', 'label' => __( 'Show mistakes next to the field while typing', 'paga' ), 'classic' => true, 'when' => $layout ),
+			array(
+				'key'     => 'coupon',
+				'type'    => 'select',
+				'label'   => __( 'Coupon box', 'paga' ),
+				'classic' => true,
+				'options' => array(
+					'default'     => __( 'Above the form, as WooCommerce has it', 'paga' ),
+					'collapsible' => __( 'A "Have a coupon?" link in the order summary', 'paga' ),
+				),
+			),
+
+			array( 'type' => 'heading', 'label' => __( 'Page around the checkout', 'paga' ) ),
+			array( 'key' => 'focus_shell', 'type' => 'checkbox', 'label' => __( 'Leave out your theme\'s menu and footer', 'paga' ), 'help' => __( 'Shoppers see your logo, the checkout and a few links, nothing else.', 'paga' ) ),
 			array(
 				'key'     => 'shell_pages',
 				'type'    => 'multiselect',
-				'label'   => __( 'Use the shell on', 'paga' ),
+				'label'   => __( 'On these pages', 'paga' ),
+				'when'    => $shell,
 				'options' => array(
 					'checkout'  => __( 'Checkout', 'paga' ),
 					'thankyou'  => __( 'Thank-you page', 'paga' ),
 					'order-pay' => __( 'Order pay page', 'paga' ),
 				),
 			),
-			array( 'key' => 'secure_text', 'type' => 'text', 'label' => __( 'Secure badge text', 'paga' ) ),
-			array( 'key' => 'back_to_cart', 'type' => 'checkbox', 'label' => __( 'Show "Back to cart" link', 'paga' ) ),
-			array( 'key' => 'footer_text', 'type' => 'html', 'label' => __( 'Footer text', 'paga' ), 'help' => __( 'Optional. Links to your privacy policy and terms are added automatically when those pages are set.', 'paga' ) ),
+			array( 'key' => 'secure_text', 'type' => 'text', 'label' => __( 'Words next to the lock', 'paga' ), 'when' => $shell ),
+			array( 'key' => 'back_to_cart', 'type' => 'checkbox', 'label' => __( 'Show a "Back to cart" link', 'paga' ), 'when' => $shell ),
+			array( 'key' => 'footer_text', 'type' => 'html', 'label' => __( 'Footer text', 'paga' ), 'when' => $shell, 'help' => __( 'Links to your privacy policy and terms are added by themselves.', 'paga' ) ),
 
-			array( 'type' => 'heading', 'label' => __( 'Layout', 'paga' ), 'help' => __( 'Layouts apply to the classic [woocommerce_checkout] checkout. The Checkout block keeps its own layout and only receives the skin and focus shell.', 'paga' ) ),
-			array(
-				'key'     => 'layout',
-				'type'    => 'select',
-				'label'   => __( 'Checkout layout', 'paga' ),
-				'options' => array(
-					'one-page'   => __( 'One page, two columns', 'paga' ),
-					'multi-step' => __( 'Multi-step (Information, Shipping, Payment)', 'paga' ),
-					'standard'   => __( 'Keep the WooCommerce/theme layout (skin only)', 'paga' ),
-				),
-				'help'    => __( 'One page and multi-step use the Paga form-checkout.php template, which keeps every WooCommerce hook in the original order.', 'paga' ) . $block_note,
-			),
-			array( 'key' => 'sticky_summary', 'type' => 'checkbox', 'label' => __( 'Sticky order summary on desktop', 'paga' ), 'help' => __( 'Only sticks when the summary fits the screen.', 'paga' ) . $block_note ),
-			array( 'key' => 'mobile_summary', 'type' => 'checkbox', 'label' => __( 'Collapsible order summary on mobile', 'paga' ), 'help' => $block_note ),
-			array(
-				'key'     => 'coupon',
-				'type'    => 'select',
-				'label'   => __( 'Coupon field', 'paga' ),
-				'options' => array(
-					'default'     => __( 'WooCommerce default (notice above the form)', 'paga' ),
-					'collapsible' => __( '"Have a coupon?" collapsible in the order summary', 'paga' ),
-				),
-				'help'    => $block_note,
-			),
-			array( 'key' => 'inline_validation', 'type' => 'checkbox', 'label' => __( 'Inline validation styling', 'paga' ), 'help' => __( 'Highlights invalid and valid fields as customers type and shows the error next to the field.', 'paga' ) . $block_note ),
-
-			array( 'type' => 'heading', 'label' => __( 'Trust & express pay', 'paga' ) ),
-			array( 'key' => 'express_heading', 'type' => 'text', 'label' => __( 'Express checkout heading', 'paga' ), 'help' => __( 'Shown above the express area when something is hooked into pagapress_checkout_express. Gateway buttons themselves stay where the gateway renders them.', 'paga' ) . $block_note ),
+			array( 'type' => 'heading', 'label' => __( 'Trust', 'paga' ) ),
 			array(
 				'key'     => 'trust_badges',
 				'type'    => 'multiselect',
-				'label'   => __( 'Trust badges', 'paga' ),
+				'label'   => __( 'Badges under the order button', 'paga' ),
 				'options' => self::badge_labels(),
-				'help'    => __( 'Shown below the place-order button.', 'paga' ),
 			),
-			array( 'key' => 'guarantee_html', 'type' => 'html', 'label' => __( 'Guarantee text', 'paga' ), 'help' => __( 'e.g. "30-day money-back guarantee". Shown below the place-order button.', 'paga' ) ),
+			array( 'key' => 'guarantee_html', 'type' => 'html', 'label' => __( 'Guarantee', 'paga' ), 'help' => __( 'For example "30-day money-back guarantee". Shown under the order button.', 'paga' ) ),
+
+			array( 'type' => 'heading', 'label' => __( 'Express pay', 'paga' ), 'fold' => true ),
+			array( 'key' => 'express_heading', 'type' => 'text', 'label' => __( 'Heading above express buttons', 'paga' ), 'classic' => true, 'help' => __( 'Shown only when a plugin adds its buttons to Paga\'s express area.', 'paga' ) ),
+
+			array( 'type' => 'heading', 'label' => __( 'Custom CSS', 'paga' ), 'fold' => true ),
+			array( 'key' => 'custom_css', 'type' => 'code', 'label' => __( 'Custom CSS', 'paga' ), 'help' => __( 'Loaded only on the checkout, thank-you and order pay pages.', 'paga' ) ),
+		);
+	}
+
+	public function status(): array {
+		if ( function_exists( 'wc_get_page_id' ) && wc_get_page_id( 'checkout' ) <= 0 ) {
+			return array( array( 'warning', __( 'WooCommerce has no checkout page, so there is nothing to design.', 'paga' ), admin_url( 'admin.php?page=wc-settings&tab=advanced' ), __( 'Choose the checkout page', 'paga' ) ) );
+		}
+		$block = Context::is_block_checkout();
+		return array(
+			array(
+				'on',
+				$block ? __( 'Style, trust badges and the page around the checkout apply to it. The layout settings do not.', 'paga' ) : __( 'Every setting here applies to your checkout.', 'paga' ),
+				Status::checkout_url(),
+				__( 'See my checkout', 'paga' ),
+				$block ? __( 'Block checkout', 'paga' ) : __( 'Classic checkout', 'paga' ),
+			),
 		);
 	}
 
@@ -172,6 +201,7 @@ class Module extends AbstractModule {
 
 		add_action( 'woocommerce_review_order_after_submit', array( $this, 'render_trust' ) );
 		add_action( 'woocommerce_review_order_before_payment', array( $this, 'render_coupon' ) );
+		add_filter( 'render_block_woocommerce/checkout', array( $this, 'block_look' ), 9, 1 );
 		add_filter( 'render_block_woocommerce/checkout', array( $this, 'append_block_trust' ), 10, 1 );
 
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'store_layout_meta' ), 10, 1 );
@@ -281,7 +311,7 @@ class Module extends AbstractModule {
 			'steps'          => $steps,
 			'sticky'         => (bool) Settings::get( self::ID, 'sticky_summary', true ),
 			'mobile_toggle'  => (bool) Settings::get( self::ID, 'mobile_summary', true ),
-			'express_title'  => (string) Settings::get( self::ID, 'express_heading', '' ),
+			'express_title'  => Settings::text( self::ID, 'express_heading' ),
 			'needs_shipping' => $needs_shipping,
 		);
 	}
@@ -322,7 +352,7 @@ class Module extends AbstractModule {
 		Templates::render(
 			'checkout/express',
 			array(
-				'title'    => (string) Settings::get( self::ID, 'express_heading', '' ),
+				'title'    => Settings::text( self::ID, 'express_heading' ),
 				'checkout' => $checkout,
 			)
 		);
@@ -330,7 +360,7 @@ class Module extends AbstractModule {
 
 	public function render_trust(): void {
 		$badges = array_intersect_key( self::badge_labels(), array_flip( (array) $this->opt( 'trust_badges', array() ) ) );
-		$html   = (string) $this->opt( 'guarantee_html', '' );
+		$html   = $this->text( 'guarantee_html' );
 		/**
 		 * Filter trust badges shown below the place-order button.
 		 *
@@ -421,7 +451,25 @@ class Module extends AbstractModule {
 		);
 	}
 
-	private function inline_css(): string {
+	/**
+	 * The Checkout block has its own colours for the fields of a dark page, behind a setting of the block. The look decides.
+	 *
+	 * @param string $content Block HTML.
+	 */
+	public function block_look( $content ) {
+		if ( ! is_string( $content ) || is_admin() || ! $this->is_pagapress_page() ) {
+			return $content;
+		}
+		$html = new \WP_HTML_Tag_Processor( $content );
+		if ( ! $html->next_tag( array( 'class_name' => 'wp-block-woocommerce-checkout' ) ) ) {
+			return $content;
+		}
+		$html->set_attribute( 'data-has-dark-controls', Contrast::is_dark( (string) ( $this->look()['--pagapress-bg'] ?? '' ) ) ? 'true' : 'false' );
+		return $html->get_updated_html();
+	}
+
+	/** @return array<string,string> The CSS variables of the look. */
+	private function look(): array {
 		$vars = Skins::vars(
 			(string) $this->opt( 'skin' ),
 			array(
@@ -436,8 +484,11 @@ class Module extends AbstractModule {
 		 * @param array  $vars --pagapress-* => value.
 		 * @param string $skin Skin id.
 		 */
-		$vars = (array) apply_filters( 'pagapress_checkout_skin_vars', $vars, (string) $this->opt( 'skin' ) );
-		$css  = Skins::css( 'body.pagapress-page', $vars );
+		return (array) apply_filters( 'pagapress_checkout_skin_vars', $vars, (string) $this->opt( 'skin' ) );
+	}
+
+	private function inline_css(): string {
+		$css  = Skins::css( 'body.pagapress-page', $this->look() );
 		$user = (string) $this->opt( 'custom_css', '' );
 		if ( '' !== trim( $user ) ) {
 			$css .= "\n" . str_ireplace( array( '</style', '<script' ), '', wp_strip_all_tags( $user ) );
@@ -509,10 +560,10 @@ class Module extends AbstractModule {
 				'site_name'   => get_bloginfo( 'name' ),
 				'home_url'    => home_url( '/' ),
 				'logo'        => $logo,
-				'secure_text' => (string) Settings::get( self::ID, 'secure_text', '' ),
+				'secure_text' => Settings::text( self::ID, 'secure_text' ),
 				'back_url'    => $back_url,
 				'back_label'  => $back_label,
-				'footer_html' => (string) Settings::get( self::ID, 'footer_text', '' ),
+				'footer_html' => Settings::text( self::ID, 'footer_text' ),
 				'links'       => $links,
 			)
 		);

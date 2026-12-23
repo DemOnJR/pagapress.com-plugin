@@ -17,6 +17,7 @@ use PagaPress\Assets;
 use PagaPress\Context;
 use PagaPress\Events;
 use PagaPress\Modules\AbstractModule;
+use PagaPress\Multilingual;
 use PagaPress\OrderStats;
 use PagaPress\Settings;
 use PagaPress\Templates;
@@ -50,7 +51,11 @@ class Module extends AbstractModule {
 	}
 
 	public function description(): string {
-		return __( 'One-click add-on offers on the checkout and in the side cart, with rules, scheduling and honest revenue attribution.', 'paga' );
+		return __( 'Small extras shoppers add with one tick, on the checkout and in the side cart.', 'paga' );
+	}
+
+	public function texts(): array {
+		return array( 'offer_label' );
 	}
 
 	public function defaults(): array {
@@ -70,35 +75,76 @@ class Module extends AbstractModule {
 				'label' => __( 'Order bumps', 'paga' ),
 				'help'  => sprintf(
 					/* translators: %s: admin URL */
-					__( 'Create and edit bumps on the <a href="%s">Order bumps</a> screen.', 'paga' ),
+					__( 'Create and edit your offers on the <a href="%s">Order bumps</a> screen.', 'paga' ),
 					function_exists( 'admin_url' ) ? esc_url( admin_url( 'admin.php?page=pagapress-bumps&tab=bumps' ) ) : '#'
 				),
 			),
 			array(
 				'key'   => 'max_per_slot',
 				'type'  => 'number',
-				'label' => __( 'Max bumps shown per position', 'paga' ),
+				'label' => __( 'Most offers in one place', 'paga' ),
 				'min'   => 1,
 				'max'   => 10,
-				'help'  => __( 'On the Checkout block all checkout positions share the order summary area and this limit.', 'paga' ),
+				'help'  => __( 'On the Checkout block all checkout places are one place: the order summary.', 'paga' ),
 			),
 			array(
 				'key'   => 'offer_label',
 				'type'  => 'text',
-				'label' => __( 'Line item label', 'paga' ),
-				'help'  => __( 'Shown under the product name of an accepted bump in the cart, checkout and side cart.', 'paga' ),
+				'label' => __( 'Label of an added offer', 'paga' ),
+				'help'  => __( 'Shown under the product name in the cart and at checkout.', 'paga' ),
+			),
+			array(
+				'type'  => 'heading',
+				'key'   => 'h_more',
+				'label' => __( 'More options', 'paga' ),
+				'fold'  => true,
 			),
 			array(
 				'key'   => 'lock_quantity',
 				'type'  => 'checkbox',
-				'label' => __( 'Lock bump quantity to 1', 'paga' ),
+				'label' => __( 'Only one of each offer', 'paga' ),
+				'help'  => __( 'The shopper cannot change the quantity of an added offer.', 'paga' ),
 			),
 			array(
 				'key'   => 'auto_remove',
 				'type'  => 'checkbox',
-				'label' => __( 'Remove a bump automatically when its rules stop matching', 'paga' ),
+				'label' => __( 'Remove offers that no longer apply', 'paga' ),
+				'help'  => __( 'An added offer leaves the cart when its conditions are no longer met.', 'paga' ),
 			),
 		);
+	}
+
+	public function status(): array {
+		$bumps   = Repository::all();
+		$reasons = Visibility::all( $bumps );
+		$on      = 0;
+		$showing = 0;
+		$broken  = 0;
+		foreach ( $bumps as $bump ) {
+			if ( empty( $bump['config']['active'] ) ) {
+				continue;
+			}
+			++$on;
+			$state    = Visibility::state( $reasons[ $bump['id'] ] );
+			$showing += 'on' === $state ? 1 : 0;
+			$broken  += 'warning' === $state ? 1 : 0;
+		}
+		$list = admin_url( 'admin.php?page=' . AdminPage::SLUG . '&tab=bumps' );
+		if ( ! $on ) {
+			return array( array( 'off', __( 'No order bump is turned on.', 'paga' ), $list, __( 'Open Order bumps', 'paga' ) ) );
+		}
+		$items = array();
+		if ( $showing ) {
+			/* translators: %d: number of offers */
+			$items[] = array( 'on', sprintf( _n( '%d offer is on.', '%d offers are on.', $showing, 'paga' ), $showing ), $list, __( 'See them', 'paga' ) );
+		} elseif ( ! $broken ) {
+			$items[] = array( 'off', __( 'No offer is running now: each one starts later or has ended.', 'paga' ), $list, __( 'See them', 'paga' ) );
+		}
+		if ( $broken ) {
+			/* translators: %d: number of offers */
+			$items[] = array( 'warning', sprintf( _n( '%d offer is turned on but does not show as it is set up.', '%d offers are turned on but do not show as they are set up.', $broken, 'paga' ), $broken ), $list, __( 'See why', 'paga' ) );
+		}
+		return $items;
 	}
 
 	public function block_support(): string {
@@ -119,25 +165,39 @@ class Module extends AbstractModule {
 		add_action( 'init', array( Repository::class, 'register_post_type' ) );
 		( new AdminPage() )->hooks();
 		add_filter( 'pagapress_overview_alerts', array( $this, 'overview_alerts' ) );
+		add_filter( 'pagapress_translatable_texts', array( $this, 'translatable_texts' ) );
 	}
 
-	/** Active bumps whose offered product is gone or cannot be bought: shoppers never see them. */
-	public function overview_alerts( $alerts ): array {
-		$alerts = (array) $alerts;
-		$broken = 0;
-		foreach ( Repository::all() as $bump ) {
-			$c = $bump['config'];
-			if ( empty( $c['active'] ) ) {
-				continue;
-			}
-			$product = ! empty( $c['offer_id'] ) ? wc_get_product( $c['offer_id'] ) : null;
-			if ( ! $product || ! $product->is_purchasable() ) {
-				++$broken;
+	/** The words of every bump that is on, for WPML and Polylang. */
+	public function translatable_texts( $texts ): array {
+		$texts = (array) $texts;
+		foreach ( Repository::active() as $bump ) {
+			foreach ( BumpConfig::TEXTS as $key ) {
+				$texts[ BumpConfig::text_name( $bump['id'], $key ) ] = (string) $bump['config'][ $key ];
 			}
 		}
+		return $texts;
+	}
+
+	/** Active bumps that shoppers never see: no product to sell, or a side cart that is off. */
+	public function overview_alerts( $alerts ): array {
+		$alerts  = (array) $alerts;
+		$bumps   = Repository::all();
+		$reasons = Visibility::all( $bumps );
+		$broken  = 0;
+		$no_cart = 0;
+		foreach ( $reasons as $reason ) {
+			$broken  += in_array( $reason, Visibility::PRODUCT, true ) ? 1 : 0;
+			$no_cart += in_array( $reason, array( 'sidecart_off', 'sidecart_no_bumps' ), true ) ? 1 : 0;
+		}
+		$url = admin_url( 'admin.php?page=pagapress-bumps&tab=bumps' );
 		if ( $broken ) {
 			/* translators: %d: number of bumps */
-			$alerts[] = array( 'warning', sprintf( _n( '%d active order bump offers a product that is missing or cannot be bought, so it is never shown.', '%d active order bumps offer a product that is missing or cannot be bought, so they are never shown.', $broken, 'paga' ), $broken ), admin_url( 'admin.php?page=pagapress-bumps&tab=bumps' ) );
+			$alerts[] = array( 'warning', sprintf( _n( '%d active order bump offers a product that is missing or cannot be bought, so it is never shown.', '%d active order bumps offer a product that is missing or cannot be bought, so they are never shown.', $broken, 'paga' ), $broken ), $url );
+		}
+		if ( $no_cart ) {
+			/* translators: %d: number of bumps */
+			$alerts[] = array( 'warning', sprintf( _n( '%d active order bump is placed in the side cart, which does not show order bumps now.', '%d active order bumps are placed in the side cart, which does not show order bumps now.', $no_cart, 'paga' ), $no_cart ), $url );
 		}
 		return $alerts;
 	}
@@ -441,7 +501,7 @@ class Module extends AbstractModule {
 		}
 		$data   = is_array( $data ) ? $data : array();
 		$data[] = array(
-			'key'     => (string) $this->opt( 'offer_label' ),
+			'key'     => $this->text( 'offer_label' ),
 			'value'   => $saving ? $saving : __( 'Added from offer', 'paga' ),
 			'display' => '',
 		);
@@ -665,6 +725,9 @@ class Module extends AbstractModule {
 		/** @var \WC_Product $product */
 		$product  = $bump['product'];
 		$config   = $bump['config'];
+		foreach ( BumpConfig::TEXTS as $key ) {
+			$config[ $key ] = Multilingual::translate( BumpConfig::text_name( (int) $bump['id'], $key ), (string) $config[ $key ] );
+		}
 		$base_raw = (float) $product->get_price();
 		$bump_raw = Pricing::price( $base_raw, $config['discount_type'], (float) $config['discount_value'] );
 		$base     = (float) wc_get_price_to_display( $product, array( 'price' => $base_raw ) );
@@ -776,8 +839,8 @@ class Module extends AbstractModule {
 	 */
 	public function on_track( $event, $props ): void {
 		$id = isset( $props['bump_id'] ) ? absint( $props['bump_id'] ) : 0;
-		if ( ! $id ) {
-			return;
+		if ( ! $id || current_user_can( 'manage_woocommerce' ) ) {
+			return; // Staff trying out their own shop would spoil the figures.
 		}
 		switch ( $event ) {
 			case 'bump_view':

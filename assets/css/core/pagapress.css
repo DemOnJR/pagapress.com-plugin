@@ -29,10 +29,11 @@
 	display: inline-flex; align-items: center; justify-content: center; gap: 8px;
 	min-height: 44px; /* WCAG 2.2 target size */
 	padding: 10px 18px;
-	border: 1px solid transparent; border-radius: var(--pagapress-radius);
+	border: 1px solid var(--pagapress-ring, transparent); border-radius: var(--pagapress-radius);
 	background: var(--pagapress-primary); color: var(--pagapress-primary-contrast);
 	font: inherit; font-weight: 600; line-height: 1.2;
 	cursor: pointer; text-decoration: none;
+	max-width: 100%; overflow-wrap: anywhere; /* A very long word must not widen the page on a phone. */
 }
 /* Themes style every button and link of a page, some with long selectors (Twenty Twenty-One): repeating the class wins. */
 .pagapress-btn.pagapress-btn.pagapress-btn.pagapress-btn { background: var(--pagapress-primary); color: var(--pagapress-primary-contrast); letter-spacing: normal; text-decoration: none; text-transform: none; }
@@ -47,7 +48,7 @@
 [class^="pagapress-"] button:focus-visible,
 [class^="pagapress-"] input:focus-visible,
 [class^="pagapress-"] select:focus-visible {
-	outline: 2px solid var(--pagapress-primary);
+	outline: 2px solid var(--pagapress-ring, var(--pagapress-primary));
 	outline-offset: 2px;
 	box-shadow: var(--pagapress-focus);
 }

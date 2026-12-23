@@ -57,6 +57,14 @@ final class EventSanitizer {
 		return 1 === preg_match( '/^[a-z0-9_]{1,40}$/', $event );
 	}
 
+	/**
+	 * A visit or a click, as opposed to what an order or a background job reports. Those of people who manage the shop
+	 * are not counted: they are testing, not shopping.
+	 */
+	public static function is_browsing_event( string $event ): bool {
+		return self::is_view_event( $event ) || in_array( $event, array( 'sidecart_open', 'reward_unlocked', 'bump_accept', 'bump_remove', 'upsell_accept', 'recovery_click', 'email_captured', 'affiliate_visit' ), true );
+	}
+
 	public static function is_view_event( string $event ): bool {
 		return '_view' === substr( $event, -5 );
 	}

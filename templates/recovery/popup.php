@@ -40,7 +40,7 @@ defined( 'ABSPATH' ) || exit;
 				<p class="pagapress-rc-consent pagapress-rc-consent--notice"><?php echo esc_html( $consent_text ); ?></p>
 			<?php endif; ?>
 			<button type="submit" class="pagapress-btn pagapress-rc-popup__submit"><?php echo esc_html( $button ); ?></button>
-			<button type="button" class="pagapress-btn pagapress-btn--ghost pagapress-rc-popup__dismiss" data-pagapress-rc-close><?php esc_html_e( 'No thanks', 'paga' ); ?></button>
+			<button type="button" class="pagapress-btn pagapress-btn--ghost pagapress-rc-popup__dismiss" data-pagapress-rc-close><?php echo esc_html_x( 'No thanks', 'cart recovery popup', 'paga' ); ?></button>
 		</form>
 	</div>
 </div>

@@ -7,9 +7,15 @@
 
 namespace PagaPress\Modules\Recovery;
 
+use PagaPress\Multilingual;
+use PagaPress\Settings;
+
 defined( 'ABSPATH' ) || exit;
 
 final class Emails {
+
+	/** What the owner writes in a step. */
+	const TEXTS = array( 'subject', 'preheader', 'heading', 'body', 'sms_body' );
 
 	/** @var Services */
 	private $s;
@@ -40,7 +46,7 @@ final class Emails {
 			'coupon_code'      => (string) ( $coupon['code'] ?? '' ),
 			'coupon_expiry'    => ! empty( $coupon['expires'] ) ? wp_date( wc_date_format(), (int) $coupon['expires'] ) : '',
 			'store_name'       => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
-			'checkout_button'  => MergeTags::button( $recovery_url, (string) $this->s->opt( 'button_text', __( 'Complete my order', 'paga' ) ), (string) ( $this->s->opt( 'button_color' ) ?: '#1f6feb' ) ),
+			'checkout_button'  => MergeTags::button( $recovery_url, Settings::text( 'recovery', 'button_text', (string) $cart['locale'] ), (string) ( $this->s->opt( 'button_color' ) ?: '#1f6feb' ) ),
 		);
 		return (array) apply_filters( 'pagapress_recovery_merge_tags', $vars, $cart );
 	}
@@ -83,10 +89,12 @@ final class Emails {
 	 * @return array{subject: string, html: string}
 	 */
 	public function build( array $cart, array $step, array $vars ): array {
+		$written = (string) ( $step['subject'] ?? '' ) . ( $step['body'] ?? '' );
 		$step    = $this->translate_step( $step, (string) $cart['locale'] );
+		$rtl     = $this->text_is_rtl( ! empty( $step['translated'] ) || $written !== (string) ( $step['subject'] ?? '' ) . ( $step['body'] ?? '' ), (string) $cart['locale'] );
 		$subject = MergeTags::render_text( (string) $step['subject'], $vars );
 		$heading = MergeTags::render_text( '' !== (string) $step['heading'] ? (string) $step['heading'] : (string) $step['subject'], $vars );
-		$body    = (string) $step['body'];
+		$body    = MergeTags::unwrap_blocks( (string) $step['body'] );
 		if ( ! preg_match( '/<(p|div|table|h[1-6]|ul|ol)\b/i', $body ) ) {
 			$body = wpautop( $body );
 		}
@@ -98,12 +106,27 @@ final class Emails {
 				'<a href="' . esc_url( (string) $vars['unsubscribe_link'] ) . '">' . esc_html__( 'Unsubscribe', 'paga' ) . '</a>'
 			) . '</p>';
 		}
+		if ( $rtl || is_rtl() ) {
+			$body = MergeTags::directed( $body, $rtl );
+		}
 		$body = MergeTags::preheader( MergeTags::render_text( (string) $step['preheader'], $vars ) ) . $body;
 		$html = WC()->mailer()->wrap_message( $heading, $body );
 		return array(
 			'subject' => (string) apply_filters( 'pagapress_recovery_email_subject', $subject, $cart, $step ),
 			'html'    => (string) apply_filters( 'pagapress_recovery_email_html', $html, $cart, $step ),
 		);
+	}
+
+	/**
+	 * Direction of the language the text is written in: the shopper's when a translation was used, else the site's.
+	 */
+	private function text_is_rtl( bool $translated, string $locale ): bool {
+		$site = (string) get_option( 'WPLANG', '' );
+		$site = '' !== $site ? $site : 'en_US';
+		if ( $translated && '' !== $locale ) {
+			return MergeTags::is_rtl_locale( $locale );
+		}
+		return determine_locale() === $site ? is_rtl() : MergeTags::is_rtl_locale( $site );
 	}
 
 	/**
@@ -262,52 +285,27 @@ final class Emails {
 		$this->deliver( $to, $subject, $html );
 	}
 
-	/** Translate merchant-entered step strings (WPML String Translation / Polylang). */
+	/** A step as the shopper reads it: the owner's texts, translated where WPML or Polylang has a translation. */
 	public function translate_step( array $step, string $locale ): array {
-		$n = (int) ( $step['number'] ?? 0 );
-		foreach ( array( 'subject', 'preheader', 'heading', 'body', 'sms_body' ) as $field ) {
-			$value = (string) ( $step[ $field ] ?? '' );
-			if ( '' === $value ) {
-				continue;
-			}
-			$name = 'recovery_step_' . $n . '_' . $field;
-			if ( function_exists( 'pll_translate_string' ) && $locale ) {
-				$lang  = function_exists( 'pll_languages_list' ) ? $this->pll_slug_for_locale( $locale ) : '';
-				$value = $lang ? pll_translate_string( $value, $lang ) : $value;
-			}
-			if ( has_filter( 'wpml_translate_single_string' ) ) {
-				$lang  = (string) apply_filters( 'wpml_current_language', null ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own public hook (third-party API), not a hook defined by this plugin.
-				$value = (string) apply_filters( 'wpml_translate_single_string', $value, 'pagapress', $name, $lang ?: null ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own public hook (third-party API), not a hook defined by this plugin.
-			}
-			$step[ $field ] = $value;
+		foreach ( self::TEXTS as $field ) {
+			$step[ $field ] = Multilingual::translate( self::text_name( (int) ( $step['number'] ?? 0 ), $field ), (string) ( $step[ $field ] ?? '' ), $locale );
 		}
 		return (array) apply_filters( 'pagapress_recovery_step', $step, $locale );
 	}
 
-	/** Register step strings for translation (admin). */
-	public function register_strings(): void {
+	/** The texts of the emails that are on, for WPML and Polylang. */
+	public function translatable_texts( $texts ): array {
+		$texts = (array) $texts;
 		foreach ( $this->s->steps() as $n => $step ) {
-			if ( empty( $step['enabled'] ) ) {
-				continue;
-			}
-			foreach ( array( 'subject', 'preheader', 'heading', 'body', 'sms_body' ) as $field ) {
-				$value = (string) $step[ $field ];
-				if ( '' === $value ) {
-					continue;
-				}
-				$name = 'recovery_step_' . $n . '_' . $field;
-				if ( function_exists( 'pll_register_string' ) ) {
-					pll_register_string( $name, $value, 'Paga', 'body' === $field );
-				}
-				do_action( 'wpml_register_single_string', 'pagapress', $name, $value ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own public hook (third-party API), not a hook defined by this plugin.
+			foreach ( empty( $step['enabled'] ) ? array() : self::TEXTS as $field ) {
+				$texts[ self::text_name( (int) $n, $field ) ] = (string) $step[ $field ];
 			}
 		}
+		return $texts;
 	}
 
-	private function pll_slug_for_locale( string $locale ): string {
-		$locales = (array) pll_languages_list( array( 'fields' => 'locale' ) );
-		$slugs   = (array) pll_languages_list( array( 'fields' => 'slug' ) );
-		$i       = array_search( $locale, $locales, true );
-		return false === $i ? '' : (string) ( $slugs[ $i ] ?? '' );
+	/** The name of a text for the language plugins: translations hang on it, never change it. */
+	private static function text_name( int $step, string $field ): string {
+		return 'recovery_step_' . $step . '_' . $field;
 	}
 }

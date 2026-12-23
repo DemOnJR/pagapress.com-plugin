@@ -2,20 +2,31 @@
 
 .pagapress-rc-hint { margin: 4px 0 0; font-size: 0.9em; color: var(--pagapress-text); min-height: 0; }
 .pagapress-rc-hint:empty { display: none; }
+/* Never squeezed beside a half-width field. */
+.pagapress-rc-hint, .pagapress-rc-consent { clear: both; }
 .pagapress-rc-suggest {
 	display: inline; padding: 0 2px; margin: 0 2px; min-height: 0;
-	background: none; border: 0; color: var(--pagapress-primary); font: inherit; font-weight: 600;
+	background: none; border: 0; color: var(--pagapress-link, var(--pagapress-primary)); font: inherit; font-weight: 600;
 	text-decoration: underline; cursor: pointer;
 }
-.pagapress-rc-suggest:focus-visible { outline: 2px solid var(--pagapress-primary); outline-offset: 2px; }
+.pagapress-rc-suggest:focus-visible { outline: 2px solid var(--pagapress-ring, var(--pagapress-primary)); outline-offset: 2px; }
 
 .pagapress-rc-consent { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0 12px; font-size: 0.875em; color: var(--pagapress-muted); line-height: 1.4; }
 .pagapress-rc-consent input[type="checkbox"] { width: 20px; height: 20px; margin: 1px 0 0; flex: 0 0 auto; }
 .pagapress-rc-consent label { color: var(--pagapress-text); cursor: pointer; }
 .pagapress-rc-consent--notice { display: block; }
+.pagapress-rc-consent[hidden] { display: none; }
+/* A link at the end of the notice, with a 44px target; the id keeps theme button styles off. */
+#pagapress-rc-consent-wrap button.pagapress-rc-optout {
+	display: inline-block; min-height: 44px; min-width: 44px; margin: -0.6em 0; padding: 0 0.15em; width: auto; height: auto;
+	background: none; border: 0; border-radius: 3px; box-shadow: none; color: var(--pagapress-link, var(--pagapress-primary)); font: inherit; font-weight: 600;
+	letter-spacing: normal; line-height: inherit; text-transform: none; text-decoration: underline; cursor: pointer; vertical-align: baseline;
+}
+#pagapress-rc-consent-wrap button.pagapress-rc-optout:hover { background: none; color: var(--pagapress-link, var(--pagapress-primary)); text-decoration: none; }
+#pagapress-rc-consent-wrap button.pagapress-rc-optout:focus-visible { outline: 2px solid var(--pagapress-ring, var(--pagapress-primary)); outline-offset: 2px; }
 
-/* Honeypot: off-screen, not display:none (some bots skip hidden fields). */
-.pagapress-rc-hp { position: absolute !important; left: -10000px !important; top: auto; width: 1px; height: 1px; overflow: hidden; }
+/* Honeypot: out of sight, not display:none (some bots skip hidden fields), and never wider than a dot: a field pushed off the page makes right-to-left pages scroll sideways. */
+.pagapress-rc-hp { position: absolute !important; width: 1px !important; height: 1px !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%); white-space: nowrap; }
 
 /* Popup */
 .pagapress-rc-popup[hidden] { display: none !important; }
@@ -30,12 +41,12 @@
 }
 .pagapress-rc-popup__dialog:focus { outline: none; }
 .pagapress-rc-popup__close {
-	position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; min-height: 44px;
+	position: absolute; top: 6px; inset-inline-end: 6px; width: 44px; height: 44px; min-height: 44px;
 	display: inline-flex; align-items: center; justify-content: center;
 	background: transparent; border: 0; border-radius: 50%; color: var(--pagapress-muted); font-size: 26px; line-height: 1; cursor: pointer;
 }
 .pagapress-rc-popup__close:hover { background: var(--pagapress-surface); color: var(--pagapress-text); }
-.pagapress-rc-popup__title { margin: 0 32px 8px 0; font-size: 1.35em; line-height: 1.25; color: inherit; }
+.pagapress-rc-popup__title { margin-block: 0 8px; margin-inline: 0 32px; font-size: 1.35em; line-height: 1.25; color: inherit; }
 .pagapress-rc-popup__text { margin: 0 0 16px; color: var(--pagapress-muted); }
 .pagapress-rc-popup__label { display: block; margin-bottom: 6px; font-weight: 600; }
 .pagapress-rc-popup__form input[type="email"] {

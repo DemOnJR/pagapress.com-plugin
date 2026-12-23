@@ -99,6 +99,20 @@ final class ContentBlocks {
 		);
 	}
 
+	/** "Maria" as "M.", for a preview that does not need the whole name. */
+	public static function initial( string $name ): string {
+		$name = trim( $name );
+		$name = mb_substr( $name, 0, 1 );
+		// WordPress stands in for mb_substr() where PHP has no mbstring, but not for mb_strtoupper().
+		return '' === $name ? '' : ( function_exists( 'mb_strtoupper' ) ? mb_strtoupper( $name ) : strtoupper( $name ) ) . '.';
+	}
+
+	/** "maria@example.com" as "m…@example.com". */
+	public static function short_email( string $email ): string {
+		$at = strrpos( $email, '@' );
+		return false === $at || 0 === $at ? '' : mb_substr( $email, 0, 1 ) . '…' . substr( $email, $at );
+	}
+
 	/**
 	 * Replace merge tags in block HTML. Values must already be escaped by the caller.
 	 *

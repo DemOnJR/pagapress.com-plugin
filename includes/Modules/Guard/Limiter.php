@@ -142,6 +142,23 @@ final class Limiter {
 	}
 
 	/**
+	 * Does this request arrive through a CDN or proxy that the shop does not read? True when the address it forwards
+	 * differs from the one that connected (a server that already restores the visitor's address shows them equal).
+	 *
+	 * @param array $server Request variables (`$_SERVER`).
+	 */
+	public static function looks_proxied( array $server ): bool {
+		$remote = trim( (string) ( $server['REMOTE_ADDR'] ?? '' ) );
+		foreach ( array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR' ) as $header ) {
+			$first = trim( explode( ',', (string) ( $server[ $header ] ?? '' ) )[0] );
+			if ( '' !== $first && '' !== $remote && false !== filter_var( $first, FILTER_VALIDATE_IP ) && self::bucket( $first ) !== self::bucket( $remote ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Is the address on the merchant's allow list (one address per line or comma; exact match, or an IPv4 prefix ending in a dot)?
 	 */
 	public static function allowed( string $ip, string $list ): bool {

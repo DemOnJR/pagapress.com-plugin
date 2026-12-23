@@ -8,14 +8,17 @@
 .pagapress-admin .pagapress-delta--up.pagapress-delta--inverse { color: #b32d2e; }
 .pagapress-admin .pagapress-delta--down.pagapress-delta--inverse { color: #00703c; }
 .pagapress-admin .pagapress-funnel { max-width: 900px; }
-.pagapress-admin .pagapress-funnel__bar { display: inline-block; vertical-align: middle; width: 140px; height: 10px; background: #f0f0f1; border-radius: 5px; overflow: hidden; margin-right: 6px; }
+.pagapress-admin .pagapress-funnel__bar { display: inline-block; vertical-align: middle; width: 140px; height: 10px; background: #f0f0f1; border-radius: 5px; overflow: hidden; margin-inline-end: 6px; }
 .pagapress-admin .pagapress-funnel__bar > span { display: block; height: 100%; background: #2271b1; }
 .pagapress-admin .pagapress-chart-wrap { background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 12px; max-width: 900px; }
 .pagapress-admin .pagapress-chart { display: block; width: 100%; height: auto; }
 .pagapress-admin .pagapress-chart-legend { margin: 0 0 8px; font-size: 12px; color: #50575e; }
-.pagapress-admin .pagapress-chart-legend__bar, .pagapress-admin .pagapress-chart-legend__line { display: inline-block; width: 14px; vertical-align: middle; margin: 0 4px 0 12px; }
-.pagapress-admin .pagapress-chart-legend__bar { height: 10px; background: #72aee6; margin-left: 0; }
+.pagapress-admin .pagapress-chart-legend__bar, .pagapress-admin .pagapress-chart-legend__line { display: inline-block; width: 14px; vertical-align: middle; margin-block: 0; margin-inline: 12px 4px; }
+.pagapress-admin .pagapress-chart-legend__bar { height: 10px; background: #72aee6; margin-inline-start: 0; }
 .pagapress-admin .pagapress-chart-legend__line { height: 2px; background: #d63638; }
 .pagapress-admin .pagapress-chart-table { margin: 12px 0 24px; max-width: 900px; }
 .pagapress-admin .pagapress-chart-table summary { cursor: pointer; padding: 8px 0; min-height: 24px; }
 .pagapress-admin .pagapress-chart-table summary:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
+@media (max-width: 782px) {
+	.pagapress-admin .pagapress-funnel__bar { width: 40px; }
+}

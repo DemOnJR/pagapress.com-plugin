@@ -1,3 +1,6 @@
 /* PagaPress conditional fields: beats jQuery .show() inline styles from Woo's address-i18n. */
 .woocommerce form .form-row.pagapress-cond-hidden,
 .form-row.pagapress-cond-hidden { display: none !important; }
+/* Address rows of a cart with nothing to ship: kept in the form (the saved address stays), not shown or saved. */
+.woocommerce form .form-row.pagapress-digital-hidden,
+.form-row.pagapress-digital-hidden { display: none !important; }

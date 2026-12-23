@@ -66,6 +66,7 @@ final class SmsChannel implements ChannelInterface {
 				'error' => 'No SMS provider configured',
 			);
 		}
+		$step     = $this->s->emails()->translate_step( $step, (string) $cart['locale'] );
 		$template = '' !== trim( (string) $step['sms_body'] ) ? (string) $step['sms_body'] : __( '{store_name}: your cart is saved. Finish your order: {recovery_link} Reply STOP to opt out.', 'paga' );
 		$body     = MergeTags::render_text( $template, $context['vars'] );
 		$body     = (string) apply_filters( 'pagapress_recovery_sms_body', $body, $cart, $step );

@@ -36,7 +36,6 @@ final class Services {
 		$this->conversion()->hooks();
 		$this->dispatcher()->hooks();
 		$this->link()->hooks();
-		$this->privacy()->hooks();
 		$this->rest()->hooks();
 		do_action( 'pagapress_recovery_booted', $this );
 	}
@@ -50,6 +49,11 @@ final class Services {
 
 	public function opt( string $key, $default = null ) {
 		return $this->module->get( $key, $default );
+	}
+
+	/** One of the module's texts() in the shopper's language. */
+	public function text( string $key ): string {
+		return \PagaPress\Settings::text( 'recovery', $key );
 	}
 
 	public function repo(): Repository {

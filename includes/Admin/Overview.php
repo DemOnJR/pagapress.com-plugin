@@ -51,7 +51,7 @@ final class Overview {
 		if ( $on( 'sidecart' ) ) {
 			$tier = false;
 			for ( $i = 1; $i <= 5; $i++ ) {
-				$tier = $tier || (float) ( $settings['sidecart'][ 'tier' . $i . '_amount' ] ?? 0 ) > 0;
+				$tier = $tier || (float) ( $settings['sidecart'][ 'tier' . $i . '_amount' ] ?? 0 ) > 0 || 'zone_free_shipping' === ( $settings['sidecart'][ 'tier' . $i . '_type' ] ?? '' );
 			}
 			$steps[] = array( 'rewards', __( 'Set a free-shipping or discount goal in the side cart', 'paga' ), $tier, $url( 'pagapress-checkout', array( 'tab' => 'sidecart' ) ) );
 		}
@@ -110,6 +110,10 @@ final class Overview {
 			$titles[ $id ]  = $module->title();
 		}
 		$alerts = self::core_alerts( $support, $titles, $enabled, \PagaPress\Context::is_block_checkout() );
+		$currency = \PagaPress\Modules\Promotions\CurrencySwitchers::problem();
+		if ( '' !== $currency ) {
+			$alerts[] = array( 'warning', $currency );
+		}
 		$alerts = (array) apply_filters( 'pagapress_overview_alerts', $alerts );
 		if ( ! $alerts ) {
 			return;

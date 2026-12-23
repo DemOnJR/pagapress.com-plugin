@@ -7,6 +7,9 @@
 
 namespace PagaPress\Modules\Recovery\Admin;
 
+use PagaPress\Modules\Recovery\Progress;
+use PagaPress\Modules\Recovery\Rules;
+use PagaPress\Modules\Recovery\Sequence;
 use PagaPress\Modules\Recovery\Services;
 use PagaPress\Modules\Recovery\Status;
 
@@ -23,6 +26,12 @@ final class CartsTable extends \WP_List_Table {
 
 	/** @var array */
 	private $counts = array();
+
+	/** @var array Cart id => emails sent and failed, for the rows shown. */
+	private $emails = array();
+
+	/** @var int Emails switched on in the sequence. */
+	private $steps = 0;
 
 	public function __construct( Services $s ) {
 		$this->s = $s;
@@ -42,7 +51,6 @@ final class CartsTable extends \WP_List_Table {
 			'status'       => __( 'Status', 'paga' ),
 			'total'        => __( 'Cart total', 'paga' ),
 			'items'        => __( 'Items', 'paga' ),
-			'next'         => __( 'Next message', 'paga' ),
 			'last_activity_gmt' => __( 'Last activity', 'paga' ),
 		);
 	}
@@ -52,7 +60,6 @@ final class CartsTable extends \WP_List_Table {
 			'email'             => array( 'email', false ),
 			'status'            => array( 'status', false ),
 			'total'             => array( 'total', false ),
-			'next'              => array( 'next_send_gmt', false ),
 			'last_activity_gmt' => array( 'last_activity_gmt', true ),
 		);
 	}
@@ -62,8 +69,8 @@ final class CartsTable extends \WP_List_Table {
 			'send_now'  => __( 'Send next message now', 'paga' ),
 			'pause'     => __( 'Pause', 'paga' ),
 			'resume'    => __( 'Resume', 'paga' ),
-			'cancel'    => __( 'Cancel sequence', 'paga' ),
-			'mark_lost' => __( 'Mark lost', 'paga' ),
+			'cancel'    => __( 'Cancel remaining emails', 'paga' ),
+			'mark_lost' => __( 'Give up on these carts', 'paga' ),
 			'export'    => __( 'Export CSV', 'paga' ),
 			'delete'    => __( 'Delete', 'paga' ),
 		);
@@ -101,6 +108,7 @@ final class CartsTable extends \WP_List_Table {
 				'search'   => isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '',
 				'from'     => isset( $_GET['from'] ) ? sanitize_text_field( wp_unslash( $_GET['from'] ) ) : '',
 				'to'       => isset( $_GET['to'] ) ? sanitize_text_field( wp_unslash( $_GET['to'] ) ) : '',
+				'failed'   => ! empty( $_GET['failed'] ),
 				'orderby'  => isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : 'last_activity_gmt',
 				'order'    => isset( $_GET['order'] ) ? sanitize_key( wp_unslash( $_GET['order'] ) ) : 'desc',
 				'per_page' => $per_page,
@@ -109,6 +117,8 @@ final class CartsTable extends \WP_List_Table {
 		);
 		// phpcs:enable
 		$this->items           = $result['items'];
+		$this->emails          = $this->s->repo()->email_summary( array_column( $result['items'], 'id' ) );
+		$this->steps           = Sequence::enabled_count( $this->s->steps() );
 		$this->_column_headers = array( $this->get_columns(), array(), $this->get_sortable_columns(), 'email' );
 		$this->set_pagination_args(
 			array(
@@ -119,7 +129,7 @@ final class CartsTable extends \WP_List_Table {
 	}
 
 	public function no_items(): void {
-		esc_html_e( 'No carts yet. Carts appear here as soon as a shopper with a known email adds something to the cart.', 'paga' );
+		esc_html_e( 'No carts here yet. A cart appears as soon as a shopper with a known email adds something to it.', 'paga' );
 	}
 
 	protected function column_cb( $item ): string {
@@ -147,15 +157,15 @@ final class CartsTable extends \WP_List_Table {
 		$a = array(
 			'view' => '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=carts&cart=' . $id ) ) . '">' . esc_html__( 'View', 'paga' ) . '</a>',
 		);
-		if ( in_array( $item['status'], array( Status::ACTIVE, Status::ABANDONED ), true ) && '' !== $item['email'] ) {
-			$a['send_now'] = $link( 'send_now', __( 'Send next now', 'paga' ) );
+		if ( in_array( $item['status'], array( Status::ACTIVE, Status::ABANDONED ), true ) && '' !== $item['email'] && $item['next_step'] > 0 ) {
+			$a['send_now'] = $link( 'send_now', __( 'Send next email now', 'paga' ) );
 		}
 		if ( Status::ABANDONED === $item['status'] ) {
 			$a[ $item['paused'] ? 'resume' : 'pause' ] = $item['paused'] ? $link( 'resume', __( 'Resume', 'paga' ) ) : $link( 'pause', __( 'Pause', 'paga' ) );
 			if ( $item['next_send_gmt'] ) {
 				$a['cancel'] = $link( 'cancel', __( 'Cancel', 'paga' ) );
 			}
-			$a['mark_lost'] = $link( 'mark_lost', __( 'Mark lost', 'paga' ) );
+			$a['mark_lost'] = $link( 'mark_lost', __( 'Give up', 'paga' ) );
 		}
 		$a['delete'] = $link( 'delete', __( 'Delete', 'paga' ), 'submitdelete pagapress-confirm' );
 		return $a;
@@ -163,17 +173,36 @@ final class CartsTable extends \WP_List_Table {
 
 	protected function column_status( $item ): string {
 		$labels = Status::labels();
-		$out    = '<span class="pagapress-rc-status pagapress-rc-status--' . esc_attr( $item['status'] ) . '">' . esc_html( $labels[ $item['status'] ] ?? $item['status'] ) . '</span>';
-		if ( $item['paused'] ) {
-			$out .= ' <span class="description">' . esc_html__( '(paused)', 'paga' ) . '</span>';
+		$id     = (int) $item['id'];
+		$reason = '';
+		if ( Status::BLOCKED === $item['status'] ) {
+			$reason = Progress::blocked_label( (string) ( $item['meta']['blocked_reason'] ?? '' ) );
+		} elseif ( ! empty( $item['meta']['ineligible'] ) ) {
+			$reason = Rules::label( (string) $item['meta']['ineligible'] );
 		}
-		if ( $item['holdout'] ) {
-			$out .= ' <span class="description" title="' . esc_attr__( 'Control group: receives no messages', 'paga' ) . '">' . esc_html__( '(holdout)', 'paga' ) . '</span>';
+		$line = Progress::cart_line(
+			array(
+				'status'    => $item['status'],
+				'sent'      => $this->emails[ $id ]['sent'] ?? 0,
+				'failed'    => ! empty( $this->emails[ $id ]['failed'] ),
+				'total'     => $this->steps,
+				'next_ts'   => Services::ts( $item['next_send_gmt'] ),
+				'now'       => Services::now(),
+				'paused'    => $item['paused'],
+				'holdout'   => $item['holdout'],
+				'has_email' => '' !== (string) $item['email'],
+				'skipped'   => $reason,
+				'stopped'   => $item['meta']['stopped'] ?? '',
+			)
+		);
+		$out = '<span class="pagapress-rc-status pagapress-rc-status--' . esc_attr( $item['status'] ) . '">' . esc_html( $labels[ $item['status'] ] ?? $item['status'] ) . '</span>';
+		if ( '' !== $line ) {
+			$out .= '<span class="pagapress-rc-progress">' . esc_html( $line ) . '</span>';
 		}
 		if ( $item['order_id'] ) {
 			$order = wc_get_order( (int) $item['order_id'] );
 			if ( $order ) {
-				$out .= '<br /><a href="' . esc_url( $order->get_edit_order_url() ) . '">' . esc_html( sprintf( /* translators: %s: order number */ __( 'Order #%s', 'paga' ), $order->get_order_number() ) ) . '</a>';
+				$out .= '<span class="pagapress-rc-progress"><a href="' . esc_url( $order->get_edit_order_url() ) . '">' . esc_html( sprintf( /* translators: %s: order number */ __( 'Order #%s', 'paga' ), $order->get_order_number() ) ) . '</a></span>';
 			}
 		}
 		return $out;
@@ -190,17 +219,6 @@ final class CartsTable extends \WP_List_Table {
 		}
 		$more = count( $names ) > 3 ? ' …' : '';
 		return esc_html( implode( ', ', array_slice( $names, 0, 3 ) ) . $more );
-	}
-
-	protected function column_next( $item ): string {
-		if ( Status::ABANDONED !== $item['status'] || ! $item['next_send_gmt'] ) {
-			if ( ! empty( $item['meta']['ineligible'] ) ) {
-				return '<span class="description">' . esc_html( \PagaPress\Modules\Recovery\Rules::label( (string) $item['meta']['ineligible'] ) ) . '</span>';
-			}
-			return '<span aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__( 'None', 'paga' ) . '</span>';
-		}
-		/* translators: 1: step number, 2: time or channel */
-		return esc_html( sprintf( __( 'Step %1$d · %2$s', 'paga' ), (int) $item['next_step'], Page::human_time( (string) $item['next_send_gmt'] ) ) );
 	}
 
 	protected function column_last_activity_gmt( $item ): string {

@@ -8,6 +8,7 @@
 
 namespace PagaPress\Modules\Delivery;
 
+use PagaPress\Multilingual;
 use PagaPress\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -97,7 +98,16 @@ final class Service {
 			'type'        => $type,
 			'rate'        => $rate,
 			'location_id' => 'pickup' === $type ? $location_id : '',
+			// Extra preparation days of the products concerned, and which product asks for them.
+			'extra_days'  => 0,
+			'extra_name'  => '',
 		);
+	}
+
+	private static function with_extra( array $ctx, array $extra ): array {
+		$ctx['extra_days'] = $extra['days'];
+		$ctx['extra_name'] = $extra['name'];
+		return $ctx;
 	}
 
 	public static function context_for_rate( string $rate ): string {
@@ -119,7 +129,8 @@ final class Service {
 		}
 		$chosen = (array) WC()->session->get( 'chosen_shipping_methods', array() );
 		$rate   = (string) ( reset( $chosen ) ?: '' );
-		return self::context_from_rate( $rate, $choice ?? self::session_choice() );
+		$ctx    = self::context_from_rate( $rate, $choice ?? self::session_choice() );
+		return 'none' === $ctx['type'] ? $ctx : self::with_extra( $ctx, PrepDays::in_cart() );
 	}
 
 	/** Context of an existing order (its first shipping line). */
@@ -129,7 +140,8 @@ final class Service {
 			$rate = $item->get_method_id() . ':' . $item->get_instance_id();
 			break;
 		}
-		return self::context_from_rate( $rate, $choice );
+		$ctx = self::context_from_rate( $rate, $choice );
+		return 'none' === $ctx['type'] ? $ctx : self::with_extra( $ctx, PrepDays::in_order( $order ) );
 	}
 
 	public static function context_from_rate( string $rate, array $choice ): array {
@@ -179,6 +191,12 @@ final class Service {
 		} else {
 			$rules = Config::delivery_rules( $settings, self::config() );
 		}
+		if ( $rules ) {
+			$rules['extra_days'] = (int) ( $ctx['extra_days'] ?? 0 );
+			if ( isset( $ctx['window'] ) ) {
+				$rules['max_days'] = (int) $ctx['window'];
+			}
+		}
 		/**
 		 * Filter the engine rules for a context (lead time, cutoff, weekdays, holidays, slots, capacity…).
 		 *
@@ -208,9 +226,8 @@ final class Service {
 
 	/** Live booked counts for the whole window of a context. */
 	public static function booked( array $ctx, int $exclude_order = 0 ): array {
-		$rules = self::rules( $ctx );
-		$from  = self::today();
-		$to    = self::now()->setTime( 12, 0 )->modify( '+' . (int) $rules['max_days'] . ' days' )->format( 'Y-m-d' );
+		$from = self::today();
+		$to   = self::engine( $ctx )->last_date( self::now() );
 		return Bookings::counts( 'pickup' === $ctx['type'] ? 'pickup' : 'delivery', (string) $ctx['location_id'], $from, $to, $exclude_order );
 	}
 
@@ -254,6 +271,51 @@ final class Service {
 
 	public static function flush_memo(): void {
 		self::$memo = array();
+	}
+
+	/**
+	 * One line saying why the first date is later than usual, '' when it is not.
+	 *
+	 * @param array $ctx   Context with extra_days.
+	 * @param array $dates available_dates( $ctx ).
+	 */
+	public static function why( array $ctx, array $dates ): string {
+		if ( ! $dates ) {
+			return '';
+		}
+		$rules = self::rules( $ctx );
+		$extra = $rules['extra_days'];
+		if ( $extra <= 0 && '' === $rules['cutoff'] ) {
+			return '';
+		}
+		$booked = self::booked( $ctx );
+		$first  = static function ( array $change ) use ( $rules, $booked ) {
+			$found = ( new Availability( array_merge( $rules, $change ), Service::tz() ) )->dates( Service::now(), $booked, 1 );
+			return $found ? $found[0]['date'] : '';
+		};
+		$normal = $first(
+			array(
+				'cutoff'     => '',
+				'extra_days' => 0,
+			)
+		);
+		$reason = Availability::delay_reason( (string) $dates[0]['date'], $normal, $first( array( 'extra_days' => 0 ) ), $first( array( 'cutoff' => '' ) ) );
+		if ( 'extra' === $reason ) {
+			return sprintf(
+				/* translators: 1: date, 2: product name, 3: number of days. */
+				_n( 'Earliest date: %1$s. “%2$s” needs %3$d extra day.', 'Earliest date: %1$s. “%2$s” needs %3$d extra days.', $extra, 'paga' ),
+				self::format_date( (string) $dates[0]['date'], 'earliest' ),
+				wp_strip_all_tags( (string) ( $ctx['extra_name'] ?? '' ) ),
+				$extra
+			);
+		}
+		if ( 'cutoff' === $reason ) {
+			$time = self::format_time( $rules['cutoff'] );
+			return $rules['business_days']
+				? sprintf( /* translators: %s: time of day. */ __( 'Orders after %s are prepared the next working day.', 'paga' ), $time )
+				: sprintf( /* translators: %s: time of day. */ __( 'Orders after %s are prepared the next day.', 'paga' ), $time );
+		}
+		return '';
 	}
 
 	/** Available slots for one date (filtered), [] when the date is not available. */
@@ -316,8 +378,17 @@ final class Service {
 		return '';
 	}
 
-	public static function error_message( string $code, array $ctx ): string {
+	public static function error_message( string $code, array $ctx, string $date = '' ): string {
 		$pickup = 'pickup' === $ctx['type'];
+		if ( 'date_unavailable' === $code && ! empty( $ctx['extra_days'] ) && '' !== $date ) {
+			$dates = self::available_dates( $ctx );
+			if ( $dates && $date < $dates[0]['date'] ) {
+				/* translators: 1: product name, 2: number of days, 3: date. */
+				$text = $pickup ? _n( '“%1$s” needs %2$d extra day, so the earliest pickup date is %3$s. Please choose a date again.', '“%1$s” needs %2$d extra days, so the earliest pickup date is %3$s. Please choose a date again.', (int) $ctx['extra_days'], 'paga' )
+					: /* translators: 1: product name, 2: number of days, 3: date. */ _n( '“%1$s” needs %2$d extra day, so the earliest delivery date is %3$s. Please choose a date again.', '“%1$s” needs %2$d extra days, so the earliest delivery date is %3$s. Please choose a date again.', (int) $ctx['extra_days'], 'paga' );
+				return sprintf( $text, wp_strip_all_tags( (string) $ctx['extra_name'] ), (int) $ctx['extra_days'], self::format_date( (string) $dates[0]['date'], 'earliest' ) );
+			}
+		}
 		if ( in_array( $code, array( 'date_required', 'date_unavailable', 'day_full' ), true ) && ! self::available_dates( $ctx ) ) {
 			return $pickup ? __( 'There are no pickup dates available at the moment. Please contact us.', 'paga' ) : __( 'There are no delivery dates available at the moment. Please contact us.', 'paga' );
 		}
@@ -407,6 +478,39 @@ final class Service {
 		return Config::slot_label( $slot, array( __CLASS__, 'format_time' ) );
 	}
 
+	/** The same in the shopper's language. */
+	public static function slot_text( array $slot ): string {
+		$slot['label'] = self::in_page_language( 'time', (string) ( $slot['id'] ?? '' ), (string) ( $slot['label'] ?? '' ) );
+		return self::slot_label( $slot );
+	}
+
+	/**
+	 * What the owner wrote about a time or a pickup place, in the language of the page. Orders keep the owner's own words.
+	 *
+	 * @param string $what 'time', 'place' or 'address'.
+	 * @param string $id   Id of the time or the place.
+	 * @param string $text The owner's words.
+	 */
+	public static function in_page_language( string $what, string $id, string $text ): string {
+		return '' === $id ? $text : Multilingual::translate( 'delivery_' . $what . '_' . $id, $text );
+	}
+
+	/** Names of times and pickup places for WPML and Polylang. */
+	public static function translatable_texts( $texts ): array {
+		$texts  = (array) $texts;
+		$config = self::config();
+		$slots  = $config['slots'];
+		foreach ( $config['locations'] as $l ) {
+			$texts[ 'delivery_place_' . $l['id'] ]   = $l['name'];
+			$texts[ 'delivery_address_' . $l['id'] ] = $l['address'];
+			$slots                                   = array_merge( $slots, $l['slots'] );
+		}
+		foreach ( $slots as $slot ) {
+			$texts[ 'delivery_time_' . $slot['id'] ] = $slot['label'];
+		}
+		return $texts;
+	}
+
 	/**
 	 * Localized date label.
 	 *
@@ -425,6 +529,10 @@ final class Service {
 			case 'day':
 				/* translators: short date format for the date chips (PHP date format), e.g. "j M". */
 				$fmt = _x( 'j M', 'delivery chip date format', 'paga' );
+				break;
+			case 'earliest':
+				/* translators: date with weekday, without the year (PHP date format). */
+				$fmt = _x( 'l, j F', 'delivery earliest date format', 'paga' );
 				break;
 			case 'site':
 				$fmt = (string) get_option( 'date_format', 'Y-m-d' );
@@ -482,28 +590,63 @@ final class Service {
 		$pickup = 'pickup' === ( $meta['type'] ?? '' );
 		$rows   = array();
 		if ( $pickup && ! empty( $meta['location_label'] ) ) {
-			$value = (string) $meta['location_label'];
+			$place = (string) ( $meta['location_id'] ?? '' );
+			$value = self::in_page_language( 'place', $place, (string) $meta['location_label'] );
 			if ( ! empty( $meta['location_address'] ) ) {
-				$value .= "\n" . $meta['location_address'];
+				$value .= "\n" . self::in_page_language( 'address', $place, (string) $meta['location_address'] );
 			}
 			$rows[] = array( __( 'Pickup location', 'paga' ), $value );
 		}
 		if ( ! empty( $meta['date'] ) ) {
 			$rows[] = array( $pickup ? __( 'Pickup date', 'paga' ) : __( 'Delivery date', 'paga' ), self::format_date( (string) $meta['date'] ) );
 		}
-		// Only show a time when a slot was actually chosen (never "00:00").
-		if ( ! empty( $meta['slot_id'] ) && ! empty( $meta['slot_start'] ) ) {
-			$label  = Config::slot_label(
-				array(
-					'start' => $meta['slot_start'],
-					'end'   => $meta['slot_end'] ?? '',
-				),
-				array( __CLASS__, 'format_time' )
-			);
-			$custom = (string) ( $meta['slot_label'] ?? '' );
-			$rows[] = array( $pickup ? __( 'Pickup time', 'paga' ) : __( 'Delivery time', 'paga' ), ( '' !== $custom && $custom !== $label && false === strpos( $custom, $label ) ) ? $custom . ' (' . $label . ')' : $label );
+		$time = self::time_text( array( 'slot_label' => self::in_page_language( 'time', (string) ( $meta['slot_id'] ?? '' ), (string) ( $meta['slot_label'] ?? '' ) ) ) + $meta );
+		if ( '' !== $time ) {
+			$rows[] = array( $pickup ? __( 'Pickup time', 'paga' ) : __( 'Delivery time', 'paga' ), $time );
 		}
 		return (array) apply_filters( 'pagapress_delivery_display_rows', $rows, $meta );
+	}
+
+	/** The time as shown to people; '' when no slot was chosen (never "00:00"). */
+	public static function time_text( array $meta ): string {
+		if ( empty( $meta['slot_id'] ) || empty( $meta['slot_start'] ) ) {
+			return '';
+		}
+		$label  = Config::slot_label(
+			array(
+				'start' => $meta['slot_start'],
+				'end'   => $meta['slot_end'] ?? '',
+			),
+			array( __CLASS__, 'format_time' )
+		);
+		$custom = (string) ( $meta['slot_label'] ?? '' );
+		return ( '' !== $custom && $custom !== $label && false === strpos( $custom, $label ) ) ? $custom . ' (' . $label . ')' : $label;
+	}
+
+	/**
+	 * Plain order metas for export and document plugins, '' for what does not apply.
+	 *
+	 * @param array $meta _pagapress_delivery meta, [] when removed.
+	 */
+	public static function plain_meta( array $meta ): array {
+		$type = empty( $meta['date'] ) ? '' : ( 'pickup' === ( $meta['type'] ?? '' ) ? 'pickup' : 'delivery' );
+		return array(
+			'_paga_delivery_date'     => (string) ( $meta['date'] ?? '' ),
+			'_paga_delivery_time'     => '' === $type ? '' : self::time_text( $meta ),
+			'_paga_delivery_type'     => $type,
+			'_paga_delivery_location' => 'pickup' === $type ? (string) ( $meta['location_label'] ?? '' ) : '',
+		);
+	}
+
+	/** Keep the plain metas in step (the caller saves the order). */
+	public static function sync_plain_meta( \WC_Order $order, array $meta ): void {
+		foreach ( self::plain_meta( $meta ) as $key => $value ) {
+			if ( '' === $value ) {
+				$order->delete_meta_data( $key );
+			} else {
+				$order->update_meta_data( $key, $value );
+			}
+		}
 	}
 
 	public static function order_meta( $order ): array {

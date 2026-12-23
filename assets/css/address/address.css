@@ -27,7 +27,8 @@
 .pagapress-addr__option[aria-selected="true"] {
 	background: var(--pagapress-primary, #0f62d6);
 	color: var(--pagapress-primary-contrast, #fff);
-	outline: 2px solid transparent; /* visible in forced-colors mode */
+	outline: 2px solid var(--pagapress-ring, transparent); /* Transparent still shows in forced-colors mode. */
+	outline-offset: -2px;
 }
 .pagapress-addr__main { font-weight: 600; }
 .pagapress-addr__secondary { color: var(--pagapress-muted, #57606a); }
@@ -37,9 +38,22 @@
 	border-top: 1px solid var(--pagapress-border, #d0d7de);
 	font-size: 12px;
 	color: var(--pagapress-muted, #57606a);
-	text-align: right;
+	text-align: end;
 }
 .pagapress-addr__attribution a { color: var(--pagapress-link, var(--pagapress-primary, #0f62d6)); }
 @media (forced-colors: active) {
 	.pagapress-addr__option[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
+
+/* "Add your house number", under the street field. */
+.pagapress-addr-hint {
+	display: block;
+	width: 100%;
+	flex-basis: 100%;
+	margin: 4px 0 0;
+	text-align: start;
+	font-size: 0.92em;
+	font-weight: 600;
+	color: var(--pagapress-text, inherit);
+}
+.pagapress-addr-hint::before { content: "\2139\FE0E"; margin-inline-end: 6px; }

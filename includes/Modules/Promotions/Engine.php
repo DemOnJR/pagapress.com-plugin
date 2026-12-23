@@ -5,10 +5,14 @@
  * Phases (fixed order): item price → quantity tiers → BOGO → cart → shipping → gifts. Each phase sees the
  * output of the previous one. Inside a phase rules run by priority (lower first, tie → id).
  *
- * Stack modes: `stackable` (default), `exclusive_phase` (when it applies, lower-priority rules of the same
- * phase are skipped) and `exclusive_all` (when it applies, every other rule except shipping and gifts is
- * skipped). Line-price phases pick ONE adjustment per line per phase with the line strategy
- * (`best` for the customer by default, `first`, or `sum` = compound in priority order).
+ * Line-price phases pick ONE adjustment per line per phase with the line strategy (`best` for the customer by
+ * default, `first`, or `sum` = compound in priority order).
+ *
+ * Stack modes: `stackable` (default), `exclusive_phase` (no other rule of the same phase after it: later BOGO, cart,
+ * shipping and gift rules are skipped when it applies; for line prices it only matters with `sum`) and `exclusive_all`
+ * (no other discount on the same lines; shipping and gifts still apply). For line prices and `exclusive_all` the shopper
+ * gets the better of the two, this rule or the others without it, and all other lines keep their discounts. So one more
+ * promotion never makes a product dearer than the shop page says (except with `first`, where the order decides).
  *
  * Guards run last: per-rule max discount, optional per-order max (% of subtotal), margin floor per line
  * (minimum % of the original price; never below 0). Everything is recorded in a trace.
@@ -33,6 +37,9 @@ final class Engine {
 
 	const EPS = 0.0000001;
 
+	/** Decimals WooCommerce keeps of a price (WC_ROUNDING_PRECISION): more would not survive WC_Product::set_price(). */
+	const UNIT_DECIMALS = 6;
+
 	/** @var array */
 	private $opts;
 
@@ -53,6 +60,12 @@ final class Engine {
 
 	/** @var array<string,int> units consumed by BOGO rules */
 	private $consumed = array();
+
+	/** @var array<string,int> key => the rule that keeps every other discount off this line */
+	private $closed = array();
+
+	/** @var array<string,bool> Lines whose unit price is an average of differently discounted units. */
+	private $average = array();
 
 	/** @var array|null */
 	private $ship = null;
@@ -133,48 +146,133 @@ final class Engine {
 			$eligible[] = $rule;
 		}
 
-		// 2. exclusive_all: the first candidate (phase/priority order) that actually gives a discount wins alone.
-		$final = $eligible;
-		foreach ( $eligible as $rule ) {
-			if ( 'exclusive_all' !== $rule['stack'] || in_array( $rule['phase'], array( 'shipping', 'gift' ), true ) ) {
-				continue;
-			}
-			$probe = $this->pipeline( array( $rule ), $matches, false );
-			if ( $probe > self::EPS ) {
-				$final = array( $rule );
-				foreach ( $eligible as $other ) {
-					if ( (int) $other['id'] === (int) $rule['id'] ) {
-						continue;
-					}
-					if ( in_array( $other['phase'], array( 'shipping', 'gift' ), true ) ) {
-						$final[] = $other;
-					} else {
-						$this->skip( $other, 'exclusive_all:' . (int) $rule['id'] );
-					}
-				}
-				break;
-			}
-		}
+		// 2. BOGO and cart rules that want no other discount beside them.
+		list( $final, $closed ) = $this->pick_alone( $eligible, $matches );
 
 		// 3. Real run.
-		$this->pipeline( $final, $matches, true );
+		$this->pipeline( $final, $matches, $closed, true );
 		$this->guards();
 		return $this->result();
 	}
 
 	/**
-	 * Run the phases. Returns the total discount (for exclusive_all probing).
+	 * exclusive_all in the BOGO and cart phases, which work on several lines at once: such a rule keeps its lines for itself
+	 * when that gives the shopper at least as much as the other rules without it. With the strategy "first" the first one that
+	 * gives something wins.
 	 *
 	 * @param array $rules   Eligible rules in phase/priority order.
 	 * @param array $matches rule id => matching line keys.
+	 * @return array{0:array,1:array<string,int>} Rules to run, and line key => the rule that keeps the line.
+	 */
+	private function pick_alone( array $rules, array $matches ): array {
+		$wait = array();
+		foreach ( $rules as $rule ) {
+			if ( $this->is_alone( $rule ) ) {
+				$wait[ (int) $rule['id'] ] = $rule;
+			}
+		}
+		$closed = array();
+		if ( ! $wait ) {
+			return array( $rules, $closed );
+		}
+		$first = 'first' === $this->opts['line_strategy'];
+		$gives = array();
+		$run   = static function ( array $without ) use ( $rules ) {
+			return array_values(
+				array_filter(
+					$rules,
+					static function ( $rule ) use ( $without ) {
+						return ! isset( $without[ (int) $rule['id'] ] );
+					}
+				)
+			);
+		};
+		$worth = $this->worth( $run( $wait ), $matches, $closed );
+		$taken = $this->line_discounts();
+		while ( $wait ) {
+			$best = null;
+			foreach ( $wait as $id => $rule ) {
+				$gives[ $id ] = false;
+				foreach ( $this->claims( $rule, $matches[ $id ], $taken ) as $keys ) {
+					$mine = $closed + array_fill_keys( $keys, $id ); // A line that another rule keeps stays with it.
+					$with = $this->worth( $run( array_diff_key( $wait, array( $id => true ) ) ), $matches, $mine );
+					if ( empty( $this->coupon[ $id ] ) ) {
+						continue;
+					}
+					$gives[ $id ] = true;
+					if ( ! $best || $with > $best[1] + self::EPS ) {
+						$best = array( $id, $with, $mine, $this->line_discounts() );
+					}
+				}
+				if ( $first && $best ) {
+					break;
+				}
+			}
+			if ( ! $best || ( ! $first && $best[1] < $worth - self::EPS ) ) {
+				break;
+			}
+			list( $id, $worth, $closed, $taken ) = $best;
+			unset( $wait[ $id ] );
+		}
+		foreach ( $wait as $id => $rule ) {
+			$kept = array_intersect_key( $closed, array_fill_keys( $matches[ $id ], true ) );
+			$this->skip( $rule, $kept ? 'exclusive_all:' . reset( $kept ) : ( empty( $gives[ $id ] ) ? $this->no_effect_reason( $rule, $matches[ $id ] ) : 'not_best_price' ) );
+		}
+		return array( $run( $wait ), $closed );
+	}
+
+	/**
+	 * The lines a rule that wants no other discount can keep: all it matches, or, for a percentage, only those where it gives at
+	 * least as much as the other rules do ("15% off everything" leaves a product alone that is already reduced more).
+	 *
+	 * @param array<string,float> $taken Line key => what the other rules take off it.
+	 * @return array[] One or two lists of line keys.
+	 */
+	private function claims( array $rule, array $keys, array $taken ): array {
+		if ( 'bogo' === $rule['type'] ) {
+			return array( 'same' === $rule['bogo']['get'] ? $keys : array_merge( $keys, $this->matching( $rule, true ) ) );
+		}
+		$part = 'percent' !== $rule['discount']['type'] ? array() : array_filter(
+			$keys,
+			function ( $key ) use ( $rule, $taken ) {
+				return $this->orig[ $key ] * $this->ctx->lines[ $key ]['qty'] * $rule['discount']['value'] / 100 >= $taken[ $key ] - self::EPS;
+			}
+		);
+		return $part && count( $part ) < count( $keys ) ? array( $keys, $part ) : array( $keys );
+	}
+
+	/** @return array<string,float> Line key => what comes off the line now. */
+	private function line_discounts(): array {
+		$out = array();
+		foreach ( array_keys( $this->ctx->lines ) as $key ) {
+			$out[ $key ] = $this->line_discount( (string) $key );
+		}
+		return $out;
+	}
+
+	/** What a set of rules takes off this cart, after the limits. */
+	private function worth( array $rules, array $matches, array $closed ): float {
+		$this->pipeline( $rules, $matches, $closed, false );
+		$this->guards();
+		return $this->total_discount();
+	}
+
+	/**
+	 * Run the phases.
+	 *
+	 * @param array $rules   Eligible rules in phase/priority order.
+	 * @param array $matches rule id => matching line keys.
+	 * @param array $closed  Line key => the rule that keeps the line for itself.
 	 * @param bool  $record  Write the trace.
 	 */
-	private function pipeline( array $rules, array $matches, bool $record ): float {
+	private function pipeline( array $rules, array $matches, array $closed, bool $record ): void {
 		$this->orig     = array();
 		$this->price    = array();
 		$this->item     = array();
 		$this->coupon   = array();
 		$this->consumed = array();
+		$this->closed   = $closed;
+		$this->average  = array();
 		$this->ship     = null;
 		$this->gifts    = array();
 		foreach ( $this->ctx->lines as $key => $l ) {
@@ -211,80 +309,128 @@ final class Engine {
 					break;
 			}
 		}
-		return $this->total_discount();
+	}
+
+	/** The lines a rule may work on: those no other rule keeps, and for a BOGO or cart rule that wants to be alone only its own. */
+	private function open( array $rule, array $keys ): array {
+		$id   = (int) $rule['id'];
+		$free = $this->is_alone( $rule ) ? 0 : $id;
+		return array_values(
+			array_filter(
+				$keys,
+				function ( $key ) use ( $id, $free ) {
+					return ( $this->closed[ $key ] ?? $free ) === $id;
+				}
+			)
+		);
+	}
+
+	/** A BOGO or cart rule that wants no other discount on its lines: pick_alone() decides which lines it gets. */
+	private function is_alone( array $rule ): bool {
+		return 'exclusive_all' === $rule['stack'] && in_array( $rule['phase'], array( 'bogo', 'cart' ), true );
 	}
 
 	/* ------------------------------------------------------------------ phases */
 
+	/**
+	 * New unit prices, line by line: one rule per line, or one after the other with "sum".
+	 *
+	 * A rule that wants no other discount (exclusive_all) counts from the original price. Where it wins, it replaces what an earlier
+	 * phase took off and closes the line for all other rules.
+	 */
 	private function line_phase( array $rules, array $matches, bool $record ): void {
 		$strategy = $this->opts['line_strategy'];
-		$cands    = array();
-		$blocked  = 0;
+		$price    = $this->price;  // Price after this phase, without the rules that want to be alone.
+		$used     = array();       // key => rule => per-unit discount.
+		$alone    = array();       // key => [ rule, price ] of the best rule that wants to be alone.
+		$last     = array();       // "sum": key => [ price, used, rule ] when a rule that wants no other of its kind comes last.
+		$found    = array();       // rule => lines it would make cheaper, or why there are none.
 		foreach ( $rules as $rule ) {
-			$id = (int) $rule['id'];
-			if ( $blocked ) {
-				$record && $this->skip( $rule, 'exclusive_phase:' . $blocked );
+			$id   = (int) $rule['id'];
+			$solo = 'exclusive_all' === $rule['stack'];
+			$keys = $this->open( $rule, $matches[ $id ] );
+			if ( ! $keys ) {
+				$found[ $id ] = 'exclusive_all:' . $this->closed[ $matches[ $id ][0] ];
 				continue;
 			}
-			$new = 'tiers' === $rule['type'] ? $this->tier_prices( $rule, $matches[ $id ] ) : $this->product_prices( $rule, $matches[ $id ] );
-			$new = array_filter(
-				$new,
-				function ( $p, $key ) {
-					return $p < $this->price[ $key ] - self::EPS;
+			$from = $solo ? $this->orig : ( 'sum' === $strategy ? $price : $this->price );
+			$new  = array_filter(
+				'tiers' === $rule['type'] ? $this->tier_prices( $rule, $keys, $from ) : $this->product_prices( $rule, $keys, $from ),
+				static function ( $p, $key ) use ( $from ) {
+					return $p < $from[ $key ] - self::EPS;
 				},
 				ARRAY_FILTER_USE_BOTH
 			);
 			if ( ! $new ) {
-				$record && $this->skip( $rule, $this->no_effect_reason( $rule, $matches[ $id ] ) );
+				$found[ $id ] = $this->no_effect_reason( $rule, $keys );
 				continue;
 			}
-			if ( 'sum' === $strategy ) {
-				// Compound: apply now so the next rule sees the reduced price.
-				foreach ( $new as $key => $p ) {
-					$this->item[ $key ][ $id ] = ( $this->item[ $key ][ $id ] ?? 0 ) + ( $this->price[ $key ] - $p );
-					$this->price[ $key ]       = $p;
-				}
-				$record && $this->apply( $rule, 'applied' );
-			} else {
-				$cands[] = array( $rule, $new );
-			}
-			if ( 'exclusive_phase' === $rule['stack'] ) {
-				$blocked = $id;
-			}
-		}
-		if ( 'sum' === $strategy || ! $cands ) {
-			return;
-		}
-
-		$won    = array();
-		$before = $this->price;
-		foreach ( array_keys( $this->price ) as $key ) {
-			$best = null;
-			foreach ( $cands as $c ) {
-				if ( ! isset( $c[1][ $key ] ) ) {
+			$found[ $id ] = array_keys( $new );
+			foreach ( $new as $key => $p ) {
+				if ( 'first' === $strategy && ( isset( $used[ $key ] ) || isset( $alone[ $key ] ) ) ) {
 					continue;
 				}
-				if ( null === $best || ( 'best' === $strategy && $c[1][ $key ] < $best[1] - self::EPS ) ) {
-					$best = array( (int) $c[0]['id'], $c[1][ $key ] );
-					if ( 'first' === $strategy ) {
-						break;
+				if ( $solo ) {
+					if ( ! isset( $alone[ $key ] ) || $p < $alone[ $key ][1] - self::EPS ) {
+						$alone[ $key ] = array( $id, $p );
 					}
+				} elseif ( 'sum' === $strategy ) {
+					$all = ( $used[ $key ] ?? array() ) + array( $id => $price[ $key ] - $p );
+					if ( 'exclusive_phase' !== $rule['stack'] ) {
+						$used[ $key ]  = $all;
+						$price[ $key ] = $p;
+					} elseif ( ! isset( $last[ $key ] ) || $p < $last[ $key ][0] - self::EPS ) {
+						$last[ $key ] = array( $p, $all, $id );
+					}
+				} elseif ( $p < $price[ $key ] - self::EPS ) {
+					$used[ $key ]  = array( $id => $this->price[ $key ] - $p );
+					$price[ $key ] = $p;
 				}
-			}
-			if ( $best ) {
-				$this->item[ $key ][ $best[0] ] = ( $this->item[ $key ][ $best[0] ] ?? 0 ) + ( $before[ $key ] - $best[1] );
-				$this->price[ $key ]            = $best[1];
-				$won[ $best[0] ]                = true;
 			}
 		}
-		if ( $record ) {
-			foreach ( $cands as $c ) {
-				if ( isset( $won[ (int) $c[0]['id'] ] ) ) {
-					$this->apply( $c[0], 'applied' );
-				} else {
-					$this->skip( $c[0], 'first' === $strategy ? 'not_first_match' : 'not_best_price' );
+
+		$won  = array();
+		$ends = array(); // key => the rule after which no other of its kind counted.
+		foreach ( array_keys( $this->price ) as $key ) {
+			if ( isset( $last[ $key ] ) && $last[ $key ][0] <= $price[ $key ] + self::EPS ) {
+				list( $price[ $key ], $used[ $key ], $ends[ $key ] ) = $last[ $key ];
+			}
+			if ( isset( $alone[ $key ] ) && $alone[ $key ][1] <= $price[ $key ] + self::EPS ) {
+				list( $id, $p )       = $alone[ $key ];
+				$this->item[ $key ]   = array();
+				$this->closed[ $key ] = $id;
+				$used[ $key ]         = array( $id => $this->orig[ $key ] - $p );
+				$price[ $key ]        = $p;
+				unset( $this->average[ $key ] );
+			}
+			foreach ( $used[ $key ] ?? array() as $id => $per ) {
+				$this->item[ $key ][ $id ] = ( $this->item[ $key ][ $id ] ?? 0 ) + $per;
+				$won[ $id ]                = true;
+				if ( 'tiers' === $this->rules_by_id[ $id ]['type'] && 'tiered' === $this->rules_by_id[ $id ]['tiers']['mode'] ) {
+					$this->average[ $key ] = true;
 				}
 			}
+			$this->price[ $key ] = $price[ $key ];
+		}
+		if ( ! $record ) {
+			return;
+		}
+		foreach ( $found as $id => $keys ) {
+			if ( isset( $won[ $id ] ) ) {
+				$this->apply( $this->rules_by_id[ $id ], 'applied' );
+				continue;
+			}
+			$by = is_array( $keys ) ? ( $this->closed[ $keys[0] ] ?? $id ) : $id;
+			if ( ! is_array( $keys ) ) {
+				$reason = $keys;
+			} elseif ( $by !== $id ) {
+				$reason = 'exclusive_all:' . $by;
+			} elseif ( isset( $ends[ $keys[0] ] ) ) {
+				$reason = 'exclusive_phase:' . $ends[ $keys[0] ];
+			} else {
+				$reason = 'first' === $strategy ? 'not_first_match' : 'not_best_price';
+			}
+			$this->skip( $this->rules_by_id[ $id ], $reason );
 		}
 	}
 
@@ -292,11 +438,16 @@ final class Engine {
 		$blocked = 0;
 		foreach ( $rules as $rule ) {
 			$id = (int) $rule['id'];
-			if ( $blocked ) {
+			if ( $blocked && ! $this->is_alone( $rule ) ) {
 				$record && $this->skip( $rule, 'exclusive_phase:' . $blocked );
 				continue;
 			}
-			$amounts = 'bogo' === $type ? $this->bogo_amounts( $rule, $matches[ $id ] ) : $this->cart_amounts( $rule, $matches[ $id ] );
+			$keys = $this->open( $rule, $matches[ $id ] );
+			if ( ! $keys ) {
+				$record && $this->skip( $rule, 'exclusive_all:' . $this->closed[ $matches[ $id ][0] ] );
+				continue;
+			}
+			$amounts = 'bogo' === $type ? $this->bogo_amounts( $rule, $keys ) : $this->cart_amounts( $rule, $keys );
 			$amounts = array_filter(
 				$amounts,
 				static function ( $a ) {
@@ -338,7 +489,7 @@ final class Engine {
 					'type'    => $value >= 100 ? 'free' : 'percent',
 					'value'   => $value,
 					'methods' => $s['methods'],
-					'label'   => $this->label( $rule ),
+					'label'   => RuleSchema::label( $rule ),
 				);
 				$record && $this->apply( $rule, 'applied' );
 			} else {
@@ -362,7 +513,7 @@ final class Engine {
 				'rule'       => (int) $rule['id'],
 				'product_id' => (int) $rule['gift']['product_id'],
 				'qty'        => (int) $rule['gift']['qty'],
-				'label'      => $this->label( $rule ),
+				'label'      => RuleSchema::label( $rule ),
 			);
 			$record && $this->apply( $rule, 'applied' );
 			if ( 'exclusive_phase' === $rule['stack'] ) {
@@ -373,17 +524,23 @@ final class Engine {
 
 	/* ------------------------------------------------------------------ rule math */
 
-	/** @return array<string,float> key => new unit price */
-	private function product_prices( array $rule, array $keys ): array {
+	/**
+	 * @param array<string,float> $from Unit prices the discount is taken from.
+	 * @return array<string,float> key => new unit price
+	 */
+	private function product_prices( array $rule, array $keys, array $from ): array {
 		$out = array();
 		foreach ( $keys as $key ) {
-			$out[ $key ] = $this->adjust( $this->price[ $key ], $rule['discount']['type'], (float) $rule['discount']['value'] );
+			$out[ $key ] = $this->adjust( $from[ $key ], $rule['discount']['type'], (float) $rule['discount']['value'] );
 		}
 		return $out;
 	}
 
-	/** @return array<string,float> key => new unit price */
-	private function tier_prices( array $rule, array $keys ): array {
+	/**
+	 * @param array<string,float> $from Unit prices the discount is taken from.
+	 * @return array<string,float> key => new unit price
+	 */
+	private function tier_prices( array $rule, array $keys, array $from ): array {
 		$cfg   = $rule['tiers'];
 		$tiers = $cfg['tiers'];
 		if ( ! $tiers ) {
@@ -417,7 +574,7 @@ final class Engine {
 					continue;
 				}
 				foreach ( $group_keys as $key ) {
-					$out[ $key ] = $this->adjust( $this->price[ $key ], $tier['type'], (float) $tier['value'] );
+					$out[ $key ] = $this->adjust( $from[ $key ], $tier['type'], (float) $tier['value'] );
 				}
 				continue;
 			}
@@ -431,7 +588,7 @@ final class Engine {
 				$total = 0.0;
 				for ( $n = 1; $n <= $qty; $n++ ) {
 					$tier   = self::tier_for( $tiers, $pos + $n );
-					$total += $tier ? $this->adjust( $this->price[ $key ], $tier['type'], (float) $tier['value'] ) : $this->price[ $key ];
+					$total += $tier ? $this->adjust( $from[ $key ], $tier['type'], (float) $tier['value'] ) : $from[ $key ];
 				}
 				$pos        += $qty;
 				$out[ $key ] = $total / $qty;
@@ -476,7 +633,7 @@ final class Engine {
 	 */
 	private function bogo_amounts( array $rule, array $buy_keys ): array {
 		$b        = $rule['bogo'];
-		$get_keys = 'same' === $b['get'] ? $buy_keys : $this->matching( $rule, true );
+		$get_keys = 'same' === $b['get'] ? $buy_keys : $this->open( $rule, $this->matching( $rule, true ) );
 		if ( ! $get_keys ) {
 			return array();
 		}
@@ -705,6 +862,7 @@ final class Engine {
 		foreach ( $this->item as $key => $rules ) {
 			if ( isset( $rules[ $id ] ) ) {
 				$this->item[ $key ][ $id ] = $rules[ $id ] * $f;
+				$this->average[ $key ]     = true; // The limit is for all units together.
 			}
 		}
 		if ( isset( $this->coupon[ $id ] ) ) {
@@ -724,7 +882,7 @@ final class Engine {
 	}
 
 	private function total_discount(): float {
-		return array_sum( $this->rule_totals() ) + ( $this->ship ? 0.000001 : 0 ) + ( $this->gifts ? 0.000001 : 0 );
+		return (float) array_sum( $this->rule_totals() );
 	}
 
 	/* ------------------------------------------------------------------ matching + trace */
@@ -781,10 +939,6 @@ final class Engine {
 		return 'no_effect';
 	}
 
-	private function label( array $rule ): string {
-		return '' !== (string) ( $rule['label'] ?? '' ) ? (string) $rule['label'] : (string) $rule['name'];
-	}
-
 	private function skip( array $rule, string $reason ): void {
 		$this->trace[ (int) $rule['id'] ] = array(
 			'id'     => (int) $rule['id'],
@@ -820,8 +974,10 @@ final class Engine {
 		$amounts = array();
 		foreach ( $this->ctx->lines as $key => $l ) {
 			$per          = array_sum( $this->item[ $key ] );
-			// Round only what a rule changed: shops may enter prices with more decimals than they show.
-			$price        = $per > self::EPS ? round( max( 0.0, $this->orig[ $key ] - $per ), $d ) : $this->orig[ $key ];
+			// Round only what a rule changed: shops may enter prices with more decimals than they show. An average is not a price tag:
+			// rounded to cents and multiplied by the quantity, the line would be some cents off.
+			$places       = isset( $this->average[ $key ] ) && $l['qty'] > 1 ? max( $d, self::UNIT_DECIMALS ) : $d;
+			$price        = $per > self::EPS ? round( max( 0.0, $this->orig[ $key ] - $per ), $places ) : $this->orig[ $key ];
 			$lines[ $key ] = array(
 				'orig'  => $this->orig[ $key ],
 				'price' => min( $this->orig[ $key ], $price ),
@@ -862,7 +1018,7 @@ final class Engine {
 			$total          = round( array_sum( $l ), $d );
 			$coupons[ $id ] = array(
 				'rule'  => $id,
-				'label' => $this->label( $rule ),
+				'label' => RuleSchema::label( $rule ),
 				'type'  => (string) $rule['type'],
 				'lines' => $l,
 				'total' => $total,
@@ -880,11 +1036,12 @@ final class Engine {
 			$is_effect       = $entry['amount'] > 0 || in_array( $rule['phase'], array( 'shipping', 'gift' ), true );
 			if ( ! $is_effect ) {
 				$entry['status'] = 'skipped';
+				$entry['reason'] = 'applied' === $entry['reason'] ? 'not_best_price' : $entry['reason']; // A later rule took its lines over.
 				continue;
 			}
 			$applied[ $id ] = array(
 				'name'   => (string) $rule['name'],
-				'label'  => $this->label( $rule ),
+				'label'  => RuleSchema::label( $rule ),
 				'phase'  => (string) $rule['phase'],
 				'type'   => (string) $rule['type'],
 				'amount' => $entry['amount'],

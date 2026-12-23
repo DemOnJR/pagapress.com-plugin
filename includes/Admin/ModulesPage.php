@@ -30,6 +30,9 @@ final class ModulesPage {
 		$where = array();
 		foreach ( $pages as $page ) {
 			foreach ( $page['tabs'] as $tab ) {
+				if ( 'texts' === $tab['key'] ) {
+					continue; // It names several tools but is not where any of them lives.
+				}
 				foreach ( $tab['modules'] as $m ) {
 					$where[ $m ] = $where[ $m ] ?? $page['title'];
 				}

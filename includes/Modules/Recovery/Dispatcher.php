@@ -14,6 +14,7 @@ namespace PagaPress\Modules\Recovery;
 
 use PagaPress\Events;
 use PagaPress\OrderStats;
+use PagaPress\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -235,7 +236,8 @@ final class Dispatcher {
 			return 'none';
 		}
 		$steps = $this->s->steps();
-		$n     = Sequence::next_enabled( $steps, max( 1, (int) $cart['next_step'] ) );
+		// 0: every email was sent, or they were cancelled or stopped. "Send now" does not start them again.
+		$n = (int) $cart['next_step'] > 0 ? Sequence::next_enabled( $steps, (int) $cart['next_step'] ) : 0;
 		if ( 0 === $n ) {
 			$repo->update( $id, array( 'next_step' => 0, 'next_send_gmt' => null ) );
 			return 'none';
@@ -377,11 +379,28 @@ final class Dispatcher {
 		$unsub_url    = $this->s->link()->unsubscribe_url( $cart );
 
 		$locale   = (string) apply_filters( 'pagapress_recovery_locale', (string) $cart['locale'], $cart );
+		// An email whose words nobody has changed is Paga's own. Told apart before switching to the shopper's
+		// language.
+		$saved    = isset( Settings::all()['recovery']['sequence'] );
+		$ours     = ! $saved || $this->has_own_words( $step, $n );
 		$switched = '' !== $locale && function_exists( 'switch_to_locale' ) && $locale !== determine_locale() && switch_to_locale( $locale );
 		try {
-			$vars   = $this->s->emails()->vars( $cart, $recovery_url, $unsub_url, $coupon );
+			if ( $ours && '' !== $locale && determine_locale() === $locale ) {
+				// It exists in the shopper's language too. A translation the owner made in WPML or Polylang wins.
+				$own    = $saved ? ( Sequence::defaults()[ $n - 1 ] ?? $step ) : ( $this->s->steps()[ $n ] ?? $step );
+				$theirs = $this->s->emails()->translate_step( $step, $locale );
+				$before = $step['subject'] . $step['body'];
+				foreach ( Sequence::WORDS as $field ) {
+					if ( $theirs[ $field ] === $step[ $field ] ) {
+						$step[ $field ] = $own[ $field ];
+					}
+				}
+				$step['translated'] = $before !== $step['subject'] . $step['body'];
+			}
+			$reader = array( 'locale' => $locale ) + $cart;
+			$vars   = $this->s->emails()->vars( $reader, $recovery_url, $unsub_url, $coupon );
 			$result = $channel->send(
-				$cart,
+				$reader,
 				$step,
 				array(
 					'vars'            => $vars,
@@ -441,9 +460,30 @@ final class Dispatcher {
 		if ( null !== $retry && 'email' !== $channel_id ) {
 			$update['scheduled_gmt'] = Services::gmt( $retry );
 		}
+		if ( 'failed' === $update['status'] ) {
+			$update['scheduled_gmt'] = Services::gmt(); // When it failed: shown as "Last problem".
+		}
 		$repo->update_message( (int) $row['id'], $update );
 		Services::log( sprintf( 'Cart #%d step %d %s failed (attempt %d): %s', $cart['id'], $n, $channel_id, $attempts, $update['error'] ), 'warning' );
 		return null === $retry ? array( 'result' => 'failed' ) : array( 'result' => 'retry', 'retry_at' => $retry );
+	}
+
+	/**
+	 * Whether a saved step still has Paga's words. They were saved in the language of the owner's screens: the site's, or
+	 * English in many shops that are not.
+	 */
+	private function has_own_words( array $step, int $n ): bool {
+		foreach ( array_unique( array( get_locale(), 'en_US' ) ) as $locale ) {
+			$switched = function_exists( 'switch_to_locale' ) && $locale !== determine_locale() && switch_to_locale( $locale );
+			$default  = Sequence::defaults()[ $n - 1 ] ?? null;
+			if ( $switched ) {
+				restore_previous_locale();
+			}
+			if ( $default && Sequence::is_default_text( $step, $default ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** SMS goes out with its step, unless that falls in quiet hours (store timezone): then deferred. */
@@ -522,15 +562,15 @@ final class Dispatcher {
 		}
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		$id     = $screen ? (string) $screen->id : '';
-		if ( false === strpos( $id, 'pagapress' ) ) {
-			return; // Only on the plugin's own screens: the Overview alerts list it too.
+		$tab    = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Only decides whether the notice shows.
+		if ( false === strpos( $id, 'pagapress-recovery' ) || 'health' !== $tab ) {
+			return; // How to fix it. The other cart recovery screens and the Overview say that something is wrong and link here.
 		}
-		echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'Paga cart recovery: the background scheduler has not run for more than 30 minutes.', 'paga' ) . '</strong> ';
-		echo esc_html__( 'Recovery emails are queued but not sent. WP-Cron is probably disabled (DISABLE_WP_CRON) or your site gets too little traffic to trigger it.', 'paga' ) . '</p>';
-		echo '<p>' . esc_html__( 'Add a real server cron job that runs every 5 minutes, for example:', 'paga' ) . '</p>';
+		echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'Reminders are waiting: the background tasks of your site have not run for more than 30 minutes.', 'paga' ) . '</strong></p>';
+		echo '<p>' . esc_html__( 'WordPress runs them when somebody visits, so a quiet site can fall behind, and some hosts switch them off. To fix it, ask your web host for a timer (a "cron job") that opens this address every 5 minutes:', 'paga' ) . '<br /><code>' . esc_html( site_url( 'wp-cron.php?doing_wp_cron' ) ) . '</code></p>';
+		echo '<details><summary>' . esc_html__( 'Ready-made lines for a server', 'paga' ) . '</summary>';
 		echo '<p><code>*/5 * * * * wget -q -O - ' . esc_html( site_url( 'wp-cron.php?doing_wp_cron' ) ) . ' &gt;/dev/null 2&gt;&amp;1</code></p>';
-		echo '<p>' . esc_html__( 'or with WP-CLI:', 'paga' ) . ' <code>*/5 * * * * cd ' . esc_html( untrailingslashit( ABSPATH ) ) . ' &amp;&amp; wp action-scheduler run --group=pagapress --quiet</code> ';
-		echo '<a href="' . esc_url( admin_url( 'admin.php?page=pagapress-recovery&tab=health' ) ) . '">' . esc_html__( 'Open the Health tab', 'paga' ) . '</a></p></div>';
+		echo '<p>' . esc_html__( 'or with WP-CLI:', 'paga' ) . ' <code>*/5 * * * * cd ' . esc_html( untrailingslashit( ABSPATH ) ) . ' &amp;&amp; wp action-scheduler run --group=pagapress --quiet</code></p></details></div>';
 	}
 
 	// --------------------------------------------------------------- Helpers.

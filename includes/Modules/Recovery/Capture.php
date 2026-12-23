@@ -28,6 +28,9 @@ final class Capture {
 	const SESSION_CONSENT = 'pagapress_rc_consent';
 	const SESSION_UTM     = 'pagapress_rc_utm';
 	const LAST_CAPTURE    = 'pagapress_rc_last_capture';
+	/** "Don't save my cart": a session value, and a cookie the checkout script reads on cached and fresh pages alike. */
+	const SESSION_OPTOUT = 'pagapress_rc_optout';
+	const OPTOUT_COOKIE  = 'pagapress_rc_optout';
 
 	/** Standard cart item keys that are never copied into stored cart item data. */
 	const CORE_ITEM_KEYS = array( 'key', 'product_id', 'variation_id', 'variation', 'quantity', 'data', 'data_hash', 'line_tax_data', 'line_subtotal', 'line_subtotal_tax', 'line_total', 'line_tax' );
@@ -61,6 +64,7 @@ final class Capture {
 		add_action( 'woocommerce_checkout_update_order_review', array( $this, 'from_order_review' ) );
 		add_action( 'woocommerce_store_api_cart_update_customer_from_request', array( $this, 'from_store_api' ), 10, 2 );
 		Ajax::front( 'rc_capture', array( $this, 'ajax_capture' ) );
+		Ajax::front( 'rc_optout', array( $this, 'ajax_optout' ) );
 
 		add_action( 'template_redirect', array( $this, 'remember_utm' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue' ), 20 );
@@ -148,7 +152,7 @@ final class Capture {
 		$elapsed     = isset( $_POST['t'] ) ? max( 0, (float) $_POST['t'] ) / 1000 : 0.0;
 		// phpcs:enable
 
-		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+		if ( ! function_exists( 'WC' ) || ! WC()->cart || $this->opted_out() ) {
 			wp_send_json_success( array( 'stored' => false ) );
 		}
 
@@ -217,6 +221,61 @@ final class Capture {
 		);
 	}
 
+	// ------------------------------------------------------- "Don't save".
+
+	public function opted_out(): bool {
+		return self::said_no(
+			isset( $_COOKIE[ self::OPTOUT_COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::OPTOUT_COOKIE ] ) ) : '',
+			function_exists( 'WC' ) && WC()->session ? WC()->session->get( self::SESSION_OPTOUT ) : null
+		);
+	}
+
+	/** Whether this visitor asked for the cart not to be saved: either record counts. Pure. */
+	public static function said_no( string $cookie, $session ): bool {
+		return '1' === $cookie || ! empty( $session );
+	}
+
+	/** wc-ajax=pagapress_rc_optout: forget what was saved for this visitor, or (undo=1) start saving again. */
+	public function ajax_optout(): void {
+		Ajax::verify();
+		if ( ! function_exists( 'WC' ) || ! WC()->session || ! WC()->cart ) {
+			wp_send_json_error( array( 'message' => __( 'Something went wrong. Please try again.', 'paga' ) ), 400 );
+		}
+		$undo = ! empty( $_POST['undo'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
+		WC()->session->set_customer_session_cookie( true );
+		WC()->session->set( self::SESSION_OPTOUT, $undo ? null : 1 );
+		$this->optout_cookie( ! $undo );
+
+		if ( $undo ) {
+			$this->dirty = true; // Saved again at the end of this request, if a contact is known.
+		} else {
+			$this->forget_visitor();
+		}
+		wp_send_json_success();
+	}
+
+	private function forget_visitor(): void {
+		$repo = $this->s->repo();
+		foreach ( $repo->ids_of_visitor( Context::session_key(), get_current_user_id(), (int) WC()->session->get( self::SESSION_CART ) ) as $id ) {
+			$repo->delete( $id );
+		}
+		WC()->session->set( self::SESSION_CART, null );
+		WC()->session->set( self::SESSION_CONSENT, 0 );
+		$this->pending = array();
+		$this->dirty   = false;
+	}
+
+	/** Lives as long as WooCommerce's cart cookie. */
+	private function optout_cookie( bool $on ): void {
+		$_COOKIE[ self::OPTOUT_COOKIE ] = $on ? '1' : '';
+		if ( headers_sent() ) {
+			return;
+		}
+		$life = (int) apply_filters( 'wc_session_expiration', is_user_logged_in() ? WEEK_IN_SECONDS : 2 * DAY_IN_SECONDS ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+		$path = defined( 'COOKIEPATH' ) && COOKIEPATH ? COOKIEPATH : '/';
+		setcookie( self::OPTOUT_COOKIE, $on ? '1' : '', $on ? time() + $life : time() - 3600, $path, defined( 'COOKIE_DOMAIN' ) ? (string) COOKIE_DOMAIN : '', is_ssl(), false );
+	}
+
 	public function remember_utm(): void {
 		if ( ! function_exists( 'WC' ) || ! WC()->session || empty( $_GET['utm_source'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return;
@@ -242,7 +301,7 @@ final class Capture {
 	 * @return array|null Stored row or null when nothing is tracked.
 	 */
 	public function snapshot( array $contact = array() ): ?array {
-		if ( self::$suspended || ! function_exists( 'WC' ) || ! WC()->cart || ! WC()->session ) {
+		if ( self::$suspended || ! function_exists( 'WC' ) || ! WC()->cart || ! WC()->session || $this->opted_out() ) {
 			return null;
 		}
 		if ( (bool) apply_filters( 'pagapress_recovery_is_bot', BotShield::is_bot_ua( Services::user_agent() ) ) ) {
@@ -323,7 +382,7 @@ final class Capture {
 			)
 		);
 		if ( $needs_consent ) {
-			$text                   = 'checkbox' === $mode ? (string) $this->s->opt( 'checkbox_text' ) : ( 'notice' === $mode ? (string) $this->s->opt( 'consent_text' ) : '' );
+			$text                   = 'checkbox' === $mode ? $this->s->text( 'checkbox_text' ) : ( 'notice' === $mode ? $this->s->text( 'consent_text' ) : '' );
 			$data['consent_source'] = $mode . ( ! empty( $contact['source'] ) ? ':' . sanitize_key( $contact['source'] ) : '' );
 			$data['consent_gmt']    = Services::gmt();
 			$data['consent_hash']   = substr( md5( $text ), 0, 12 );
@@ -747,16 +806,21 @@ final class Capture {
 			'phone'      => (bool) $this->s->opt( 'capture_phone', true ),
 			'known'      => $row && '' !== $row['email'],
 			'loggedIn'   => is_user_logged_in(),
+			'optedOut'   => $this->opted_out(),
+			'cookie'     => array(
+				'name' => self::OPTOUT_COOKIE,
+				'path' => defined( 'COOKIEPATH' ) && COOKIEPATH ? COOKIEPATH : '/',
+			),
 			'cartCount'  => (int) WC()->cart->get_cart_contents_count(),
 			'consent'    => array(
 				'mode'     => $mode,
-				'text'     => (string) $this->s->opt( 'consent_text' ),
-				'checkbox' => (string) $this->s->opt( 'checkbox_text' ),
+				'text'     => $this->s->text( 'consent_text' ),
+				'checkbox' => $this->s->text( 'checkbox_text' ),
 				'given'    => $row && ! empty( $row['consent_gmt'] ) && ( 'checkbox' !== $mode || WC()->session->get( self::SESSION_CONSENT ) ),
 			),
 			'sms'        => array(
 				'enabled' => (bool) $this->s->opt( 'sms_enabled', false ) && null !== $this->s->sms_provider(),
-				'text'    => (string) $this->s->opt( 'sms_consent_text' ),
+				'text'    => $this->s->text( 'sms_consent_text' ),
 				'given'   => $row && ! empty( $row['sms_consent_gmt'] ),
 			),
 			'popup'      => array(
@@ -768,7 +832,12 @@ final class Capture {
 				'didYouMean' => __( 'Did you mean %s?', 'paga' ),
 				'useIt'      => __( 'Use suggested address', 'paga' ),
 				'saved'      => __( 'Your cart is saved.', 'paga' ),
+				'notSaved'   => __( 'We could not save your cart.', 'paga' ),
+				'tickBox'    => __( 'Please tick the box so we can save your cart.', 'paga' ),
 				'invalid'    => __( 'Please enter a valid email address.', 'paga' ),
+				'optOut'     => __( 'Don\'t save my cart', 'paga' ),
+				'optedOut'   => __( 'OK, your cart is not saved.', 'paga' ),
+				'undo'       => __( 'Undo', 'paga' ),
 			),
 		);
 	}
@@ -793,11 +862,11 @@ final class Capture {
 		Templates::render(
 			'recovery/popup',
 			array(
-				'title'         => (string) $this->s->opt( 'popup_title' ),
-				'text'          => (string) $this->s->opt( 'popup_text' ),
-				'button'        => (string) $this->s->opt( 'popup_button' ),
+				'title'         => $this->s->text( 'popup_title' ),
+				'text'          => $this->s->text( 'popup_text' ),
+				'button'        => $this->s->text( 'popup_button' ),
 				'consent_mode'  => $mode,
-				'consent_text'  => 'checkbox' === $mode ? (string) $this->s->opt( 'checkbox_text' ) : (string) $this->s->opt( 'consent_text' ),
+				'consent_text'  => 'checkbox' === $mode ? $this->s->text( 'checkbox_text' ) : $this->s->text( 'consent_text' ),
 			)
 		);
 	}

@@ -83,7 +83,7 @@ final class Plugin {
 		}
 		$this->booted = true;
 
-		// Translations: WordPress (4.6+) loads the `pagapress` text domain automatically from
+		// Translations: WordPress (4.6+) loads the `paga` text domain automatically from
 		// wp-content/languages/plugins (translate.wordpress.org); languages/paga.pot is the template.
 
 		Install::maybe_upgrade();
@@ -91,6 +91,7 @@ final class Plugin {
 		Ajax::init();
 		Events::init();
 		OrderStats::init();
+		Texts::init();
 
 		$bypassed = Context::is_bypassed();
 
@@ -113,6 +114,7 @@ final class Plugin {
 
 		if ( is_admin() ) {
 			Admin\Admin::init( $this );
+			Multilingual::init();
 		}
 
 		do_action( 'pagapress_loaded', $this );

@@ -266,7 +266,10 @@
 			$(document.body).on('checkout_error', function () {
 				var err = document.querySelector('.woocommerce-NoticeGroup-checkout [data-id="pagapress-delivery"], .woocommerce-error [data-id="pagapress-delivery"]');
 				var r = root();
-				if (err && r) { r.scrollIntoView({ block: 'center' }); }
+				if (err && r) {
+					r.scrollIntoView({ block: 'center' });
+					K.refreshCheckout(); // The dates on screen are the ones that were just refused.
+				}
 			});
 		}
 
@@ -282,8 +285,9 @@
 
 	function initBlock() {
 		var f = data.fields || {};
-		var state = { dates: null, slots: null, key: '' };
+		var state = { dates: null, slots: null, why: '', sent: '', message: '' };
 		var pending = null;
+		var again = null; // A load asked for while one was under way.
 
 		function sel(fieldId) {
 			if (!fieldId) { return null; }
@@ -306,15 +310,37 @@
 			return h;
 		}
 
+		// Only when the text changes: writing it again would wake the observer below and repeat it to screen readers.
+		function say(node, text) {
+			if (node.textContent !== (text || '')) { node.textContent = text || ''; }
+		}
+
+		// Disable a list while there is nothing in it to choose; enable only what was disabled here.
+		function lock(select, on) {
+			if (on && !select.disabled) {
+				select.disabled = true;
+				select.setAttribute('data-pagapress-locked', '1');
+			} else if (!on && select.getAttribute('data-pagapress-locked')) {
+				select.disabled = false;
+				select.removeAttribute('data-pagapress-locked');
+			}
+		}
+
 		function apply() {
 			var d = sel(f.date), s = sel(f.slot);
 			if (d && state.dates) {
 				Array.prototype.forEach.call(d.options, function (o) {
 					o.disabled = !!o.value && state.dates.indexOf(o.value) === -1;
+					// The list also holds days for slower products: hide what is outside this cart's days.
+					o.hidden = !!o.value && (!state.dates.length || o.value < state.dates[0] || o.value > state.dates[state.dates.length - 1]);
 				});
-				var dh = hint(d);
-				dh.textContent = d.value && state.dates.indexOf(d.value) === -1 ? i18n.unavailable : '';
+				// A date chosen before stays open to change: the order would be refused with it.
+				lock(d, !state.dates.length && !d.value);
+				var gone = !!d.value && state.dates.length > 0 && state.dates.indexOf(d.value) === -1;
+				var why = gone ? (d.value === state.sent && state.message) || i18n.unavailable : state.why;
+				say(hint(d), why);
 			}
+			if (s && state.dates) { lock(s, !state.dates.length && !s.value); }
 			if (s && state.slots) {
 				var byId = {};
 				state.slots.forEach(function (x) { byId[x.id] = x; });
@@ -323,12 +349,12 @@
 				});
 				var sh = hint(s);
 				var cur = s.value ? byId[s.value] : null;
-				if (s.value && !cur) {
-					sh.textContent = i18n.full;
+				if (s.value && !cur && d && state.dates && state.dates.indexOf(d.value) !== -1) {
+					say(sh, i18n.full);
 				} else if (cur) {
-					sh.textContent = [cur.remaining, cur.fee_text].filter(Boolean).join(' · ');
+					say(sh, [cur.remaining, cur.fee_text].filter(Boolean).join(' · '));
 				} else {
-					sh.textContent = '';
+					say(sh, '');
 				}
 			}
 		}
@@ -337,18 +363,61 @@
 			var d = sel(f.date), s = sel(f.slot), l = sel(f.location);
 			if (!d) { return; }
 			var payload = { date: d.value || '', slot: s ? s.value : '', location: l ? l.value : '' };
-			var key = JSON.stringify(payload);
-			if (pending) { return; }
-			pending = K.post('delivery_slots', payload).then(function (res) {
+			if (pending) {
+				again = { announce: announce || !!(again && again.announce) };
+				return;
+			}
+			function next() {
+				var queued = again;
 				pending = null;
+				again = null;
+				if (queued) { load(queued.announce); }
+			}
+			pending = K.post('delivery_slots', payload).then(function (res) {
 				state.dates = (res.dates || []).map(function (x) { return x.date; });
 				state.slots = payload.date ? (res.slots || []) : null;
-				state.key = key;
+				state.why = res.why || '';
+				state.sent = payload.date;
+				state.message = res.message || '';
 				apply();
-				if (announce && payload.date && s) {
+				if (announce && res.valid && s) {
 					K.announce(state.slots && state.slots.length ? sprintf(i18n.slotsFor, state.slots.length, d.options[d.selectedIndex] ? d.options[d.selectedIndex].text : payload.date) : sprintf(i18n.noSlots, payload.date));
 				}
-			}).catch(function () { pending = null; });
+				next();
+			}).catch(next);
+		}
+
+		/** What the dates depend on: the items in the cart and the chosen shipping rate. null while that is not known. */
+		function cartKey() {
+			var store = window.wp && window.wp.data;
+			var cart = store && store.select('wc/store/cart');
+			if (!cart || typeof cart.getCartData !== 'function') { return null; }
+			// A rate the shopper just clicked is shown before the server has saved it.
+			if (typeof cart.isShippingRateBeingSelected === 'function' && cart.isShippingRateBeingSelected()) { return null; }
+			var now = cart.getCartData() || {};
+			var items = (now.items || []).map(function (item) { return item.key + ':' + item.quantity; });
+			var rates = [];
+			(now.shippingRates || []).forEach(function (pack) {
+				(pack.shipping_rates || []).forEach(function (rate) {
+					if (rate.selected) { rates.push(rate.rate_id); }
+				});
+			});
+			return items.join(',') + '|' + rates.join(',');
+		}
+
+		// An added offer or another shipping method can change the dates: ask again.
+		function watchCart() {
+			var store = window.wp && window.wp.data;
+			if (!store || typeof store.subscribe !== 'function') { return; }
+			var last = cartKey();
+			var timer = null;
+			store.subscribe(function () {
+				var key = cartKey();
+				if (key === null || key === last) { return; }
+				last = key;
+				window.clearTimeout(timer);
+				timer = window.setTimeout(function () { load(false); }, 300);
+			});
 		}
 
 		function sync() {
@@ -385,6 +454,7 @@
 		K.ready(function () {
 			var target = document.querySelector('.wp-block-woocommerce-checkout') || document.body;
 			obs.observe(target, { childList: true, subtree: true });
+			watchCart();
 			if (sel(f.date)) { load(false); }
 		});
 	}

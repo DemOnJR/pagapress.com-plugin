@@ -11,9 +11,9 @@ class StatsFinishTest extends PagaPress_TestCase {
 
 	public function test_local_dates_match_the_gmt_range(): void {
 		$now = gmmktime( 10, 0, 0, 12, 20, 2026 );
-		$d   = ToolStats::local_dates( 7, $now, 7200 );
+		$d   = ToolStats::local_dates( 7, $now, new DateTimeZone( '+02:00' ) );
 		$this->assertSame( array( '2026-12-14', '2026-12-20', '2026-12-07', '2026-12-13' ), array( $d['from'], $d['to'], $d['prev_from'], $d['prev_to'] ) );
-		$d = ToolStats::local_dates( 30, gmmktime( 3, 0, 0, 12, 20, 2026 ), -18000 );
+		$d = ToolStats::local_dates( 30, gmmktime( 3, 0, 0, 12, 20, 2026 ), new DateTimeZone( '-05:00' ) );
 		$this->assertSame( '2026-12-19', $d['to'], 'west of UTC it is still yesterday' );
 		$this->assertSame( '2026-11-20', $d['from'] );
 		$this->assertSame( '2026-11-19', $d['prev_to'] );
@@ -61,7 +61,7 @@ class StatsFinishTest extends PagaPress_TestCase {
 		$this->assertSame( array( 4, 3, 2, 1, 1 ), array_column( $rows, 'count' ) );
 		$this->assertSame( 'email', $rows[0]['kind'] );
 		$this->assertSame( 'cart', $rows[1]['kind'] );
-		$this->assertContains( 'holdout', strtolower( $rows[1]['label'] ) );
+		$this->assertContains( 'control group', strtolower( $rows[1]['label'] ) );
 		$this->assertCount( 0, Stats::reasons( array(), 0, array() ) );
 	}
 

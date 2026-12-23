@@ -51,10 +51,27 @@ msgstr ""
 msgid "Not allowed."
 msgstr ""
 
-msgid "Product IDs, comma separated"
+msgid "In use"
 msgstr ""
 
-msgid "Category IDs, comma separated"
+msgid "Your checkout page uses the Checkout block, which does not use this setting."
+msgstr ""
+
+msgid "Classic checkout only"
+msgstr ""
+
+msgid "Search for a product…"
+msgstr ""
+
+msgid "Search for a category…"
+msgstr ""
+
+msgid "Search for a page…"
+msgstr ""
+
+#. translators: %d: number of something that no longer exists
+#, php-format
+msgid "Deleted (#%d)"
 msgstr ""
 
 msgid "Saved. Leave blank to keep it."
@@ -81,13 +98,16 @@ msgstr ""
 msgid "Checkout design"
 msgstr ""
 
-msgid "How your checkout, side cart and thank-you page look and behave."
+msgid "How your checkout and side cart look, and the words shoppers read."
 msgstr ""
 
 msgid "Layout & style"
 msgstr ""
 
 msgid "Side cart"
+msgstr ""
+
+msgid "Texts"
 msgstr ""
 
 msgid "Fields & address"
@@ -129,13 +149,10 @@ msgstr ""
 msgid "Thank-you content"
 msgstr ""
 
-msgid "Discounts"
+msgid "Promotions"
 msgstr ""
 
 msgid "Automatic discounts: sales, quantity tiers, buy X get Y, free shipping and gifts."
-msgstr ""
-
-msgid "Promotions"
 msgstr ""
 
 msgid "Cart recovery"
@@ -210,9 +227,6 @@ msgstr ""
 msgid "Partly works with the Checkout block"
 msgstr ""
 
-msgid "Classic checkout only"
-msgstr ""
-
 msgid "Switching a tool off never touches WooCommerce's own checkout, so your store keeps working."
 msgstr ""
 
@@ -227,7 +241,10 @@ msgstr ""
 msgid "Save modules"
 msgstr ""
 
-msgid "Inactive"
+msgid "Showing"
+msgstr ""
+
+msgid "Off"
 msgstr ""
 
 msgid "Scheduled"
@@ -236,10 +253,10 @@ msgstr ""
 msgid "Ended"
 msgstr ""
 
-msgid "Active"
+msgid "(no title)"
 msgstr ""
 
-msgid "(no title)"
+msgid "Not showing"
 msgstr ""
 
 msgid "Thank-you page"
@@ -325,10 +342,10 @@ msgstr ""
 msgid "Automatic discount"
 msgstr ""
 
-msgid "A sale, quantity tier, buy X get Y or free shipping applied by itself in the cart. Lives under Discounts."
+msgid "A sale, quantity tier, buy X get Y or free shipping applied by itself in the cart. Lives under Promotions."
 msgstr ""
 
-msgid "Open Discounts"
+msgid "Open Promotions"
 msgstr ""
 
 msgid "Which kind of offer do I need?"
@@ -457,7 +474,7 @@ msgstr ""
 msgid "Save settings"
 msgstr ""
 
-msgid "Your checkout page uses the WooCommerce Checkout block. Some of these options only apply to the classic (shortcode) checkout; they are marked in the help text."
+msgid "Your checkout page uses the WooCommerce Checkout block. Some of these settings only work on the classic checkout; they are marked \"Classic checkout only\"."
 msgstr ""
 
 msgid "Your checkout page uses the WooCommerce Checkout block. This tool only works with the classic [woocommerce_checkout] shortcode checkout."
@@ -482,6 +499,152 @@ msgid "Last %d days"
 msgstr ""
 
 msgid "Site time, today included."
+msgstr ""
+
+msgid "Safe mode is on, so shoppers see none of this."
+msgstr ""
+
+msgid "Paused"
+msgstr ""
+
+msgid "Check this"
+msgstr ""
+
+msgid "(opens in a new tab)"
+msgstr ""
+
+msgid "When the cart is empty"
+msgstr ""
+
+msgid "Your cart is empty."
+msgstr ""
+
+msgid "Button back to the shop"
+msgstr ""
+
+msgid "Continue shopping"
+msgstr ""
+
+#. translators: 1: amount, 2: reward, for example "free shipping"
+msgid "Rewards bar, on the way"
+msgstr ""
+
+#. translators: 1: remaining amount, 2: reward name
+#, php-format
+msgid "Spend %1$s more to unlock %2$s"
+msgstr ""
+
+msgid "Rewards bar, all reached"
+msgstr ""
+
+msgid "You have unlocked all rewards!"
+msgstr ""
+
+msgid "Line under the total"
+msgstr ""
+
+msgid "Shipping and taxes are calculated at checkout."
+msgstr ""
+
+msgid "Checkout button"
+msgstr ""
+
+msgid "Cart page button"
+msgstr ""
+
+msgid "View cart"
+msgstr ""
+
+msgid "First step"
+msgstr ""
+
+msgid "Information"
+msgstr ""
+
+msgid "Second step"
+msgstr ""
+
+msgid "Shipping"
+msgstr ""
+
+msgid "Last step"
+msgstr ""
+
+msgid "Payment"
+msgstr ""
+
+#. translators: %s: next step name.
+msgid "Button to the next step"
+msgstr ""
+
+#. translators: %s: next step name.
+#, php-format
+msgid "Continue to %s"
+msgstr ""
+
+msgid "Heading of the order summary"
+msgstr ""
+
+msgid "Your order"
+msgstr ""
+
+msgid "Phones: open the summary"
+msgstr ""
+
+msgid "Show order summary"
+msgstr ""
+
+msgid "Phones: close the summary"
+msgstr ""
+
+msgid "Hide order summary"
+msgstr ""
+
+msgid "Link to the coupon box"
+msgstr ""
+
+msgid "Have a coupon?"
+msgstr ""
+
+msgid "Heading for a delivery"
+msgstr ""
+
+msgid "Delivery date"
+msgstr ""
+
+msgid "Heading for a pickup"
+msgstr ""
+
+msgid "Pickup date"
+msgstr ""
+
+msgid "Button to accept"
+msgstr ""
+
+msgid "Yes, add it to my order"
+msgstr ""
+
+msgid "Button to decline"
+msgstr ""
+
+msgid "No thanks"
+msgstr ""
+
+msgid "The texts were saved, except those that lost a word in braces, such as {step}: they stay as they were. Paga puts the real name or amount there."
+msgstr ""
+
+msgid "Texts saved."
+msgstr ""
+
+msgid "Write a text your way, for example \"View basket\". An empty box shows the standard text, in the language of your shop. The texts of one offer, field, popup or email are on their own screens."
+msgstr ""
+
+msgid "Save texts"
+msgstr ""
+
+#. translators: %s: one or more words in braces, for example {step}
+#, php-format
+msgid "Keep %s in the text."
 msgstr ""
 
 msgid "Recovered carts"
@@ -511,37 +674,51 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-msgid "Keyless address autocomplete (OpenStreetMap/Photon) or Google Places, with country-aware formatting that keeps house and flat numbers. Works on the classic and block checkout."
+#. translators: %s: example of a number, with the decimal sign of the shop
+#, php-format
+msgid "Type a number, for example %s"
 msgstr ""
 
-msgid "Provider"
+msgid "The gift no longer exists. Choose another product."
 msgstr ""
 
-msgid "Autocomplete provider"
+msgid "The gift has options to choose from. Choose one option."
 msgstr ""
 
-msgid "OpenStreetMap via Photon (free, no API key)"
+msgid "The gift is not for sale. Publish it and give it a price."
 msgstr ""
 
-msgid "Google Places API (New) — needs an API key"
+msgid "The gift is out of stock, so nobody gets it."
 msgstr ""
 
-msgid "Photon server URL"
+msgid "Suggests the address while the shopper types, from OpenStreetMap (no key needed) or Google, and keeps house and flat numbers. Works on the classic and block checkout."
 msgstr ""
 
-msgid "Default: the public komoot instance (fair use). Enter your own Photon server for high traffic. Requests are proxied and cached by your site, so customer IPs are not sent to the provider."
+msgid "Address suggestions"
+msgstr ""
+
+msgid "Suggestions come from"
+msgstr ""
+
+msgid "OpenStreetMap (free, no key needed)"
+msgstr ""
+
+msgid "Google (needs your own key)"
 msgstr ""
 
 msgid "Google API key"
 msgstr ""
 
-msgid "Enable \"Places API (New)\" for this key and restrict it to your domain (HTTP referrer). The key is used in the browser with session tokens."
+msgid "In Google Cloud, switch on \"Places API (New)\" for the key and let only your web address use it. Without a key, OpenStreetMap is used."
 msgstr ""
 
-msgid "Behaviour"
+msgid "OpenStreetMap search server"
 msgstr ""
 
-msgid "Use on"
+msgid "Empty uses the public server. Busy shops can enter their own (Photon)."
+msgstr ""
+
+msgid "Suggest addresses in"
 msgstr ""
 
 msgid "Billing address"
@@ -550,25 +727,72 @@ msgstr ""
 msgid "Shipping address"
 msgstr ""
 
-msgid "Characters before searching"
+msgid "Fill in the city from the postcode"
+msgstr ""
+
+msgid "Search limits"
+msgstr ""
+
+msgid "Letters typed before searching"
 msgstr ""
 
 msgid "Suggestions shown"
 msgstr ""
 
-msgid "Fill in the city from the postcode"
+msgid "Searches per minute for one visitor"
 msgstr ""
 
-msgid "When a customer types a postcode and the city is empty, the city is looked up (OpenStreetMap)."
+msgid "Keeps bots from using up the search."
 msgstr ""
 
-msgid "Lookups per minute per visitor"
+msgid "Remember results for"
 msgstr ""
 
-msgid "Protects your Photon quota from bots. IP addresses are hashed, never stored."
+msgid "hours"
 msgstr ""
 
-msgid "Cache results (hours)"
+msgid "Neither address is ticked under \"Suggest addresses in\"."
+msgstr ""
+
+msgid "See my checkout"
+msgstr ""
+
+msgid "Google is chosen but no key is saved, so OpenStreetMap is used."
+msgstr ""
+
+msgid "Shoppers get suggestions while they type their street at checkout."
+msgstr ""
+
+msgid "Test key"
+msgstr ""
+
+msgid "Asking Google…"
+msgstr ""
+
+msgid "Type your key in the box first."
+msgstr ""
+
+msgid "The key works."
+msgstr ""
+
+#. translators: %s: Google's own error message.
+#, php-format
+msgid "Google says: %s"
+msgstr ""
+
+msgid "In Google Cloud, switch on \"Places API (New)\" and billing for this key, and let it be used on this web address."
+msgstr ""
+
+msgid "Copy the key again from Google Cloud and paste all of it."
+msgstr ""
+
+msgid "Check the quota and billing of your Google Cloud project."
+msgstr ""
+
+msgid "Check this key in Google Cloud."
+msgstr ""
+
+msgid "Your browser could not reach Google. Check your connection and ad blocker, then try again."
 msgstr ""
 
 msgid "Too many address lookups. Please type your address."
@@ -598,19 +822,42 @@ msgstr ""
 msgid "City filled in: %s"
 msgstr ""
 
-msgid "Address suggestions"
-msgstr ""
-
 msgid "OpenStreetMap contributors"
 msgstr ""
 
 msgid "powered by Google"
 msgstr ""
 
+msgid "Add your house number."
+msgstr ""
+
+msgid "Checking…"
+msgstr ""
+
+msgid "Could not check. Reload this page and try again."
+msgstr ""
+
+#. translators: %s: affiliate name
+#, php-format
+msgid "It works: the visit was counted for %s. This test is one of their visits, and your own browser now remembers the link."
+msgstr ""
+
+msgid "Your visit from a few minutes ago is counted. A second one is not added so soon."
+msgstr ""
+
+msgid "This is your own affiliate link, and your own visits are not counted. Open the link in a private window instead."
+msgstr ""
+
+msgid "No visit was counted. Accept cookies in your shop first, then test again."
+msgstr ""
+
+msgid "No visit was counted. A caching or script delay plugin may be holding back Paga's script."
+msgstr ""
+
 #. translators: %d: number of flagged commissions
 #, php-format
-msgid "%d commission is flagged for review."
-msgid_plural "%d commissions are flagged for review."
+msgid "%d commission waits for your check."
+msgid_plural "%d commissions wait for your check."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -621,6 +868,9 @@ msgid "All"
 msgstr ""
 
 msgid "Pending"
+msgstr ""
+
+msgid "Active"
 msgstr ""
 
 msgid "Suspended"
@@ -638,7 +888,7 @@ msgstr ""
 msgid "Affiliate"
 msgstr ""
 
-msgid "Slug"
+msgid "Name in the link"
 msgstr ""
 
 msgid "Rate"
@@ -680,13 +930,18 @@ msgstr ""
 msgid "Add an affiliate"
 msgstr ""
 
-msgid "User (email, username or ID)"
+msgid "Customer or user"
+msgstr ""
+
+msgid "The email address or username of their account in your shop."
 msgstr ""
 
 msgid "Coupon code (optional)"
 msgstr ""
 
-msgid "An existing coupon is linked; a new code is created with the default affiliate discount."
+#. translators: %s: discount, for example 10% or $5.00
+#, php-format
+msgid "An existing coupon is linked to them. A new code is made and takes off %s."
 msgstr ""
 
 msgid "Add active affiliate"
@@ -704,19 +959,20 @@ msgstr ""
 msgid "Application:"
 msgstr ""
 
-msgid "Commission override"
+#. translators: %s: link
+msgid "Commission is"
 msgstr ""
 
-msgid "Inherit (group / product / default)"
+msgid "As the rules and settings say"
 msgstr ""
 
-msgid "Percentage"
+msgid "A percentage of the price"
 msgstr ""
 
-msgid "Flat per item"
+msgid "A fixed amount for each item"
 msgstr ""
 
-msgid "Affiliate + product / category rules on the Rules tab still win over this."
+msgid "A rule for this affiliate on one product or category still counts first."
 msgstr ""
 
 msgid "Group"
@@ -725,13 +981,24 @@ msgstr ""
 msgid "Payout email"
 msgstr ""
 
+msgid "How to pay them"
+msgstr ""
+
+msgid "Nothing filled in. They write this on their own affiliate page."
+msgstr ""
+
+#. translators: %s: date and time
+#, php-format
+msgid "Last changed on %s."
+msgstr ""
+
 msgid "Link a coupon"
 msgstr ""
 
-msgid "Auto-apply for visitors from their link"
+msgid "Add it by itself for visitors who come through their link"
 msgstr ""
 
-msgid "(auto-apply)"
+msgid "(added by itself)"
 msgstr ""
 
 msgid "unlink"
@@ -743,28 +1010,25 @@ msgstr ""
 msgid "Save affiliate"
 msgstr ""
 
-msgid "Balance adjustment"
+msgid "Correct the balance"
 msgstr ""
 
-msgid "Current payable balance:"
+msgid "Balance now:"
 msgstr ""
 
-msgid "Amount (negative to deduct)"
+msgid "Amount (with a minus to take off)"
 msgstr ""
 
 msgid "Note"
 msgstr ""
 
-msgid "Add adjustment"
+msgid "Save correction"
 msgstr ""
 
 msgid "Date"
 msgstr ""
 
 msgid "Payout"
-msgstr ""
-
-msgid "Affiliate ID"
 msgstr ""
 
 msgid "Order"
@@ -779,13 +1043,13 @@ msgstr ""
 msgid "Filter"
 msgstr ""
 
-msgid "Flagged queue"
+msgid "Show those to check"
 msgstr ""
 
 msgid "Bulk action"
 msgstr ""
 
-msgid "Flag"
+msgid "Hold for checking"
 msgstr ""
 
 msgid "Back to pending"
@@ -797,7 +1061,7 @@ msgstr ""
 msgid "Select"
 msgstr ""
 
-msgid "Medium"
+msgid "Came through"
 msgstr ""
 
 msgid "Order total"
@@ -806,66 +1070,55 @@ msgstr ""
 msgid "Commission"
 msgstr ""
 
-msgid "Hold until"
+msgid "Payable from"
 msgstr ""
 
-msgid "Flags"
+msgid "Please check"
 msgstr ""
 
 msgid "No commissions match."
 msgstr ""
 
-#. translators: %d: payout id
+#. translators: %d: number of a payout
 #, php-format
-msgid "payout #%d"
+msgid "payout %d"
 msgstr ""
 
-msgid "Pending commissions become approved automatically once the order is paid and the hold period is over (hourly check). Flagged commissions always wait for you. Paid commissions are never changed: refunds create a clawback that is deducted from the next payout."
+msgid "A pending commission is approved by itself once the order is paid and the days of \"Payable after\" are over (checked every hour). One to check always waits for you. A paid one never changes: after a refund, the amount is taken off the next payout."
 msgstr ""
 
-msgid "Run the approval check now"
+msgid "Approve what is due now"
 msgstr ""
 
-msgid "1. Affiliate + product / variation"
+#. translators: %s: amount of money
+#, php-format
+msgid "%s for each item"
 msgstr ""
 
-msgid "2. Affiliate + category"
+msgid "Name in the link, or email address"
 msgstr ""
 
-msgid "3. Affiliate"
+#. translators: 1: commission, for example 10%; 2: opening link tag; 3: closing link tag
+#, php-format
+msgid "Every affiliate earns %1$s (see %2$sSettings%3$s). Add a rule where it should be different."
 msgstr ""
 
-msgid "4. Group"
+msgid "All orders"
 msgstr ""
 
-msgid "5. Product / variation (store-wide)"
+msgid "The first order of a customer"
 msgstr ""
 
-msgid "6. Category (store-wide)"
-msgstr ""
-
-msgid "7. Global"
-msgstr ""
-
-msgid "Per order line the first matching level wins, top to bottom. A product or category marked \"exclude\" is a hard stop (no commission). Within a category level the deepest category wins, then the priority, then the highest (or lowest, see Settings) commission. Product and category rates can also be set on the product edit screen (Affiliates tab) and on the category screen."
-msgstr ""
-
-msgid "Store-wide default (Settings):"
-msgstr ""
-
-msgid "per item"
+msgid "Subscription renewals"
 msgstr ""
 
 msgid "Commission rules"
 msgstr ""
 
-msgid "Level"
+msgid "For"
 msgstr ""
 
-msgid "Product / category"
-msgstr ""
-
-msgid "Applies to"
+msgid "On"
 msgstr ""
 
 msgid "Priority"
@@ -874,7 +1127,26 @@ msgstr ""
 msgid "No rules yet."
 msgstr ""
 
-msgid "Excluded"
+msgid "Every affiliate"
+msgstr ""
+
+msgid "Everything"
+msgstr ""
+
+#. translators: %s: name of a group of affiliates
+#, php-format
+msgid "Group %s"
+msgstr ""
+
+#. translators: %s: name of a product category
+#, php-format
+msgid "Category %s"
+msgstr ""
+
+msgid "(off)"
+msgstr ""
+
+msgid "No commission"
 msgstr ""
 
 msgid "Delete"
@@ -883,31 +1155,70 @@ msgstr ""
 msgid "Delete this rule?"
 msgstr ""
 
+msgid "Which one counts when several fit"
+msgstr ""
+
+msgid "The first that fits, in this order:"
+msgstr ""
+
+msgid "A product or category without commission: nobody earns on it."
+msgstr ""
+
+msgid "One affiliate, on one product."
+msgstr ""
+
+msgid "One affiliate, on one category."
+msgstr ""
+
+msgid "One affiliate."
+msgstr ""
+
+msgid "A group of affiliates."
+msgstr ""
+
+msgid "Every affiliate, on one product."
+msgstr ""
+
+msgid "Every affiliate, on one category."
+msgstr ""
+
+msgid "The commission from the settings."
+msgstr ""
+
+msgid "A subcategory goes before its parent. After that, the higher priority goes first. A product (tab \"Affiliates\") and a category can also have a commission of their own."
+msgstr ""
+
 msgid "Add a rule"
 msgstr ""
 
-msgid "Affiliate (slug or ID)"
+msgid "One affiliate"
 msgstr ""
 
-msgid "For the affiliate levels."
+msgid "One affiliate, on one product"
 msgstr ""
 
-msgid "Product, variation or category ID"
+msgid "One affiliate, on one category"
 msgstr ""
 
-msgid "Rate value"
+msgid "A group of affiliates"
 msgstr ""
 
-msgid "Exclude (no commission; product/category levels only)"
+msgid "Every affiliate, on one product"
 msgstr ""
 
-msgid "All orders"
+msgid "Every affiliate, on one category"
 msgstr ""
 
-msgid "Customer's first order"
+msgid "Choose a group"
 msgstr ""
 
-msgid "Subscription renewals"
+msgid "Product"
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "Only for two rules of the same kind that both fit: the higher number counts."
 msgstr ""
 
 msgid "Add rule"
@@ -916,16 +1227,38 @@ msgstr ""
 msgid "Groups"
 msgstr ""
 
+msgid "Affiliates in a group share a commission. You choose the group on the page of the affiliate."
+msgstr ""
+
 msgid "Name"
 msgstr ""
 
-msgid "Hold days"
+msgid "Payable after"
 msgstr ""
+
+msgid "No groups yet."
+msgstr ""
+
+msgid "as in the settings"
+msgstr ""
+
+#. translators: %d: number of days
+#, php-format
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Delete this group?"
 msgstr ""
 
-msgid "flat"
+msgid "Add a group"
+msgstr ""
+
+msgid "Leave empty to use the one from the settings."
+msgstr ""
+
+msgid "days"
 msgstr ""
 
 msgid "Add group"
@@ -934,65 +1267,82 @@ msgstr ""
 msgid "Ready to pay"
 msgstr ""
 
-#. translators: %d: number
+#. translators: 1: number of affiliates; 2: amount of money
 #, php-format
-msgid "%d affiliate at or above the minimum"
-msgid_plural "%d affiliates at or above the minimum"
+msgid "To %1$d affiliate with at least %2$s"
+msgid_plural "To %1$d affiliates with at least %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "Create a payout batch"
+#. translators: %d: number of affiliates
+#, php-format
+msgid "%d more has a smaller balance"
+msgid_plural "%d more have a smaller balance"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Make a payout list"
 msgstr ""
 
-msgid "Method"
+msgid "Pay by"
 msgstr ""
 
-msgid "PayPal Payouts / Mass Pay (CSV)"
+msgid "to everybody with at least"
 msgstr ""
 
-msgid "Manual / bank (CSV)"
+msgid "Make the list"
 msgstr ""
 
-msgid "Store credit (coupon, paid immediately)"
+msgid "It has every approved commission that is not paid yet, minus what was taken back after refunds. What is on a list cannot get on another one, so nothing is paid twice."
 msgstr ""
 
-msgid "Minimum"
+msgid "Payout lists"
 msgstr ""
 
-msgid "Create batch"
+msgid "List"
 msgstr ""
 
-msgid "Includes every approved, unpaid commission plus open clawbacks per affiliate; affiliates below the minimum (or with a negative balance) roll over. Included commissions are locked so they can never be paid twice."
-msgstr ""
-
-msgid "Batches"
-msgstr ""
-
-msgid "Created"
+msgid "Made on"
 msgstr ""
 
 msgid "Total"
 msgstr ""
 
-msgid "No payout batches yet."
+msgid "No payout lists yet."
 msgstr ""
 
-msgid "Download CSV"
+msgid "Download the file"
 msgstr ""
 
-msgid "Mark paid"
+msgid "Mark as paid"
 msgstr ""
 
-msgid "Mark every payout in this batch as paid?"
+msgid "Mark everything on this list as paid?"
 msgstr ""
 
-msgid "Mark failed"
+#. translators: %s: affiliate
+#, php-format
+msgid "Select the payout to %s"
 msgstr ""
 
-msgid "Unlock these commissions for the next batch?"
+msgid "Did not go through"
 msgstr ""
 
-msgid "CSV columns (no header row, PayPal Payouts / Mass Pay format): recipient email, amount, currency, unique ID, note."
+msgid "Take this payout off the list? Its commissions can go on the next one."
+msgstr ""
+
+msgid "Mark the selected payouts as paid?"
+msgstr ""
+
+msgid "Mark selected as paid"
+msgstr ""
+
+msgid "The file has a line for each affiliate: email address, amount, currency, a number that is never used twice, and a note. PayPal Payouts takes it as it is."
+msgstr ""
+
+#. translators: %s: time span, for example "2 days"
+#, php-format
+msgid "How to pay them was changed %s ago"
 msgstr ""
 
 msgid "Show"
@@ -1001,22 +1351,19 @@ msgstr ""
 msgid "Clicks"
 msgstr ""
 
-msgid "Conversions"
-msgstr ""
-
 msgid "Referred revenue"
 msgstr ""
 
 #. translators: %s: date
 #, php-format
-msgid "From the daily summary table (last refreshed: %s). Conversions and commissions exclude void/rejected commissions."
+msgid "Counted once a day, last on %s. Cancelled and rejected commissions are left out."
 msgstr ""
 
 #. translators: %s: date
 msgid "never"
 msgstr ""
 
-msgid "Refresh statistics now"
+msgid "Count again now"
 msgstr ""
 
 msgid "Top affiliates"
@@ -1046,10 +1393,16 @@ msgstr ""
 msgid "This user is already an affiliate."
 msgstr ""
 
+msgid "Could not add the affiliate."
+msgstr ""
+
 msgid "Affiliate added."
 msgstr ""
 
-msgid "Could not add the affiliate."
+msgid "Affiliate added, but the coupon belongs to another affiliate."
+msgstr ""
+
+msgid "Saved, but without a commission of their own: the rate was empty."
 msgstr ""
 
 msgid "Affiliate saved."
@@ -1069,15 +1422,35 @@ msgstr ""
 msgid "%1$d of %2$d commissions updated."
 msgstr ""
 
+msgid "Select at least one commission."
+msgstr ""
+
 #. translators: %d: count
 #, php-format
-msgid "%d commissions approved."
+msgid "%d commission approved."
+msgid_plural "%d commissions approved."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Choose who the rule is for."
 msgstr ""
 
-msgid "Choose a level."
+msgid "No affiliate was found. Type the name in their link or their email address."
 msgstr ""
 
-msgid "This level needs an affiliate, a product/category ID or a group."
+msgid "Choose a group. You can add one at the end of this page."
+msgstr ""
+
+msgid "Choose a product."
+msgstr ""
+
+msgid "Choose a category."
+msgstr ""
+
+msgid "Fill in the rate, or choose \"No commission\"."
+msgstr ""
+
+msgid "The rule was not added."
 msgstr ""
 
 msgid "Rule added."
@@ -1095,45 +1468,60 @@ msgstr ""
 msgid "Group deleted."
 msgstr ""
 
-msgid "The batch could not be created. Nothing was locked."
+msgid "The payout list could not be made. Nothing was changed."
 msgstr ""
 
-#. translators: 1: batch, 2: count
+#. translators: 1: number of the list; 2: number of affiliates
 #, php-format
-msgid "Batch #%1$d created with %2$d payouts."
+msgid "Payout list #%1$d has %2$d affiliate."
+msgid_plural "Payout list #%1$d has %2$d affiliates."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of the list; 2: number of affiliates
+msgid "No affiliate has a balance that large."
 msgstr ""
 
-#. translators: 1: batch, 2: count
-msgid "No affiliate has a balance at or above the minimum."
+msgid "This payout list was not found."
 msgstr ""
 
-msgid "Batch not found."
-msgstr ""
-
-#. translators: %d: count
+#. translators: %d: number of payouts
 #, php-format
-msgid "%d payouts marked paid."
+msgid "%d payout marked as paid."
+msgid_plural "%d payouts marked as paid."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Select at least one payout."
 msgstr ""
 
-msgid "Marked failed by admin"
+msgid "marked by the shop"
 msgstr ""
 
-msgid "Payout marked failed; its commissions are back in the balance."
+msgid "Taken off the list. The amount is back in the balance."
 msgstr ""
 
-msgid "Statistics refreshed."
+msgid "Counted again."
 msgstr ""
 
 msgid "Unknown action."
 msgstr ""
 
-msgid "Medium:"
+msgid "Credited through the affiliate link."
 msgstr ""
 
-msgid "Visit:"
+#. translators: %s: coupon code
+#, php-format
+msgid "Credited through the coupon %s."
 msgstr ""
 
-msgid "Flags:"
+msgid "Credited by hand."
+msgstr ""
+
+msgid "Renewal of a subscription that was credited to them."
+msgstr ""
+
+msgid "Please check:"
 msgstr ""
 
 msgid "Commission:"
@@ -1142,13 +1530,15 @@ msgstr ""
 msgid "View commission"
 msgstr ""
 
-msgid "Self-referral rejected."
-msgstr ""
-
 msgid "No affiliate."
 msgstr ""
 
-msgid "Assign / reassign to affiliate (slug or ID)"
+msgid "Credit this order to"
+msgstr ""
+
+#. translators: %s: what was typed
+#, php-format
+msgid "No affiliate was found for \"%s\", so the order was not credited to anybody new."
 msgstr ""
 
 #. translators: %s: affiliate slug
@@ -1224,6 +1614,138 @@ msgstr ""
 msgid "Your affiliate payout"
 msgstr ""
 
+msgid "This was the affiliate's own purchase."
+msgstr ""
+
+msgid "The affiliate whose link or coupon was used is not active."
+msgstr ""
+
+msgid "The visit through an affiliate link was too long ago."
+msgstr ""
+
+msgid "The shopper had not accepted cookies, so a visit through an affiliate link could not be remembered, and no affiliate coupon was used."
+msgstr ""
+
+msgid "No affiliate link was used, and the coupon on this order belongs to no affiliate."
+msgstr ""
+
+msgid "No affiliate link or affiliate coupon was used."
+msgstr ""
+
+msgid "same customer account as the affiliate"
+msgstr ""
+
+msgid "same email address as the affiliate"
+msgstr ""
+
+msgid "same address as the affiliate"
+msgstr ""
+
+msgid "the affiliate used their own coupon"
+msgstr ""
+
+msgid "coupon used without a visit through the link"
+msgstr ""
+
+msgid "flagged by the shop"
+msgstr ""
+
+msgid "Link"
+msgstr ""
+
+msgid "Coupon"
+msgstr ""
+
+msgid "By hand"
+msgstr ""
+
+msgid "Renewal"
+msgstr ""
+
+msgid "PayPal (a file for PayPal Payouts)"
+msgstr ""
+
+msgid "Bank transfer or other (a file with the amounts)"
+msgstr ""
+
+msgid "Bank transfer or other"
+msgstr ""
+
+msgid "Store credit (a coupon, sent at once)"
+msgstr ""
+
+msgid "Store credit"
+msgstr ""
+
+msgid "New"
+msgstr ""
+
+msgid "File downloaded"
+msgstr ""
+
+msgid "Partly paid"
+msgstr ""
+
+msgid "Paid"
+msgstr ""
+
+msgid "To pay"
+msgstr ""
+
+msgid "Sent back"
+msgstr ""
+
+msgid "Refund"
+msgstr ""
+
+msgid "Partial refund"
+msgstr ""
+
+msgid "Order cancelled or failed"
+msgstr ""
+
+msgid "Given back"
+msgstr ""
+
+msgid "Taken back after a refund"
+msgstr ""
+
+msgid "Bonus"
+msgstr ""
+
+msgid "Correction"
+msgstr ""
+
+msgid "the order was cancelled"
+msgstr ""
+
+msgid "the payment failed"
+msgstr ""
+
+msgid "the order was refunded"
+msgstr ""
+
+msgid "part of the order was refunded"
+msgstr ""
+
+msgid "the shop removed this commission"
+msgstr ""
+
+msgid "Being paid"
+msgstr ""
+
+msgid "Waiting"
+msgstr ""
+
+msgid "Ready to be paid"
+msgstr ""
+
+msgid "Cancelled"
+msgstr ""
+
+msgid "Not approved"
+msgstr ""
+
 msgid "Order reassigned to another affiliate"
 msgstr ""
 
@@ -1256,67 +1778,183 @@ msgstr ""
 msgid "Order %s"
 msgstr ""
 
-msgid "Affiliate program with link and coupon attribution that works with page caching and the Checkout block, product/category/affiliate commission rules, a hold period, proportional refund reversal, payouts (PayPal CSV or store credit) and an affiliate dashboard in My Account."
+msgid "Let others send you customers, with their own link or coupon, and pay them a commission."
 msgstr ""
 
 msgid "I agree to the affiliate program terms."
 msgstr ""
 
-msgid "Attribution"
+#. translators: %s: link
+#, php-format
+msgid "Different rates for some products or affiliates are set on the <a href=\"%s\">Rules tab</a>."
 msgstr ""
 
-msgid "Links work with full-page caching: a tiny script (under 2 KB, loaded site-wide only while this module is on) reports ?ref= visits to an uncached endpoint that sets a signed first-party cookie. Pretty /ref/SLUG/ links set the cookie server-side, without JavaScript. Attribution is frozen when the order is created, on both the classic checkout and the Checkout block."
+msgid "The percentage, or the amount for each item."
 msgstr ""
 
-msgid "Referral parameter"
+msgid "Counted from the day the order is paid, so that a return can still come first."
 msgstr ""
 
-msgid "Links look like https://shop.example/?ref=jane or https://shop.example/ref/jane/. Letters, digits, - and _ only."
+msgid "Links"
 msgstr ""
 
-msgid "Cookie lifetime (days)"
+msgid "Word in the link"
 msgstr ""
 
-msgid "Credit"
+msgid "With “ref”, links look like yourshop.com/?ref=jane. Letters, numbers, - and _ only."
 msgstr ""
 
-msgid "First affiliate (a valid cookie is never overwritten)"
+msgid "A visit counts for"
 msgstr ""
 
-msgid "Last affiliate (a newer link replaces the cookie)"
+msgid "An order placed this long after the visit is still credited. Kept in a cookie."
 msgstr ""
 
-msgid "When a coupon and a link disagree"
+msgid "Applications"
 msgstr ""
 
-msgid "The affiliate coupon wins (explicit customer action)"
+msgid "People apply in My Account → Affiliate, or on any page with [pagapress_affiliate_register]."
 msgstr ""
 
-msgid "The link cookie wins"
+msgid "Approve new affiliates automatically"
 msgstr ""
 
-msgid "Also accept numeric affiliate IDs in links"
+msgid "Visitors without an account can apply"
 msgstr ""
 
-msgid "Auto-apply the affiliate's coupon for visitors who arrived via their link"
+msgid "A customer account is made for them."
 msgstr ""
 
-msgid "Only coupons marked \"auto-apply\" on the affiliate. Applied once, when the cart has items."
+msgid "Email me about new applications"
+msgstr ""
+
+msgid "Text next to the terms box"
+msgstr ""
+
+msgid "Terms page"
+msgstr ""
+
+msgid "The address of your terms page. Optional."
+msgstr ""
+
+msgid "Terms version"
+msgstr ""
+
+msgid "Version"
+msgstr ""
+
+msgid "Saved with each application. Change it when you change your terms."
+msgstr ""
+
+msgid "Pay once an affiliate has at least"
+msgstr ""
+
+msgid "Smaller amounts wait for the next payout. Anything taken back after a refund is subtracted first."
+msgstr ""
+
+msgid "A coupon for every affiliate"
+msgstr ""
+
+msgid "Make a coupon for each approved affiliate"
+msgstr ""
+
+msgid "The code is their link name in capitals. An order that uses it is credited to them."
+msgstr ""
+
+msgid "The coupon takes off"
+msgstr ""
+
+msgid "A percentage"
+msgstr ""
+
+msgid "A fixed amount from the cart"
+msgstr ""
+
+msgid "How much it takes off"
+msgstr ""
+
+msgid "Apply it for visitors who came by the link"
+msgstr ""
+
+msgid "Added once, as soon as their cart has something in it."
+msgstr ""
+
+msgid "Who is credited"
+msgstr ""
+
+msgid "Two affiliate links"
+msgstr ""
+
+msgid "The first one the shopper used"
+msgstr ""
+
+msgid "The last one the shopper used"
+msgstr ""
+
+msgid "A coupon and a link of two affiliates"
+msgstr ""
+
+msgid "The coupon wins"
+msgstr ""
+
+msgid "The link wins"
+msgstr ""
+
+msgid "Links may also use the affiliate’s number"
+msgstr ""
+
+msgid "More about commissions"
+msgstr ""
+
+msgid "Pay commission on shipping"
+msgstr ""
+
+msgid "Pay commission on tax"
+msgstr ""
+
+msgid "Product in several categories with rates"
+msgstr ""
+
+msgid "The most specific category wins. This settles the rest."
+msgstr ""
+
+msgid "Use the highest commission"
+msgstr ""
+
+msgid "Use the lowest commission"
+msgstr ""
+
+msgid "Pay commission on renewals"
+msgstr ""
+
+msgid "Goes to the affiliate of the first order."
+msgstr ""
+
+msgid "Renewal commission is"
+msgstr ""
+
+msgid "Renewal rate"
+msgstr ""
+
+msgid "Leave empty to pay renewals like first orders."
 msgstr ""
 
 msgid "Cookie consent"
 msgstr ""
 
-msgid "Set the cookie on every referral visit"
+msgid "Remember visits"
 msgstr ""
 
-msgid "Only after consent (WP Consent API / wp_has_consent filter)"
+msgid "For every visitor"
 msgstr ""
 
-msgid "Without consent no visit is recorded and no cookie is set; coupon attribution keeps working."
+msgid "Only after the visitor accepts cookies"
 msgstr ""
 
-msgid "Consent category"
+msgid "The second choice needs a cookie consent plugin. Coupons work either way."
+msgstr ""
+
+msgid "Kind of cookie to ask for"
 msgstr ""
 
 msgid "Marketing"
@@ -1331,153 +1969,95 @@ msgstr ""
 msgid "Functional"
 msgstr ""
 
-#. translators: %s: link
-#, php-format
-msgid "Calculated per order line on the line subtotal after discounts. More specific rates (affiliate + product, affiliate + category, affiliate, group, product, category) are managed on the <a href=\"%s\">Rules tab</a>; this is the store-wide default."
+msgid "Against abuse"
 msgstr ""
 
-msgid "Default commission type"
+msgid "Affiliates buying through their own link"
 msgstr ""
 
-msgid "Percentage of the line"
+msgid "Seen by the customer account, email or address."
 msgstr ""
 
-msgid "Flat amount per item"
+msgid "Keep the commission for you to check"
 msgstr ""
 
-msgid "Default commission rate"
+msgid "Visits counted from one computer each minute"
 msgstr ""
 
-msgid "Pay commission on shipping"
+msgid "0 means no limit. Robots are never counted."
 msgstr ""
 
-msgid "Pay commission on tax"
+msgid "Check orders that used a coupon without a visit"
 msgstr ""
 
-msgid "Product in several categories with rates"
+msgid "Off by default: coupons are often shared by word of mouth."
 msgstr ""
 
-msgid "The deepest category always wins, then the rule priority. This decides the remaining ties."
+msgid "Store credit codes start with"
 msgstr ""
 
-msgid "Use the highest commission"
+msgid "Store credit lasts"
 msgstr ""
 
-msgid "Use the lowest commission"
-msgstr ""
-
-msgid "Hold period (days)"
-msgstr ""
-
-msgid "Commissions become payable this many days after the order is paid (match your return policy). Checked hourly. Flagged commissions are never approved automatically."
-msgstr ""
-
-msgid "Pay commission on subscription renewals"
-msgstr ""
-
-msgid "Requires WooCommerce Subscriptions. Renewals inherit the affiliate of the parent order; subscriptions that started without an affiliate are never credited."
-msgstr ""
-
-msgid "Renewal commission type"
-msgstr ""
-
-msgid "Renewal commission rate"
-msgstr ""
-
-msgid "Leave empty to use the normal rules for renewals too."
-msgstr ""
-
-msgid "Fraud protection"
-msgstr ""
-
-msgid "Self-referrals"
-msgstr ""
-
-msgid "Same customer account, billing email or billing address as the affiliate (including the affiliate using their own coupon)."
-msgstr ""
-
-msgid "Record the commission as flagged for review"
-msgstr ""
-
-msgid "Do not record a commission"
-msgstr ""
-
-msgid "Max recorded visits per visitor per minute"
-msgstr ""
-
-msgid "Per hashed IP. Bots and crawlers are always ignored. 0 disables the limit."
-msgstr ""
-
-msgid "Flag coupon orders without any referral visit"
-msgstr ""
-
-msgid "Coupons are legitimately shared offline, so this is off by default."
-msgstr ""
-
-msgid "Registration"
-msgstr ""
-
-msgid "Affiliates apply from My Account → Affiliate or any page with the [pagapress_affiliate_register] shortcode."
-msgstr ""
-
-msgid "Approve new affiliates automatically"
-msgstr ""
-
-msgid "Let visitors without an account apply (creates a customer account)"
-msgstr ""
-
-msgid "Terms checkbox label"
-msgstr ""
-
-msgid "Terms page URL"
-msgstr ""
-
-msgid "Terms version"
-msgstr ""
-
-msgid "Stored with each application."
-msgstr ""
-
-msgid "Create a coupon for each approved affiliate"
-msgstr ""
-
-msgid "Code = the affiliate slug in capitals. Linked to the affiliate and auto-applied for their visitors."
-msgstr ""
-
-msgid "Affiliate coupon discount type"
-msgstr ""
-
-msgid "Fixed cart amount"
-msgstr ""
-
-msgid "Affiliate coupon amount"
-msgstr ""
-
-msgid "Email me about new applications"
-msgstr ""
-
-msgid "Minimum payout"
-msgstr ""
-
-msgid "Affiliates below this approved balance roll over to the next batch. Clawbacks are netted first."
-msgstr ""
-
-msgid "Store-credit coupon prefix"
-msgstr ""
-
-msgid "Store credit valid for (days)"
-msgstr ""
-
-msgid "0 = never expires."
+msgid "0 means it never expires."
 msgstr ""
 
 msgid "Privacy"
 msgstr ""
 
-msgid "Keep raw visits for (days)"
+msgid "Keep single visits for"
 msgstr ""
 
-msgid "IPs are only stored as keyed hashes. Older visits are rolled up into daily statistics and deleted."
+msgid "IP addresses are only kept scrambled. Older visits become daily totals."
+msgstr ""
+
+msgid "Customers with an account can apply."
+msgstr ""
+
+msgid "Affiliates can apply."
+msgstr ""
+
+#. translators: %d: number of affiliates
+#, php-format
+msgid "%d is active."
+msgid_plural "%d are active."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of applications
+#, php-format
+msgid "%d application is waiting."
+msgid_plural "%d applications are waiting."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "The oldest one has waited more than a week."
+msgstr ""
+
+msgid "See applications"
+msgstr ""
+
+msgid "See affiliates"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Visits are to be remembered only after cookies are accepted, but no consent plugin was found: visits through links are not counted. Coupons still work."
+msgstr ""
+
+msgid "Change cookie consent"
+msgstr ""
+
+#. translators: %s: affiliate name
+#, php-format
+msgid "Open your shop through the link of %s and see whether the visit is counted."
+msgstr ""
+
+msgid "Test my link"
+msgstr ""
+
+msgid "Check"
 msgstr ""
 
 #. translators: %s: site name
@@ -1505,43 +2085,49 @@ msgstr ""
 msgid "Open affiliate dashboard"
 msgstr ""
 
-msgid "Loading your affiliate dashboard…"
+msgid "Could not load your affiliate data. Please refresh the page."
 msgstr ""
 
-msgid "Could not load your affiliate data. Please refresh the page."
+msgid "That did not work. Please try again."
+msgstr ""
+
+msgid "Your links"
+msgstr ""
+
+msgid "Getting paid"
 msgstr ""
 
 msgid "Your referral link"
 msgstr ""
 
-msgid "Short link (works without JavaScript, good for email and QR codes)"
+msgid "Short link (good for emails, social posts and QR codes)"
 msgstr ""
 
 msgid "Copy"
 msgstr ""
 
-msgid "Link copied to the clipboard."
+msgid "Link copied."
 msgstr ""
 
-msgid "Link generator"
+msgid "Link to another page"
 msgstr ""
 
-msgid "Any page on this store"
+msgid "Address of any page on this store"
 msgstr ""
 
-msgid "Campaign (optional)"
+msgid "Campaign name (optional)"
 msgstr ""
 
-msgid "Sub ID (optional)"
+msgid "Your own tag (optional)"
 msgstr ""
 
 msgid "Create link"
 msgstr ""
 
-msgid "Generated link"
+msgid "Your new link"
 msgstr ""
 
-msgid "Please enter a link to a page on this store."
+msgid "Please enter the address of a page on this store."
 msgstr ""
 
 msgid "Your coupon codes"
@@ -1550,40 +2136,55 @@ msgstr ""
 msgid "No coupon codes yet."
 msgstr ""
 
-msgid "Performance"
+msgid "How you are doing"
 msgstr ""
 
-msgid "Approved (unpaid)"
+msgid "Visits"
 msgstr ""
 
-msgid "Paid"
+msgid "On its way"
+msgstr ""
+
+msgid "Your commissions"
 msgstr ""
 
 msgid "No commissions yet."
 msgstr ""
 
-msgid "Order amount"
+msgid "Payments to you"
 msgstr ""
 
-msgid "Payout history"
+msgid "No payments yet."
 msgstr ""
 
-msgid "No payouts yet."
+msgid "Method"
 msgstr ""
 
-msgid "Reference"
+msgid "Coupon code"
 msgstr ""
 
-msgid "Payout email (PayPal)"
+msgid "What"
+msgstr ""
+
+msgid "Other changes to your balance"
+msgstr ""
+
+msgid "How should we pay you?"
+msgstr ""
+
+msgid "For example your bank account or PayPal address. Only the shop sees it."
+msgstr ""
+
+msgid "PayPal email"
 msgstr ""
 
 msgid "Save"
 msgstr ""
 
-msgid "Payout email saved."
+msgid "Saved."
 msgstr ""
 
-msgid "Minimum payout:"
+msgid "We pay once you have at least:"
 msgstr ""
 
 msgid "Your session expired. Please submit the form again."
@@ -1592,7 +2193,7 @@ msgstr ""
 msgid "Please accept the affiliate terms."
 msgstr ""
 
-msgid "Please enter a valid payout email address."
+msgid "Please enter a valid PayPal email address."
 msgstr ""
 
 msgid "Please log in to apply."
@@ -1607,13 +2208,28 @@ msgstr ""
 msgid "You already applied."
 msgstr ""
 
-msgid "Store credit"
+msgid "Sent by the shop"
 msgstr ""
 
-msgid "Manual"
+#. translators: %s: amount of money
+#, php-format
+msgid "%s was taken back after you were paid. It comes off your next commissions."
 msgstr ""
 
 msgid "You are not an affiliate."
+msgstr ""
+
+#. translators: 1: amount of money, 2: why, for example "part of the order was refunded"
+#, php-format
+msgid "%1$s taken back: %2$s."
+msgstr ""
+
+msgid "It comes out of your next payment."
+msgstr ""
+
+#. translators: %s: amount of money
+#, php-format
+msgid "%s of it comes out of your next payment."
 msgstr ""
 
 msgid "Paga affiliate account"
@@ -1623,6 +2239,9 @@ msgid "Affiliate account"
 msgstr ""
 
 msgid "Referral slug"
+msgstr ""
+
+msgid "How to pay you"
 msgstr ""
 
 msgid "Website"
@@ -1649,10 +2268,7 @@ msgstr ""
 msgid "Paga – Affiliates"
 msgstr ""
 
-msgid "When you arrive through an affiliate link we store a first-party cookie (pagapress_aff) for the configured number of days to credit the affiliate who referred you. We record the visit with a keyed hash of your IP address and browser (never the raw values); raw visits are deleted after the retention period and only daily totals are kept. Affiliates never see your name, email or address, only the order date and amount."
-msgstr ""
-
-msgid "Use default rules"
+msgid "When you arrive through an affiliate link we store a first-party cookie (pagapress_aff) for the configured number of days to credit the affiliate who referred you. We record the visit with a keyed hash of your IP address and browser (never the raw values); raw visits are deleted after the retention period and only daily totals are kept. Affiliates never see your name, email or address, only the order number, date and amount. An order also keeps which affiliate it was credited to, or why it was credited to none. What affiliates type about how to pay them is shown only to shop staff."
 msgstr ""
 
 msgid "Commission type"
@@ -1662,9 +2278,6 @@ msgid "Commission rate"
 msgstr ""
 
 msgid "Store-wide rate for this product. Affiliate-specific and group rates still take precedence (see Paga → Affiliates → Rules)."
-msgstr ""
-
-msgid "No commission"
 msgstr ""
 
 msgid "Never pay affiliate commission on this product (overrides every rule)."
@@ -1688,13 +2301,10 @@ msgstr ""
 msgid "Exclude"
 msgstr ""
 
-msgid "Flagged"
+msgid "To check"
 msgstr ""
 
 msgid "Approved"
-msgstr ""
-
-msgid "Void"
 msgstr ""
 
 msgid "Affiliate coupon (Paga)"
@@ -1707,29 +2317,56 @@ msgid_plural "Last %d days"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Visits and clicks of people who manage the shop are not counted. Their real orders are."
+msgstr ""
+
 msgid "Only paid orders count, on the day they were placed. Orders waiting for payment (a bank transfer, for example) are added once paid; failed, cancelled and fully refunded orders are left out, and partial refunds are subtracted. Days follow the site timezone."
 msgstr ""
 
 msgid "Checkout views"
 msgstr ""
 
+msgid "Visits to the checkout, once per visitor a day"
+msgstr ""
+
+msgid "Paid orders placed in these days"
+msgstr ""
+
 msgid "Checkout conversion"
+msgstr ""
+
+msgid "Paid orders for every 100 checkout views"
 msgstr ""
 
 msgid "Average order value"
 msgstr ""
 
+msgid "What a paid order is worth on average"
+msgstr ""
+
 msgid "Order bump revenue"
 msgstr ""
 
-msgid "Upsell revenue"
+msgid "Products added from order bumps, without tax"
+msgstr ""
+
+msgid "After-purchase revenue"
+msgstr ""
+
+msgid "Paid after-purchase offers, minus refunds"
 msgstr ""
 
 #. translators: %s: count
 msgid "Recovered revenue"
 msgstr ""
 
+msgid "Paid orders that came back from cart recovery"
+msgstr ""
+
 msgid "Abandoned carts"
+msgstr ""
+
+msgid "Carts with an email address that were left without an order"
 msgstr ""
 
 msgid "no data for the previous period"
@@ -1755,6 +2392,9 @@ msgstr ""
 msgid "Checkout funnel"
 msgstr ""
 
+msgid "How many visitors reached each stage, each counted once."
+msgstr ""
+
 msgid "Stage"
 msgstr ""
 
@@ -1768,6 +2408,9 @@ msgid "% of previous stage"
 msgstr ""
 
 msgid "Step stages are only recorded by the multi-step checkout layout; one-page and block checkouts go straight from view to order."
+msgstr ""
+
+msgid "Checkout views and paid orders on each day."
 msgstr ""
 
 msgid "Checkout views (left axis)"
@@ -1796,10 +2439,13 @@ msgstr ""
 msgid "Checkout views, orders and revenue per day"
 msgstr ""
 
-msgid "Top order bumps and upsells"
+msgid "Top order bumps and after-purchase offers"
 msgstr ""
 
-msgid "No order bump or upsell activity in this period yet."
+msgid "No shopper saw an order bump or an after-purchase offer in this period."
+msgstr ""
+
+msgid "Views: times an offer was seen, once per visitor a day. Accepts: times it was taken. Revenue: what paid orders got from it."
 msgstr ""
 
 msgid "Views"
@@ -1808,43 +2454,43 @@ msgstr ""
 msgid "Accepts"
 msgstr ""
 
-msgid "Upsell"
+msgid "What your checkout sells, from real orders: visits, orders, average order value and what each tool added. Can also send events to Google Tag Manager."
 msgstr ""
 
-msgid "Honest checkout metrics from real orders: funnel, conversion rate, AOV, order bump, upsell and recovered revenue. Optional GA4 dataLayer events."
+msgid "Count views of checkout steps, offers and the side cart"
 msgstr ""
 
-msgid "Record browser events"
+msgid "Kept on your site, without names or addresses."
 msgstr ""
 
-msgid "Store step, bump and side-cart views sent by the browser. No personal data is stored; sessions are hashed."
+msgid "Send checkout and purchase events to Google Tag Manager (GA4)"
 msgstr ""
 
-msgid "Push GA4 ecommerce events"
+msgid "Leave off if another plugin already sends them, or each sale is counted twice."
 msgstr ""
 
-msgid "Pushes begin_checkout, add_shipping_info, add_payment_info and purchase to window.dataLayer (for Google Tag Manager). Leave off if another plugin (e.g. GTM4WP) already sends GA4 ecommerce events, to avoid duplicates."
+msgid "Keep the figures for"
 msgstr ""
 
-msgid "Keep events for (days)"
-msgstr ""
-
-msgid "Older events are deleted daily by a background job."
+msgid "Older ones are deleted every day."
 msgstr ""
 
 msgid "Order bumps, after-purchase offers and recovered carts"
 msgstr ""
 
-msgid "Before payment methods"
+msgid "Above the payment methods"
 msgstr ""
 
-msgid "After order review"
+msgid "Below the order summary and payment"
 msgstr ""
 
-msgid "Before customer details"
+msgid "Above the address form"
 msgstr ""
 
-msgid "After \"Place order\" button"
+msgid "Below the \"Place order\" button"
+msgstr ""
+
+msgid "In the side cart"
 msgstr ""
 
 msgid "No discount"
@@ -1898,19 +2544,16 @@ msgstr ""
 msgid "AND"
 msgstr ""
 
-msgid "Add rule group (OR)"
+msgid "Or another set of conditions"
 msgstr ""
 
-msgid "Add condition (AND)"
+msgid "And another condition"
 msgstr ""
 
 msgid "Remove"
 msgstr ""
 
-msgid "Remove group"
-msgstr ""
-
-msgid "Rule group"
+msgid "Show when"
 msgstr ""
 
 msgid "Condition"
@@ -1947,10 +2590,10 @@ msgstr ""
 msgid "No (guest)"
 msgstr ""
 
-msgid "No rules: the bump is shown to everyone (subject to the options above)."
+msgid "No conditions: every shopper sees the offer."
 msgstr ""
 
-msgid "Choose image"
+msgid "Choose picture"
 msgstr ""
 
 msgid "Delete this bump permanently?"
@@ -1979,7 +2622,7 @@ msgstr ""
 msgid "Bump updated."
 msgstr ""
 
-msgid "The bump could not be saved. Please choose an offer product."
+msgid "The bump could not be saved. Please choose a product."
 msgstr ""
 
 msgid "Views, accepts and revenue are measured from real visits and orders (revenue = bump line totals of paid orders, excluding tax and minus refunds)."
@@ -1988,7 +2631,10 @@ msgstr ""
 msgid "Bump"
 msgstr ""
 
-msgid "Position"
+msgid "Where"
+msgstr ""
+
+msgid "In the shop"
 msgstr ""
 
 msgid "Conversion"
@@ -1997,10 +2643,22 @@ msgstr ""
 msgid "No bumps yet. Start from one of the templates below, or add an empty one."
 msgstr ""
 
-msgid "Deactivate"
+msgid "Turn off"
+msgstr ""
+
+msgid "Turn on"
 msgstr ""
 
 msgid "Missing product"
+msgstr ""
+
+msgid "Check this:"
+msgstr ""
+
+msgid "Not showing:"
+msgstr ""
+
+msgid "Showing when:"
 msgstr ""
 
 msgid "Start from a template"
@@ -2046,31 +2704,34 @@ msgstr ""
 msgid "All bumps"
 msgstr ""
 
+msgid "Turned on"
+msgstr ""
+
 msgid "Choose a template…"
 msgstr ""
 
-msgid "Fills in the headline, description, checkbox label, discount and position. Nothing is saved until you press the button below."
+msgid "Fills in the texts, discount and place. Nothing is saved until you press the button below."
 msgstr ""
 
-msgid "Internal name"
+msgid "What you offer"
 msgstr ""
 
-msgid "Search for a product or variation…"
+msgid "Search for a product or one of its options…"
 msgstr ""
 
-msgid "Offer product"
-msgstr ""
-
-msgid "A simple product or a specific variation (all attributes set)."
+msgid "For a product with options, choose one option, for example one size."
 msgstr ""
 
 msgid "Discount value"
 msgstr ""
 
-msgid "Discount"
+msgid "Price"
 msgstr ""
 
-msgid "Percentage (0–100), amount off, or the final unit price. Never higher than the product price."
+msgid "A percentage or amount off, or the price itself. Never more than the normal price."
+msgstr ""
+
+msgid "Text and picture"
 msgstr ""
 
 msgid "Headline"
@@ -2082,19 +2743,46 @@ msgstr ""
 msgid "Description"
 msgstr ""
 
-msgid "Image"
-msgstr ""
-
-msgid "Attachment ID. Leave 0 to use the product image."
-msgstr ""
-
-msgid "Checkbox label"
+msgid "Text next to the tick box"
 msgstr ""
 
 msgid "Yes, add this to my order"
 msgstr ""
 
-msgid "On the Checkout block, all checkout positions are shown in the order summary area. \"Side cart\" needs the Side cart module."
+msgid "Use the product picture"
+msgstr ""
+
+msgid "Picture"
+msgstr ""
+
+msgid "Without one, the product picture is shown."
+msgstr ""
+
+msgid "Place"
+msgstr ""
+
+msgid "Your checkout uses the Checkout block: every checkout place shows in the order summary."
+msgstr ""
+
+msgid "When"
+msgstr ""
+
+msgid "Leave empty to offer it to every shopper. An added offer leaves the cart when its conditions are no longer met."
+msgstr ""
+
+msgid "Rules (advanced)"
+msgstr ""
+
+msgid "More options"
+msgstr ""
+
+msgid "Your own name for it"
+msgstr ""
+
+msgid "Only you see it, in the list."
+msgstr ""
+
+msgid "Order among offers"
 msgstr ""
 
 msgid "Lower numbers are shown first."
@@ -2103,10 +2791,13 @@ msgstr ""
 msgid "Start"
 msgstr ""
 
-msgid "Optional, site time zone."
+msgid "Leave empty to start now. Your site's time zone."
 msgstr ""
 
 msgid "End"
+msgstr ""
+
+msgid "Leave empty to keep it running."
 msgstr ""
 
 msgid "Hide the offer when it is already in the cart"
@@ -2118,10 +2809,10 @@ msgstr ""
 msgid "Show the offer only when it is already in the cart"
 msgstr ""
 
-msgid "Offer product in the cart"
+msgid "Product already in the cart"
 msgstr ""
 
-msgid "Use the last option to sell one more of what the customer is buying."
+msgid "Use the last choice to sell one more of what the shopper is buying."
 msgstr ""
 
 msgid "Preview"
@@ -2130,27 +2821,28 @@ msgstr ""
 msgid "How customers see this bump. It follows the form as you change it."
 msgstr ""
 
-msgid "Display rules"
-msgstr ""
-
-msgid "The bump is shown when ANY group matches; inside a group ALL conditions must match. When the rules stop matching, an accepted bump is removed from the cart automatically."
-msgstr ""
-
-msgid "Rules (JSON)"
-msgstr ""
-
 msgid "Update bump"
 msgstr ""
 
 msgid "Create bump"
 msgstr ""
 
-#. translators: %s: position on the page, e.g. "Before payment methods"
+#. translators: %s: place, e.g. "Above the payment methods"
 #, php-format
-msgid "Position: %s"
+msgid "Place: %s. Every shopper sees it."
 msgstr ""
 
-msgid "Choose an offer product to see the preview."
+#. translators: %s: place, e.g. "Above the payment methods"
+#, php-format
+msgid "Place: %1$s. When %2$s."
+msgstr ""
+
+#. translators: %s: place on the page, e.g. "Above the payment methods"
+#, php-format
+msgid "Place: %s"
+msgstr ""
+
+msgid "Choose a product to see the preview."
 msgstr ""
 
 msgid "Customers will not see this bump yet: the product is out of stock, cannot be bought, or is a variable product without a chosen variation."
@@ -2172,9 +2864,6 @@ msgid "Add this to your order and save 10%"
 msgstr ""
 
 msgid "A small extra you can add to this order."
-msgstr ""
-
-msgid "Yes, add it to my order"
 msgstr ""
 
 msgid "One more at half price"
@@ -2252,7 +2941,7 @@ msgstr ""
 msgid "Add it for 15% less"
 msgstr ""
 
-msgid "One-click add-on offers on the checkout and in the side cart, with rules, scheduling and honest revenue attribution."
+msgid "Small extras shoppers add with one tick, on the checkout and in the side cart."
 msgstr ""
 
 msgid "Special offer"
@@ -2260,31 +2949,73 @@ msgstr ""
 
 #. translators: %s: admin URL
 #, php-format
-msgid "Create and edit bumps on the <a href=\"%s\">Order bumps</a> screen."
+msgid "Create and edit your offers on the <a href=\"%s\">Order bumps</a> screen."
 msgstr ""
 
-msgid "Max bumps shown per position"
+msgid "Most offers in one place"
 msgstr ""
 
-msgid "On the Checkout block all checkout positions share the order summary area and this limit."
+msgid "On the Checkout block all checkout places are one place: the order summary."
 msgstr ""
 
-msgid "Line item label"
+msgid "Label of an added offer"
 msgstr ""
 
-msgid "Shown under the product name of an accepted bump in the cart, checkout and side cart."
+msgid "Shown under the product name in the cart and at checkout."
 msgstr ""
 
-msgid "Lock bump quantity to 1"
+msgid "Only one of each offer"
 msgstr ""
 
-msgid "Remove a bump automatically when its rules stop matching"
+msgid "The shopper cannot change the quantity of an added offer."
+msgstr ""
+
+msgid "Remove offers that no longer apply"
+msgstr ""
+
+msgid "An added offer leaves the cart when its conditions are no longer met."
+msgstr ""
+
+msgid "No order bump is turned on."
+msgstr ""
+
+msgid "Open Order bumps"
+msgstr ""
+
+#. translators: %d: number of offers
+#, php-format
+msgid "%d offer is on."
+msgid_plural "%d offers are on."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "See them"
+msgstr ""
+
+msgid "No offer is running now: each one starts later or has ended."
+msgstr ""
+
+#. translators: %d: number of offers
+#, php-format
+msgid "%d offer is turned on but does not show as it is set up."
+msgid_plural "%d offers are turned on but do not show as they are set up."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "See why"
 msgstr ""
 
 #. translators: %d: number of bumps
 #, php-format
 msgid "%d active order bump offers a product that is missing or cannot be bought, so it is never shown."
 msgid_plural "%d active order bumps offer a product that is missing or cannot be bought, so they are never shown."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of bumps
+#, php-format
+msgid "%d active order bump is placed in the side cart, which does not show order bumps now."
+msgid_plural "%d active order bumps are placed in the side cart, which does not show order bumps now."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -2321,10 +3052,141 @@ msgstr ""
 msgid "Sorry, this offer could not be updated."
 msgstr ""
 
+#. translators: %d: number of further products, categories or countries
+#, php-format
+msgid "%d more"
+msgstr ""
+
+msgid "and"
+msgstr ""
+
+msgid "or"
+msgstr ""
+
+#. translators: %s: product names
+#, php-format
+msgid "the cart has %s"
+msgstr ""
+
+#. translators: %s: category names
+#, php-format
+msgid "the cart has something from %s"
+msgstr ""
+
+#. translators: %s: amount
+#, php-format
+msgid "the cart subtotal is at least %s"
+msgstr ""
+
+#. translators: %s: amount
+#, php-format
+msgid "the cart subtotal is at most %s"
+msgstr ""
+
+#. translators: %d: number of items
+#, php-format
+msgid "the cart has at least %d item"
+msgid_plural "the cart has at least %d items"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "the shopper is logged in"
+msgstr ""
+
+msgid "the shopper is not logged in"
+msgstr ""
+
+#. translators: %s: user roles
+#, php-format
+msgid "the shopper is a %s"
+msgstr ""
+
+#. translators: %s: countries
+#, php-format
+msgid "the billing country is %s"
+msgstr ""
+
+#. translators: %s: countries
+#, php-format
+msgid "the billing country is not %s"
+msgstr ""
+
+#. translators: %s: coupon codes
+#, php-format
+msgid "the coupon %s is used"
+msgstr ""
+
+msgid "a coupon is used"
+msgstr ""
+
+msgid "the offered product is already in the cart"
+msgstr ""
+
+msgid "it is turned off."
+msgstr ""
+
+msgid "Paga safe mode is on."
+msgstr ""
+
+msgid "no product is chosen."
+msgstr ""
+
+msgid "its product was deleted."
+msgstr ""
+
+msgid "its product is not published."
+msgstr ""
+
+msgid "its product cannot be added with one tick. For a product with options, choose one option."
+msgstr ""
+
+msgid "its product has no price."
+msgstr ""
+
+msgid "its product is out of stock."
+msgstr ""
+
+msgid "your site does not allow this product to be offered."
+msgstr ""
+
+msgid "its rules need the offered product in the cart, where this offer hides itself: change the rules, or \"Product already in the cart\" under More options."
+msgstr ""
+
+#. translators: %s: date and time
+#, php-format
+msgid "it starts on %s."
+msgstr ""
+
+#. translators: %s: date and time
+#, php-format
+msgid "it ended on %s."
+msgstr ""
+
+msgid "it is placed in the side cart, and the side cart is off."
+msgstr ""
+
+msgid "it is placed in the side cart, and order bumps are switched off in the side cart settings."
+msgstr ""
+
+msgid "other offers come first in the same place. Give it a lower number under More options, or show more offers in one place in the settings."
+msgstr ""
+
+msgid "a deleted product"
+msgstr ""
+
+msgid "a deleted category"
+msgstr ""
+
+msgid "See it on my store"
+msgstr ""
+
+msgid "See it on my store (meet the condition to see it)"
+msgstr ""
+
 msgid "Checkout design & layout"
 msgstr ""
 
-msgid "Accessible skins, a distraction-free focus shell, one-page or multi-step layouts, trust badges and inline validation. Keeps every WooCommerce hook so gateways and shipping plugins keep working."
+msgid "How your checkout looks: colours and font, layout, a page without your theme's menu, and trust badges. Payment and shipping plugins keep working."
 msgstr ""
 
 msgid "Secure checkout"
@@ -2333,85 +3195,58 @@ msgstr ""
 msgid "Express checkout"
 msgstr ""
 
-msgid "(Classic checkout only.)"
+msgid "Style"
 msgstr ""
 
-msgid "Appearance"
+msgid "Look"
 msgstr ""
 
-msgid "Skins are colour/spacing themes built on CSS variables. All five pass WCAG AA contrast. They apply to the classic and the block checkout."
+msgid "Main colour"
 msgstr ""
 
-msgid "Skin"
-msgstr ""
-
-msgid "Logo URL"
-msgstr ""
-
-msgid "Shown in the focus shell header. Leave empty to use the theme custom logo or the site name."
-msgstr ""
-
-msgid "Primary colour"
-msgstr ""
-
-msgid "Optional. Button text colour is chosen automatically for contrast, and link colour is adjusted to stay readable."
+msgid "Buttons and links. Text on it stays readable by itself."
 msgstr ""
 
 msgid "Font"
 msgstr ""
 
-msgid "Inherit from theme"
+msgid "The same as your theme"
 msgstr ""
 
-msgid "System UI (fast, no download)"
+msgid "The font of the shopper's device"
 msgstr ""
 
 msgid "Serif"
 msgstr ""
 
-msgid "Corner radius"
+msgid "Corners"
 msgstr ""
 
-msgid "Skin default"
+msgid "As the look has them"
 msgstr ""
 
-msgid "Custom CSS"
+msgid "Square"
 msgstr ""
 
-msgid "Loaded only on checkout, thank-you and order-pay pages."
+msgid "Slightly rounded"
 msgstr ""
 
-msgid "Focus shell"
+msgid "Rounded"
 msgstr ""
 
-msgid "A distraction-free page: your logo, a secure badge and a back-to-cart link instead of the theme header and footer. wp_head() and wp_footer() still run, so tracking, chat and gateway scripts keep working."
+msgid "More rounded"
 msgstr ""
 
-msgid "Enable focus shell"
+msgid "Very rounded"
 msgstr ""
 
-msgid "Use the shell on"
+msgid "Logo"
 msgstr ""
 
-msgid "Order pay page"
-msgstr ""
-
-msgid "Secure badge text"
-msgstr ""
-
-msgid "Show \"Back to cart\" link"
-msgstr ""
-
-msgid "Footer text"
-msgstr ""
-
-msgid "Optional. Links to your privacy policy and terms are added automatically when those pages are set."
+msgid "Web address of a picture, for the page without your theme's menu. Empty: your site logo or name."
 msgstr ""
 
 msgid "Layout"
-msgstr ""
-
-msgid "Layouts apply to the classic [woocommerce_checkout] checkout. The Checkout block keeps its own layout and only receives the skin and focus shell."
 msgstr ""
 
 msgid "Checkout layout"
@@ -2420,58 +3255,100 @@ msgstr ""
 msgid "One page, two columns"
 msgstr ""
 
-msgid "Multi-step (Information, Shipping, Payment)"
+msgid "Three steps: information, shipping, payment"
 msgstr ""
 
-msgid "Keep the WooCommerce/theme layout (skin only)"
+msgid "Your theme's own layout"
 msgstr ""
 
-msgid "One page and multi-step use the Paga form-checkout.php template, which keeps every WooCommerce hook in the original order."
+msgid "Order summary stays in view on computers"
 msgstr ""
 
-msgid "Sticky order summary on desktop"
+msgid "Order summary folds away on phones"
 msgstr ""
 
-msgid "Only sticks when the summary fits the screen."
+msgid "Show mistakes next to the field while typing"
 msgstr ""
 
-msgid "Collapsible order summary on mobile"
+msgid "Coupon box"
 msgstr ""
 
-msgid "Coupon field"
+msgid "Above the form, as WooCommerce has it"
 msgstr ""
 
-msgid "WooCommerce default (notice above the form)"
+msgid "A \"Have a coupon?\" link in the order summary"
 msgstr ""
 
-msgid "\"Have a coupon?\" collapsible in the order summary"
+msgid "Page around the checkout"
 msgstr ""
 
-msgid "Inline validation styling"
+msgid "Leave out your theme's menu and footer"
 msgstr ""
 
-msgid "Highlights invalid and valid fields as customers type and shows the error next to the field."
+msgid "Shoppers see your logo, the checkout and a few links, nothing else."
 msgstr ""
 
-msgid "Trust & express pay"
+msgid "On these pages"
 msgstr ""
 
-msgid "Express checkout heading"
+msgid "Order pay page"
 msgstr ""
 
-msgid "Shown above the express area when something is hooked into pagapress_checkout_express. Gateway buttons themselves stay where the gateway renders them."
+msgid "Words next to the lock"
 msgstr ""
 
-msgid "Trust badges"
+msgid "Show a \"Back to cart\" link"
 msgstr ""
 
-msgid "Shown below the place-order button."
+msgid "Footer text"
 msgstr ""
 
-msgid "Guarantee text"
+msgid "Links to your privacy policy and terms are added by themselves."
 msgstr ""
 
-msgid "e.g. \"30-day money-back guarantee\". Shown below the place-order button."
+msgid "Trust"
+msgstr ""
+
+msgid "Badges under the order button"
+msgstr ""
+
+msgid "Guarantee"
+msgstr ""
+
+msgid "For example \"30-day money-back guarantee\". Shown under the order button."
+msgstr ""
+
+msgid "Express pay"
+msgstr ""
+
+msgid "Heading above express buttons"
+msgstr ""
+
+msgid "Shown only when a plugin adds its buttons to Paga's express area."
+msgstr ""
+
+msgid "Custom CSS"
+msgstr ""
+
+msgid "Loaded only on the checkout, thank-you and order pay pages."
+msgstr ""
+
+msgid "WooCommerce has no checkout page, so there is nothing to design."
+msgstr ""
+
+msgid "Choose the checkout page"
+msgstr ""
+
+msgid "Style, trust badges and the page around the checkout apply to it. The layout settings do not."
+msgstr ""
+
+msgid "Every setting here applies to your checkout."
+msgstr ""
+
+msgid "Block checkout"
+msgstr ""
+
+msgid "Classic checkout"
 msgstr ""
 
 msgid "Secure SSL encrypted payment"
@@ -2489,16 +3366,7 @@ msgstr ""
 msgid "Your data stays private"
 msgstr ""
 
-msgid "Information"
-msgstr ""
-
-msgid "Shipping"
-msgstr ""
-
 msgid "Details"
-msgstr ""
-
-msgid "Payment"
 msgstr ""
 
 #. translators: 1: step number, 2: number of steps, 3: step name.
@@ -2518,12 +3386,6 @@ msgstr ""
 #. translators: %d: number of fields.
 #, php-format
 msgid "Please fix %d field(s) before continuing."
-msgstr ""
-
-msgid "Show order summary"
-msgstr ""
-
-msgid "Hide order summary"
 msgstr ""
 
 msgid "Contact"
@@ -2550,9 +3412,6 @@ msgstr ""
 msgid "Back to cart"
 msgstr ""
 
-msgid "Continue shopping"
-msgstr ""
-
 msgid "Privacy policy"
 msgstr ""
 
@@ -2562,13 +3421,13 @@ msgstr ""
 msgid "Invalid data."
 msgstr ""
 
-msgid "Saved."
-msgstr ""
-
 msgid "Delivery time slots"
 msgstr ""
 
 msgid "Capacity = orders per slot per day (0 = unlimited). Leave weekdays empty to offer the slot on every delivery day."
+msgstr ""
+
+msgid "Pickup time slots"
 msgstr ""
 
 msgid "Pickup locations"
@@ -2811,9 +3670,6 @@ msgstr ""
 msgid "Everything to prepare for this day, added up across its orders."
 msgstr ""
 
-msgid "Product"
-msgstr ""
-
 msgid "SKU"
 msgstr ""
 
@@ -2884,7 +3740,7 @@ msgstr ""
 msgid "Delivery & pickup scheduling"
 msgstr ""
 
-msgid "Delivery dates and time slots with capacity, cutoffs, holidays and slot fees, plus local pickup scheduling."
+msgid "Customers choose a delivery or pickup date and time at checkout."
 msgstr ""
 
 msgid "Monday"
@@ -2908,147 +3764,211 @@ msgstr ""
 msgid "Sunday"
 msgstr ""
 
-msgid "Delivery dates & time slots"
+msgid "Dates"
 msgstr ""
 
-#. translators: %s: URL of the slots editor.
+#. translators: %s: URL of the editor of time slots, places and holidays.
 #, php-format
-msgid "Time slots, pickup locations and holidays are edited on the <a href=\"%s\">Slots, locations & holidays</a> tab. All times use the store timezone (Settings → General)."
+msgid "Add holidays on the <a href=\"%s\">Slots, locations & holidays</a> tab."
 msgstr ""
 
 msgid "Ask for a delivery date"
 msgstr ""
 
-msgid "Date is required"
+msgid "A date is required"
 msgstr ""
 
-msgid "Also applies to the pickup date."
-msgstr ""
-
-msgid "Offer time slots"
-msgstr ""
-
-msgid "Needs at least one slot in the editor. Without slots only a date is asked."
-msgstr ""
-
-msgid "Time slot is required"
-msgstr ""
-
-msgid "Lead time"
-msgstr ""
-
-msgid "Minimum time between ordering and delivery."
-msgstr ""
-
-msgid "Lead time unit"
-msgstr ""
-
-msgid "Days"
-msgstr ""
-
-msgid "Hours"
-msgstr ""
-
-msgid "Count lead days as delivery days only"
-msgstr ""
-
-msgid "Lead days skip disabled weekdays and holidays (e.g. \"2 business days\"). Orders placed on a non-delivery day count from the next delivery day."
-msgstr ""
-
-msgid "Same-day cutoff time"
-msgstr ""
-
-msgid "HH:MM, 24-hour. Orders after this time are treated as placed the next day. Leave empty for no cutoff."
-msgstr ""
-
-msgid "Days ahead"
-msgstr ""
-
-msgid "How many days ahead shoppers can choose (0 = today only)."
+msgid "For delivery and pickup."
 msgstr ""
 
 msgid "Delivery days"
 msgstr ""
 
-msgid "Max deliveries per day"
+msgid "How soon"
 msgstr ""
 
-msgid "0 = unlimited. Slot capacities apply in addition."
+msgid "The time you need between the order and the delivery."
 msgstr ""
 
-msgid "Close slots this many minutes before they start"
+msgid "Counted in"
 msgstr ""
 
-msgid "Shipping methods that need a delivery date"
+msgid "Count working days only"
 msgstr ""
 
-msgid "All shipping methods (except pickup)"
+msgid "Days you do not deliver, and holidays, are skipped when counting."
 msgstr ""
 
-msgid "Only the methods selected below"
+msgid "Order before"
 msgstr ""
 
-msgid "Selected methods"
+msgid "Later orders count from the next day. Leave empty for no limit."
+msgstr ""
+
+msgid "How far ahead"
+msgstr ""
+
+msgid "The furthest date a customer can choose."
+msgstr ""
+
+msgid "Ask for a date with"
+msgstr ""
+
+msgid "Every shipping method except pickup"
+msgstr ""
+
+msgid "Only the methods I choose"
+msgstr ""
+
+msgid "Shipping methods"
+msgstr ""
+
+msgid "Times"
+msgstr ""
+
+msgid "Offer a time"
+msgstr ""
+
+#. translators: %s: URL of the editor of time slots, places and holidays.
+#, php-format
+msgid "Add your times on the <a href=\"%s\">Slots, locations & holidays</a> tab. Without them only a date is asked."
+msgstr ""
+
+#. translators: %s: URL of the editor of time slots, places and holidays.
+msgid "A time is required"
+msgstr ""
+
+msgid "Stop offering a time"
+msgstr ""
+
+msgid "minutes before it starts"
 msgstr ""
 
 msgid "Local pickup"
 msgstr ""
 
-msgid "When the shopper picks \"Local pickup\" (classic) or WooCommerce's block \"Pickup\" method, they choose a pickup location, date and time from your locations. A block pickup location with the same name as one of yours is matched automatically."
+msgid "Let pickup customers choose a date"
 msgstr ""
 
-msgid "Schedule local pickup"
+#. translators: %s: URL of the editor of time slots, places and holidays.
+#, php-format
+msgid "Add your pickup places on the <a href=\"%s\">Slots, locations & holidays</a> tab."
 msgstr ""
 
-msgid "Display"
+#. translators: %s: URL of the editor of time slots, places and holidays.
+msgid "How it looks"
 msgstr ""
 
-msgid "Date picker (classic checkout)"
+msgid "Date picker"
 msgstr ""
 
-msgid "List of available dates, grouped by week"
+msgid "Buttons with the dates, by week"
 msgstr ""
 
-msgid "Browser date field"
+msgid "A date field"
 msgstr ""
 
-msgid "Position (classic checkout)"
-msgstr ""
-
-msgid "After shipping methods, before payment"
+msgid "Before payment"
 msgstr ""
 
 msgid "After the address fields"
 msgstr ""
 
-msgid "Show remaining capacity (\"3 left\")"
+msgid "Show places left"
 msgstr ""
 
-msgid "Only show remaining capacity at or below"
+msgid "For example \"3 left\" next to a time."
 msgstr ""
 
-msgid "0 = always show."
+msgid "Only when this many or fewer are left"
 msgstr ""
 
-msgid "Slot fee label"
+msgid "0 shows it always."
+msgstr ""
+
+msgid "Show the date in the orders list"
+msgstr ""
+
+msgid "Fee for a time"
+msgstr ""
+
+msgid "The fee itself is set on each time."
+msgstr ""
+
+msgid "Name of the fee"
 msgstr ""
 
 msgid "Delivery time fee"
 msgstr ""
 
-msgid "Slot fees are taxable"
+msgid "The fee is taxable"
 msgstr ""
 
-msgid "Add date / time fields to the Checkout block"
+msgid "Limits"
 msgstr ""
 
-msgid "Uses WooCommerce's additional checkout fields (WooCommerce 8.9+). Full and unavailable times are disabled in the list when JavaScript runs; the server always re-checks capacity when the order is placed."
+msgid "Deliveries a day"
 msgstr ""
 
-msgid "Show a delivery column in the orders list"
+msgid "A full day cannot be chosen. 0 means no limit."
 msgstr ""
 
-#. translators: %s: shipping method title.
+msgid "Ask on the Checkout block too"
+msgstr ""
+
+msgid "Needs WooCommerce 8.9 or newer."
+msgstr ""
+
+msgid "An order came in without the date picker being shown. Your theme or page builder may leave out part of the checkout."
+msgstr ""
+
+msgid "Local pickup is on, but no pickup place is set up yet."
+msgstr ""
+
+msgid "Add a place"
+msgstr ""
+
+msgid "Delivery dates and local pickup are both switched off."
+msgstr ""
+
+msgid "No shipping method is chosen, so no delivery date is asked."
+msgstr ""
+
+msgid "Your checkout page uses the Checkout block and the date fields are not on it, so nobody is asked for a date. See \"Ask on the Checkout block too\" under Limits."
+msgstr ""
+
+#. translators: %s: date, e.g. "Monday, 28 December".
+#, php-format
+msgid "The next date a customer can choose now is %s."
+msgstr ""
+
+#. translators: %s: date, e.g. "Monday, 28 December".
+#, php-format
+msgid "The next pickup date a customer can choose now is %s."
+msgstr ""
+
+msgid "No date can be chosen: no delivery day is ticked."
+msgstr ""
+
+msgid "No date can be chosen: every day within \"How far ahead\" is closed or a holiday."
+msgstr ""
+
+msgid "No date can be chosen: the days are fully booked."
+msgstr ""
+
+msgid "No date can be chosen: none of your times is offered on a delivery day."
+msgstr ""
+
+msgid "No date can be chosen: \"How soon\" reaches past \"How far ahead\"."
+msgstr ""
+
+msgid "No date can be chosen right now."
+msgstr ""
+
+msgid "Check times and holidays"
+msgstr ""
+
+#. translators: %s: shipping method, e.g. Flat rate
 #, php-format
 msgid "%s (all zones)"
 msgstr ""
@@ -3096,16 +4016,25 @@ msgstr ""
 msgid "Delivery or pickup date"
 msgstr ""
 
-msgid "Pickup date"
-msgstr ""
-
-msgid "Delivery date"
-msgstr ""
-
 msgid "Pickup location"
 msgstr ""
 
 msgid "Time slot"
+msgstr ""
+
+msgid "Dates appear once a shipping method is chosen."
+msgstr ""
+
+msgid "No date is needed for this order."
+msgstr ""
+
+msgid "There are no delivery dates available at the moment."
+msgstr ""
+
+msgid "Choose a pickup location to see the available dates and times."
+msgstr ""
+
+msgid "There are no pickup dates available at the moment."
 msgstr ""
 
 #. translators: %1$d: number of time slots, %2$s: date.
@@ -3180,6 +4109,50 @@ msgstr ""
 msgid "Note: this is now over capacity."
 msgstr ""
 
+#. translators: 1: product name, 2: number of days, 3: date.
+#, php-format
+msgid "Note: “%1$s” needs %2$d extra preparation day; the earliest date for this order was %3$s."
+msgid_plural "Note: “%1$s” needs %2$d extra preparation days; the earliest date for this order was %3$s."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Extra preparation days"
+msgstr ""
+
+msgid "Added to your lead time when this product is in the cart."
+msgstr ""
+
+#. translators: 1: date, 2: product name, 3: number of days.
+#, php-format
+msgid "Earliest date: %1$s. “%2$s” needs %3$d extra day."
+msgid_plural "Earliest date: %1$s. “%2$s” needs %3$d extra days."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: time of day.
+#, php-format
+msgid "Orders after %s are prepared the next working day."
+msgstr ""
+
+#. translators: %s: time of day.
+#, php-format
+msgid "Orders after %s are prepared the next day."
+msgstr ""
+
+#. translators: 1: product name, 2: number of days, 3: date.
+#, php-format
+msgid "“%1$s” needs %2$d extra day, so the earliest pickup date is %3$s. Please choose a date again."
+msgid_plural "“%1$s” needs %2$d extra days, so the earliest pickup date is %3$s. Please choose a date again."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: product name, 2: number of days, 3: date.
+#, php-format
+msgid "“%1$s” needs %2$d extra day, so the earliest delivery date is %3$s. Please choose a date again."
+msgid_plural "“%1$s” needs %2$d extra days, so the earliest delivery date is %3$s. Please choose a date again."
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "There are no pickup dates available at the moment. Please contact us."
 msgstr ""
 
@@ -3221,6 +4194,11 @@ msgctxt "delivery chip date format"
 msgid "j M"
 msgstr ""
 
+#. translators: date with weekday, without the year (PHP date format).
+msgctxt "delivery earliest date format"
+msgid "l, j F"
+msgstr ""
+
 #. translators: long date format with weekday (PHP date format).
 msgctxt "delivery long date format"
 msgid "l, F j, Y"
@@ -3232,40 +4210,28 @@ msgstr ""
 msgid "Delivery time"
 msgstr ""
 
-msgid "Diagnostics sections"
-msgstr ""
-
-msgid "Bypass"
-msgstr ""
-
-msgid "Conflict hints"
-msgstr ""
-
-msgid "Hook inspector"
-msgstr ""
-
-msgid "System report"
-msgstr ""
-
-msgid "Log"
+msgid "Compare with the normal checkout"
 msgstr ""
 
 msgid "Safe mode is ON: every Paga front-end feature is disabled and customers see the stock WooCommerce checkout."
 msgstr ""
 
-msgid "Open the checkout without any Paga feature (stock WooCommerce) to check whether a problem is caused by Paga. Only shop managers can use the bypass unless \"public bypass\" is enabled in the settings."
+msgid "Open the checkout without anything of Paga, to see whether Paga causes a problem. Only shop managers can, unless the settings let anyone."
 msgstr ""
 
-msgid "Open checkout in bypass mode"
+msgid "Open the checkout without Paga"
 msgstr ""
 
-msgid "(opens in a new tab)"
+msgid "Safe mode and other settings"
 msgstr ""
 
-msgid "Safe mode & diagnostics settings"
+msgid "Currency switcher and fixed amounts"
 msgstr ""
 
-msgid "No known conflicts detected."
+msgid "Known conflicts"
+msgstr ""
+
+msgid "None found with your plugins and settings."
 msgstr ""
 
 msgid "Warning:"
@@ -3307,6 +4273,9 @@ msgid "The checkout could not be tested, because it answered with %s. A firewall
 msgstr ""
 
 msgid "Could not tell whether the checkout is cached: the page came back without the test marker. It may come from an older cached copy. Clear your page cache and test again."
+msgstr ""
+
+msgid "Hook inspector, for developers"
 msgstr ""
 
 msgid "Every callback attached to the key checkout hooks, with its priority and the plugin or theme it comes from. Third-party callbacks on the same hooks are the usual cause of checkout conflicts. Paga never removes them."
@@ -3362,7 +4331,10 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-msgid "Copy this report into support requests."
+msgid "Report for support"
+msgstr ""
+
+msgid "Asking for help? Copy this into your message. It has your site’s address, versions and settings, and nothing about customers."
 msgstr ""
 
 msgid "Copy to clipboard"
@@ -3371,7 +4343,7 @@ msgstr ""
 msgid "Log (last 200 lines)"
 msgstr ""
 
-msgid "Debug logging is off. Turn on \"Debug log\" in the diagnostics settings to record Paga activity."
+msgid "No log is being kept. Turn on \"Keep a log for support\" in the settings."
 msgstr ""
 
 msgid "No Paga log entries yet."
@@ -3391,7 +4363,7 @@ msgstr ""
 msgid "LiteSpeed Cache: ESI is enabled"
 msgstr ""
 
-msgid "ESI blocks can serve stale nonces and cart fragments on the checkout, causing \"session expired\" errors and empty order reviews. Disable ESI, or make sure the cart and checkout pages are in \"Do Not Cache URIs\"."
+msgid "With ESI on, parts of the checkout can be out of date, which causes \"session expired\" errors and an empty order summary. Disable ESI, or make sure the cart and checkout pages are in \"Do Not Cache URIs\"."
 msgstr ""
 
 msgid "LiteSpeed Cache: JavaScript is deferred, delayed or combined"
@@ -3427,40 +4399,52 @@ msgstr ""
 msgid "Page caching is active"
 msgstr ""
 
-msgid "The cart, checkout and my-account pages must never be page-cached (WooCommerce sends DONOTCACHEPAGE, but server/CDN caches may ignore it). Use \"Test checkout caching\" below, and add those pages to your cache exclusions."
+msgid "The cart, checkout and my-account pages must never be page-cached (WooCommerce asks caches to skip them, but a server or CDN cache may not listen). Use \"Test checkout caching\" below, and add those pages to your cache exclusions."
 msgstr ""
 
 msgid "Another checkout-replacement plugin is active"
 msgstr ""
 
-msgid "Running two checkout replacements at once leads to duplicated fields, broken layouts and payment errors. Deactivate the other plugin, or turn off the overlapping tools in Paga → Modules (Checkout design & layout, Checkout fields, Order bumps, Thank-you page & upsells)."
+msgid "Running two checkout replacements at once leads to duplicated fields, broken layouts and payment errors. Deactivate the other plugin, or turn off the overlapping tools in Paga → Modules (Checkout design & layout, Checkout fields, Order bumps, Thank-you page & after-purchase offer)."
 msgstr ""
 
-msgid "Safe mode, bypass link, hook inspector, known-conflict hints, system report and log viewer."
+msgid "Find out whether Paga or something else causes a problem, and switch Paga off safely."
 msgstr ""
 
-msgid "Safe mode"
+msgid "Switch Paga off in the shop (safe mode)"
 msgstr ""
 
-msgid "Disables every Paga front-end feature for all visitors. Customers get the stock WooCommerce checkout. Settings and data are kept."
+msgid "Everybody gets the normal WooCommerce checkout. Your settings stay."
 msgstr ""
 
-msgid "Public bypass"
+msgid "Let anyone compare with the normal checkout"
 msgstr ""
 
-msgid "Allow anyone (not only shop managers) to open the stock checkout with ?pagapress_bypass=1. Useful when a support agent or customer needs to compare."
+msgid "Whoever adds <code>?pagapress_bypass=1</code> to the checkout address sees it without Paga. Off: only shop managers can."
 msgstr ""
 
-msgid "Debug log"
+msgid "Keep a log for support"
 msgstr ""
 
-msgid "Write Paga activity to WooCommerce → Status → Logs (source \"pagapress\")."
+msgid "Writes what Paga does to WooCommerce &rarr; Status &rarr; Logs."
 msgstr ""
 
-msgid "Delete all data on uninstall"
+msgid "Deleting Paga"
 msgstr ""
 
-msgid "When the plugin is deleted, also drop Paga tables, settings, order bumps and upsell offers. Order meta written on orders is kept."
+msgid "Also erase everything when the plugin is deleted"
+msgstr ""
+
+msgid "Settings, figures, order bumps, offers and most details Paga saved on orders, such as delivery dates, are removed for good."
+msgstr ""
+
+msgid "Safe mode is on, so shoppers get the normal WooCommerce checkout without Paga."
+msgstr ""
+
+msgid "Turn it off"
+msgstr ""
+
+msgid "Paga is working in the shop."
 msgstr ""
 
 msgid "Paga safe mode is on — this is stock WooCommerce checkout for everyone."
@@ -3495,46 +4479,100 @@ msgstr ""
 msgid "Possible conflict: %s"
 msgstr ""
 
+msgid "Short text"
+msgstr ""
+
+msgid "Longer text (one line in the Checkout block)"
+msgstr ""
+
+msgid "Longer text"
+msgstr ""
+
+msgid "Dropdown"
+msgstr ""
+
+msgid "One choice (a dropdown in the Checkout block)"
+msgstr ""
+
+msgid "One choice (buttons)"
+msgstr ""
+
+msgid "Tick box"
+msgstr ""
+
+msgid "Phone number"
+msgstr ""
+
+msgid "Email address"
+msgstr ""
+
+msgid "Number"
+msgstr ""
+
 msgid "Checkout fields"
 msgstr ""
 
-msgid "Edit, reorder, hide and add checkout fields with conditional logic. Fields from other plugins are kept unless you hide them."
+msgid "Rename, reorder, hide and add checkout fields, and show some only when needed. Fields from other plugins stay unless you hide them."
 msgstr ""
 
-#. translators: %s: link
-#, php-format
-msgid "Add, hide, rename and reorder fields in the <a href=\"%s\">Field editor</a>."
+msgid "At checkout"
 msgstr ""
 
-#. translators: %s: link
-msgid "Show custom field values on the admin order screen"
+msgid "Ask for less when nothing needs shipping"
 msgstr ""
 
-msgid "Show custom field values in order emails"
+msgid "Answers to your own fields"
 msgstr ""
 
-msgid "Show custom field values on the thank-you / order details page"
+msgid "Show them on the order screen"
 msgstr ""
 
-msgid "Also apply billing/shipping changes to My Account address forms"
+msgid "Show them in order emails"
 msgstr ""
 
-msgid "Register custom fields on the Checkout block"
+msgid "Show them on the thank-you and order pages"
 msgstr ""
 
-msgid "Uses WooCommerce's additional checkout fields API (WooCommerce 8.9+). Display rules follow there from WooCommerce 9.9, except rules on cart categories. Width is not supported, and values are stored and shown by WooCommerce itself."
+msgid "More"
 msgstr ""
 
-msgid "Express pay (Apple Pay, Google Pay) and required custom fields"
+msgid "Use your billing and shipping changes on My Account too"
 msgstr ""
 
-msgid "Let the order through and ask for the answers after payment"
+msgid "Add your own fields to the Checkout block"
 msgstr ""
 
-msgid "Keep the fields required (express payments fail when they are empty)"
+msgid "Needs WooCommerce 8.9 or newer. There WooCommerce itself saves and shows the answers."
 msgstr ""
 
-msgid "Express buttons pay from the wallet's own sheet and cannot show your custom fields. With the first choice the customer is asked on the order confirmation page, and the order is flagged until they answer. This covers the buttons of Stripe and WooPayments."
+msgid "Required fields and Apple Pay or Google Pay"
+msgstr ""
+
+msgid "Take the order, ask for the answers after payment"
+msgstr ""
+
+msgid "Keep them required (the payment fails when they are empty)"
+msgstr ""
+
+msgid "These buttons cannot show your own fields (Stripe and WooPayments)."
+msgstr ""
+
+msgid "Downloads and services: name, email and country only. Postcode and state stay when your tax rates need them."
+msgstr ""
+
+msgid "With your version of WooCommerce, the Checkout block may still show the phone."
+msgstr ""
+
+msgid "Checkout follows what you saved in the field editor."
+msgstr ""
+
+msgid "Open the field editor"
+msgstr ""
+
+msgid "Checkout shows WooCommerce's own fields. Add, rename or hide them in the field editor."
+msgstr ""
+
+msgid "No changes yet"
 msgstr ""
 
 #. translators: %s: field label.
@@ -3712,9 +4750,6 @@ msgstr ""
 msgid "Country codes, comma separated (e.g. DE, AT)"
 msgstr ""
 
-msgid "IDs, comma separated"
-msgstr ""
-
 msgid "Show on admin order screen"
 msgstr ""
 
@@ -3754,10 +4789,13 @@ msgstr ""
 msgid "Did not come from a shop page"
 msgstr ""
 
+msgid "Blocked customer"
+msgstr ""
+
 msgid "Lock started"
 msgstr ""
 
-msgid "Checkout block / Store API"
+msgid "Checkout block and express buttons"
 msgstr ""
 
 msgid "Pay for order page"
@@ -3769,21 +4807,6 @@ msgstr ""
 msgid "Order attempts refused"
 msgstr ""
 
-msgid "Requests stopped before an order or a payment was made"
-msgstr ""
-
-msgid "Too many attempts"
-msgstr ""
-
-msgid "During a lock"
-msgstr ""
-
-msgid "Not from a shop page"
-msgstr ""
-
-msgid "The strict check is off"
-msgstr ""
-
 msgid "Visitors locked out"
 msgstr ""
 
@@ -3793,28 +4816,46 @@ msgstr ""
 msgid "Checkout protection results"
 msgstr ""
 
-msgid "What is protecting your checkout"
+msgid "\"Refused\" means the order was stopped before it was made and before any payment."
+msgstr ""
+
+msgid "The rules in use now"
+msgstr ""
+
+msgid "This visitor can order again."
+msgstr ""
+
+msgid "Removed. This customer can order again."
 msgstr ""
 
 msgid "Latest refused requests"
 msgstr ""
 
-msgid "The last 50 events. Visitor addresses are shortened, so they do not identify a person."
+msgid "Nothing has been refused yet. That is the normal state of a shop that is not under attack."
 msgstr ""
 
-msgid "When"
+msgid "The last 50. Visitor addresses are shortened, so they do not identify a person."
 msgstr ""
 
 msgid "What happened"
 msgstr ""
 
-msgid "Where"
-msgstr ""
-
 msgid "Visitor"
 msgstr ""
 
-msgid "Nothing has been refused yet. That is the normal state of a shop that is not under attack."
+msgid "Action"
+msgstr ""
+
+msgid "Let this visitor in"
+msgstr ""
+
+msgid "Blocked customers"
+msgstr ""
+
+msgid "To block someone, open one of their orders and press \"Block this customer\". Some express buttons (Apple Pay, Google Pay, PayPal) come from your payment plugin and may take a payment before Paga sees the email address."
+msgstr ""
+
+msgid "Nobody is blocked."
 msgstr ""
 
 #. translators: 1: number of attempts, 2: number of minutes
@@ -3833,10 +4874,10 @@ msgstr ""
 msgid "The lock after failed payments is off."
 msgstr ""
 
-msgid "WooCommerce's Store API rate limiting is on."
+msgid "WooCommerce's speed limit for the cart and checkout is on."
 msgstr ""
 
-msgid "WooCommerce's Store API rate limiting is left as it is (off unless another plugin turns it on)."
+msgid "WooCommerce's speed limit for the cart and checkout is left as it is."
 msgstr ""
 
 msgid "Strict check on: order requests must come from a browser that loaded a shop page."
@@ -3851,22 +4892,50 @@ msgstr ""
 msgid "Visitors are told apart by the address that connects to your server."
 msgstr ""
 
-msgid "Stops card-testing bots: limits order attempts per visitor, locks out visitors after repeated failed payments and protects the Store API."
+#. translators: %d: number of refused order attempts
+#, php-format
+msgid "Today Paga refused %d or more order attempts on your shop. This often means a bot is trying stolen cards."
+msgstr ""
+
+msgid "You do not need to do anything: the attempts were stopped before an order or a payment was made."
+msgstr ""
+
+msgid "If a real customer says they cannot order, find them under \"Latest refused requests\" and press \"Let this visitor in\"."
+msgstr ""
+
+msgid "If it goes on, allow fewer order attempts per visitor in the protection settings."
+msgstr ""
+
+msgid "If it goes on, open \"Bots and other apps\" in the protection settings and switch on \"Only accept orders from a browser that opened a shop page\"."
+msgstr ""
+
+msgid "Open Checkout protection"
+msgstr ""
+
+#. translators: %s: site name
+#, php-format
+msgid "[%s] Many order attempts were refused today"
+msgstr ""
+
+msgid "Limits how often one visitor can try to order, locks out visitors after repeated failed payments, and lets you block a customer from their order."
 msgstr ""
 
 msgid "Order attempts"
 msgstr ""
 
-msgid "A real customer places one order and may retry a few times. A card-testing bot tries dozens of cards in minutes."
+msgid "A real customer places one order and may try a few times. A bot testing stolen cards tries dozens in minutes."
 msgstr ""
 
-msgid "Order attempts allowed per visitor"
+msgid "Order attempts per visitor"
 msgstr ""
 
-msgid "Counts every press of \"Place order\", on the classic checkout, the Checkout block and express buttons. 0 turns this limit off."
+msgid "Each press of \"Place order\" counts. 0 switches this limit off."
 msgstr ""
 
-msgid "Within this many minutes"
+msgid "Counted within"
+msgstr ""
+
+msgid "minutes"
 msgstr ""
 
 msgid "Failed payments"
@@ -3875,43 +4944,69 @@ msgstr ""
 msgid "Failed payments before a visitor is locked out"
 msgstr ""
 
-msgid "Counts orders that end as \"Failed\". 0 turns the lock off."
+msgid "0 switches the lock off."
 msgstr ""
 
-msgid "Lock length in minutes"
+msgid "Locked out for"
 msgstr ""
 
-msgid "While locked, the visitor cannot place orders or add payment methods. The lock ends by itself."
+msgid "The visitor cannot order until the lock ends by itself."
 msgstr ""
 
-msgid "Store API and bots"
+msgid "Telling you"
 msgstr ""
 
-msgid "Turn on WooCommerce's Store API rate limiting"
+msgid "Email me when many orders are refused"
 msgstr ""
 
-msgid "WooCommerce ships this switched off. It limits how fast one visitor can call the cart and checkout endpoints."
+msgid "At most one email a day, to the site's admin address, from 20 refused attempts."
 msgstr ""
 
-msgid "Strict: only accept orders from a browser that loaded a shop page"
+msgid "Bots and other apps"
 msgstr ""
 
-msgid "Refuses order requests posted straight to the checkout endpoints. Leave off if a mobile app or a headless storefront places orders through the Store API."
+msgid "Limit how fast one visitor can use the cart and checkout"
 msgstr ""
 
-msgid "Who is counted"
+msgid "Switches on WooCommerce's own speed limit, which it leaves off."
 msgstr ""
 
-msgid "My site is behind a CDN or proxy (Cloudflare, a load balancer)"
+msgid "Only accept orders from a browser that opened a shop page"
 msgstr ""
 
-msgid "Reads the visitor address from the forwarding headers. Tick it only if it is true: without a proxy, bots can fake those headers to look like many visitors, and with a proxy but unticked, all visitors look like one."
+msgid "Refuses bots that order without ever opening your shop. Leave off if a phone app or another website places orders in your shop."
+msgstr ""
+
+msgid "Visitors behind a proxy, and people who are never limited"
+msgstr ""
+
+msgid "My site is behind a CDN or proxy (for example Cloudflare)"
+msgstr ""
+
+msgid "Tick it only if this is true. Otherwise bots can pretend to be many visitors."
 msgstr ""
 
 msgid "Addresses that are never limited"
 msgstr ""
 
-msgid "One IP address per line, for example your office or a point-of-sale device. An entry ending in a dot (203.0.113.) matches every address that starts with it. Shop managers who are logged in are never limited."
+msgid "One IP address per line, for example your office. An entry ending in a dot (203.0.113.) covers all addresses that start with it. Shop managers who are logged in are never limited."
+msgstr ""
+
+msgid "Paga safe mode is on, so nothing is being protected."
+msgstr ""
+
+msgid "Both limits are off: a bot can try stolen cards again and again."
+msgstr ""
+
+msgid "Your site seems to be behind a CDN or proxy, so all visitors may look like one and lock each other out. Tick \"My site is behind a CDN or proxy\"."
+msgstr ""
+
+#. translators: %d: number of order attempts refused today
+#, php-format
+msgid "Protecting classic checkout, Checkout block and pay-for-order. Refused today: %d."
+msgstr ""
+
+msgid "See what was refused"
 msgstr ""
 
 msgid "We could not confirm this order came from our shop page. Please reload the page and try again."
@@ -3924,12 +5019,105 @@ msgid_plural "Too many attempts. Please wait %d minutes and try again, or contac
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "We cannot take this order online. Please contact us."
+msgstr ""
+
 #. translators: %d: number of order attempts
 #, php-format
 msgid "Checkout protection refused %d order attempts today. Your shop may be the target of card testing."
 msgstr ""
 
+msgid "Block customer"
+msgstr ""
+
+msgid "This order has no email address or phone number to block."
+msgstr ""
+
+#. translators: %s: date
+#, php-format
+msgid "Blocked since %s"
+msgstr ""
+
+msgid "New online orders with this email or phone are refused."
+msgstr ""
+
+msgid "Unblock"
+msgstr ""
+
+msgid "Refuse new online orders with the email or phone of this order."
+msgstr ""
+
+msgid "Block this customer"
+msgstr ""
+
+msgid "a shop manager"
+msgstr ""
+
+#. translators: %s: name of the staff member
+#, php-format
+msgid "Customer blocked from ordering online by %s."
+msgstr ""
+
+#. translators: %s: name of the staff member
+#, php-format
+msgid "Customer unblocked by %s."
+msgstr ""
+
+msgid "Paga blocked customers"
+msgstr ""
+
+msgid "Blocked on"
+msgstr ""
+
+msgid "The email address and phone number stay on the list of blocked customers, to stop further orders from this person (fraud prevention). To erase them, remove the entry on Paga > Checkout protection."
+msgstr ""
+
+msgid "Paga — checkout protection"
+msgstr ""
+
+msgid "Suggested text:"
+msgstr ""
+
+msgid "To prevent fraud and abuse, we limit how often one visitor may try to order or pay, and we may refuse further online orders from a customer by keeping their email address and phone number on a list on our own website."
+msgstr ""
+
 msgid "Guest (not logged in)"
+msgstr ""
+
+msgid "The cart is worth"
+msgstr ""
+
+msgid "The number of items"
+msgstr ""
+
+msgid "The cart has products"
+msgstr ""
+
+msgid "The cart has categories"
+msgstr ""
+
+msgid "The customer is"
+msgstr ""
+
+msgid "Logged in"
+msgstr ""
+
+msgid "This is their first order"
+msgstr ""
+
+msgid "Orders before this one"
+msgstr ""
+
+msgid "Spent before"
+msgstr ""
+
+msgid "Billing country"
+msgstr ""
+
+msgid "A coupon"
+msgstr ""
+
+msgid "They came from a promotion link"
 msgstr ""
 
 msgid "Promotion saved."
@@ -3938,10 +5126,440 @@ msgstr ""
 msgid "Promotion deleted."
 msgstr ""
 
-msgid "Delete this promotion? Its usage history is kept."
+msgid "Give the promotion a name."
 msgstr ""
 
-msgid "Automatic discounts, evaluated in this order: item price → quantity tiers → buy X get Y → cart discount → shipping → gifts. Lower priority numbers run first inside a phase. When several item rules match a line, the best price for the customer wins. Caps and the margin floor apply last."
+msgid "Delete this promotion? Its figures are kept."
+msgstr ""
+
+msgid "Leave without saving your changes?"
+msgstr ""
+
+msgid "Replace what you have entered with this example?"
+msgstr ""
+
+#. translators: %s: error message
+#, php-format
+msgid "Promotions were skipped for a cart because of an error: %s"
+msgstr ""
+
+msgid "No promotions yet. Add your first automatic discount: your shoppers do not need a code."
+msgstr ""
+
+msgid "Start from nothing"
+msgstr ""
+
+msgid "Discount given"
+msgstr ""
+
+msgid "Order totals"
+msgstr ""
+
+msgid "Orders: paid orders that got the promotion. Discount given: what it took off them. Order totals: the full value of those orders, not extra sales it caused."
+msgstr ""
+
+msgid "Not working"
+msgstr ""
+
+#. translators: %s: name shoppers see
+#, php-format
+msgid "Your name for it: %s"
+msgstr ""
+
+msgid "Pause"
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+#. translators: %s: promotion name
+#, php-format
+msgid "Edit %s"
+msgstr ""
+
+#. translators: %s: promotion name
+#, php-format
+msgid "Delete %s"
+msgstr ""
+
+msgid "Running"
+msgstr ""
+
+msgid "Starts later"
+msgstr ""
+
+msgid "Waiting for its days or hours"
+msgstr ""
+
+msgid "Lower product prices"
+msgstr ""
+
+msgid "Buy more, pay less"
+msgstr ""
+
+msgid "Buy X, get Y"
+msgstr ""
+
+msgid "Discount on the cart"
+msgstr ""
+
+msgid "Free or cheaper shipping"
+msgstr ""
+
+msgid "Free gift"
+msgstr ""
+
+msgid "Start from an example"
+msgstr ""
+
+#. translators: %s: currency symbol
+#, php-format
+msgid "Pick one, change what you like (amounts are examples in %s), then save."
+msgstr ""
+
+msgid "Use this example"
+msgstr ""
+
+#. translators: %s: example name
+#, php-format
+msgid "Use the example: %s"
+msgstr ""
+
+msgid "All promotions"
+msgstr ""
+
+msgid "New promotion"
+msgstr ""
+
+#. translators: %s: promotion name
+#, php-format
+msgid "Edit: %s"
+msgstr ""
+
+msgid "Create promotion"
+msgstr ""
+
+msgid "Save promotion"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "The offer"
+msgstr ""
+
+msgid "Name shoppers see"
+msgstr ""
+
+msgid "Shown in the cart, on the order and in emails."
+msgstr ""
+
+msgid "What it does"
+msgstr ""
+
+msgid "The discount"
+msgstr ""
+
+msgid "Kind of discount"
+msgstr ""
+
+msgid "Amount off"
+msgstr ""
+
+msgid "How much"
+msgstr ""
+
+msgid "For product prices, amounts are per item. For the cart, they are off the whole cart."
+msgstr ""
+
+msgid "Quantities and discounts"
+msgstr ""
+
+msgid "How the discount counts"
+msgstr ""
+
+msgid "All items get the best discount reached"
+msgstr ""
+
+msgid "Each group of items gets its own discount"
+msgstr ""
+
+msgid "Which items are counted together"
+msgstr ""
+
+msgid "The same product with the same options"
+msgstr ""
+
+msgid "The same product, all options together"
+msgstr ""
+
+msgid "All matching products together"
+msgstr ""
+
+msgid "From this many"
+msgstr ""
+
+msgid "Discount"
+msgstr ""
+
+msgid "Amount off each"
+msgstr ""
+
+msgid "Price for each"
+msgstr ""
+
+msgid "Add a quantity"
+msgstr ""
+
+msgid "The shopper buys"
+msgstr ""
+
+msgid "And gets"
+msgstr ""
+
+msgid "Gets which products"
+msgstr ""
+
+msgid "The same ones (the cheapest is discounted)"
+msgstr ""
+
+msgid "Other products"
+msgstr ""
+
+msgid "Products they get"
+msgstr ""
+
+msgid "Categories they get"
+msgstr ""
+
+msgid "Discount on what they get"
+msgstr ""
+
+msgid "Free"
+msgstr ""
+
+msgid "Times it can count in one cart"
+msgstr ""
+
+msgid "0 = no limit."
+msgstr ""
+
+msgid "Shipping becomes"
+msgstr ""
+
+msgid "Cheaper by a percentage"
+msgstr ""
+
+msgid "Percentage"
+msgstr ""
+
+msgid "Only these shipping methods (none ticked = all except local pickup)"
+msgstr ""
+
+msgid "The gift"
+msgstr ""
+
+msgid "Gift product"
+msgstr ""
+
+msgid "A simple product, or one option of a product with options."
+msgstr ""
+
+msgid "How many"
+msgstr ""
+
+msgid "On which products"
+msgstr ""
+
+msgid "Only these products"
+msgstr ""
+
+msgid "Leave empty for all products."
+msgstr ""
+
+msgid "Only these categories"
+msgstr ""
+
+msgid "Categories inside them count too."
+msgstr ""
+
+msgid "Leave some products out"
+msgstr ""
+
+msgid "Not these products"
+msgstr ""
+
+msgid "Not these categories"
+msgstr ""
+
+msgid "Not products already on sale"
+msgstr ""
+
+msgid "Choose countries…"
+msgstr ""
+
+#. translators: %s: time zone
+#, php-format
+msgid "Leave empty to run all the time. Times are your shop's (%s)."
+msgstr ""
+
+msgid "Starts"
+msgstr ""
+
+msgid "Ends"
+msgstr ""
+
+msgid "Only on these days (none ticked = every day)"
+msgstr ""
+
+msgid "Each day from"
+msgstr ""
+
+msgid "Each day until"
+msgstr ""
+
+msgid "Hours such as 22:00 to 02:00 belong to the day they start."
+msgstr ""
+
+msgid "For whom"
+msgstr ""
+
+msgid "Everybody gets it."
+msgstr ""
+
+msgid "All conditions of a group must be true. With several groups, one group is enough."
+msgstr ""
+
+msgid "Add a condition"
+msgstr ""
+
+msgid "And also…"
+msgstr ""
+
+msgid "Or else…"
+msgstr ""
+
+msgid "Or"
+msgstr ""
+
+msgid "How to compare"
+msgstr ""
+
+msgid "Codes"
+msgstr ""
+
+msgid "Codes (empty = any coupon)"
+msgstr ""
+
+msgid "Fill in every condition, or remove it."
+msgstr ""
+
+msgid "at least"
+msgstr ""
+
+msgid "more than"
+msgstr ""
+
+msgid "at most"
+msgstr ""
+
+msgid "less than"
+msgstr ""
+
+msgid "exactly"
+msgstr ""
+
+msgid "any of"
+msgstr ""
+
+msgid "all of"
+msgstr ""
+
+msgid "none of"
+msgstr ""
+
+msgid "is applied"
+msgstr ""
+
+msgid "is not applied"
+msgstr ""
+
+msgid "is"
+msgstr ""
+
+msgid "with the code"
+msgstr ""
+
+msgid "without the code"
+msgstr ""
+
+msgid "Label on products"
+msgstr ""
+
+msgid "Such as \"2 for 1\", on product pages and in the shop. For product prices, quantities and buy X get Y."
+msgstr ""
+
+msgid "2 for 1"
+msgstr ""
+
+msgid "Count down to the end date"
+msgstr ""
+
+msgid "Show a price table for the quantities"
+msgstr ""
+
+msgid "Only you see it. Leave empty to use the name shoppers see."
+msgstr ""
+
+msgid "Place in the order"
+msgstr ""
+
+msgid "Promotions of the same kind run from the lowest number."
+msgstr ""
+
+msgid "With other promotions"
+msgstr ""
+
+msgid "Combines with them"
+msgstr ""
+
+msgid "No other promotion of the same kind"
+msgstr ""
+
+msgid "No other discount (shipping and gifts still apply)"
+msgstr ""
+
+msgid "With \"No other discount\", the others stop as soon as this one takes something off."
+msgstr ""
+
+msgid "With \"No other discount\", shoppers get what is better for them: this promotion alone, or the others without it."
+msgstr ""
+
+#. translators: %s: currency symbol
+#, php-format
+msgid "Most it can take off one order (%s)"
+msgstr ""
+
+msgid "No limit"
+msgstr ""
+
+msgid "Also with coupons that cannot be combined"
+msgstr ""
+
+msgid "Cart discounts and buy X get Y stop while such a coupon is applied, unless ticked."
+msgstr ""
+
+msgid "Not subscription products"
+msgstr ""
+
+#. translators: %d: promotion number
+#, php-format
+msgid "Promotion number: %d"
+msgstr ""
+
+#. translators: %s: address
+#, php-format
+msgid "Promotion link: %s"
 msgstr ""
 
 msgid "The promotions editor needs JavaScript."
@@ -3950,22 +5568,19 @@ msgstr ""
 msgid "Orders with a discount"
 msgstr ""
 
-msgid "Discount given"
+msgid "Paid orders that got at least one promotion"
 msgstr ""
 
-msgid "What these promotions cost you"
+msgid "What the promotions took off those orders"
 msgstr ""
 
 msgid "Average discount"
 msgstr ""
 
-msgid "Per order with a discount"
+msgid "Discount given, divided by those orders"
 msgstr ""
 
-msgid "Order totals"
-msgstr ""
-
-msgid "Full value of these orders, not extra revenue caused by the discount"
+msgid "Full value of those orders, not extra sales the discount caused"
 msgstr ""
 
 msgid "Discount results"
@@ -3976,7 +5591,24 @@ msgstr ""
 msgid "Promotions (figures for the last %d days)"
 msgstr ""
 
-msgid "Free gift"
+msgid "promotions"
+msgstr ""
+
+msgid "side cart goals"
+msgstr ""
+
+msgid "order bumps"
+msgstr ""
+
+msgid "after-purchase offers"
+msgstr ""
+
+msgid "fees for a delivery time"
+msgstr ""
+
+#. translators: 1: names of currency switcher plugins, 2: list of places, e.g. "promotions, order bumps"
+#, php-format
+msgid "%1$s changes the currency in your shop, and Paga does not know its exchange rate. An amount you typed can be wrong in another currency. You use amounts in: %2$s. Use percentages where you can, and try an order in each currency."
 msgstr ""
 
 #. translators: 1: days, 2: hours, 3: minutes, 4: seconds
@@ -3998,6 +5630,11 @@ msgstr ""
 msgid "Discounted price:"
 msgstr ""
 
+msgid "Promotion:"
+msgid_plural "Promotions:"
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %s: percentage
 #, php-format
 msgid "%s%% off"
@@ -4011,7 +5648,7 @@ msgstr ""
 msgid "Buy more, save more"
 msgstr ""
 
-msgid "Automatic discounts without codes: sales and role pricing, quantity tiers, buy X get Y, cart discounts, free shipping and free gifts, with schedules, customer conditions, promo links and \"You saved\" everywhere. Uses real prices and coupon lines, never negative fees, so tax stays correct."
+msgid "Automatic discounts without codes: sales, quantity discounts, buy X get Y, cart discounts, free shipping and free gifts. Shoppers see what they saved, and tax stays correct."
 msgstr ""
 
 msgid "You saved"
@@ -4032,102 +5669,114 @@ msgstr ""
 msgid "Your code is applied to your cart."
 msgstr ""
 
-msgid "Engine"
+msgid "More than one promotion"
 msgstr ""
 
 #. translators: %s: link
 #, php-format
-msgid "Create and edit rules on the <a href=\"%s\">Promotions</a> tab."
+msgid "Create and change promotions on the <a href=\"%s\">Promotions</a> tab."
 msgstr ""
 
-msgid "When several item rules match one line"
+msgid "When two promotions fit one product"
 msgstr ""
 
-msgid "Best price for the customer wins (recommended)"
+msgid "The shopper gets the better price (recommended)"
 msgstr ""
 
-msgid "First rule by priority wins"
+msgid "Only the one with the higher place in the order counts"
 msgstr ""
 
-msgid "Combine them (compound in priority order)"
+msgid "Both count, one after the other"
 msgstr ""
 
-msgid "Margin floor (minimum % of the original price per line)"
+msgid "What shoppers see"
 msgstr ""
 
-msgid "0 = only never below zero. Applied after all rules and caps."
+msgid "Show how much they saved"
 msgstr ""
 
-msgid "Maximum promotion discount per order (% of subtotal)"
+msgid "In the side cart, cart, checkout, order confirmation and emails."
 msgstr ""
 
-msgid "0 = no limit."
+msgid "Text before the amount"
 msgstr ""
 
-msgid "Show \"You saved\" in the side cart, cart, checkout, thank-you page and emails"
+msgid "Count sale prices too"
 msgstr ""
 
-msgid "Savings label"
+msgid "Cross out the old price of discounted items"
 msgstr ""
 
-msgid "Include regular sale prices in the savings"
+msgid "In the cart, side cart and orders. The Cart and Checkout blocks always do."
 msgstr ""
 
-msgid "Strike through the original price of discounted lines (classic cart, side cart, orders)"
+msgid "Show lower prices on shop and product pages"
 msgstr ""
 
-msgid "The Cart and Checkout blocks always show it."
+msgid "For promotions that are for everybody, such as a store-wide sale. With a page cache, clear it when a promotion starts or ends."
 msgstr ""
 
-msgid "Show item price promotions on shop and product pages"
+msgid "Never sell an item for less than"
 msgstr ""
 
-msgid "Only promotions without conditions, such as a store-wide sale. If you use a page cache, clear it when a promotion starts or ends."
+msgid "% of its price"
 msgstr ""
 
-msgid "Show a \"Why this price?\" panel to shop managers in the classic cart and checkout"
+msgid "Never take more off an order than"
 msgstr ""
 
-msgid "Promo links"
+msgid "% of the items"
 msgstr ""
 
-msgid "Share any page URL with <code>?pagapress_promo=CODE</code>. CODE is a promotion code (a rule with the \"Arrived via promo link\" condition) or a normal coupon code. The visitor is redirected to the clean URL and the code stays in their session. Works on cached pages: page caches do not cache URLs with a query string (WP Super Cache default) and the redirect itself is never cached."
+msgid "Promotion links"
 msgstr ""
 
-msgid "Also accept short links like /go/CODE/"
+msgid "Add <code>?pagapress_promo=CODE</code> to any address of your shop and share it: the promotion or coupon with that code is applied for the visitor."
 msgstr ""
 
-msgid "Add ?to=/some-page/ to land elsewhere than the home page."
+msgid "Also accept short links such as /go/CODE/"
 msgstr ""
 
-msgid "Short link prefix"
+msgid "Add ?to=/some-page/ to send visitors to another page than the home page."
 msgstr ""
 
-msgid "Notice after a promotion link"
+msgid "Word in short links"
 msgstr ""
 
-msgid "Welcome coupon popup"
+msgid "Message after somebody follows a link"
 msgstr ""
 
-msgid "Accessible dialog that trades an email for a unique, single-use coupon locked to that email, applied to the cart automatically. Uses the cart recovery consent mode and bot shield."
+msgid "Welcome popup"
 msgstr ""
 
-msgid "Enable the popup"
+msgid "Asks for an email address and gives a coupon for it in return. It follows the email consent settings of cart recovery."
 msgstr ""
 
-msgid "On exit intent (desktop); after the delay on touch devices"
+msgid "Show the welcome popup"
 msgstr ""
 
-msgid "After the delay on the first visit"
+msgid "When it opens"
+msgstr ""
+
+msgid "On phones, \"about to leave\" means after the wait below."
+msgstr ""
+
+msgid "When the visitor is about to leave"
+msgstr ""
+
+msgid "After a while on the first visit"
 msgstr ""
 
 msgid "Whichever comes first"
 msgstr ""
 
-msgid "Delay (seconds)"
+msgid "Wait"
 msgstr ""
 
-msgid "Show at most once every (days)"
+msgid "seconds"
+msgstr ""
+
+msgid "Do not show again for"
 msgstr ""
 
 msgid "Only for visitors who are not logged in"
@@ -4136,34 +5785,84 @@ msgstr ""
 msgid "Also on the checkout page"
 msgstr ""
 
-msgid "Title"
+msgid "Heading"
 msgstr ""
 
 msgid "Text"
 msgstr ""
 
-msgid "Button"
+msgid "Button text"
 msgstr ""
 
-msgid "Success message"
+msgid "Message once the code is applied"
 msgstr ""
 
-msgid "Coupon type"
+msgid "The coupon gives"
+msgstr ""
+
+msgid "A percentage off"
+msgstr ""
+
+msgid "An amount off the cart"
 msgstr ""
 
 msgid "Free shipping"
 msgstr ""
 
-msgid "Coupon amount"
+msgid "How much off"
 msgstr ""
 
-msgid "Valid for (days)"
+msgid "Not used for free shipping."
 msgstr ""
 
-msgid "Minimum spend"
+msgid "The code works for"
 msgstr ""
 
-msgid "Individual use only"
+msgid "Only for carts of at least"
+msgstr ""
+
+msgid "0 = any cart."
+msgstr ""
+
+msgid "Cannot be used with other coupons"
+msgstr ""
+
+msgid "For testing"
+msgstr ""
+
+msgid "Show shop managers why each price is what it is"
+msgstr ""
+
+msgid "A list in the classic cart and checkout, which shoppers never see."
+msgstr ""
+
+#. translators: %d: number of promotions
+#, php-format
+msgid "%d promotion is running."
+msgid_plural "%d promotions are running."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "See the promotions"
+msgstr ""
+
+msgid "No promotion is running."
+msgstr ""
+
+msgid "Add a promotion"
+msgstr ""
+
+#. translators: %d: number of promotions
+#, php-format
+msgid "%d promotion is switched on but cannot work. The list says why."
+msgid_plural "%d promotions are switched on but cannot work. The list says why."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Coupons are switched off in WooCommerce, so cart discounts and buy X get Y do not apply."
+msgstr ""
+
+msgid "WooCommerce settings"
 msgstr ""
 
 msgid "Paga promotions"
@@ -4210,7 +5909,164 @@ msgstr ""
 msgid "Coupon “%s” will be applied as soon as you add something to your cart."
 msgstr ""
 
+#. translators: %s: name of another promotion
+#, php-format
+msgid "\"%s\" allows no other discount."
+msgstr ""
+
+#. translators: %s: name of another promotion
+#, php-format
+msgid "\"%s\" allows no other promotion of the same kind."
+msgstr ""
+
+#. translators: %s: a condition, such as "The cart is worth"
+#, php-format
+msgid "Its condition was not met: %s."
+msgstr ""
+
+msgid "Its conditions were not met."
+msgstr ""
+
+msgid "It had not started yet."
+msgstr ""
+
+msgid "It had ended."
+msgstr ""
+
+msgid "It does not run on that day of the week."
+msgstr ""
+
+msgid "It does not run at that hour."
+msgstr ""
+
+msgid "The cart had none of its products."
+msgstr ""
+
+msgid "The shopper used a coupon that cannot be combined."
+msgstr ""
+
+msgid "There were too few items for it."
+msgstr ""
+
+msgid "It would not have made anything cheaper."
+msgstr ""
+
+msgid "Another promotion gave a better price."
+msgstr ""
+
+msgid "Another promotion has a higher place in the order."
+msgstr ""
+
+msgid "It reached the most it can take off one order."
+msgstr ""
+
+msgid "The limit for one order was reached."
+msgstr ""
+
+msgid "The lowest price an item may be sold for was reached."
+msgstr ""
+
+msgid "After the limits nothing was left of it."
+msgstr ""
+
+msgid "The products or categories it is for were deleted or are not published."
+msgstr ""
+
+msgid "The products or categories shoppers would get were deleted or are not published."
+msgstr ""
+
+#. translators: %s: date and time
+#, php-format
+msgid "from %s"
+msgstr ""
+
+#. translators: %s: date and time
+#, php-format
+msgid "until %s"
+msgstr ""
+
+msgid "Always"
+msgstr ""
+
 msgid "Promotion not found."
+msgstr ""
+
+msgid "Spend 50, save 10%"
+msgstr ""
+
+msgid "A discount once the cart reaches an amount."
+msgstr ""
+
+msgid "10% off orders over 50"
+msgstr ""
+
+msgid "Free shipping over 50"
+msgstr ""
+
+msgid "Free shipping once the cart reaches an amount."
+msgstr ""
+
+msgid "10% off the first order"
+msgstr ""
+
+msgid "A welcome discount for new customers."
+msgstr ""
+
+msgid "First order: 10% off"
+msgstr ""
+
+msgid "Welcome discount"
+msgstr ""
+
+msgid "5% off from 3 items, 10% from 5, 15% from 10, with a price table on the product page."
+msgstr ""
+
+msgid "Quantity discount"
+msgstr ""
+
+msgid "Buy 2, get 1 free"
+msgstr ""
+
+msgid "The cheapest of every three matching items is free."
+msgstr ""
+
+msgid "Store-wide sale: 15% off"
+msgstr ""
+
+msgid "Lower prices across the shop, except products already on sale."
+msgstr ""
+
+msgid "Store-wide sale"
+msgstr ""
+
+msgid "Sale"
+msgstr ""
+
+msgid "5% for returning customers"
+msgstr ""
+
+msgid "For customers with three or more past orders."
+msgstr ""
+
+msgid "Returning customers: 5% off"
+msgstr ""
+
+msgid "Loyalty discount"
+msgstr ""
+
+msgid "The discount must be more than 0."
+msgstr ""
+
+msgid "Add at least one quantity and its discount."
+msgstr ""
+
+msgid "Choose the products or categories the shopper gets."
+msgstr ""
+
+msgid "Choose the gift product."
+msgstr ""
+
+msgid "The end must be after the start."
 msgstr ""
 
 msgid "Paga promotion (automatic)"
@@ -4238,31 +6094,22 @@ msgstr ""
 msgid "Cart total"
 msgstr ""
 
-msgid "Next message"
-msgstr ""
-
 msgid "Last activity"
 msgstr ""
 
 msgid "Send next message now"
 msgstr ""
 
-msgid "Pause"
+msgid "Cancel remaining emails"
 msgstr ""
 
-msgid "Resume"
-msgstr ""
-
-msgid "Cancel sequence"
-msgstr ""
-
-msgid "Mark lost"
+msgid "Give up on these carts"
 msgstr ""
 
 msgid "Export CSV"
 msgstr ""
 
-msgid "No carts yet. Carts appear here as soon as a shopper with a known email adds something to the cart."
+msgid "No carts here yet. A cart appears as soon as a shopper with a known email adds something to it."
 msgstr ""
 
 #. translators: %d: cart id
@@ -4276,32 +6123,15 @@ msgstr ""
 msgid "View"
 msgstr ""
 
-msgid "Send next now"
+msgid "Send next email now"
 msgstr ""
 
-msgid "Cancel"
-msgstr ""
-
-msgid "(paused)"
-msgstr ""
-
-msgid "Control group: receives no messages"
-msgstr ""
-
-msgid "(holdout)"
+msgid "Give up"
 msgstr ""
 
 #. translators: %s: order number
 #, php-format
 msgid "Order #%s"
-msgstr ""
-
-msgid "None"
-msgstr ""
-
-#. translators: 1: step number, 2: time or channel
-#, php-format
-msgid "Step %1$d · %2$s"
 msgstr ""
 
 msgid "Delete the selected cart data permanently?"
@@ -4319,17 +6149,24 @@ msgstr ""
 msgid "(no subject)"
 msgstr ""
 
+msgid "Select the link and copy it."
+msgstr ""
+
+msgid "The link could not be made. Reload the page and try again."
+msgstr ""
+
 msgid "Recovered orders"
 msgstr ""
 
-#. translators: %s: count
 msgid "Recovery rate"
 msgstr ""
 
 #. translators: %s: count
 #, php-format
-msgid "Recovered ÷ %s carts that were emailed"
-msgstr ""
+msgid "Recovered ÷ %s cart that was emailed"
+msgid_plural "Recovered ÷ %s carts that were emailed"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Paid orders after a recovery-link click, minus refunds"
 msgstr ""
@@ -4340,8 +6177,10 @@ msgstr ""
 
 #. translators: %s: count
 #, php-format
-msgid "%s emails sent"
-msgstr ""
+msgid "%s email sent"
+msgid_plural "%s emails sent"
+msgstr[0] ""
+msgstr[1] ""
 
 #. translators: %s: count
 msgid "Discount cost"
@@ -4350,18 +6189,18 @@ msgstr ""
 msgid "Recovery coupons used in orders from these carts"
 msgstr ""
 
-msgid "Incremental uplift"
+msgid "Extra sales from reminders"
 msgstr ""
 
 msgid "pts"
 msgstr ""
 
-msgid "Set a holdout group (Settings tab, \"Who gets reminders\") to measure true uplift."
+msgid "Set a control group (Settings, \"Who gets no reminders\") to measure this."
 msgstr ""
 
-#. translators: 1: mailed purchase rate, 2: holdout purchase rate
+#. translators: 1: share of reminded carts that bought, 2: share of the control group that bought
 #, php-format
-msgid "Mailed %1$s vs holdout %2$s bought"
+msgid "%1$s of reminded carts bought, %2$s of the control group"
 msgstr ""
 
 msgid "Recovery statistics"
@@ -4438,6 +6277,12 @@ msgstr ""
 msgid "Rules for who gets reminders are on the Settings tab."
 msgstr ""
 
+msgid "Showing carts with a message that could not be sent."
+msgstr ""
+
+msgid "Show all carts"
+msgstr ""
+
 msgid "Search email or phone"
 msgstr ""
 
@@ -4455,9 +6300,12 @@ msgstr ""
 msgid "Cancel remaining messages"
 msgstr ""
 
+msgid "Give up on this cart"
+msgstr ""
+
 #. translators: 1: step, 2: time
 #, php-format
-msgid "Step %1$d at %2$s"
+msgid "Email %1$d at %2$s"
 msgstr ""
 
 msgid "Guest"
@@ -4466,19 +6314,19 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
+msgid "Created"
+msgstr ""
+
 msgid "Abandoned"
 msgstr ""
 
-msgid "Holdout (control group, no messages)"
+msgid "Next message"
 msgstr ""
 
-msgid "Treatment"
+msgid "(paused)"
 msgstr ""
 
-msgid "Eligibility"
-msgstr ""
-
-msgid "Eligible"
+msgid "Reminders"
 msgstr ""
 
 msgid "Consent"
@@ -4497,9 +6345,6 @@ msgid "Browser"
 msgstr ""
 
 msgid "Blocked because"
-msgstr ""
-
-msgid "Sequence stopped"
 msgstr ""
 
 msgid "Coupons in cart:"
@@ -4528,42 +6373,81 @@ msgstr ""
 
 #. translators: %d: attempts
 #, php-format
-msgid "%d attempts"
-msgstr ""
+msgid "%d attempt"
+msgid_plural "%d attempts"
+msgstr[0] ""
+msgstr[1] ""
 
-#. translators: 1: delay, 2: unit
 msgid "coupon"
 msgstr ""
 
-msgid "Recovery link (webhook / integration)"
+msgid "sent without a coupon"
 msgstr ""
 
-msgid "minutes"
+msgid "Cart link (sent to another tool)"
 msgstr ""
 
-msgid "hours"
+#. translators: %d: number of the text message
+#, php-format
+msgid "Text message %d"
 msgstr ""
 
-msgid "days"
+msgid "None: no email address yet"
 msgstr ""
 
-msgid "Up to five messages, timed from the moment a cart is abandoned. Every message is re-checked against live orders, unsubscribes and consent right before it is sent. Coupons are created only when a step with \"coupon\" is actually sent."
+msgid "None: the shopper unsubscribed"
 msgstr ""
 
-msgid "Merge tags"
+msgid "None: the cart was blocked"
+msgstr ""
+
+msgid "None: the order is placed"
+msgstr ""
+
+msgid "None: the cart was not recovered"
+msgstr ""
+
+msgid "None: you cancelled them"
+msgstr ""
+
+msgid "None: an email could not be sent"
+msgstr ""
+
+msgid "None: in the control group"
+msgstr ""
+
+msgid "Allowed"
+msgstr ""
+
+msgid "Copy recovery link"
+msgstr ""
+
+msgid "Recovery link"
+msgstr ""
+
+msgid "This cart can no longer be recovered."
+msgstr ""
+
+#. translators: %s: date and time
+#, php-format
+msgid "Works until %s. It reopens this cart at checkout; it never signs anybody in and does not count as an email click. Share it only with this shopper."
+msgstr ""
+
+msgid "Up to five emails, timed from the moment a cart is left. Nothing is sent to someone who has ordered or unsubscribed."
+msgstr ""
+
+msgid "What the words in {brackets} stand for"
 msgstr ""
 
 msgid "Shown only when a coupon was issued (and {if_no_coupon}…{/if_no_coupon} otherwise)."
 msgstr ""
 
-#. translators: %d: step number
+#. translators: %s: length of time
 #, php-format
-msgid "Step %d"
+msgid "after %s"
 msgstr ""
 
-#. translators: 1: delay, 2: unit
-#, php-format
-msgid "after %1$d %2$s"
+msgid "Send this email"
 msgstr ""
 
 msgid "Choose…"
@@ -4578,40 +6462,37 @@ msgstr ""
 msgid "Unit"
 msgstr ""
 
-msgid "after the cart was abandoned"
+msgid "after the cart was left"
 msgstr ""
 
 msgid "Subject"
 msgstr ""
 
-msgid "Preheader (inbox preview text)"
+msgid "Preview text in the inbox"
 msgstr ""
 
-msgid "Heading"
+msgid "Email text"
 msgstr ""
 
-msgid "Body (HTML)"
+msgid "Include a coupon"
 msgstr ""
 
-msgid "Include a unique coupon"
+msgid "Set up in Settings, \"Coupon in the reminders\". Put {coupon_code} and {coupon_expiry} in the text."
 msgstr ""
 
-msgid "Configured on the Settings tab, under Coupons. Use {coupon_code} and {coupon_expiry} in the body."
+msgid "Also send a text message"
 msgstr ""
 
-msgid "Also send an SMS"
+msgid "Text messages are switched off in Settings."
 msgstr ""
 
-msgid "SMS is switched off in Settings."
-msgstr ""
-
-msgid "SMS text"
+msgid "Text message"
 msgstr ""
 
 msgid "{store_name}: your cart is saved. Finish your order: {recovery_link} Reply STOP to opt out."
 msgstr ""
 
-msgid "Save and send me a test of this step"
+msgid "Save and send me a test of this email"
 msgstr ""
 
 #. translators: %d: step number
@@ -4631,7 +6512,10 @@ msgstr ""
 msgid "Save emails"
 msgstr ""
 
-msgid "Insert merge tag"
+msgid "Insert at the cursor"
+msgstr ""
+
+msgid "Insert:"
 msgstr ""
 
 #. translators: %s: human time diff
@@ -4642,13 +6526,13 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-msgid "Check"
+msgid "Last problem"
 msgstr ""
 
-msgid "Last cart captured"
+msgid "Last cart saved"
 msgstr ""
 
-msgid "Last dispatcher run"
+msgid "Last look for due emails"
 msgstr ""
 
 #. translators: %s: time
@@ -4660,46 +6544,43 @@ msgstr ""
 msgid "Last message sent"
 msgstr ""
 
-msgid "Scheduler"
+msgid "Timed sending"
 msgstr ""
 
-msgid "Action Scheduler (one recurring job every 5 minutes, group \"pagapress\")"
+msgid "Looks for due emails every 5 minutes"
 msgstr ""
 
-msgid "Action Scheduler not available"
+msgid "Not available. Update WooCommerce."
 msgstr ""
 
-msgid "DISABLE_WP_CRON is set: make sure a server cron calls wp-cron.php every 5 minutes."
+msgid "WordPress's own timer is switched off (DISABLE_WP_CRON). Ask your host to open wp-cron.php every 5 minutes."
 msgstr ""
 
-msgid "Queued carts"
+msgid "Carts waiting for an email"
 msgstr ""
 
 msgid "Messages sent"
 msgstr ""
 
-msgid "Failed messages"
+msgid "Could not be sent"
 msgstr ""
 
-msgid "Skipped messages"
+msgid "Not sent on purpose"
 msgstr ""
 
 msgid "(already ordered, unsubscribed, no consent…)"
 msgstr ""
 
-msgid "Suppressed contacts"
+msgid "On the do-not-email list"
 msgstr ""
 
-msgid "Run the dispatcher now"
+msgid "Send what is due now"
 msgstr ""
 
 msgid "Send a test email"
 msgstr ""
 
 msgid "Recipient"
-msgstr ""
-
-msgid "Step"
 msgstr ""
 
 msgid "Send test"
@@ -4716,7 +6597,7 @@ msgstr ""
 
 #. translators: 1: address, 2: domain
 #, php-format
-msgid "From address %1$s → domain %2$s. Informational only, cached for 12 hours."
+msgid "From address %1$s → domain %2$s. For your information only; checked again every 12 hours."
 msgstr ""
 
 msgid "No SPF record found. Ask your host for the SPF record of your mail server."
@@ -4745,24 +6626,106 @@ msgstr ""
 msgid "Verify: hex(HMAC-SHA256(secret, X-PagaPress-Timestamp + \".\" + raw body)) equals the X-PagaPress-Signature header after \"sha256=\". Reject timestamps older than 5 minutes."
 msgstr ""
 
-#. translators: 1: number of carts, 2: action
+msgid "None"
+msgstr ""
+
+msgid "That email was already sent."
+msgstr ""
+
+msgid "Paga is busy with this cart. Try again in a minute."
+msgstr ""
+
+msgid "You cancelled the emails of this cart."
+msgstr ""
+
+msgid "The emails stopped, because one could not be sent."
+msgstr ""
+
+msgid "There is no email left to send."
+msgstr ""
+
+#. translators: 1: number of carts that got an email, 2: number of carts chosen
 #, php-format
-msgid "%1$d cart(s) updated (%2$s)."
+msgid "The next email was sent for %1$d of %2$d cart."
+msgid_plural "The next email was sent for %1$d of %2$d carts."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "No email was sent."
+msgstr ""
+
+#. translators: %s: why an email was not sent
+#, php-format
+msgid "Most common reason: %s"
+msgstr ""
+
+#. translators: %s: why an email was not sent
+#, php-format
+msgid "Reason: %s"
+msgstr ""
+
+#. translators: %d: number of carts
+#, php-format
+msgid "The next email was sent for %d cart."
+msgid_plural "The next email was sent for %d carts."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of carts
+#, php-format
+msgid "Emails paused for %d cart."
+msgid_plural "Emails paused for %d carts."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of carts
+#, php-format
+msgid "Emails resumed for %d cart."
+msgid_plural "Emails resumed for %d carts."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of carts
+#, php-format
+msgid "No more emails for %d cart."
+msgid_plural "No more emails for %d carts."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of carts
+#, php-format
+msgid "%d cart marked as not recovered."
+msgid_plural "%d carts marked as not recovered."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of carts
+#, php-format
+msgid "%d cart deleted."
+msgid_plural "%d carts deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of carts
+#, php-format
+msgid "%d cart updated."
+msgid_plural "%d carts updated."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: step
+#, php-format
+msgid "Email %d has no subject, so it was switched off."
 msgstr ""
 
 #. translators: %d: step
 #, php-format
-msgid "Step %d has no subject, so it was switched off."
-msgstr ""
-
-#. translators: %d: step
-#, php-format
-msgid "Step %d has no {recovery_link} or {checkout_button}, so it was switched off."
+msgid "Email %d has no {recovery_link} or {checkout_button}, so it was switched off."
 msgstr ""
 
 #. translators: 1: step, 2: previous step
 #, php-format
-msgid "Step %1$d is set to go out earlier than step %2$d. Emails always go out in step order, so it will be sent after step %2$d."
+msgid "Email %1$d is set to go out earlier than email %2$d. Emails always go out in order, so it will be sent after email %2$d."
 msgstr ""
 
 msgid "Emails saved. Test email sent to you."
@@ -4788,7 +6751,7 @@ msgstr ""
 msgid "Test email failed: "
 msgstr ""
 
-msgid "Dispatcher ran."
+msgid "Done: everything that was due has been handled."
 msgstr ""
 
 #. translators: %s: suggested e-mail address
@@ -4802,6 +6765,21 @@ msgstr ""
 msgid "Your cart is saved."
 msgstr ""
 
+msgid "We could not save your cart."
+msgstr ""
+
+msgid "Please tick the box so we can save your cart."
+msgstr ""
+
+msgid "Don't save my cart"
+msgstr ""
+
+msgid "OK, your cart is not saved."
+msgstr ""
+
+msgid "Undo"
+msgstr ""
+
 msgid "SMS"
 msgstr ""
 
@@ -4810,25 +6788,19 @@ msgstr ""
 msgid "Paga cart recovery: cart #%1$d, step %2$d"
 msgstr ""
 
-msgid "Paga cart recovery: the background scheduler has not run for more than 30 minutes."
+msgid "Reminders are waiting: the background tasks of your site have not run for more than 30 minutes."
 msgstr ""
 
-msgid "Recovery emails are queued but not sent. WP-Cron is probably disabled (DISABLE_WP_CRON) or your site gets too little traffic to trigger it."
+msgid "WordPress runs them when somebody visits, so a quiet site can fall behind, and some hosts switch them off. To fix it, ask your web host for a timer (a \"cron job\") that opens this address every 5 minutes:"
 msgstr ""
 
-msgid "Add a real server cron job that runs every 5 minutes, for example:"
+msgid "Ready-made lines for a server"
 msgstr ""
 
 msgid "or with WP-CLI:"
 msgstr ""
 
-msgid "Open the Health tab"
-msgstr ""
-
 msgid "there"
-msgstr ""
-
-msgid "Complete my order"
 msgstr ""
 
 #. translators: %s: "tax" or "VAT"
@@ -4900,6 +6872,9 @@ msgstr ""
 msgid "This cart link has expired. Your items may still be available in the shop."
 msgstr ""
 
+msgid "This is the shopper's link. You are signed in as shop staff, so the items went into your own cart and nothing changed for the shopper."
+msgstr ""
+
 #. translators: %s: product names
 #, php-format
 msgid "Some items are no longer available and were not restored: %s"
@@ -4932,10 +6907,7 @@ msgstr ""
 msgid "Qty"
 msgstr ""
 
-msgid "Price"
-msgstr ""
-
-msgid "Captures carts on classic and block checkout, sends a reliable email/SMS sequence with unique coupons, restores the exact cart from a secure link and reports honest recovered revenue against a holdout group."
+msgid "Saves carts that are not finished and emails the shopper a link that brings the cart back."
 msgstr ""
 
 msgid "Save your cart for later?"
@@ -4953,220 +6925,145 @@ msgstr ""
 msgid "Save my cart and email me a reminder if I do not finish checkout."
 msgstr ""
 
+msgid "Complete my order"
+msgstr ""
+
 msgid "Text me a reminder about my cart (max. 1 message, reply STOP to opt out)."
 msgstr ""
 
-msgid "Capture"
+msgid "Which carts are saved"
 msgstr ""
 
-#. translators: %s: link
-#, php-format
-msgid "Carts are tracked server-side from WooCommerce cart hooks, so every add-to-cart button works. Edit emails on the <a href=\"%s\">Emails tab</a>."
+msgid "A cart is saved as soon as the shopper's email address is known."
 msgstr ""
 
-#. translators: %s: link
-msgid "Capture logged-in customers automatically"
+msgid "Save carts of signed-in customers right away"
 msgstr ""
 
-msgid "Capture phone number"
+msgid "Save the phone number too"
 msgstr ""
 
-msgid "Store anonymous carts (no email yet)"
+msgid "What shoppers see at checkout"
 msgstr ""
 
-msgid "Kept with status \"anonymous\" for a short time, never emailed and never counted in statistics."
+msgid "The notice ends with a \"Don't save my cart\" link."
 msgstr ""
 
-msgid "Delete anonymous carts after (hours)"
+msgid "A notice under the email field"
 msgstr ""
 
-msgid "Email capture popup"
+msgid "A checkbox: nothing is saved until it is ticked (strict EU)"
 msgstr ""
 
-msgid "Accessible dialog asking guests with a cart for their email. Never shown to logged-in customers or when the email is already known."
-msgstr ""
-
-msgid "Show popup"
-msgstr ""
-
-msgid "On exit intent (desktop) / after 30 s idle (mobile)"
-msgstr ""
-
-msgid "After adding to cart"
-msgstr ""
-
-msgid "Both"
-msgstr ""
-
-msgid "Popup title"
-msgstr ""
-
-msgid "Popup text"
-msgstr ""
-
-msgid "Popup button"
-msgstr ""
-
-msgid "Show the popup at most once every (days)"
-msgstr ""
-
-msgid "Timing"
-msgstr ""
-
-msgid "Cart is abandoned after (minutes of inactivity)"
-msgstr ""
-
-msgid "Mark lost after the last step (days)"
-msgstr ""
-
-msgid "Recovery links expire after (days)"
-msgstr ""
-
-msgid "Attribution window after a link click (days)"
-msgstr ""
-
-msgid "An order is counted as \"recovered\" only if the shopper clicked a recovery link within this window."
-msgstr ""
-
-msgid "Skip sending if the shopper ordered in the last (hours)"
-msgstr ""
-
-msgid "Checked against live orders (any status) right before every message."
-msgstr ""
-
-msgid "Consent mode"
-msgstr ""
-
-msgid "Notice under the email field (default)"
-msgstr ""
-
-msgid "Opt-in checkbox required before tracking (strict EU)"
+msgid "Nothing"
 msgstr ""
 
 msgid "Notice text"
 msgstr ""
 
-msgid "Bot & spam shield"
+msgid "Checkbox text"
 msgstr ""
 
-msgid "Honeypot, user-agent (incl. Google Storebot) and fill-time checks are always on."
+#. translators: %s: link
+#, php-format
+msgid "What the emails say and when they go out is set in the <a href=\"%s\">email sequence</a>."
 msgstr ""
 
-msgid "Minimum seconds on page before capture"
+#. translators: %s: link
+msgid "A cart counts as left after"
 msgstr ""
 
-msgid "Max captures per IP per 10 minutes"
+msgid "minutes without activity"
 msgstr ""
 
-msgid "0 disables the limit."
+msgid "Smallest cart that gets reminders"
 msgstr ""
 
-msgid "Block disposable email domains"
+msgid "0 means every cart."
 msgstr ""
 
-msgid "Check that the email domain can receive mail (DNS MX, cached)"
+msgid "Coupon in the reminders"
 msgstr ""
 
-msgid "Blocked emails"
-msgstr ""
-
-msgid "One per line."
-msgstr ""
-
-msgid "Blocked domains"
-msgstr ""
-
-msgid "One per line; subdomains are blocked too."
-msgstr ""
-
-msgid "Blocked countries"
-msgstr ""
-
-msgid "ISO codes, comma separated (e.g. RU, CN). Uses billing country or WooCommerce geolocation."
-msgstr ""
-
-msgid "Extra disposable domains"
-msgstr ""
-
-msgid "Who gets reminders"
-msgstr ""
-
-msgid "Minimum cart total"
-msgstr ""
-
-msgid "Exclude roles"
-msgstr ""
-
-msgid "Exclude carts containing products"
-msgstr ""
-
-msgid "Exclude carts containing categories"
-msgstr ""
-
-msgid "Only carts containing categories"
-msgstr ""
-
-msgid "Leave empty for all."
-msgstr ""
-
-msgid "Holdout control group (%)"
-msgstr ""
-
-msgid "This share of eligible carts receives no messages, so the Overview tab can show the true incremental uplift of your reminders. 10% is a good start; 0 disables."
-msgstr ""
-
-msgid "Created only when a step with \"coupon\" is actually sent: unique, single use, locked to the shopper email, auto-applied by the recovery link and deleted once expired and unused."
-msgstr ""
-
-msgid "Discount type"
+msgid "Only emails with the coupon box ticked get one: a single-use code for that shopper, made when the email is sent."
 msgstr ""
 
 msgid "Free shipping only"
 msgstr ""
 
-msgid "Also grant free shipping"
+msgid "Free shipping as well"
 msgstr ""
 
-msgid "Coupon valid for (days)"
+msgid "Coupon works for"
 msgstr ""
 
-msgid "Code prefix"
+msgid "Smallest order it works on"
 msgstr ""
 
-msgid "One recovery coupon per email every (days)"
+msgid "0 means any order."
 msgstr ""
 
-msgid "Stops shoppers from abandoning on purpose to farm coupons. Carts that already use a coupon never get another one."
+msgid "Cannot be combined with other coupons"
 msgstr ""
 
-msgid "Sent with your WooCommerce email template, From name and address (WooCommerce → Settings → Emails)."
+msgid "Codes start with"
 msgstr ""
 
-msgid "Button text"
+msgid "One coupon per shopper every"
 msgstr ""
 
-msgid "Button color"
+msgid "Stops shoppers from leaving carts just to collect coupons."
 msgstr ""
 
-msgid "Show SKU in the item table"
+msgid "Email look"
 msgstr ""
 
-msgid "Show product images in the item table"
+msgid "Emails use your WooCommerce email design and sender (WooCommerce → Settings → Emails)."
 msgstr ""
 
-msgid "Log registered customers in from the recovery link"
+msgid "Button colour"
 msgstr ""
 
-msgid "Off by default. Only for the cart owner's own customer account (never staff accounts), first click only."
+msgid "Show product pictures"
 msgstr ""
 
-msgid "SMS (Twilio)"
+msgid "Show product codes (SKU)"
 msgstr ""
 
-msgid "Optional. Shoppers must tick an SMS consent checkbox. Max one SMS per cart, never during quiet hours (store timezone). Turn on SMS for each step on the Emails tab."
+msgid "Email popup"
 msgstr ""
 
-msgid "Enable SMS reminders"
+msgid "A small window that asks visitors with a cart for their email."
+msgstr ""
+
+msgid "Show the popup"
+msgstr ""
+
+msgid "Not shown to signed-in customers or when the email is already known."
+msgstr ""
+
+msgid "When the visitor is about to leave (on phones: after 30 seconds without a tap)"
+msgstr ""
+
+msgid "After adding a product to the cart"
+msgstr ""
+
+msgid "Both"
+msgstr ""
+
+msgid "Show it to the same visitor at most every"
+msgstr ""
+
+msgid "Text messages (Twilio)"
+msgstr ""
+
+msgid "Shoppers must tick a box first. One message per cart at most."
+msgstr ""
+
+msgid "Send text messages too"
+msgstr ""
+
+msgid "Tick \"Also send a text message\" on the emails in the sequence."
 msgstr ""
 
 msgid "Twilio Account SID"
@@ -5175,46 +7072,154 @@ msgstr ""
 msgid "Twilio Auth token"
 msgstr ""
 
-msgid "From number / Messaging Service SID"
+msgid "Sender number or Messaging Service SID"
 msgstr ""
 
-msgid "SMS consent checkbox label"
+msgid "Checkbox text at checkout"
 msgstr ""
 
-msgid "Quiet hours start (0-23)"
+msgid "No messages from (hour, 0-23)"
 msgstr ""
 
-msgid "Quiet hours end (0-23)"
+msgid "Until (hour, 0-23)"
 msgstr ""
 
-msgid "Owner alert"
+msgid "Tell me about big carts"
 msgstr ""
 
-msgid "Email me when a high-value cart is abandoned"
+msgid "Email me when a big cart is left"
 msgstr ""
 
-msgid "Cart value threshold"
+msgid "A big cart is worth at least"
 msgstr ""
 
-msgid "Alert recipient"
+msgid "Send it to"
 msgstr ""
 
-msgid "Defaults to the site admin email."
+msgid "Empty means the site's admin email."
 msgstr ""
 
-msgid "POST JSON for cart.abandoned, cart.recovered, cart.lost and message.sent (Zapier, Make, n8n, WhatsApp tools). Signed with HMAC-SHA256: header X-PagaPress-Signature = sha256=HMAC(secret, timestamp + \".\" + body), header X-PagaPress-Timestamp."
+msgid "Who gets no reminders"
 msgstr ""
 
-msgid "Webhook URLs"
+msgid "Customers with these roles"
 msgstr ""
 
-msgid "One HTTPS URL per line."
+msgid "Carts with these products"
 msgstr ""
 
-msgid "Leave empty to generate one automatically (shown on the Health tab)."
+msgid "Carts with products from these categories"
 msgstr ""
 
-msgid "Delete cart data after (days)"
+msgid "Remind only carts from these categories"
+msgstr ""
+
+msgid "Leave empty for all."
+msgstr ""
+
+msgid "Control group"
+msgstr ""
+
+msgid "Do not remind this share of carts, to measure what reminders bring. 0 turns it off."
+msgstr ""
+
+msgid "Spam protection"
+msgstr ""
+
+msgid "Hidden checks against bots are always on."
+msgstr ""
+
+msgid "Save nothing typed faster than"
+msgstr ""
+
+msgid "seconds after the page opens"
+msgstr ""
+
+msgid "Saves allowed from one address in 10 minutes"
+msgstr ""
+
+msgid "0 means no limit."
+msgstr ""
+
+msgid "Refuse throw-away email addresses"
+msgstr ""
+
+msgid "More throw-away domains"
+msgstr ""
+
+msgid "One per line."
+msgstr ""
+
+msgid "Check that the email domain can receive mail"
+msgstr ""
+
+msgid "Blocked email addresses"
+msgstr ""
+
+msgid "Blocked email domains"
+msgstr ""
+
+msgid "One per line; subdomains are blocked too."
+msgstr ""
+
+msgid "Blocked countries"
+msgstr ""
+
+msgid "Two-letter codes with commas, for example: RU, CN."
+msgstr ""
+
+msgid "Timing details"
+msgstr ""
+
+msgid "Give up on a cart after the last email"
+msgstr ""
+
+msgid "Links to a cart work for"
+msgstr ""
+
+msgid "Sign registered customers in from the emailed link"
+msgstr ""
+
+msgid "Only the cart's own customer account, never staff, first click only."
+msgstr ""
+
+msgid "Count an order as recovered within"
+msgstr ""
+
+msgid "days of clicking a link"
+msgstr ""
+
+msgid "Send nothing to shoppers who ordered in the last"
+msgstr ""
+
+msgid "Delete saved carts after"
+msgstr ""
+
+msgid "Carts without an email"
+msgstr ""
+
+msgid "Also save carts with no email yet"
+msgstr ""
+
+msgid "Listed for a short time, never emailed and not counted in statistics."
+msgstr ""
+
+msgid "Delete them after"
+msgstr ""
+
+msgid "Connect other tools (webhooks)"
+msgstr ""
+
+msgid "Tells Zapier, Make, n8n or your own tool when a cart is left, recovered or lost, or a message is sent."
+msgstr ""
+
+msgid "Send to these addresses"
+msgstr ""
+
+msgid "One HTTPS address per line."
+msgstr ""
+
+msgid "Leave empty to have one made for you (shown in Health)."
 msgstr ""
 
 msgid "Paga saved carts"
@@ -5229,10 +7234,10 @@ msgstr ""
 msgid "Cart"
 msgstr ""
 
-msgid "Channel"
+msgid "Step"
 msgstr ""
 
-msgid "Coupon"
+msgid "Channel"
 msgstr ""
 
 msgid "Email opt-outs"
@@ -5247,9 +7252,6 @@ msgstr ""
 msgid "Suggested text for your privacy policy (Paga cart recovery). Adjust it to the consent mode and channels you use."
 msgstr ""
 
-msgid "Suggested text:"
-msgstr ""
-
 msgid "When you add products to your cart and enter your email address (or phone number) at checkout, we save your cart, your contact details, your language and the date of your last activity, so that we can remind you about an unfinished order and restore your cart from a link. We store your IP address only as a non-reversible salted hash, to protect our store against spam."
 msgstr ""
 
@@ -5259,10 +7261,152 @@ msgid "If you do not complete your order, we may send you up to five reminder em
 msgstr ""
 
 #. translators: %d: days
+msgid "A link next to the email field lets you tell us not to save your cart. We then delete it and remember your choice in a cookie (pagapress_rc_optout)."
+msgstr ""
+
 msgid "Emails are sent from our own website; no third-party marketing service receives your data unless we configured a webhook integration, which we list below."
 msgstr ""
 
 msgid "Paga — cart recovery"
+msgstr ""
+
+msgid "The text message service did not accept your account details. Check them in the settings."
+msgstr ""
+
+msgid "The mail server did not accept the user name or password. Check your mail (SMTP) settings."
+msgstr ""
+
+msgid "The mail server could not be reached. Check your mail (SMTP) settings or ask your host."
+msgstr ""
+
+msgid "Your server could not send email. An SMTP plugin usually solves this."
+msgstr ""
+
+msgid "The sender address of your shop emails was refused. Check WooCommerce → Settings → Emails."
+msgstr ""
+
+msgid "Your mail service refused to send more emails for now (its sending limit)."
+msgstr ""
+
+msgid "The mail server did not accept the shopper's email address."
+msgstr ""
+
+msgid "WordPress could not send the email and did not say why. An SMTP plugin usually shows the reason."
+msgstr ""
+
+msgid "No reason was given."
+msgstr ""
+
+#. translators: %d: number of hours
+#, php-format
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of minutes
+#, php-format
+msgid "%d minute"
+msgid_plural "%d minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Every reminder email is switched off, so nothing is sent."
+msgstr ""
+
+msgid "Email sequence"
+msgstr ""
+
+msgid "Reminders are waiting: the scheduler that sends them has not run for more than 30 minutes."
+msgstr ""
+
+msgid "The last reminder could not be sent."
+msgstr ""
+
+msgid "See why in Health"
+msgstr ""
+
+#. translators: %s: length of time, e.g. "1 hour 15 minutes"
+#, php-format
+msgid "Reminders go out. The first one is sent %s after a cart is left."
+msgstr ""
+
+#. translators: 1: emails sent, 2: emails in the sequence
+#, php-format
+msgid "%1$d of %2$d email sent"
+msgid_plural "%1$d of %2$d emails sent"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "No email address, so no emails"
+msgstr ""
+
+msgid "Emails start if the cart is left"
+msgstr ""
+
+#. translators: %s: reason
+#, php-format
+msgid "No emails: %s"
+msgstr ""
+
+msgid "Control group: gets no emails"
+msgstr ""
+
+msgid "All emails are switched off"
+msgstr ""
+
+#. translators: %s: "1 of 3 emails sent"
+#, php-format
+msgid "%s, paused"
+msgstr ""
+
+#. translators: %s: "1 of 3 emails sent"
+#, php-format
+msgid "%s, stopped: an email could not be sent"
+msgstr ""
+
+#. translators: %s: "1 of 3 emails sent"
+#, php-format
+msgid "%s, cancelled"
+msgstr ""
+
+#. translators: %s: "1 of 3 emails sent"
+#, php-format
+msgid "%s, next within minutes"
+msgstr ""
+
+#. translators: 1: "1 of 3 emails sent", 2: length of time
+#, php-format
+msgid "%1$s, next in %2$s"
+msgstr ""
+
+#. translators: %s: "0 of 3 emails sent, next in 15 minutes"
+#, php-format
+msgid "Could not send. %s"
+msgstr ""
+
+msgid "Address on your blocked list"
+msgstr ""
+
+msgid "Domain on your blocked list"
+msgstr ""
+
+msgid "Throw-away email address"
+msgstr ""
+
+msgid "Test address of a crawler"
+msgstr ""
+
+msgid "Country on your blocked list"
+msgstr ""
+
+msgid "Looked like a bot"
+msgstr ""
+
+msgid "Opened"
+msgstr ""
+
+msgid "Not sent"
 msgstr ""
 
 msgid "No email or phone"
@@ -5373,7 +7517,7 @@ msgstr ""
 msgid "Customer role excluded"
 msgstr ""
 
-msgid "In the holdout group (on purpose, to measure uplift)"
+msgid "In the control group (on purpose, to measure what reminders bring)"
 msgstr ""
 
 msgid "Bought before the email was due"
@@ -5385,7 +7529,7 @@ msgstr ""
 msgid "No longer eligible when the email was due"
 msgstr ""
 
-msgid "Address on the suppression list"
+msgid "Address is on the do-not-email list"
 msgstr ""
 
 msgid "No marketing consent"
@@ -5397,7 +7541,7 @@ msgstr ""
 msgid "Already ordered"
 msgstr ""
 
-msgid "Ordered recently (cooldown)"
+msgid "Ordered recently"
 msgstr ""
 
 msgid "Cart no longer abandoned"
@@ -5406,19 +7550,22 @@ msgstr ""
 msgid "Stopped by a custom filter"
 msgstr ""
 
-msgid "Converted"
+msgid "Shopping"
 msgstr ""
 
-msgid "Lost"
+msgid "Ordered"
 msgstr ""
 
-msgid "Anonymous"
+msgid "Not recovered"
+msgstr ""
+
+msgid "No email yet"
 msgstr ""
 
 msgid "Blocked"
 msgstr ""
 
-msgid "Accessible slide-out cart with quantity controls, coupons, a multi-tier rewards bar, recommendations, order bumps, an optional checkout inside the drawer and a Buy now button."
+msgid "A cart that slides out on every shop page, with a rewards bar, product suggestions, a cart icon for your header and a \"Buy now\" button."
 msgstr ""
 
 msgid "Your cart"
@@ -5430,28 +7577,59 @@ msgstr ""
 msgid "Buy now"
 msgstr ""
 
+msgid "Choose a reward"
+msgstr ""
+
+msgid "Free shipping, as in my shipping zones"
+msgstr ""
+
+msgid "Percentage discount"
+msgstr ""
+
+msgid "Money off"
+msgstr ""
+
+#. translators: %d: goal number
+#, php-format
+msgid "Goal %d"
+msgstr ""
+
+msgid "when the cart reaches"
+msgstr ""
+
+msgid "reward"
+msgstr ""
+
+msgid "percent or amount off"
+msgstr ""
+
+msgid "gift"
+msgstr ""
+
+msgid "text (optional)"
+msgstr ""
+
+msgid "Copied"
+msgstr ""
+
 msgid "Drawer"
 msgstr ""
 
 msgid "Drawer title"
 msgstr ""
 
-msgid "Open automatically after add to cart"
+msgid "Open after add to cart"
 msgstr ""
 
-msgid "Enable on mobile"
+msgid "Floating cart button"
 msgstr ""
 
-msgid "When off, phones (under 768px) use your normal cart page."
+#. translators: %s: the shortcode and a Copy button
+#, php-format
+msgid "For a cart icon in your header, add %s there."
 msgstr ""
 
-msgid "Show floating cart button"
-msgstr ""
-
-msgid "Any element with the class pagapress-open-cart, or a link to #pagapress-cart, also opens the drawer."
-msgstr ""
-
-msgid "Button position"
+msgid "Button side"
 msgstr ""
 
 msgid "Bottom right"
@@ -5460,147 +7638,194 @@ msgstr ""
 msgid "Bottom left"
 msgstr ""
 
-msgid "Use on the cart page"
+msgid "Where it shows"
 msgstr ""
 
-msgid "Use on the checkout page"
+msgid "On phones"
 msgstr ""
 
-msgid "Off by default: the checkout already shows the order."
+msgid "On the cart page"
 msgstr ""
 
-msgid "Show coupon form"
+msgid "On the checkout page"
 msgstr ""
 
-msgid "Show order bumps placed in the \"Side cart\" position"
+msgid "Order bumps in the cart"
 msgstr ""
 
-msgid "Requires the Order bumps module."
+msgid "Shows the bumps you placed in the side cart."
 msgstr ""
 
-msgid "Fast checkout"
-msgstr ""
-
-msgid "Drawer mode shows your real checkout page inside the drawer, so every payment gateway, shipping and field plugin keeps working. It falls back to the normal checkout page when the page cannot be shown in a frame."
-msgstr ""
-
-msgid "Checkout button"
-msgstr ""
-
-msgid "Go to the checkout page"
-msgstr ""
-
-msgid "Open the checkout inside the drawer"
-msgstr ""
-
-msgid "Show a \"Buy now\" button on product pages"
-msgstr ""
-
-msgid "Simple and variable products. Adds the product (with the chosen variation and quantity) and goes straight to checkout, or opens the drawer checkout in drawer mode. Works without JavaScript."
-msgstr ""
-
-msgid "Buy now button label"
-msgstr ""
-
-msgid "Buy now empties the cart first"
-msgstr ""
-
-msgid "Only the product bought with Buy now is checked out. Applied coupons are removed too."
-msgstr ""
-
-msgid "Skip the cart page"
-msgstr ""
-
-msgid "Visits to the cart page go to checkout when the cart is not empty (unless there are cart errors to fix). The drawer hides its \"View cart\" button."
+msgid "Hide the side cart on these pages"
 msgstr ""
 
 msgid "Rewards bar"
 msgstr ""
 
-msgid "Up to 5 tiers. Leave a tier's threshold at 0 to disable it. Discounts do not stack: the best unlocked one applies."
+msgid "Shows shoppers how close they are to a reward. Of two discounts, only the better one applies."
 msgstr ""
 
-msgid "Enable rewards"
+msgid "More reward settings"
 msgstr ""
 
-msgid "Qualifying amount"
+msgid "Goals count"
 msgstr ""
 
-msgid "Subtotal before coupon discounts"
+msgid "The cart before coupons"
 msgstr ""
 
-msgid "Subtotal after coupon discounts"
+msgid "The cart after coupons"
 msgstr ""
 
-msgid "Also show the bar on the cart and checkout pages"
+msgid "Also on the cart and checkout pages"
 msgstr ""
 
 msgid "Free shipping applies to"
 msgstr ""
 
-msgid "None selected = every method except local pickup."
+msgid "Nothing ticked: every method except local pickup."
 msgstr ""
 
-msgid "— Disabled —"
+msgid "Fast checkout"
 msgstr ""
 
-msgid "Percentage discount"
+msgid "Goes to the checkout page"
 msgstr ""
 
-msgid "Fixed discount"
+msgid "Opens the checkout inside the side cart"
 msgstr ""
 
-msgid "Free gift (product)"
+msgid "\"Buy now\" button on product pages"
 msgstr ""
 
-#. translators: %d: tier number
-#, php-format
-msgid "Tier %d"
+msgid "Takes the shopper straight to the checkout with that product."
 msgstr ""
 
-msgid "threshold"
+msgid "\"Buy now\" button text"
 msgstr ""
 
-msgid "reward"
+msgid "\"Buy now\" buys only that product"
 msgstr ""
 
-msgid "value"
+msgid "Empties the cart first, coupons included."
 msgstr ""
 
-msgid "Percent, amount, or gift product ID. Not used for free shipping."
+msgid "Skip the cart page"
 msgstr ""
 
-msgid "label (optional)"
+msgid "Shoppers who open the cart page go to the checkout."
 msgstr ""
 
-msgid "Recommendations"
+msgid "Suggestions"
 msgstr ""
 
-msgid "Show recommendations"
+msgid "Suggest products in the cart"
 msgstr ""
 
-msgid "Cross-sells of the cart items first."
+msgid "The cross-sells of what is in the cart come first."
 msgstr ""
 
 msgid "When there are not enough cross-sells"
 msgstr ""
 
-msgid "Use upsells, then the products below"
+msgid "Show upsells, then my products"
 msgstr ""
 
-msgid "Use upsells"
+msgid "Show upsells"
 msgstr ""
 
-msgid "Use the products below"
+msgid "Show my products"
 msgstr ""
 
 msgid "Show nothing more"
 msgstr ""
 
-msgid "Fallback products"
+msgid "My products"
 msgstr ""
 
-msgid "Max recommendations"
+msgid "Show at most"
+msgstr ""
+
+msgid "products"
+msgstr ""
+
+#. translators: 1: shipping zone name, 2: amount
+#, php-format
+msgid "Your zone “%1$s” gives free shipping from %2$s."
+msgstr ""
+
+msgid "Show it in the bar"
+msgstr ""
+
+msgid "When the cart reaches"
+msgstr ""
+
+msgid "Reward"
+msgstr ""
+
+msgid "Value or gift"
+msgstr ""
+
+msgid "Text (optional)"
+msgstr ""
+
+msgid "Add a goal"
+msgstr ""
+
+msgid "The amount of your shipping zone"
+msgstr ""
+
+msgid "Nothing to enter"
+msgstr ""
+
+msgid "the checkout"
+msgstr ""
+
+msgid "the cart page"
+msgstr ""
+
+#. translators: %d: number of pages
+#, php-format
+msgid "%d page you chose"
+msgid_plural "%d pages you chose"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: list of pages, e.g. "the checkout, the cart page"
+#, php-format
+msgid "on every shop page except: %s."
+msgstr ""
+
+msgid "on every shop page."
+msgstr ""
+
+msgid "on product and category pages only: every page of your site is hidden."
+msgstr ""
+
+msgid "only when a shopper clicks your own cart icon or link: the floating button and opening after add to cart are off."
+msgstr ""
+
+msgid "Not on phones."
+msgstr ""
+
+#. translators: %d: goal number
+#, php-format
+msgid "Goal %d: no shipping zone of yours has free shipping from an amount, so there is nothing to show."
+msgstr ""
+
+#. translators: %d: goal number
+#, php-format
+msgid "Goal %d has no amount, so it does not show."
+msgstr ""
+
+#. translators: 1: goal number, 2: what is wrong with the gift, a whole sentence
+#, php-format
+msgid "Goal %1$d: %2$s"
+msgstr ""
+
+#. translators: %d: goal number
+#, php-format
+msgid "Goal %d has no value, so it does not show."
 msgstr ""
 
 msgid "Checkout loaded."
@@ -5681,9 +7906,6 @@ msgstr ""
 msgid "Reward: %s"
 msgstr ""
 
-msgid "Reward"
-msgstr ""
-
 msgid "Sorry, this offer is no longer available."
 msgstr ""
 
@@ -5694,21 +7916,21 @@ msgstr ""
 
 #. translators: 1: offer title, 2: parent order number
 #, php-format
-msgid "Post-purchase offer \"%1$s\" accepted after order #%2$s. Awaiting payment."
+msgid "After-purchase offer \"%1$s\" accepted after order #%2$s. Awaiting payment."
 msgstr ""
 
 #. translators: 1: offer title, 2: linked order number
 #, php-format
-msgid "Customer accepted post-purchase offer \"%1$s\": linked order #%2$s created (awaiting payment)."
+msgid "Customer accepted the after-purchase offer \"%1$s\": order #%2$s created (awaiting payment)."
 msgstr ""
 
-msgid "Unpaid post-purchase offer order cancelled automatically."
+msgid "Unpaid after-purchase offer order cancelled automatically."
 msgstr ""
 
-msgid "Thank-you page & upsells"
+msgid "Thank-you page & after-purchase offer"
 msgstr ""
 
-msgid "Order status timeline, next steps, buy again, guest account creation, rule-based content, a next-order coupon and one post-purchase offer on the thank-you page. Accepted offers become a linked order paid on the order-pay page (any gateway)."
+msgid "A more useful thank-you page: order progress, what happens next, buy again, an account for guests, your own content, one offer after the purchase and a coupon for the next order."
 msgstr ""
 
 msgid "Processing"
@@ -5723,122 +7945,141 @@ msgstr ""
 msgid "Keep your order number handy: you will need it if you contact us about this order."
 msgstr ""
 
-msgid "Order status timeline"
+#. translators: %s: link
+#, php-format
+msgid "For text shown only after some orders, such as care instructions, use <a href=\"%s\">Thank-you content</a>."
 msgstr ""
 
-msgid "Placed → processing → shipped → delivered. Custom statuses can be mapped with the pagapress_upsells_timeline_status_map filter."
+msgid "Order progress"
 msgstr ""
 
-msgid "\"What happens next\" block"
+msgid "Shows placed, processing, shipped and delivered."
 msgstr ""
 
-msgid "\"What happens next\" text"
+msgid "\"What happens next\""
 msgstr ""
 
-msgid "Show the customer's order note"
+msgid "Its text"
+msgstr ""
+
+msgid "The note the customer wrote"
 msgstr ""
 
 msgid "\"Buy again\" button"
 msgstr ""
 
-msgid "Offer account creation to guests"
+msgid "Let guests create an account"
 msgstr ""
 
-msgid "Only when guest checkout is allowed and no account exists for the email. Uses WooCommerce's own customer creation and links the order."
-msgstr ""
-
-msgid "Post-purchase offers"
+msgid "Shown to guests who have no account yet."
 msgstr ""
 
 #. translators: %s: link to offers page
 #, php-format
-msgid "Manage offers in <a href=\"%s\">Offers → After-purchase offers</a>. Accepting an offer creates a new linked order and redirects to its payment page. With saved payment methods (e.g. Stripe, WooPayments) that is one click; it works with every gateway. True charge-without-confirmation needs a gateway-specific handler (filter pagapress_upsells_accept_handler)."
+msgid "One offer on the thank-you page. Accepting it makes a second order that the customer pays. <a href=\"%s\">Manage offers</a>."
 msgstr ""
 
-msgid "Show post-purchase offers"
+msgid "Show after-purchase offers"
 msgstr ""
 
-msgid "Offer expires after (minutes)"
+msgid "The offer lasts"
 msgstr ""
 
-msgid "Shipping on the linked order"
+msgid "Shipping for the added item"
 msgstr ""
 
-msgid "Free (ships with the original order)"
+msgid "Free (ships with the first order)"
 msgstr ""
 
-msgid "Flat amount"
+msgid "A fixed amount"
 msgstr ""
 
 msgid "No shipping line"
 msgstr ""
 
-msgid "Flat shipping amount"
+msgid "Shipping amount"
 msgstr ""
 
-msgid "Cancel unpaid linked orders after (hours)"
+msgid "Cancel it if unpaid after"
 msgstr ""
 
-msgid "0 = never."
+msgid "0 keeps it forever."
 msgstr ""
 
-msgid "A unique, single-use coupon locked to the customer's billing email, created once per order and shown on the thank-you page and in the order email. Never issued for cancelled, failed or refunded orders; if the order is cancelled or refunded before the coupon is used, the coupon is moved to the trash."
+msgid "Coupon for the next order"
 msgstr ""
 
-msgid "Issue next-order coupons"
+msgid "Each customer gets their own single-use code after buying, on the thank-you page and by email."
 msgstr ""
 
-msgid "Fixed cart discount"
+msgid "Give a coupon after each order"
 msgstr ""
 
 msgid "Free shipping needs a shipping method set to \"A valid free shipping coupon\"."
 msgstr ""
 
-msgid "Percent or amount. Not used for free shipping."
+msgid "More coupon options"
 msgstr ""
 
-msgid "0 = no expiry."
+msgid "Valid for"
 msgstr ""
 
-msgid "Minimum spend on the next order"
+msgid "The next order must be at least"
 msgstr ""
 
-msgid "Only for orders with a total of at least"
+msgid "Only after orders of at least"
 msgstr ""
 
-msgid "The current order's total must reach this amount to earn a coupon. 0 = every order."
+msgid "0 means after every order."
 msgstr ""
 
-msgid "Exclude sale items"
+msgid "Not on sale items"
 msgstr ""
 
-msgid "Individual use only (cannot be combined with other coupons)"
+msgid "Give it when the order becomes"
 msgstr ""
 
-msgid "Issue when the order becomes"
+msgid "No new coupon for an order paid with one"
 msgstr ""
 
-msgid "The first of these statuses the order reaches issues the coupon (once)."
+msgid "Show it on the thank-you page"
 msgstr ""
 
-msgid "No new coupon for orders that used a next-order coupon"
+msgid "Put it in the order emails"
 msgstr ""
 
-msgid "Show the coupon on the thank-you page"
+msgid "The \"Processing order\" and \"Completed order\" emails."
 msgstr ""
 
-msgid "Include the coupon in the \"Processing order\" and \"Completed order\" customer emails"
+msgid "Letters and digits. THANKS gives codes like THANKS-7KQ2M9XP."
 msgstr ""
 
-msgid "Letters and digits only, e.g. THANKS gives THANKS-7KQ2M9XP."
+msgid "After-purchase offers are switched off."
 msgstr ""
 
-msgid "Rule-based thank-you content"
+msgid "No after-purchase offer is published yet."
 msgstr ""
 
-#. translators: %s: link
+msgid "Open offers"
+msgstr ""
+
+msgid "No after-purchase offer can show: its product cannot be offered."
+msgstr ""
+
+#. translators: %d: number of offers
 #, php-format
-msgid "Manage content blocks (e.g. download or care instructions shown only for matching orders) in <a href=\"%s\">Offers → Thank-you content</a>."
+msgid "%d after-purchase offer is ready for the thank-you page of paid orders."
+msgid_plural "%d after-purchase offers are ready; each paid order sees the best one that fits."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "The next-order coupon has no amount, so none is given."
+msgstr ""
+
+msgid "No order status is chosen for the next-order coupon, so none is given."
+msgstr ""
+
+msgid "A coupon for the next order is given after buying."
 msgstr ""
 
 #. translators: %d: number of offers
@@ -5858,9 +8099,6 @@ msgid "Taking you to the payment page…"
 msgstr ""
 
 msgid "One minute left on this offer."
-msgstr ""
-
-msgid "Copied"
 msgstr ""
 
 msgid "Could not copy automatically. The code is selected; press Ctrl+C or Cmd+C to copy it."
@@ -5925,7 +8163,7 @@ msgstr ""
 
 #. translators: %s: linked order number
 #, php-format
-msgid "Linked post-purchase order #%s was paid."
+msgid "The after-purchase offer order #%s was paid."
 msgstr ""
 
 #. translators: %s: coupon code
@@ -5975,13 +8213,7 @@ msgstr ""
 msgid "A thank-you gift for your next order"
 msgstr ""
 
-msgid "Show when"
-msgstr ""
-
 msgid "Offered product"
-msgstr ""
-
-msgid "Search for a product…"
 msgstr ""
 
 msgid "A simple product or a specific variation. Variable parents and variations with \"any\" attributes cannot be offered."
@@ -6067,7 +8299,7 @@ msgstr ""
 msgid "Offers (figures for the last %d days)"
 msgstr ""
 
-msgid "One offer is shown on the thank-you page of paid, processing or on-hold orders. Accepting creates a new linked order for the offered product and sends the customer to its payment page: it works with every gateway, and gateways with saved cards make it one click. It is not a charge without confirmation."
+msgid "After paying, the customer sees one offer on the thank-you page. If they accept it, a second order is made and they pay for it: nobody is charged without confirming."
 msgstr ""
 
 msgid "No offers yet."
@@ -6079,22 +8311,39 @@ msgstr ""
 msgid "not offerable"
 msgstr ""
 
-msgid "Post-purchase offer"
+msgid "Add after-purchase offer"
 msgstr ""
 
-msgid "Add post-purchase offer"
+msgid "Edit after-purchase offer"
 msgstr ""
 
-msgid "Edit post-purchase offer"
-msgstr ""
-
-msgid "New post-purchase offer"
+msgid "New after-purchase offer"
 msgstr ""
 
 msgid "Search offers"
 msgstr ""
 
 msgid "No offers found."
+msgstr ""
+
+msgid "Preview with your latest order"
+msgstr ""
+
+msgid "There is no order to preview with yet. Place a test order first."
+msgstr ""
+
+msgid "Order details from WooCommerce"
+msgstr ""
+
+msgid "(untitled block)"
+msgstr ""
+
+msgid "No block shows after this order."
+msgstr ""
+
+#. translators: %s: names of content blocks
+#, php-format
+msgid "Not shown for this order (turned off, or the order does not match): %s"
 msgstr ""
 
 #. translators: %s: shipping method title
@@ -6105,7 +8354,7 @@ msgstr ""
 msgid "New content block"
 msgstr ""
 
-msgid "(untitled block)"
+msgid "Internal name"
 msgstr ""
 
 msgid "e.g. Ebook download instructions"
@@ -6121,6 +8370,9 @@ msgid "Optional"
 msgstr ""
 
 msgid "Content"
+msgstr ""
+
+msgid "Position"
 msgstr ""
 
 msgid "Before the order details"
@@ -6153,6 +8405,9 @@ msgstr ""
 msgid "Save thank-you content"
 msgstr ""
 
+msgid "Save and preview with my latest order"
+msgstr ""
+
 msgid "Paga is already active under its old name, PagaPress, so this copy stays idle. Deactivate the PagaPress copy, then delete it: your settings and data are kept, unless \"Delete all data on uninstall\" is switched on in Diagnostics."
 msgstr ""
 
@@ -6160,6 +8415,9 @@ msgid "Paga requires WooCommerce to be installed and active."
 msgstr ""
 
 msgid "Affiliate dashboard"
+msgstr ""
+
+msgid "Loading your affiliate dashboard…"
 msgstr ""
 
 msgid "Please enable JavaScript to see your affiliate dashboard."
@@ -6177,9 +8435,6 @@ msgstr ""
 msgid "Leave this field empty"
 msgstr ""
 
-msgid "Email address"
-msgstr ""
-
 msgid "First name"
 msgstr ""
 
@@ -6187,9 +8442,6 @@ msgid "We create a customer account for you and email you a link to set your pas
 msgstr ""
 
 msgid "Already have an account? Log in first."
-msgstr ""
-
-msgid "PayPal / payout email"
 msgstr ""
 
 msgid "Optional. Defaults to your account email."
@@ -6215,30 +8467,16 @@ msgstr ""
 msgid "Special offers"
 msgstr ""
 
-msgid "Have a coupon?"
-msgstr ""
-
-msgid "Coupon code"
-msgstr ""
-
 msgid "Or continue below"
 msgstr ""
 
 msgid "You must be logged in to checkout."
 msgstr ""
 
-#. translators: %s: next step name.
-#, php-format
-msgid "Continue to %s"
-msgstr ""
-
 msgid "Back"
 msgstr ""
 
 msgid "Choose a payment method in the order summary and place your order."
-msgstr ""
-
-msgid "Your order"
 msgstr ""
 
 msgid "Store policies"
@@ -6264,15 +8502,6 @@ msgid "No times are left on this date. Please choose another date."
 msgstr ""
 
 msgid "Any time"
-msgstr ""
-
-msgid "Choose a pickup location to see the available dates and times."
-msgstr ""
-
-msgid "There are no pickup dates available at the moment."
-msgstr ""
-
-msgid "There are no delivery dates available at the moment."
 msgstr ""
 
 msgid "No preference"
@@ -6301,7 +8530,10 @@ msgstr ""
 msgid "Change this in Settings"
 msgstr ""
 
-msgid "Your checkout page uses the Checkout block. Edits to WooCommerce's own fields and field widths only apply to the classic checkout. Your custom fields are added to the block (billing fields appear in the Contact section, shipping fields in the address forms, order fields in Additional information), in the order set here and with their display rules. On the block, a subtotal rule compares the order total with shipping and tax, radio buttons show as a dropdown and a text area as a one-line field."
+msgid "Your checkout page uses the Checkout block."
+msgstr ""
+
+msgid "marks what it ignores. On WooCommerce's address fields it follows the label and Required (the Billing tab counts for both addresses). Your own fields are added to it."
 msgstr ""
 
 #. translators: %s: list of field labels
@@ -6353,7 +8585,7 @@ msgstr ""
 msgid "applied"
 msgstr ""
 
-msgid "skipped"
+msgid "not applied"
 msgstr ""
 
 msgid "Price per item"
@@ -6367,6 +8599,7 @@ msgstr ""
 msgid "Each price applies to the units within its band."
 msgstr ""
 
+msgctxt "cart recovery popup"
 msgid "No thanks"
 msgstr ""
 
@@ -6406,9 +8639,6 @@ msgid "Redirecting…"
 msgstr ""
 
 msgid "Continue to your order"
-msgstr ""
-
-msgid "Your cart is empty."
 msgstr ""
 
 msgid "Cart items"
@@ -6465,12 +8695,6 @@ msgstr ""
 msgid "Remove coupon %s"
 msgstr ""
 
-msgid "Shipping and taxes are calculated at checkout."
-msgstr ""
-
-msgid "View cart"
-msgstr ""
-
 msgid "Loading your cart…"
 msgstr ""
 
@@ -6481,14 +8705,6 @@ msgid "Open cart"
 msgstr ""
 
 msgid "items"
-msgstr ""
-
-#. translators: 1: remaining amount, 2: reward name
-#, php-format
-msgid "Spend %1$s more to unlock %2$s"
-msgstr ""
-
-msgid "You have unlocked all rewards!"
 msgstr ""
 
 msgid "Rewards progress"
@@ -6540,6 +8756,12 @@ msgstr ""
 msgid "What happens next"
 msgstr ""
 
+msgid "Your extra item is waiting for payment"
+msgstr ""
+
+msgid "Pay for it now"
+msgstr ""
+
 msgid "This one-time offer expires in"
 msgstr ""
 
@@ -6556,7 +8778,4 @@ msgid "current step"
 msgstr ""
 
 msgid "upcoming"
-msgstr ""
-
-msgid "Order progress"
 msgstr ""

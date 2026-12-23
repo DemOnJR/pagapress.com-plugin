@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- The icon, the banner and the website's share image: `node shots.mjs art` photographs each .art box, with the picture
+     build/shots/checkout.png in it. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Paga artwork</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600&display=swap">
+<style>
+	* { box-sizing: border-box; margin: 0; }
+	body { font-family: Geist, "Segoe UI", sans-serif; color: #0f1512; background: #888; }
+	.art { position: relative; overflow: hidden; margin: 20px; }
+	#icon { width: 256px; height: 256px; background: #0b7a4b; }
+	#icon svg { width: 100%; height: 100%; display: block; }
+	#banner { width: 1544px; height: 500px; background: #e3f2e9; }
+	#share { width: 1200px; height: 630px; background: #e3f2e9; }
+	.brand { display: flex; align-items: center; gap: 18px; font-weight: 600; font-size: 40px; letter-spacing: -.02em; }
+	.brand svg { width: 60px; height: 60px; }
+	.copy { position: absolute; }
+	#banner .copy { left: 88px; top: 44px; width: 640px; }
+	#share .copy { left: 64px; top: 64px; width: 470px; }
+	h1 { font-weight: 600; letter-spacing: -.035em; line-height: 1.04; }
+	#banner h1 { font-size: 68px; margin-top: 40px; }
+	#share h1 { font-size: 60px; margin-top: 48px; }
+	p { color: #3c4943; font-weight: 500; line-height: 1.4; }
+	#banner p { font-size: 27px; margin-top: 24px; }
+	#share p { font-size: 26px; margin-top: 26px; }
+	.screen { position: absolute; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgb(11 122 75 / .14), 0 40px 80px -30px rgb(8 60 38 / .45); }
+	.screen img { display: block; width: 100%; }
+	#banner .main { left: 800px; top: 64px; width: 860px; height: 560px; }
+	#share .main { left: 580px; top: 72px; width: 860px; height: 640px; }
+</style>
+<body>
+	<div class="art" id="icon">
+		<svg viewBox="0 0 26 26"><path d="M9 19V7h5a4 4 0 0 1 0 8H9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>
+	</div>
+	<div class="art" id="banner">
+		<div class="copy">
+			<div class="brand"><svg viewBox="0 0 26 26"><rect width="26" height="26" rx="7" fill="#0b7a4b"/><path d="M9 19V7h5a4 4 0 0 1 0 8H9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>Paga</div>
+			<h1>A better WooCommerce checkout, free</h1>
+			<p>Side cart, order bumps, cart recovery, discounts and delivery dates.</p>
+		</div>
+		<div class="screen main"><img src="../../build/shots/checkout.png" alt=""></div>
+	</div>
+	<div class="art" id="share">
+		<div class="copy">
+			<div class="brand"><svg viewBox="0 0 26 26"><rect width="26" height="26" rx="7" fill="#0b7a4b"/><path d="M9 19V7h5a4 4 0 0 1 0 8H9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>Paga</div>
+			<h1>The free checkout for WooCommerce</h1>
+			<p>Side cart, order bumps, cart recovery, discounts and delivery dates. Every payment gateway keeps working.</p>
+		</div>
+		<div class="screen main"><img src="../../build/shots/checkout.png" alt=""></div>
+	</div>
+</body>
+</html>

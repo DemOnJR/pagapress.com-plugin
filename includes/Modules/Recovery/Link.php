@@ -41,6 +41,20 @@ final class Link {
 		return (string) apply_filters( 'pagapress_recovery_link', $url, $token, $step );
 	}
 
+	/** Carts a link can bring back: something in them, not ordered, not blocked. */
+	public static function recoverable( array $cart ): bool {
+		return ! empty( $cart['cart_contents'] ) && in_array( $cart['status'] ?? '', array( Status::ACTIVE, Status::ABANDONED, Status::LOST, Status::UNSUBSCRIBED ), true );
+	}
+
+	/** A fresh link for the owner to copy. It works as long as emailed links do. @return array{url:string,expires:int} */
+	public function manual_link( array $cart ): array {
+		$expires = Services::now() + max( 1, (int) $this->s->opt( 'token_days', 14 ) ) * DAY_IN_SECONDS;
+		return array(
+			'url'     => $this->recovery_url( Token::manual( (int) $cart['id'], $expires, (string) $cart['created_gmt'], $this->s->secret() ), 0 ),
+			'expires' => $expires,
+		);
+	}
+
 	public function unsubscribe_url( array $cart ): string {
 		$id  = (int) $cart['id'];
 		$sig = Token::sign( Token::unsubscribe_payload( $id, (string) $cart['created_gmt'] ), $this->s->secret() );
@@ -77,11 +91,18 @@ final class Link {
 		}
 
 		$repo    = $this->s->repo();
+		$manual  = Token::parse_manual( $token );
 		$hash    = Token::hash( $token, $this->s->secret() );
-		$message = $repo->find_message_by_token_hash( $hash );
+		$message = $manual ? null : $repo->find_message_by_token_hash( $hash );
 		$cart    = null;
 		$expires = 0;
-		if ( $message ) {
+		if ( $manual ) {
+			$found = $repo->find( $manual['cart_id'] );
+			if ( $found && Token::verify_manual( $token, (string) $found['created_gmt'], $this->s->secret() ) ) {
+				$cart    = $found;
+				$expires = $manual['expires'];
+			}
+		} elseif ( $message ) {
 			$cart    = $repo->find( (int) $message['cart_id'] );
 			$expires = Services::ts( $message['sent_gmt'] ?: $message['created_gmt'] ) + max( 1, (int) $this->s->opt( 'token_days', 14 ) ) * DAY_IN_SECONDS;
 		} else {
@@ -100,6 +121,16 @@ final class Link {
 		}
 
 		$step = $message ? (int) $message['step'] : 0;
+		if ( $manual ) {
+			// Staff trying the link must not take over the shopper's saved cart, or receive their details.
+			$staff = current_user_can( 'manage_woocommerce' );
+			$this->restore( $cart, null, ! $staff );
+			if ( $staff ) {
+				wc_add_notice( __( 'This is the shopper\'s link. You are signed in as shop staff, so the items went into your own cart and nothing changed for the shopper.', 'paga' ), 'notice' );
+			}
+			// A link copied by hand is not an email: no click is recorded.
+			$this->redirect( $this->checkout_target( $cart, 0, 'link' ) );
+		}
 		$this->restore( $cart, $message );
 
 		// Click tracking.
@@ -128,16 +159,20 @@ final class Link {
 		);
 		do_action( 'pagapress_recovery_link_clicked', $cart, $step );
 
+		$this->redirect( $this->checkout_target( $cart, $step, $message && 'sms' === $message['channel'] ? 'sms' : ( $step > 0 ? 'email' : 'link' ) ) );
+	}
+
+	private function checkout_target( array $cart, int $step, string $medium ): string {
 		$url = add_query_arg(
 			array(
 				'utm_source'   => 'pagapress',
-				'utm_medium'   => $message && 'sms' === $message['channel'] ? 'sms' : ( $step > 0 ? 'email' : 'link' ),
+				'utm_medium'   => $medium,
 				'utm_campaign' => 'recovery',
 				'utm_content'  => 'step' . $step,
 			),
 			wc_get_checkout_url()
 		);
-		$this->redirect( (string) apply_filters( 'pagapress_recovery_redirect_url', $url, $cart, $step ) );
+		return (string) apply_filters( 'pagapress_recovery_redirect_url', $url, $cart, $step );
 	}
 
 	/**
@@ -156,8 +191,9 @@ final class Link {
 	 *
 	 * @param array      $cart    Hydrated cart.
 	 * @param array|null $message Message row clicked (for the coupon + login).
+	 * @param bool       $attach  False: only fill this visitor's cart, leave the saved cart and its shopper alone.
 	 */
-	public function restore( array $cart, ?array $message = null ): array {
+	public function restore( array $cart, ?array $message = null, bool $attach = true ): array {
 		$wc_cart = WC()->cart;
 		WC()->session->set_customer_session_cookie( true );
 		Capture::$suspended = true;
@@ -202,7 +238,7 @@ final class Link {
 
 			// Prefill checkout FIRST (session customer only; never touches the saved account):
 			// email-restricted recovery coupons are validated against this billing email.
-			if ( WC()->customer ) {
+			if ( $attach && WC()->customer ) {
 				$c = WC()->customer;
 				if ( '' === (string) $c->get_billing_email() && '' !== (string) $cart['email'] ) {
 					$c->set_billing_email( (string) $cart['email'] );
@@ -238,6 +274,11 @@ final class Link {
 		if ( $skipped ) {
 			/* translators: %s: product names */
 			wc_add_notice( sprintf( __( 'Some items are no longer available and were not restored: %s', 'paga' ), implode( ', ', array_map( 'wp_strip_all_tags', $skipped ) ) ), 'notice' );
+		}
+
+		if ( ! $attach ) {
+			Capture::$suspended = true; // Nothing of this request is saved as a cart.
+			return $skipped;
 		}
 
 		// Point the session at this cart row and pause the clock while the shopper is back.

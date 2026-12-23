@@ -18,6 +18,8 @@ namespace PagaPress\Modules\Promotions;
 
 use PagaPress\Assets;
 use PagaPress\Context;
+use PagaPress\Multilingual;
+use PagaPress\Settings;
 use PagaPress\Templates;
 
 defined( 'ABSPATH' ) || exit;
@@ -60,6 +62,16 @@ final class Display {
 		}
 	}
 
+	/**
+	 * What a promotion is called, in the language of the page. Carts and orders keep the shop's own words.
+	 *
+	 * @param int    $rule_id 0 for a discount that is not a promotion, such as a reward of the side cart.
+	 * @param string $label   The label as saved on the cart or order.
+	 */
+	public static function label( int $rule_id, string $label ): string {
+		return $rule_id > 0 ? Multilingual::translate( RuleSchema::text_name( $rule_id, 'label' ), $label ) : $label;
+	}
+
 	/** Savings state from the session (written after every totals pass). */
 	public function state(): array {
 		$s = function_exists( 'WC' ) && WC()->session ? WC()->session->get( CartBridge::S_STATE ) : null;
@@ -79,7 +91,7 @@ final class Display {
 			Templates::render(
 				'promotions/savings-row',
 				array(
-					'label'  => (string) $this->module->get( 'savings_label' ),
+					'label'  => Settings::text( 'promotions', 'savings_label' ),
 					'amount' => wc_price( $total ),
 					'state'  => $this->state(),
 				)
@@ -106,7 +118,7 @@ final class Display {
 			$row   = Templates::render(
 				'promotions/savings-sidecart',
 				array(
-					'label'  => (string) $this->module->get( 'savings_label' ),
+					'label'  => Settings::text( 'promotions', 'savings_label' ),
 					'amount' => wc_price( $total ),
 				),
 				false
@@ -144,12 +156,12 @@ final class Display {
 			$total  = (float) ( $s['total'] ?? 0 );
 			$labels = array();
 			foreach ( (array) ( $s['codes'] ?? array() ) as $code => $c ) {
-				$labels[ (string) $code ] = (string) $c['label'];
+				$labels[ (string) $code ] = self::label( (int) ( $c['rule'] ?? 0 ), (string) $c['label'] );
 			}
 			return array(
 				'saved'           => $total,
 				'saved_formatted' => $total > 0 ? html_entity_decode( wp_strip_all_tags( wc_price( $total ) ), ENT_QUOTES ) : '',
-				'label'           => (string) $this->module->get( 'savings_label' ),
+				'label'           => Settings::text( 'promotions', 'savings_label' ),
 				'show'            => (bool) $this->module->get( 'show_savings' ),
 				'coupon_labels'   => (object) $labels,
 				'free_shipping'   => ! empty( $s['free_ship'] ),
@@ -158,7 +170,7 @@ final class Display {
 						static function ( $id, $a ) {
 							return array(
 								'id'     => (int) $id,
-								'label'  => (string) $a['label'],
+								'label'  => Display::label( (int) $id, (string) $a['label'] ),
 								'amount' => (float) $a['amount'],
 							);
 						},
@@ -197,6 +209,7 @@ final class Display {
 			'promotions',
 			array(
 				'noticeCookie' => PromoLinks::NOTICE_COOKIE,
+				'askEmail'     => 'checkout' === $page && ! is_user_logged_in() && CartBridge::needs_email(),
 				'i18n'         => array(
 					/* translators: 1: days, 2: hours, 3: minutes, 4: seconds */
 					'left'    => __( 'Ends in %1$sd %2$sh %3$sm %4$ss', 'paga' ),
@@ -263,10 +276,19 @@ final class Display {
 		}
 		$row = array(
 			'pagapress_saved' => array(
-				'label' => (string) $this->module->get( 'savings_label' ) . ':',
+				'label' => Settings::text( 'promotions', 'savings_label' ) . ':',
 				'value' => wc_price( $saved, array( 'currency' => $order->get_currency() ) ),
 			),
 		);
+		// Which promotions did it: names only, so that the table does not look like it discounts twice.
+		$names = self::applied_names( $meta );
+		if ( $names ) {
+			$row['pagapress_promotions'] = array(
+				'label' => _n( 'Promotion:', 'Promotions:', count( $names ), 'paga' ),
+				// WooCommerce drops a straight apostrophe from its plain-text emails: print the one WordPress uses in titles.
+				'value' => htmlspecialchars( str_replace( "'", '’', implode( ', ', $names ) ), ENT_NOQUOTES, 'UTF-8' ),
+			);
+		}
 		$out = array();
 		foreach ( $rows as $k => $v ) {
 			$out[ $k ] = $v;
@@ -275,6 +297,32 @@ final class Display {
 			}
 		}
 		return isset( $out['pagapress_saved'] ) ? $out : $rows + $row;
+	}
+
+	/**
+	 * The names shoppers see of the promotions that took something off, from what is saved on the order.
+	 *
+	 * @param mixed $meta Order meta `_pagapress_promotions`.
+	 * @return string[]
+	 */
+	public static function applied_names( $meta ): array {
+		if ( ! is_array( $meta ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( array( 'rules', 'virtual' ) as $kind ) {
+			foreach ( (array) ( $meta[ $kind ] ?? array() ) as $id => $a ) {
+				if ( ! is_array( $a ) || (float) ( $a['amount'] ?? 0 ) <= 0 ) {
+					continue;
+				}
+				$name = trim( (string) ( $a['label'] ?? '' ) );
+				$name = '' !== $name ? $name : trim( (string) ( $a['name'] ?? '' ) );
+				if ( '' !== $name ) {
+					$out[ $name ] = self::label( 'rules' === $kind ? (int) $id : 0, $name );
+				}
+			}
+		}
+		return array_values( $out );
 	}
 
 	/* ------------------------------------------------------------------ product pages */
@@ -287,7 +335,7 @@ final class Display {
 		}
 		$out  = array();
 		$tz   = wp_timezone_string();
-		$cats = array_fill_keys( array_map( 'intval', $product->get_category_ids() ), true );
+		$cats = array_fill_keys( CartBridge::categories( $product ), true );
 		$ids  = array( $id, (int) $product->get_parent_id() );
 		foreach ( (array) ( Repository::compiled()['rules'] ?? array() ) as $rule ) {
 			if ( ! in_array( $rule['phase'], array( 'item', 'tiers', 'bogo' ), true ) ) {
@@ -350,7 +398,7 @@ final class Display {
 					'rule'   => $rule,
 					'rows'   => $rows,
 					'mode'   => $rule['tiers']['mode'],
-					'title'  => '' !== $rule['label'] ? $rule['label'] : __( 'Buy more, save more', 'paga' ),
+					'title'  => '' !== $rule['label'] ? self::label( (int) $rule['id'], $rule['label'] ) : __( 'Buy more, save more', 'paga' ),
 				)
 			);
 			return; // One table per product.
@@ -380,7 +428,7 @@ final class Display {
 			Templates::render(
 				'promotions/badge',
 				array(
-					'text'    => $rule['display']['badge'],
+					'text'    => Multilingual::translate( RuleSchema::text_name( (int) $rule['id'], 'badge' ), $rule['display']['badge'] ),
 					'end'     => $end,
 					'context' => $context,
 					'end_txt' => $end ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $end ) : '',

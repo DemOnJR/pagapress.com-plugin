@@ -213,8 +213,14 @@ final class Orders {
 		}
 		$currency = array( 'currency' => $order->get_currency() );
 		echo '<p><strong>' . esc_html__( 'Customer saved', 'paga' ) . ':</strong> ' . wp_kses_post( wc_price( (float) $meta['saved'], $currency ) ) . '</p><ul>';
-		foreach ( (array) $meta['rules'] as $id => $r ) {
-			echo '<li>#' . (int) $id . ' ' . esc_html( (string) $r['name'] ) . ' <span class="description">(' . esc_html( (string) $r['phase'] ) . ')</span> &minus;' . wp_kses_post( wc_price( (float) $r['amount'], $currency ) ) . '</li>';
+		foreach ( (array) $meta['rules'] as $r ) {
+			// The name the shopper saw first; the shop's own name behind it when it differs.
+			$label = '' !== (string) ( $r['label'] ?? '' ) ? (string) $r['label'] : (string) $r['name'];
+			echo '<li><strong>' . esc_html( $label ) . '</strong>';
+			if ( $label !== (string) $r['name'] && '' !== (string) $r['name'] ) {
+				echo ' <span class="description">(' . esc_html( (string) $r['name'] ) . ')</span>';
+			}
+			echo ' &minus;' . wp_kses_post( wc_price( (float) $r['amount'], $currency ) ) . '</li>';
 		}
 		foreach ( (array) ( $meta['virtual'] ?? array() ) as $v ) {
 			echo '<li>' . esc_html( (string) $v['label'] ) . ' &minus;' . wp_kses_post( wc_price( (float) $v['amount'], $currency ) ) . '</li>';
@@ -232,7 +238,7 @@ final class Orders {
 		if ( $skipped ) {
 			echo '<details><summary>' . esc_html__( 'Why other promotions did not apply', 'paga' ) . '</summary><ul>';
 			foreach ( $skipped as $t ) {
-				echo '<li>#' . (int) $t['id'] . ' ' . esc_html( (string) $t['name'] ) . ': <code>' . esc_html( (string) $t['reason'] ) . '</code></li>';
+				echo '<li><strong>' . esc_html( (string) $t['name'] ) . '</strong>: ' . esc_html( Reasons::text( (string) $t['reason'], (array) $meta['trace'] ) ) . '</li>';
 			}
 			echo '</ul></details>';
 		}

@@ -82,9 +82,9 @@ final class LinkedOrder {
 		$order->save();
 
 		/* translators: 1: offer title, 2: parent order number */
-		$order->add_order_note( sprintf( __( 'Post-purchase offer "%1$s" accepted after order #%2$s. Awaiting payment.', 'paga' ), $offer['title'], $parent->get_order_number() ) );
+		$order->add_order_note( sprintf( __( 'After-purchase offer "%1$s" accepted after order #%2$s. Awaiting payment.', 'paga' ), $offer['title'], $parent->get_order_number() ) );
 		/* translators: 1: offer title, 2: linked order number */
-		$parent->add_order_note( sprintf( __( 'Customer accepted post-purchase offer "%1$s": linked order #%2$s created (awaiting payment).', 'paga' ), $offer['title'], $order->get_order_number() ) );
+		$parent->add_order_note( sprintf( __( 'Customer accepted the after-purchase offer "%1$s": order #%2$s created (awaiting payment).', 'paga' ), $offer['title'], $order->get_order_number() ) );
 		$parent->update_meta_data( '_pagapress_upsell_child', $order->get_id() );
 		$parent->save();
 
@@ -103,7 +103,7 @@ final class LinkedOrder {
 	public static function cancel_unpaid( $order_id ): void {
 		$order = wc_get_order( absint( $order_id ) );
 		if ( $order && $order->get_meta( '_pagapress_upsell_parent' ) && $order->has_status( 'pending' ) ) {
-			$order->update_status( 'cancelled', __( 'Unpaid post-purchase offer order cancelled automatically.', 'paga' ) );
+			$order->update_status( 'cancelled', __( 'Unpaid after-purchase offer order cancelled automatically.', 'paga' ) );
 		}
 	}
 }

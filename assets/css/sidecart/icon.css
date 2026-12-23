@@ -1,0 +1,13 @@
+/* [paga_cart]: a cart icon in a header or menu, in the colour and size of the text around it. */
+a.paga-cart.paga-cart { display: inline-flex; align-items: center; justify-content: center; gap: .4em; min-width: 44px; min-height: 44px; color: inherit; font-size: inherit; line-height: 1.2; text-decoration: none; vertical-align: middle; white-space: nowrap; }
+a.paga-cart:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.paga-cart__icon { position: relative; display: inline-flex; }
+.paga-cart__icon svg { width: 1.5em; height: 1.5em; }
+.paga-cart .pagapress-sc-count {
+	position: absolute; top: -.7em; inset-inline-end: -.8em; box-sizing: border-box; min-width: 1.7em; height: 1.7em; padding: 0 .35em;
+	border-radius: 1em; background: var(--pagapress-primary, #1f6feb); color: var(--pagapress-primary-contrast, #fff);
+	font-size: .7em; font-weight: 700; line-height: 1.7em; text-align: center;
+	outline: 1px solid var(--pagapress-ring, transparent);
+}
+.paga-cart .pagapress-sc-count[hidden], .paga-cart-total:empty { display: none; }
+.paga-cart__text { margin-inline-start: .3em; }

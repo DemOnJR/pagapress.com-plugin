@@ -15,6 +15,7 @@
 
 namespace PagaPress\Modules\Address;
 
+use PagaPress\Admin\Status;
 use PagaPress\Ajax;
 use PagaPress\Assets;
 use PagaPress\Context;
@@ -45,7 +46,7 @@ class Module extends AbstractModule {
 	}
 
 	public function description(): string {
-		return __( 'Keyless address autocomplete (OpenStreetMap/Photon) or Google Places, with country-aware formatting that keeps house and flat numbers. Works on the classic and block checkout.', 'paga' );
+		return __( 'Suggests the address while the shopper types, from OpenStreetMap (no key needed) or Google, and keeps house and flat numbers. Works on the classic and block checkout.', 'paga' );
 	}
 
 	public function block_support(): string {
@@ -67,34 +68,90 @@ class Module extends AbstractModule {
 	}
 
 	public function fields(): array {
+		$google = array(
+			'key'   => 'provider',
+			'value' => 'google',
+		);
 		return array(
-			array( 'type' => 'heading', 'label' => __( 'Provider', 'paga' ) ),
+			array( 'type' => 'heading', 'label' => __( 'Address suggestions', 'paga' ) ),
 			array(
 				'key'     => 'provider',
 				'type'    => 'select',
-				'label'   => __( 'Autocomplete provider', 'paga' ),
+				'label'   => __( 'Suggestions come from', 'paga' ),
 				'options' => array(
-					'photon' => __( 'OpenStreetMap via Photon (free, no API key)', 'paga' ),
-					'google' => __( 'Google Places API (New) — needs an API key', 'paga' ),
+					'photon' => __( 'OpenStreetMap (free, no key needed)', 'paga' ),
+					'google' => __( 'Google (needs your own key)', 'paga' ),
 				),
 			),
-			array( 'key' => 'photon_url', 'type' => 'url', 'label' => __( 'Photon server URL', 'paga' ), 'placeholder' => self::PHOTON_DEFAULT, 'help' => __( 'Default: the public komoot instance (fair use). Enter your own Photon server for high traffic. Requests are proxied and cached by your site, so customer IPs are not sent to the provider.', 'paga' ) ),
-			array( 'key' => 'google_key', 'type' => 'text', 'label' => __( 'Google API key', 'paga' ), 'help' => __( 'Enable "Places API (New)" for this key and restrict it to your domain (HTTP referrer). The key is used in the browser with session tokens.', 'paga' ) ),
-			array( 'type' => 'heading', 'label' => __( 'Behaviour', 'paga' ) ),
+			array( 'key' => 'google_key', 'type' => 'text', 'label' => __( 'Google API key', 'paga' ), 'when' => $google, 'help' => __( 'In Google Cloud, switch on "Places API (New)" for the key and let only your web address use it. Without a key, OpenStreetMap is used.', 'paga' ) ),
+			array(
+				'key'     => 'photon_url',
+				'type'    => 'url',
+				'label'   => __( 'OpenStreetMap search server', 'paga' ),
+				'placeholder' => self::PHOTON_DEFAULT,
+				'when'    => array(
+					'key'   => 'provider',
+					'value' => 'photon',
+				),
+				'help'    => __( 'Empty uses the public server. Busy shops can enter their own (Photon).', 'paga' ),
+			),
 			array(
 				'key'     => 'sections',
 				'type'    => 'multiselect',
-				'label'   => __( 'Use on', 'paga' ),
+				'label'   => __( 'Suggest addresses in', 'paga' ),
 				'options' => array(
 					'billing'  => __( 'Billing address', 'paga' ),
 					'shipping' => __( 'Shipping address', 'paga' ),
 				),
 			),
-			array( 'key' => 'min_chars', 'type' => 'number', 'label' => __( 'Characters before searching', 'paga' ), 'min' => 2, 'max' => 10 ),
+			array( 'key' => 'postcode_city', 'type' => 'checkbox', 'label' => __( 'Fill in the city from the postcode', 'paga' ) ),
+
+			array( 'type' => 'heading', 'label' => __( 'Search limits', 'paga' ), 'fold' => true ),
+			array( 'key' => 'min_chars', 'type' => 'number', 'label' => __( 'Letters typed before searching', 'paga' ), 'min' => 2, 'max' => 10 ),
 			array( 'key' => 'max_results', 'type' => 'number', 'label' => __( 'Suggestions shown', 'paga' ), 'min' => 3, 'max' => 10 ),
-			array( 'key' => 'postcode_city', 'type' => 'checkbox', 'label' => __( 'Fill in the city from the postcode', 'paga' ), 'help' => __( 'When a customer types a postcode and the city is empty, the city is looked up (OpenStreetMap).', 'paga' ) ),
-			array( 'key' => 'rate_limit', 'type' => 'number', 'label' => __( 'Lookups per minute per visitor', 'paga' ), 'min' => 5, 'max' => 300, 'help' => __( 'Protects your Photon quota from bots. IP addresses are hashed, never stored.', 'paga' ) ),
-			array( 'key' => 'cache_hours', 'type' => 'number', 'label' => __( 'Cache results (hours)', 'paga' ), 'min' => 0, 'max' => 720 ),
+			array( 'key' => 'rate_limit', 'type' => 'number', 'label' => __( 'Searches per minute for one visitor', 'paga' ), 'min' => 5, 'max' => 300, 'help' => __( 'Keeps bots from using up the search.', 'paga' ) ),
+			array( 'key' => 'cache_hours', 'type' => 'number', 'label' => __( 'Remember results for', 'paga' ), 'after' => __( 'hours', 'paga' ), 'min' => 0, 'max' => 720 ),
+		);
+	}
+
+	public function status(): array {
+		if ( ! array_intersect( (array) $this->opt( 'sections' ), array( 'billing', 'shipping' ) ) ) {
+			return array( array( 'off', __( 'Neither address is ticked under "Suggest addresses in".', 'paga' ) ) );
+		}
+		$url  = Status::checkout_url();
+		$look = __( 'See my checkout', 'paga' );
+		if ( 'google' === $this->opt( 'provider' ) && '' === trim( (string) $this->opt( 'google_key' ) ) ) {
+			return array( array( 'warning', __( 'Google is chosen but no key is saved, so OpenStreetMap is used.', 'paga' ), $url, $look ) );
+		}
+		return array( array( 'on', __( 'Shoppers get suggestions while they type their street at checkout.', 'paga' ), $url, $look ) );
+	}
+
+	public function admin_boot(): void {
+		add_action( 'pagapress_admin_enqueue', array( $this, 'admin_enqueue' ) );
+	}
+
+	/** The "Test key" button next to the Google key. It asks Google from the owner's browser, only when clicked. */
+	public function admin_enqueue( string $hook ): void {
+		if ( false === strpos( $hook, 'pagapress-fields' ) ) {
+			return;
+		}
+		wp_enqueue_script( 'pagapress-address-admin', PAGAPRESS_URL . 'assets/js/address/admin.js', array(), Assets::version( 'js/address/admin.js' ), true );
+		wp_localize_script(
+			'pagapress-address-admin',
+			'pagapressAddressAdmin',
+			array(
+				'test'    => __( 'Test key', 'paga' ),
+				'testing' => __( 'Asking Google…', 'paga' ),
+				'empty'   => __( 'Type your key in the box first.', 'paga' ),
+				'works'   => __( 'The key works.', 'paga' ),
+				/* translators: %s: Google's own error message. */
+				'said'    => __( 'Google says: %s', 'paga' ),
+				'api'     => __( 'In Google Cloud, switch on "Places API (New)" and billing for this key, and let it be used on this web address.', 'paga' ),
+				'badKey'  => __( 'Copy the key again from Google Cloud and paste all of it.', 'paga' ),
+				'quota'   => __( 'Check the quota and billing of your Google Cloud project.', 'paga' ),
+				'other'   => __( 'Check this key in Google Cloud.', 'paga' ),
+				'offline' => __( 'Your browser could not reach Google. Check your connection and ad blocker, then try again.', 'paga' ),
+			)
 		);
 	}
 
@@ -280,6 +337,7 @@ class Module extends AbstractModule {
 				'id'        => 'p' . count( $results ),
 				'main'      => $main,
 				'secondary' => $secondary,
+				'number'    => $formatter->missing_number( $place, $q, $country ),
 				/**
 				 * Filter the Woo fields produced for one suggestion.
 				 *
@@ -317,12 +375,18 @@ class Module extends AbstractModule {
 			);
 		}
 		$place  = AddressFormatter::from_google( $components );
-		$fields = $this->formatter()->format( $place, $q, $country );
-		$allowed = $this->allowed_countries();
+		$formatter = $this->formatter();
+		$fields    = $formatter->format( $place, $q, $country );
+		$allowed   = $this->allowed_countries();
 		if ( $allowed && ! in_array( $fields['country'], $allowed, true ) ) {
 			wp_send_json_error( array( 'message' => __( 'We do not ship to this country.', 'paga' ) ), 400 );
 		}
-		wp_send_json_success( array( 'fields' => (array) apply_filters( 'pagapress_address_fields', $fields, $place ) ) );
+		wp_send_json_success(
+			array(
+				'fields' => (array) apply_filters( 'pagapress_address_fields', $fields, $place ),
+				'number' => $formatter->missing_number( $place, $q, $country ),
+			)
+		);
 	}
 
 	/** wc-ajax=pagapress_address_postcode: postcode + country → city/state (OpenStreetMap). */
@@ -414,6 +478,7 @@ class Module extends AbstractModule {
 					'listLabel'   => __( 'Address suggestions', 'paga' ),
 					'osm'         => __( 'OpenStreetMap contributors', 'paga' ),
 					'google'      => __( 'powered by Google', 'paga' ),
+					'addNumber'   => __( 'Add your house number.', 'paga' ),
 				),
 			)
 		);

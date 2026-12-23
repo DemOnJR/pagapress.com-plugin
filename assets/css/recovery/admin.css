@@ -22,9 +22,9 @@
 .pagapress-rc-detail__side .pagapress-cart-items { background: #fff; border: 1px solid #dcdcde; }
 .pagapress-rc-actions .button { margin-bottom: 4px; }
 
-.pagapress-rc-timeline { margin: 0; padding: 0; list-style: none; border-left: 2px solid #dcdcde; }
-.pagapress-rc-timeline__item { position: relative; margin: 0 0 12px; padding: 0 0 0 16px; }
-.pagapress-rc-timeline__item::before { content: ""; position: absolute; left: -7px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #c3c4c7; }
+.pagapress-rc-timeline { margin: 0; padding: 0; list-style: none; border-inline-start: 2px solid #dcdcde; }
+.pagapress-rc-timeline__item { position: relative; margin: 0 0 12px; padding-inline-start: 16px; }
+.pagapress-rc-timeline__item::before { content: ""; position: absolute; inset-inline-start: -7px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #c3c4c7; }
 .pagapress-rc-timeline__item--sent::before { background: #2271b1; }
 .pagapress-rc-timeline__item--clicked::before { background: #00a32a; }
 .pagapress-rc-timeline__item--failed::before { background: #d63638; }
@@ -36,11 +36,11 @@
 .pagapress-rc-step[open] > summary { border-bottom: 1px solid #dcdcde; }
 .pagapress-rc-step .form-table, .pagapress-rc-step > p { margin: 0 16px; width: calc(100% - 32px); }
 .pagapress-rc-step > p { padding-bottom: 12px; }
-.pagapress-rc-step__meta { color: #646970; margin-left: 8px; }
+.pagapress-rc-step__meta { color: #646970; margin-inline-start: 8px; }
 .pagapress-rc-tagbar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
 .pagapress-rc-tags { margin: 8px 0 16px; }
 .pagapress-rc-tags summary { cursor: pointer; font-weight: 600; }
-.pagapress-rc-muted th, .pagapress-rc-muted td { opacity: .7; }
+.pagapress-rc-muted th, .pagapress-rc-muted td { opacity: .8; }
 .pagapress-rc-inline { margin: 12px 0; }
 .pagapress-rc-ok { display: inline-block; padding: 0 6px; border-radius: 3px; background: #e6f4ea; color: #135e2c; font-weight: 600; }
 .pagapress-rc-warn { display: inline-block; padding: 0 6px; border-radius: 3px; background: #fcf0e3; color: #8a4b00; font-weight: 600; }
@@ -51,10 +51,10 @@
 .pagapress-rc-editor .form-table, .pagapress-rc-editor__form > p { margin: 0; width: 100%; }
 .pagapress-rc-preview { flex: 1 1 480px; min-width: 0; max-width: 640px; position: sticky; top: 46px; margin-top: 14px; border: 1px solid #dcdcde; border-radius: 6px; background: #f6f7f7; }
 .pagapress-rc-preview__bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #dcdcde; }
-.pagapress-rc-preview__sizes { margin-left: auto; display: inline-flex; gap: 4px; }
+.pagapress-rc-preview__sizes { margin-inline-start: auto; display: inline-flex; gap: 4px; }
 .pagapress-rc-preview__sizes button[aria-pressed="true"] { background: #2271b1; border-color: #2271b1; color: #fff; }
 .pagapress-rc-preview__inbox { padding: 8px 12px; background: #fff; border-bottom: 1px solid #dcdcde; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pagapress-rc-preview__subject { font-weight: 600; margin-right: 8px; }
+.pagapress-rc-preview__subject { font-weight: 600; margin-inline-end: 8px; }
 .pagapress-rc-preview__preheader { color: #646970; }
 .pagapress-rc-preview__frame { padding: 12px; display: flex; justify-content: center; }
 .pagapress-rc-preview iframe { width: 100%; height: 560px; border: 1px solid #dcdcde; background: #fff; border-radius: 4px; }
@@ -66,3 +66,25 @@
 	.pagapress-rc-editor__form, .pagapress-rc-preview { flex: none; width: 100%; }
 	.pagapress-rc-preview { position: static; }
 }
+
+/* Carts list: the shopper and what happens next get the room, numbers and dates stay narrow. */
+.pagapress-rc .wp-list-table .column-email { width: 26%; }
+.pagapress-rc .wp-list-table .column-status { width: 24%; }
+.pagapress-rc .wp-list-table .column-total { width: 10%; }
+.pagapress-rc .wp-list-table .column-last_activity_gmt { width: 15%; }
+.pagapress-rc .wp-list-table .column-email strong { overflow-wrap: anywhere; }
+.pagapress-rc-progress { display: block; margin-top: 4px; color: #50575e; font-size: 12px; }
+/* On a phone WordPress stacks the columns and these widths must not apply. */
+@media (max-width: 782px) {
+	.pagapress-rc .wp-list-table th.column-email, .pagapress-rc .wp-list-table td.column-email,
+	.pagapress-rc .wp-list-table td.column-status, .pagapress-rc .wp-list-table td.column-total,
+	.pagapress-rc .wp-list-table td.column-last_activity_gmt { width: auto; }
+}
+
+.pagapress-rc-copy { max-width: 720px; }
+.pagapress-rc-copy__said { margin-inline-start: 8px; }
+.pagapress-rc-copy__box { margin-bottom: 16px; }
+
+/* WordPress's editor inside the form table. */
+.pagapress-rc-body .wp-editor-wrap { max-width: 100%; }
+.pagapress-rc-body .pagapress-rc-tagbar { align-items: center; }

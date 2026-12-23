@@ -84,6 +84,43 @@ final class Payouts {
 		return $n;
 	}
 
+	/**
+	 * Mark single payouts as paid, from any batch. Store credit is left out: it is paid by making its coupon.
+	 *
+	 * @param int[] $ids Payout ids.
+	 * @return int How many became paid.
+	 */
+	public function mark_selected_paid( array $ids ): int {
+		$repo    = $this->s->repo();
+		$batches = array();
+		$n       = 0;
+		foreach ( array_unique( array_filter( array_map( 'intval', $ids ) ) ) as $id ) {
+			$p = $repo->payout( $id );
+			if ( $p && 'store_credit' !== $p['method'] && $this->settle( $p ) ) {
+				++$n;
+				$batches[ (int) $p['batch_id'] ] = true;
+			}
+		}
+		foreach ( array_keys( $batches ) as $batch_id ) {
+			$this->refresh_batch( $batch_id );
+		}
+		return $n;
+	}
+
+	/** What a list is called follows from its payouts. */
+	private function refresh_batch( int $batch_id ): void {
+		$repo  = $this->s->repo();
+		$batch = $repo->batch( $batch_id );
+		if ( ! $batch ) {
+			return;
+		}
+		$data = array( 'status' => Explain::batch_status( array_column( $repo->payouts_for_batch( $batch_id ), 'status' ), (string) $batch['status'] ) );
+		if ( 'completed' === $data['status'] && 'completed' !== $batch['status'] ) {
+			$data['completed_at'] = Repository::now();
+		}
+		$repo->update_batch( $batch_id, $data );
+	}
+
 	/** One payout → paid (referrals → paid, email). Idempotent. */
 	private function settle( array $p, string $provider_ref = '' ): bool {
 		if ( 'queued' !== $p['status'] && 'sent' !== $p['status'] ) {
@@ -111,21 +148,12 @@ final class Payouts {
 	public function mark_failed( int $payout_id, string $error = '' ): bool {
 		$repo = $this->s->repo();
 		$p    = $repo->payout( $payout_id );
-		if ( ! $p || 'paid' === $p['status'] ) {
+		if ( ! $p || ! in_array( $p['status'], array( 'queued', 'sent' ), true ) ) {
 			return false;
 		}
 		$repo->update_payout( $payout_id, array( 'status' => 'failed', 'error' => substr( $error, 0, 255 ) ) );
-		$repo->unlock_payout( $payout_id );
-		$batch = $repo->batch( (int) $p['batch_id'] );
-		if ( $batch ) {
-			$left = array_filter(
-				$repo->payouts_for_batch( (int) $p['batch_id'] ),
-				static function ( $x ) {
-					return 'failed' !== $x['status'];
-				}
-			);
-			$repo->update_batch( (int) $p['batch_id'], array( 'status' => $left ? 'partial' : 'failed' ) );
-		}
+		$this->s->ledger()->release_payout( $payout_id );
+		$this->refresh_batch( (int) $p['batch_id'] );
 		do_action( 'pagapress_affiliates_payout_failed', $payout_id, $p );
 		return true;
 	}

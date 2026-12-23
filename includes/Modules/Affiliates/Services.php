@@ -15,6 +15,9 @@ final class Services {
 	const COUPON_META   = '_pagapress_affiliate_id';
 	const AUTO_META     = '_pagapress_affiliate_auto_apply';
 	const ORDER_META    = '_pagapress_affiliate';
+	const REASON_META   = '_pagapress_affiliate_reason';
+	/** User meta: ['text' => how to pay them, 'changed' => when, UTC timestamp]. Never in emails, logs or CSVs. */
+	const DETAILS_META  = 'pagapress_aff_payment';
 	const GROUP         = 'pagapress';
 
 	/** @var Module */
@@ -39,13 +42,13 @@ final class Services {
 		$this->attribution()->hooks();
 		$this->ledger()->hooks();
 		$this->portal()->hooks();
-		$this->privacy()->hooks();
 		add_action( 'pagapress_settings_saved_' . Module::ID, array( $this, 'on_settings_saved' ) );
 		do_action( 'pagapress_affiliates_booted', $this );
 	}
 
 	public function admin_boot(): void {
 		$this->boot();
+		$this->privacy()->admin_hooks();
 		$this->admin()->hooks();
 		$this->product_fields()->hooks();
 	}
@@ -222,6 +225,34 @@ final class Services {
 		}
 		$user = get_userdata( (int) $aff['user_id'] );
 		return $user ? (string) $user->user_email : '';
+	}
+
+	/** @return array{text: string, changed: int} changed is 0 while nothing was ever typed. */
+	public function payment_details( int $user_id ): array {
+		$saved = $user_id > 0 ? get_user_meta( $user_id, self::DETAILS_META, true ) : null;
+		return array(
+			'text'    => is_array( $saved ) ? (string) ( $saved['text'] ?? '' ) : '',
+			'changed' => is_array( $saved ) ? (int) ( $saved['changed'] ?? 0 ) : 0,
+		);
+	}
+
+	/** Store what the affiliate typed; the date moves only when the text really changed. */
+	public function save_payment_details( int $user_id, $text ): bool {
+		$text = Explain::clean_details( $text );
+		if ( $user_id <= 0 || $text === $this->payment_details( $user_id )['text'] ) {
+			return false;
+		}
+		update_user_meta(
+			$user_id,
+			self::DETAILS_META,
+			wp_slash(
+				array(
+					'text'    => $text,
+					'changed' => time(),
+				)
+			)
+		);
+		return true;
 	}
 
 	/**

@@ -26,7 +26,7 @@ final class Module extends AbstractModule {
 	}
 
 	public function description(): string {
-		return __( 'Safe mode, bypass link, hook inspector, known-conflict hints, system report and log viewer.', 'paga' );
+		return __( 'Find out whether Paga or something else causes a problem, and switch Paga off safely.', 'paga' );
 	}
 
 	public function defaults(): array {
@@ -43,28 +43,41 @@ final class Module extends AbstractModule {
 			array(
 				'key'   => 'safe_mode',
 				'type'  => 'checkbox',
-				'label' => __( 'Safe mode', 'paga' ),
-				'help'  => __( 'Disables every Paga front-end feature for all visitors. Customers get the stock WooCommerce checkout. Settings and data are kept.', 'paga' ),
+				'label' => __( 'Switch Paga off in the shop (safe mode)', 'paga' ),
+				'help'  => __( 'Everybody gets the normal WooCommerce checkout. Your settings stay.', 'paga' ),
 			),
 			array(
 				'key'   => 'bypass_public',
 				'type'  => 'checkbox',
-				'label' => __( 'Public bypass', 'paga' ),
-				'help'  => __( 'Allow anyone (not only shop managers) to open the stock checkout with ?pagapress_bypass=1. Useful when a support agent or customer needs to compare.', 'paga' ),
+				'label' => __( 'Let anyone compare with the normal checkout', 'paga' ),
+				'help'  => __( 'Whoever adds <code>?pagapress_bypass=1</code> to the checkout address sees it without Paga. Off: only shop managers can.', 'paga' ),
 			),
 			array(
 				'key'   => 'debug_log',
 				'type'  => 'checkbox',
-				'label' => __( 'Debug log', 'paga' ),
-				'help'  => __( 'Write Paga activity to WooCommerce → Status → Logs (source "pagapress").', 'paga' ),
+				'label' => __( 'Keep a log for support', 'paga' ),
+				'help'  => __( 'Writes what Paga does to WooCommerce &rarr; Status &rarr; Logs.', 'paga' ),
+			),
+			array(
+				'type'  => 'heading',
+				'label' => __( 'Deleting Paga', 'paga' ),
+				'fold'  => true,
 			),
 			array(
 				'key'   => 'delete_data',
 				'type'  => 'checkbox',
-				'label' => __( 'Delete all data on uninstall', 'paga' ),
-				'help'  => __( 'When the plugin is deleted, also drop Paga tables, settings, order bumps and upsell offers. Order meta written on orders is kept.', 'paga' ),
+				'label' => __( 'Also erase everything when the plugin is deleted', 'paga' ),
+				'help'  => __( 'Settings, figures, order bumps, offers and most details Paga saved on orders, such as delivery dates, are removed for good.', 'paga' ),
 			),
 		);
+	}
+
+	/** Is Paga working in the shop. */
+	public function status(): array {
+		if ( $this->opt( 'safe_mode' ) ) {
+			return array( array( 'warning', __( 'Safe mode is on, so shoppers get the normal WooCommerce checkout without Paga.', 'paga' ), \PagaPress\Admin\Admin::settings_url( 'diagnostics' ), __( 'Turn it off', 'paga' ) ) );
+		}
+		return array( array( 'on', __( 'Paga is working in the shop.', 'paga' ), '', '', __( 'On', 'paga' ) ) );
 	}
 
 	public function block_support(): string {
@@ -118,7 +131,7 @@ final class Module extends AbstractModule {
 			$cta  = __( 'Diagnostics settings', 'paga' );
 		} else {
 			$text = __( 'Paga bypass active — this is stock WooCommerce checkout', 'paga' );
-			$link = remove_query_arg( 'pagapress_bypass' );
+			$link = add_query_arg( 'pagapress_bypass', '0' ); // Also ends the cookie that keeps it on.
 			$cta  = __( 'Exit bypass', 'paga' );
 		}
 		echo '<div class="pagapress-bypass-banner" role="region" aria-label="' . esc_attr__( 'Paga bypass', 'paga' ) . '"><span>' . esc_html( $text ) . '</span> <a href="' . esc_url( $link ) . '">' . esc_html( $cta ) . '</a></div>';
@@ -170,6 +183,9 @@ final class Module extends AbstractModule {
 		$alerts = (array) $alerts;
 		$url    = admin_url( 'admin.php?page=pagapress-diagnostics' );
 		foreach ( AdminPage::detected_conflicts() as $rule ) {
+			if ( 'currency_switcher' === ( $rule['id'] ?? '' ) ) {
+				continue; // The Overview says this itself, in full.
+			}
 			if ( 'warning' === ( $rule['severity'] ?? '' ) ) {
 				/* translators: %s: conflict title */
 				$alerts[] = array( 'warning', sprintf( __( 'Possible conflict: %s', 'paga' ), $rule['title'] ), $url . '#pagapress-diag-conflicts' );
