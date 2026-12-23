@@ -172,7 +172,7 @@ final class Payments {
 			$who[] = array( 'customer_id' => $order->get_customer_id() );
 		}
 		foreach ( $who as $by ) {
-			$later = wc_get_orders( $by + array( 'type' => 'shop_order', 'status' => array_diff( array_keys( wc_get_order_statuses() ), array( 'wc-checkout-draft', 'wc-cancelled' ) ), 'date_created' => '>=' . $created, 'exclude' => array( $order->get_id() ), 'limit' => 5 ) );
+			$later = wc_get_orders( $by + array( 'type' => 'shop_order', 'status' => array_diff( array_keys( wc_get_order_statuses() ), array( 'wc-checkout-draft', 'wc-cancelled' ) ), 'date_created' => '>=' . $created, 'limit' => 5 ) );
 			foreach ( $later as $other ) {
 				if ( $other->get_id() !== $order->get_id() && $other->get_id() > $order->get_id() ) {
 					return 'ordered'; // Paid with another order, or tried again: the newest one gets the email.
