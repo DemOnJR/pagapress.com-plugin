@@ -126,6 +126,9 @@ async function block(page) {
 	await field('last_name').fill(buyer.last);
 	await field('address_1').fill(buyer.street);
 	await field('city').fill(buyer.city);
+	// WooCommerce saves the address about a second after the last key. WooCommerce 8.2 switches Place Order off meanwhile
+	// and loses a click that is just under way (without Paga too), so the order is placed after that save.
+	const saved = page.waitForResponse((r) => r.url().includes('/wc/store/') && (r.request().postData() || '').includes(buyer.postcode), { timeout: 10000 }).catch(() => {});
 	await field('postcode').fill(buyer.postcode);
 	// The block has two order summaries, one per screen size: the offer must be in the one the shopper sees.
 	const offer = page.locator('.pagapress-bump__input:visible');
@@ -135,6 +138,7 @@ async function block(page) {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await offer.check();
 	await page.locator('.wc-block-components-totals-footer-item').filter({ hasText: '114.00' }).first().waitFor();
+	await saved;
 	await page.locator('.wc-block-components-checkout-place-order-button').click();
 }
 
