@@ -12,6 +12,8 @@ defined( 'ABSPATH' ) || exit;
 
 final class Privacy {
 
+	const PAGE = 200;
+
 	/** @var Services */
 	private $s;
 
@@ -22,6 +24,8 @@ final class Privacy {
 	public function hooks(): void {
 		add_filter( 'wp_privacy_personal_data_exporters', array( $this, 'register_exporter' ) );
 		add_filter( 'wp_privacy_personal_data_erasers', array( $this, 'register_eraser' ) );
+		add_action( 'delete_user', array( $this, 'keep_address' ) );
+		add_action( 'wpmu_delete_user', array( $this, 'keep_address' ) );
 	}
 
 	public function admin_hooks(): void {
@@ -46,7 +50,28 @@ final class Privacy {
 
 	private function affiliate_for_email( string $email ): ?array {
 		$user = get_user_by( 'email', $email );
-		return $user ? $this->s->repo()->affiliate_by_user( (int) $user->ID ) : null;
+		$aff  = $user ? $this->s->repo()->affiliate_by_user( (int) $user->ID ) : null;
+		return $aff ? $aff : $this->s->repo()->orphan_by_email( $email );
+	}
+
+	/**
+	 * An affiliate's account is deleted. What they are still owed can be paid, and what is stored can be exported and
+	 * erased, only while their address is known; their links stop earning.
+	 *
+	 * @param int $user_id User.
+	 */
+	public function keep_address( $user_id ): void {
+		$aff = $this->s->repo()->affiliate_by_user( (int) $user_id );
+		if ( ! $aff ) {
+			return;
+		}
+		$this->s->repo()->update_affiliate(
+			(int) $aff['id'],
+			array(
+				'payout_email' => $this->s->payout_email( $aff ),
+				'status'       => 'suspended',
+			)
+		);
 	}
 
 	public function export( $email, $page = 1 ): array {
@@ -54,23 +79,30 @@ final class Privacy {
 		if ( ! $aff ) {
 			return array( 'data' => array(), 'done' => true );
 		}
+		$page   = max( 1, (int) $page );
+		$offset = ( $page - 1 ) * self::PAGE;
 		$data   = array();
-		$data[] = array(
-			'group_id'    => 'pagapress-affiliate',
-			'group_label' => __( 'Affiliate account', 'paga' ),
-			'item_id'     => 'pagapress-affiliate-' . (int) $aff['id'],
-			'data'        => array(
-				array( 'name' => __( 'Referral slug', 'paga' ), 'value' => (string) $aff['slug'] ),
-				array( 'name' => __( 'Status', 'paga' ), 'value' => (string) $aff['status'] ),
-				array( 'name' => __( 'Payout email', 'paga' ), 'value' => (string) $aff['payout_email'] ),
-				array( 'name' => __( 'How to pay you', 'paga' ), 'value' => $this->s->payment_details( (int) $aff['user_id'] )['text'] ),
-				array( 'name' => __( 'Website', 'paga' ), 'value' => (string) $aff['website'] ),
-				array( 'name' => __( 'Promotion', 'paga' ), 'value' => (string) $aff['promotion'] ),
-				array( 'name' => __( 'Terms accepted', 'paga' ), 'value' => trim( (string) $aff['terms_version'] . ' ' . (string) $aff['terms_accepted_at'] ) ),
-				array( 'name' => __( 'Joined', 'paga' ), 'value' => (string) $aff['created_at'] . ' UTC' ),
-			),
-		);
-		foreach ( $this->s->repo()->list_referrals( array( 'affiliate_id' => (int) $aff['id'] ), 500 ) as $r ) {
+		if ( 1 === $page ) {
+			$data[] = array(
+				'group_id'    => 'pagapress-affiliate',
+				'group_label' => __( 'Affiliate account', 'paga' ),
+				'item_id'     => 'pagapress-affiliate-' . (int) $aff['id'],
+				'data'        => array(
+					array( 'name' => __( 'Referral slug', 'paga' ), 'value' => (string) $aff['slug'] ),
+					array( 'name' => __( 'Status', 'paga' ), 'value' => (string) $aff['status'] ),
+					array( 'name' => __( 'Payout email', 'paga' ), 'value' => (string) $aff['payout_email'] ),
+					array( 'name' => __( 'How to pay you', 'paga' ), 'value' => $this->s->payment_details( (int) $aff['user_id'] )['text'] ),
+					array( 'name' => __( 'Website', 'paga' ), 'value' => (string) $aff['website'] ),
+					array( 'name' => __( 'Promotion', 'paga' ), 'value' => (string) $aff['promotion'] ),
+					array( 'name' => __( 'Terms accepted', 'paga' ), 'value' => trim( (string) $aff['terms_version'] . ' ' . (string) $aff['terms_accepted_at'] ) ),
+					array( 'name' => __( 'Joined', 'paga' ), 'value' => (string) $aff['created_at'] . ' UTC' ),
+				),
+			);
+		}
+		$referrals = $this->s->repo()->list_referrals( array( 'affiliate_id' => (int) $aff['id'] ), self::PAGE, $offset );
+		$payouts   = $this->s->repo()->payouts_for_affiliate( (int) $aff['id'], self::PAGE, $offset );
+		$changes   = $this->s->repo()->adjustments_for_affiliate( (int) $aff['id'], self::PAGE, $offset );
+		foreach ( $referrals as $r ) {
 			$data[] = array(
 				'group_id'    => 'pagapress-affiliate-commissions',
 				'group_label' => __( 'Affiliate commissions', 'paga' ),
@@ -82,7 +114,19 @@ final class Privacy {
 				),
 			);
 		}
-		foreach ( $this->s->repo()->payouts_for_affiliate( (int) $aff['id'], 500 ) as $p ) {
+		foreach ( $changes as $c ) {
+			$data[] = array(
+				'group_id'    => 'pagapress-affiliate-changes',
+				'group_label' => __( 'Changes to affiliate commissions', 'paga' ),
+				'item_id'     => 'pagapress-aff-change-' . (int) $c['id'],
+				'data'        => array(
+					array( 'name' => __( 'Date', 'paga' ), 'value' => (string) $c['created_at'] . ' UTC' ),
+					array( 'name' => __( 'What', 'paga' ), 'value' => Explain::adjustment_label( (string) $c['type'] ) ),
+					array( 'name' => __( 'Amount', 'paga' ), 'value' => (string) $c['amount'] . ' ' . (string) $c['currency'] ),
+				),
+			);
+		}
+		foreach ( $payouts as $p ) {
 			$data[] = array(
 				'group_id'    => 'pagapress-affiliate-payouts',
 				'group_label' => __( 'Affiliate payouts', 'paga' ),
@@ -95,7 +139,10 @@ final class Privacy {
 				),
 			);
 		}
-		return array( 'data' => $data, 'done' => true );
+		return array(
+			'data' => $data,
+			'done' => max( count( $referrals ), count( $payouts ), count( $changes ) ) < self::PAGE,
+		);
 	}
 
 	public function erase( $email, $page = 1 ): array {

@@ -30,6 +30,39 @@ final class PayoutMath {
 	}
 
 	/**
+	 * Rows per currency, the shop's own first. Money of two currencies is never added up.
+	 *
+	 * @param array[] $rows Rows with a 'currency'; an empty one means the shop's.
+	 * @return array<string,array[]>
+	 */
+	public static function by_currency( array $rows, string $home ): array {
+		$out = array( $home => array() );
+		foreach ( $rows as $r ) {
+			$currency           = strtoupper( trim( (string) ( $r['currency'] ?? '' ) ) );
+			$out[ '' !== $currency ? $currency : $home ][] = $r;
+		}
+		return $out;
+	}
+
+	/**
+	 * Amounts per currency of the rows in one of the given states.
+	 *
+	 * @param array[]  $rows     Rows with status, currency and amount.
+	 * @param string[] $statuses Statuses to count.
+	 * @return array<string,float> The shop's own currency is always there, and first.
+	 */
+	public static function sums( array $rows, array $statuses, string $home ): array {
+		$out = array();
+		foreach ( self::by_currency( $rows, $home ) as $currency => $list ) {
+			$out[ $currency ] = 0.0;
+			foreach ( $list as $r ) {
+				$out[ $currency ] += in_array( $r['status'] ?? '', $statuses, true ) ? (float) $r['amount'] : 0.0;
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Affiliates to include in a batch: positive net balance ≥ threshold. A negative balance carries forward.
 	 *
 	 * @param array<int,float> $balances

@@ -1290,7 +1290,20 @@ msgstr ""
 msgid "to everybody with at least"
 msgstr ""
 
+msgid "Currency"
+msgstr ""
+
 msgid "Make the list"
+msgstr ""
+
+#. translators: 1: number of affiliates; 2: amount of money
+#, php-format
+msgid "Also pay %1$d affiliate who is suspended or not approved (%2$s)"
+msgid_plural "Also pay %1$d affiliates who are suspended or not approved (%2$s)"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Some orders were paid in another currency. Each currency gets its own list. Store credit is only possible in the currency of your shop."
 msgstr ""
 
 msgid "It has every approved commission that is not paid yet, minus what was taken back after refunds. What is on a list cannot get on another one, so nothing is paid twice."
@@ -1469,6 +1482,9 @@ msgid "Group deleted."
 msgstr ""
 
 msgid "The payout list could not be made. Nothing was changed."
+msgstr ""
+
+msgid "Store credit is only possible in the currency of your shop. Choose another way to pay."
 msgstr ""
 
 #. translators: 1: number of the list; 2: number of affiliates
@@ -2254,6 +2270,9 @@ msgid "Terms accepted"
 msgstr ""
 
 msgid "Affiliate commissions"
+msgstr ""
+
+msgid "Changes to affiliate commissions"
 msgstr ""
 
 msgid "Affiliate payouts"
@@ -6570,6 +6589,12 @@ msgstr ""
 msgid "None: you cancelled them"
 msgstr ""
 
+msgid "None: this shopper has a newer cart"
+msgstr ""
+
+msgid "None: it was too late for the next one"
+msgstr ""
+
 msgid "None: an email could not be sent"
 msgstr ""
 
@@ -6796,6 +6821,12 @@ msgid "Paga is busy with this cart. Try again in a minute."
 msgstr ""
 
 msgid "You cancelled the emails of this cart."
+msgstr ""
+
+msgid "The emails go to a newer cart of this shopper."
+msgstr ""
+
+msgid "The emails stopped, because it was too late for the next one."
 msgstr ""
 
 msgid "The emails stopped, because one could not be sent."
@@ -7582,6 +7613,16 @@ msgstr ""
 
 #. translators: %s: "1 of 3 emails sent"
 #, php-format
+msgid "%s, the rest goes to a newer cart of this shopper"
+msgstr ""
+
+#. translators: %s: "1 of 3 emails sent"
+#, php-format
+msgid "%s, stopped: it was too late for the next one"
+msgstr ""
+
+#. translators: %s: "1 of 3 emails sent"
+#, php-format
 msgid "%s, cancelled"
 msgstr ""
 
@@ -7640,6 +7681,9 @@ msgid "Contains an excluded product"
 msgstr ""
 
 msgid "Contains an excluded category"
+msgstr ""
+
+msgid "Left too long ago when reminders started again"
 msgstr ""
 
 msgid "No product from the included categories"
@@ -7763,6 +7807,9 @@ msgid "Ordered recently"
 msgstr ""
 
 msgid "Cart no longer abandoned"
+msgstr ""
+
+msgid "Reminders were off or late for more than two days"
 msgstr ""
 
 msgid "Stopped by a custom filter"

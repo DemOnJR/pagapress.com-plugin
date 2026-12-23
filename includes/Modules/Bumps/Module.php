@@ -18,6 +18,7 @@ use PagaPress\Choices;
 use PagaPress\Context;
 use PagaPress\Events;
 use PagaPress\Modules\AbstractModule;
+use PagaPress\Modules\Promotions\Api as PromotionsApi;
 use PagaPress\Multilingual;
 use PagaPress\OrderStats;
 use PagaPress\Settings;
@@ -324,7 +325,7 @@ class Module extends AbstractModule {
 		$count    = 0;
 		if ( $cart ) {
 			foreach ( $cart->get_cart() as $item ) {
-				if ( ! empty( $item[ self::CART_KEY ] ) || ! empty( $item['pagapress_gift'] ) || empty( $item['data'] ) ) {
+				if ( ! empty( $item[ self::CART_KEY ] ) || ! empty( $item['pagapress_gift'] ) || ! empty( $item['pagapress_promo_gift'] ) || empty( $item['data'] ) ) {
 					continue;
 				}
 				/** @var \WC_Product $product */
@@ -355,7 +356,8 @@ class Module extends AbstractModule {
 			'logged_in'    => is_user_logged_in(),
 			'roles'        => $user ? (array) $user->roles : array(),
 			'country'      => $customer ? (string) $customer->get_billing_country() : '',
-			'coupons'      => $cart ? (array) $cart->get_applied_coupons() : array(),
+			// Only codes the shopper has: an automatic discount is a coupon of its own in the cart.
+			'coupons'      => $cart ? array_values( array_filter( (array) $cart->get_applied_coupons(), static function ( $code ) { return ! PromotionsApi::is_pagapress_code( (string) $code ); } ) ) : array(),
 		);
 		return RulesEngine::normalize_context( (array) apply_filters( 'pagapress_bumps_context', $context, $cart ) );
 	}

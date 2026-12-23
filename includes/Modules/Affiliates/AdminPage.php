@@ -113,6 +113,16 @@ final class AdminPage {
 		return wp_kses_post( wc_price( (float) $amount, $currency ? array( 'currency' => $currency ) : array() ) );
 	}
 
+	/** Amounts in several currencies, one after the other. @param array<string,float> $sums Currency => amount. */
+	private static function sums( array $sums ): string {
+		$some = array_filter( $sums );
+		$out  = array();
+		foreach ( $some ? $some : array_slice( $sums, 0, 1, true ) as $currency => $amount ) {
+			$out[] = self::money( $amount, (string) $currency );
+		}
+		return implode( ' + ', $out );
+	}
+
 	private static function date( ?string $gmt ): string {
 		if ( empty( $gmt ) ) {
 			return '—';
@@ -225,12 +235,12 @@ final class AdminPage {
 		foreach ( $rows as $a ) {
 			$coupons = wp_list_pluck( $this->s->coupons_for( (int) $a['id'] ), 'code' );
 			$rate    = '' !== (string) $a['rate_type'] && null !== $a['rate'] ? ( 'percent' === $a['rate_type'] ? wc_format_localized_decimal( (float) $a['rate'] ) . '%' : wp_strip_all_tags( wc_price( (float) $a['rate'] ) ) ) : __( 'default', 'paga' );
-			echo '<tr><td><a href="' . esc_url( $this->url( array( 'tab' => 'affiliates', 'edit' => (int) $a['id'] ) ) ) . '"><strong>' . esc_html( (string) $a['display_name'] ) . '</strong></a><br /><span class="description">' . esc_html( (string) $a['user_email'] ) . '</span></td>';
+			echo '<tr><td><a href="' . esc_url( $this->url( array( 'tab' => 'affiliates', 'edit' => (int) $a['id'] ) ) ) . '"><strong>' . esc_html( '' !== (string) $a['display_name'] ? (string) $a['display_name'] : $this->s->affiliate_name( $a ) ) . '</strong></a><br /><span class="description">' . esc_html( '' !== (string) $a['user_email'] ? (string) $a['user_email'] : (string) $a['payout_email'] ) . '</span></td>';
 			echo '<td><code>' . esc_html( $a['slug'] ) . '</code></td>';
 			echo '<td><span class="pagapress-badge pagapress-aff-badge--' . esc_attr( $a['status'] ) . '">' . esc_html( $labels[ $a['status'] ] ?? $a['status'] ) . '</span></td>';
 			echo '<td>' . esc_html( $rate ) . '</td>';
 			echo '<td>' . esc_html( $coupons ? strtoupper( implode( ', ', $coupons ) ) : '—' ) . '</td>';
-			echo '<td>' . self::money( $this->s->payouts()->balance( (int) $a['id'] ) ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<td>' . self::sums( $this->s->payouts()->balance( (int) $a['id'] ) ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '<td>' . self::date( $a['created_at'] ) . '</td><td class="pagapress-aff-actions">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			if ( 'active' !== $a['status'] ) {
 				echo $this->button( 'aff_status', array( 'id' => $a['id'], 'status' => 'active' ), 'pending' === $a['status'] ? __( 'Approve', 'paga' ) : __( 'Activate', 'paga' ), 'button button-small button-primary' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -313,7 +323,7 @@ final class AdminPage {
 		echo '</form>';
 
 		echo '<h3>' . esc_html__( 'Correct the balance', 'paga' ) . '</h3>';
-		echo '<p>' . esc_html__( 'Balance now:', 'paga' ) . ' ' . self::money( $this->s->payouts()->balance( $id ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<p>' . esc_html__( 'Balance now:', 'paga' ) . ' ' . self::sums( $this->s->payouts()->balance( $id ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		$this->form_open( 'adjust', array( 'affiliate_id' => $id ) );
 		echo '<p><label for="pagapress-aff-adj">' . esc_html__( 'Amount (with a minus to take off)', 'paga' ) . '</label> ' . Decimal::box( 'pagapress-aff-adj', 'amount', '', 'required', true ) . ' <label for="pagapress-aff-adj-note">' . esc_html__( 'Note', 'paga' ) . '</label> <input type="text" id="pagapress-aff-adj-note" name="note" class="regular-text" /> <button class="button">' . esc_html__( 'Save correction', 'paga' ) . '</button></p></form>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
 		$adj = $this->s->repo()->adjustments_for_affiliate( $id, 20 );
@@ -428,7 +438,7 @@ final class AdminPage {
 		echo '<input type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" class="' . esc_attr( $css ) . '" value="' . esc_attr( $value ) . '" list="' . esc_attr( $id ) . '-list" autocomplete="off" placeholder="' . esc_attr__( 'Name in the link, or email address', 'paga' ) . '" />';
 		echo '<datalist id="' . esc_attr( $id ) . '-list">';
 		foreach ( $this->s->repo()->list_affiliates( '', '', 200 ) as $a ) {
-			echo '<option value="' . esc_attr( $a['slug'] ) . '">' . esc_html( (string) $a['display_name'] ) . '</option>';
+			echo '<option value="' . esc_attr( $a['slug'] ) . '">' . esc_html( '' !== (string) $a['display_name'] ? (string) $a['display_name'] : $this->s->affiliate_name( $a ) ) . '</option>';
 		}
 		echo '</datalist>';
 	}
@@ -611,13 +621,28 @@ final class AdminPage {
 
 	private function tab_payouts(): void {
 		$repo     = $this->s->repo();
-		$balances = PayoutMath::balances( $repo->balance_rows(), $this->s->decimals() );
 		$min      = (float) $this->s->opt( 'min_payout', 50 );
-		$eligible = PayoutMath::eligible( $balances, $min );
-		$waiting  = count( array_filter( $balances, static function ( $b ) { return $b > 0; } ) ) - count( $eligible );
-		echo '<div class="pagapress-cards"><div class="pagapress-card"><div class="pagapress-card__label">' . esc_html__( 'Ready to pay', 'paga' ) . '</div><div class="pagapress-card__value">' . self::money( array_sum( $eligible ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		$inactive = $repo->not_active();
+		$ready    = array();
+		$held     = array();
+		$people   = array();
+		$stopped  = array();
+		$small    = array();
+		foreach ( PayoutMath::by_currency( $repo->balance_rows(), $this->s->currency() ) as $currency => $rows ) {
+			$balances  = PayoutMath::balances( $rows, $this->s->decimals() );
+			$eligible  = PayoutMath::eligible( $balances, $min );
+			$left_out  = array_intersect_key( $eligible, $inactive );
+			$eligible  = array_diff_key( $eligible, $inactive );
+			$people   += $eligible;
+			$stopped  += $left_out;
+			$small    += array_filter( $balances, static function ( $b ) use ( $min ) { return $b > 0 && $b + 0.000001 < $min; } );
+			$ready[ $currency ] = array_sum( $eligible );
+			$held[ $currency ]  = array_sum( $left_out );
+		}
+		$waiting = count( array_diff_key( $small, $people, $stopped ) );
+		echo '<div class="pagapress-cards"><div class="pagapress-card"><div class="pagapress-card__label">' . esc_html__( 'Ready to pay', 'paga' ) . '</div><div class="pagapress-card__value">' . self::sums( $ready ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		/* translators: 1: number of affiliates; 2: amount of money */
-		echo '<p class="description">' . wp_kses_post( sprintf( _n( 'To %1$d affiliate with at least %2$s', 'To %1$d affiliates with at least %2$s', count( $eligible ), 'paga' ), count( $eligible ), self::money( $min ) ) ) . '</p>';
+		echo '<p class="description">' . wp_kses_post( sprintf( _n( 'To %1$d affiliate with at least %2$s', 'To %1$d affiliates with at least %2$s', count( $people ), 'paga' ), count( $people ), count( $ready ) > 1 ? wc_format_localized_decimal( (string) $min ) : self::money( $min ) ) ) . '</p>';
 		if ( $waiting > 0 ) {
 			/* translators: %d: number of affiliates */
 			echo '<p class="description">' . esc_html( sprintf( _n( '%d more has a smaller balance', '%d more have a smaller balance', $waiting, 'paga' ), $waiting ) ) . '</p>';
@@ -630,7 +655,22 @@ final class AdminPage {
 		foreach ( Payouts::METHODS as $m ) {
 			echo '<option value="' . esc_attr( $m ) . '">' . esc_html( Explain::method_label( $m, true ) ) . '</option>';
 		}
-		echo '</select> <label for="pagapress-b-min">' . esc_html__( 'to everybody with at least', 'paga' ) . '</label> ' . Decimal::box( 'pagapress-b-min', 'threshold', $min ) . ' <button class="button button-primary">' . esc_html__( 'Make the list', 'paga' ) . '</button></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
+		echo '</select> <label for="pagapress-b-min">' . esc_html__( 'to everybody with at least', 'paga' ) . '</label> ' . Decimal::box( 'pagapress-b-min', 'threshold', $min ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in box().
+		if ( count( $ready ) > 1 ) {
+			echo ' <label class="screen-reader-text" for="pagapress-b-currency">' . esc_html__( 'Currency', 'paga' ) . '</label><select id="pagapress-b-currency" name="currency">';
+			foreach ( array_keys( $ready ) as $currency ) {
+				echo '<option value="' . esc_attr( $currency ) . '">' . esc_html( $currency ) . '</option>';
+			}
+			echo '</select>';
+		}
+		echo ' <button class="button button-primary">' . esc_html__( 'Make the list', 'paga' ) . '</button></p>';
+		if ( $stopped ) {
+			/* translators: 1: number of affiliates; 2: amount of money */
+			echo '<p><label><input type="checkbox" name="not_active" value="1" /> ' . wp_kses_post( sprintf( _n( 'Also pay %1$d affiliate who is suspended or not approved (%2$s)', 'Also pay %1$d affiliates who are suspended or not approved (%2$s)', count( $stopped ), 'paga' ), count( $stopped ), self::sums( $held ) ) ) . '</label></p>';
+		}
+		if ( count( $ready ) > 1 ) {
+			echo '<p class="description">' . esc_html__( 'Some orders were paid in another currency. Each currency gets its own list. Store credit is only possible in the currency of your shop.', 'paga' ) . '</p>';
+		}
 		echo '<p class="description">' . esc_html__( 'It has every approved commission that is not paid yet, minus what was taken back after refunds. What is on a list cannot get on another one, so nothing is paid twice.', 'paga' ) . '</p></form>';
 
 		echo '<h2>' . esc_html__( 'Payout lists', 'paga' ) . '</h2>';
@@ -969,10 +1009,13 @@ final class AdminPage {
 			case 'batch_create':
 				$method = isset( $_POST['method'] ) ? sanitize_key( wp_unslash( $_POST['method'] ) ) : 'paypal';
 				try {
-					$res = $this->s->payouts()->create_batch( $method, self::number( 'threshold' ) );
+					$res = $this->s->payouts()->create_batch( $method, self::number( 'threshold' ), isset( $_POST['currency'] ) ? sanitize_text_field( wp_unslash( $_POST['currency'] ) ) : '', ! empty( $_POST['not_active'] ) );
 				} catch ( \Throwable $e ) {
 					Services::log( 'Batch failed: ' . $e->getMessage(), 'error' );
 					$this->back( 'payouts', __( 'The payout list could not be made. Nothing was changed.', 'paga' ), true );
+				}
+				if ( 'currency' === ( $res['error'] ?? '' ) ) {
+					$this->back( 'payouts', __( 'Store credit is only possible in the currency of your shop. Choose another way to pay.', 'paga' ), true );
 				}
 				$this->back(
 					'payouts',

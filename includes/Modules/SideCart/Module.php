@@ -426,6 +426,20 @@ class Module extends AbstractModule {
 	public function boot_stats(): void {
 		add_shortcode( 'paga_cart', '__return_empty_string' );
 		add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'clear_gifts' ), 99 );
+		add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'mark_gift' ), 10, 3 );
+	}
+
+	/**
+	 * Mark the gift of a goal on the order, so that "Buy these items again" does not sell it.
+	 *
+	 * @param \WC_Order_Item_Product $item   Item.
+	 * @param string                 $key    Cart item key.
+	 * @param array                  $values Cart item.
+	 */
+	public function mark_gift( $item, $key, $values = array() ): void {
+		if ( $item instanceof \WC_Order_Item_Product && Rewards::is_gift( $values ) ) {
+			$item->add_meta_data( '_pagapress_cart_gift', 1, true );
+		}
 	}
 
 	/**

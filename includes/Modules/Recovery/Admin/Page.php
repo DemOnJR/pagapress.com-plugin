@@ -408,7 +408,12 @@ final class Page {
 			return Rules::label( (string) $cart['meta']['ineligible'] );
 		}
 		if ( ! empty( $cart['meta']['stopped'] ) ) {
-			return 'cancelled_by_admin' === $cart['meta']['stopped'] ? __( 'None: you cancelled them', 'paga' ) : __( 'None: an email could not be sent', 'paga' );
+			$why = array(
+				'cancelled_by_admin' => __( 'None: you cancelled them', 'paga' ),
+				'newer_cart'         => __( 'None: this shopper has a newer cart', 'paga' ),
+				'too_late'           => __( 'None: it was too late for the next one', 'paga' ),
+			);
+			return $why[ $cart['meta']['stopped'] ] ?? __( 'None: an email could not be sent', 'paga' );
 		}
 		return ! empty( $cart['holdout'] ) ? __( 'None: in the control group', 'paga' ) : __( 'Allowed', 'paga' );
 	}
@@ -776,7 +781,7 @@ final class Page {
 					break;
 				case 'resume':
 					$data = array( 'paused' => 0 );
-					if ( Status::ABANDONED === $cart['status'] && ! $cart['next_send_gmt'] && $cart['next_step'] > 0 && ! $cart['holdout'] ) {
+					if ( Status::ABANDONED === $cart['status'] && Services::ts( $cart['next_send_gmt'] ) < Services::now() && $cart['next_step'] > 0 && ! $cart['holdout'] ) {
 						$next = Sequence::next_send( $steps, (int) $cart['next_step'], Services::ts( $cart['abandoned_at_gmt'] ), $repo->last_sent_ts( (int) $id ) );
 						$data['next_send_gmt'] = $next ? Services::gmt( max( Services::now(), $next['ts'] ) ) : null;
 						$data['next_step']     = $next ? $next['step'] : 0;
@@ -839,7 +844,12 @@ final class Page {
 			return Status::labels()[ $cart['status'] ] ?? $labels['status'];
 		}
 		if ( $cart && ! empty( $cart['meta']['stopped'] ) ) {
-			return 'cancelled_by_admin' === $cart['meta']['stopped'] ? __( 'You cancelled the emails of this cart.', 'paga' ) : __( 'The emails stopped, because one could not be sent.', 'paga' );
+			$why = array(
+				'cancelled_by_admin' => __( 'You cancelled the emails of this cart.', 'paga' ),
+				'newer_cart'         => __( 'The emails go to a newer cart of this shopper.', 'paga' ),
+				'too_late'           => __( 'The emails stopped, because it was too late for the next one.', 'paga' ),
+			);
+			return $why[ $cart['meta']['stopped'] ] ?? __( 'The emails stopped, because one could not be sent.', 'paga' );
 		}
 		return __( 'There is no email left to send.', 'paga' );
 	}

@@ -30,6 +30,9 @@ final class Dispatcher {
 	const INSTALLED = 'pagapress_rc_installed';
 	const STALE     = 1800;
 
+	/** A reminder more than this late (seconds) is not sent any more: the tool or the scheduler was off. */
+	const TOO_LATE  = 172800;
+
 	/** @var Services */
 	private $s;
 
@@ -116,6 +119,20 @@ final class Dispatcher {
 		return $n;
 	}
 
+	/** Is it too late for something that was due at $due? Then a reminder would come out of the blue. */
+	public static function too_late( int $due, int $now, int $limit = self::TOO_LATE ): bool {
+		return $due > 0 && $now - $due > $limit;
+	}
+
+	private function limit(): int {
+		/**
+		 * How late a reminder may still be sent, in seconds.
+		 *
+		 * @param int $seconds Two days.
+		 */
+		return max( HOUR_IN_SECONDS, (int) apply_filters( 'pagapress_recovery_too_late', self::TOO_LATE ) );
+	}
+
 	/** active → abandoned; decide eligibility + holdout, schedule the next step. */
 	public function abandon( array $cart ): bool {
 		$repo  = $this->s->repo();
@@ -124,19 +141,28 @@ final class Dispatcher {
 		$first = empty( $cart['abandoned_at_gmt'] );
 
 		$reason = Rules::evaluate( $this->rules_input( $cart ), $this->rules_config() );
+		if ( '' === $reason && self::too_late( Services::ts( $cart['last_activity_gmt'] ), $now, $this->limit() + max( 5, (int) $this->s->opt( 'abandon_minutes', 15 ) ) * MINUTE_IN_SECONDS ) ) {
+			$reason = 'too_late';
+		}
 		$reason = (string) apply_filters( 'pagapress_recovery_ineligible_reason', $reason, $cart );
 
 		$holdout = (bool) $cart['holdout'];
 		if ( $first && '' === $reason ) {
 			$holdout = Sequence::is_holdout( $cart['id'] . '|' . $this->s->secret(), (int) $this->s->opt( 'holdout_percent', 0 ) );
 		}
-		$next = '' === $reason ? Sequence::next_send( $steps, max( 1, (int) $cart['next_step'] ), $now, $repo->last_sent_ts( (int) $cart['id'] ), $holdout ) : null;
+		$older = '' === $reason && ! $holdout && '' !== (string) $cart['email'] ? $repo->in_sequence( (string) $cart['email'], (int) $cart['id'] ) : array();
+		// Someone who left carts on two devices gets one series of emails: this cart goes on where the other one was.
+		$from = max( array_merge( array( 1, (int) $cart['next_step'] ), array_map( 'intval', array_column( $older, 'next_step' ) ) ) );
+		$next = '' === $reason ? Sequence::next_send( $steps, $from, $now, $repo->last_sent_ts( (int) $cart['id'] ), $holdout ) : null;
 
 		$meta = (array) $cart['meta'];
 		if ( '' !== $reason ) {
 			$meta['ineligible'] = $reason;
 		} else {
 			unset( $meta['ineligible'] );
+		}
+		if ( $next && in_array( $meta['stopped'] ?? '', array( 'newer_cart', 'too_late' ), true ) ) {
+			unset( $meta['stopped'] ); // The shopper came back to this cart: its emails go on.
 		}
 		$data = array(
 			'abandoned_at_gmt' => Services::gmt( $now ),
@@ -153,6 +179,9 @@ final class Dispatcher {
 		}
 		if ( ! $repo->transition( $cart, Status::ABANDONED, $data ) ) {
 			return false;
+		}
+		foreach ( $older as $other ) {
+			$repo->update( (int) $other['id'], array( 'next_step' => 0, 'next_send_gmt' => null, 'meta' => array_merge( (array) $other['meta'], array( 'stopped' => 'newer_cart' ) ) ) );
 		}
 		if ( ! $first ) {
 			return true;
@@ -171,7 +200,7 @@ final class Dispatcher {
 		do_action( 'pagapress_recovery_cart_abandoned', $cart, $url );
 		$this->s->webhooks()->send( 'cart.abandoned', $this->s->webhooks()->cart_payload( $cart, array( 'recovery_url' => $url, 'eligible' => '' === $reason, 'holdout' => $holdout ) ) );
 
-		if ( $this->s->opt( 'owner_alert', false ) && (float) $cart['total'] >= (float) $this->s->opt( 'owner_alert_threshold', 200 ) && '' !== (string) $cart['email'] ) {
+		if ( 'too_late' !== $reason && $this->s->opt( 'owner_alert', false ) && (float) $cart['total'] >= (float) $this->s->opt( 'owner_alert_threshold', 200 ) && '' !== (string) $cart['email'] ) {
 			$this->s->emails()->owner_alert( $cart );
 		}
 		return true;
@@ -244,6 +273,11 @@ final class Dispatcher {
 			return 'none';
 		}
 		$step = $steps[ $n ];
+		if ( ! $force && self::too_late( Services::ts( $cart['next_send_gmt'] ), Services::now(), $this->limit() ) ) {
+			$repo->log_skip( $id, $n, 'email', 'too_late' );
+			$repo->update( $id, array( 'next_step' => 0, 'next_send_gmt' => null, 'meta' => array_merge( (array) $cart['meta'], array( 'stopped' => 'too_late' ) ) ) );
+			return 'skipped:too_late';
+		}
 
 		$block = $this->presend_block( $cart );
 		if ( '' !== $block ) {
@@ -307,7 +341,9 @@ final class Dispatcher {
 			$repo->transition( $cart, Status::UNSUBSCRIBED, array( 'next_send_gmt' => null ) );
 			return 'suppressed';
 		}
-		$order_id = $this->s->conversion()->recent_order( (string) $cart['email'], (int) $cart['user_id'], (int) $this->s->opt( 'recheck_hours', 72 ) );
+		// At least as far back as the cart: an order made while this tool was off counts too.
+		$hours    = max( (int) $this->s->opt( 'recheck_hours', 72 ), (int) ceil( ( Services::now() - Services::ts( $cart['last_activity_gmt'] ) ) / HOUR_IN_SECONDS ) );
+		$order_id = $this->s->conversion()->recent_order( (string) $cart['email'], (int) $cart['user_id'], $hours );
 		if ( $order_id ) {
 			$order = wc_get_order( $order_id );
 			if ( $order && $order->get_date_created() && $order->get_date_created()->getTimestamp() >= Services::ts( $cart['created_gmt'] ) - HOUR_IN_SECONDS ) {
@@ -516,7 +552,7 @@ final class Dispatcher {
 			try {
 				$cart = $repo->find( $cart_id );
 				$step = $steps[ (int) $row['step'] ] ?? null;
-				if ( ! $cart || ! $step || '' !== $this->presend_block( $cart ) ) {
+				if ( ! $cart || ! $step || self::too_late( Services::ts( $row['scheduled_gmt'] ), Services::now(), $this->limit() ) || '' !== $this->presend_block( $cart ) ) {
 					$repo->update_message( (int) $row['id'], array( 'status' => 'skipped', 'error' => 'not_eligible' ) );
 					continue;
 				}

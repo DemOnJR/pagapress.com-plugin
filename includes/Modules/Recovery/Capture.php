@@ -418,6 +418,16 @@ final class Capture {
 		$data = (array) apply_filters( 'pagapress_recovery_capture_data', $data, $row, $contact );
 
 		$is_new_email = '' !== $email && ( ! $row || $row['email'] !== $email );
+		if ( $row && Status::LOST === $row['status'] ) {
+			// Its emails are over, and each is sent once per cart. New shopping starts a new cart, with what is known
+			// about the shopper; the old one stays in the reports.
+			foreach ( array( 'consent_source', 'consent_gmt', 'consent_hash', 'sms_consent_gmt' ) as $keep ) {
+				if ( ! array_key_exists( $keep, $data ) && ! empty( $row[ $keep ] ) ) {
+					$data[ $keep ] = $row[ $keep ];
+				}
+			}
+			$row = null;
+		}
 		if ( $row ) {
 			$target = $data['status'] ?? null;
 			unset( $data['status'] );
@@ -425,7 +435,7 @@ final class Capture {
 				$has = '' !== $data['email'] || '' !== $data['phone'];
 				if ( Status::ANONYMOUS === $row['status'] && $has ) {
 					$target = Status::ACTIVE;
-				} elseif ( in_array( $row['status'], array( Status::ABANDONED, Status::LOST ), true ) ) {
+				} elseif ( Status::ABANDONED === $row['status'] ) {
 					$target = Status::ACTIVE; // Shopper is back: stop the clock, resume the sequence later.
 					$data['next_send_gmt'] = null;
 				}

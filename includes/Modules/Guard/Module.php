@@ -14,6 +14,7 @@ namespace PagaPress\Modules\Guard;
 
 use PagaPress\Admin\SafeMode;
 use PagaPress\Assets;
+use PagaPress\ClientIp;
 use PagaPress\Modules\AbstractModule;
 
 defined( 'ABSPATH' ) || exit;
@@ -153,8 +154,14 @@ final class Module extends AbstractModule {
 	 * ---------------------------------------------------------------- */
 
 	private function ip(): string {
-		if ( $this->opt( 'behind_proxy' ) && class_exists( '\WC_Geolocation' ) ) {
-			return (string) \WC_Geolocation::get_ip_address();
+		if ( $this->opt( 'behind_proxy' ) ) {
+			/**
+			 * Proxies between the CDN and this server that have a public address, so visitors are not taken for them.
+			 *
+			 * @param string[] $proxies Addresses or ranges ("203.0.113.0/24"). Cloudflare and private ones are known.
+			 */
+			$proxies = (array) apply_filters( 'pagapress_guard_trusted_proxies', array() );
+			return ClientIp::behind_proxy( array_map( 'sanitize_text_field', wp_unslash( array_filter( $_SERVER, 'is_string' ) ) ), $proxies );
 		}
 		return isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 	}

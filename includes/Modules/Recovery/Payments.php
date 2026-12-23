@@ -307,15 +307,18 @@ final class Payments {
 	 */
 	public function stats( string $from, string $to ): array {
 		$out    = array( 'sent' => 0, 'paid' => 0, 'revenue' => 0.0 );
-		$orders = wc_get_orders( array( 'type' => 'shop_order', 'status' => array_keys( wc_get_order_statuses() ), 'meta_key' => self::SENT, 'meta_compare' => 'EXISTS', 'date_created' => Services::ts( $from ) . '...' . Services::ts( $to ), 'limit' => 500 ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One admin screen, limited to the range.
-		foreach ( $orders as $order ) {
-			++$out['sent'];
-			$paid = $order->get_date_paid();
-			if ( $paid && $paid->getTimestamp() >= (int) $order->get_meta( self::SENT ) && OrderStats::order_counts( $order ) ) {
-				++$out['paid'];
-				$out['revenue'] += OrderStats::order_net( $order );
+		$page   = 0;
+		do {
+			$orders = wc_get_orders( array( 'type' => 'shop_order', 'status' => array_keys( wc_get_order_statuses() ), 'meta_key' => self::SENT, 'meta_compare' => 'EXISTS', 'date_created' => Services::ts( $from ) . '...' . Services::ts( $to ), 'limit' => 200, 'paged' => ++$page, 'orderby' => 'ID', 'order' => 'ASC' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One admin screen, limited to the range.
+			foreach ( $orders as $order ) {
+				++$out['sent'];
+				$paid = $order->get_date_paid();
+				if ( $paid && $paid->getTimestamp() >= (int) $order->get_meta( self::SENT ) && OrderStats::order_counts( $order ) ) {
+					++$out['paid'];
+					$out['revenue'] += OrderStats::order_net( $order );
+				}
 			}
-		}
+		} while ( count( $orders ) >= 200 );
 		return $out;
 	}
 

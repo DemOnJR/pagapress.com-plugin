@@ -322,14 +322,18 @@ final class Module extends AbstractModule {
 		$this->services()->boot();
 	}
 
-	/** What is kept about an affiliate can be exported and erased while this tool is off, too. */
 	/** Nightly clean-up while this tool is off (see Jobs). */
 	public function clean_up(): void {
 		$this->services()->ledger()->daily();
 	}
 
+	/**
+	 * Also while this tool is off, and in safe mode: what is kept about an affiliate can be exported and erased, and
+	 * a commission follows its order. Otherwise a refund made meanwhile would still be paid out.
+	 */
 	public function boot_stats(): void {
 		$this->services()->privacy()->hooks();
+		$this->services()->ledger()->order_hooks();
 	}
 
 	public function admin_boot(): void {

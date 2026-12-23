@@ -60,6 +60,10 @@ final class LinkedOrder {
 		$order->set_customer_ip_address( \WC_Geolocation::get_ip_address() );
 		$order->set_customer_user_agent( wc_get_user_agent() );
 
+		if ( 'yes' === $parent->get_meta( 'is_vat_exempt' ) ) {
+			$order->update_meta_data( 'is_vat_exempt', 'yes' ); // WooCommerce's own mark: no tax is added below.
+		}
+
 		$excl    = wc_get_price_excluding_tax( $product, array( 'qty' => 1, 'price' => $unit ) );
 		$item_id = $order->add_product(
 			$product,

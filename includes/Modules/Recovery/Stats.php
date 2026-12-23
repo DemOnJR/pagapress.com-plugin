@@ -253,6 +253,7 @@ final class Stats {
 			'ordered'                    => __( 'Already ordered', 'paga' ),
 			'recent_order'               => __( 'Ordered recently', 'paga' ),
 			'status'                     => __( 'Cart no longer abandoned', 'paga' ),
+			'too_late'                   => __( 'Reminders were off or late for more than two days', 'paga' ),
 			'filtered'                   => __( 'Stopped by a custom filter', 'paga' ),
 		);
 	}
@@ -327,23 +328,28 @@ final class Stats {
 		return array( (array) $sent, (array) $rec );
 	}
 
-	/** Carts abandoned between two local days: items, status, ineligible reason, holdout (capped at 2000). */
+	/** Carts abandoned between two local days: items, status, ineligible reason, holdout. Read in parts, and only what the reports use. */
 	public function cart_rows( string $from, string $to ): array {
 		global $wpdb;
 		list( $a, $b ) = self::day_bounds_gmt( $from, $to, self::site_tz() );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_carts; admin report.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT cart_contents, CASE WHEN status = 'recovered' AND order_counts = 0 THEN 'unpaid' ELSE status END AS status, meta, holdout FROM %i WHERE abandoned_at_gmt BETWEEN %s AND %s AND status NOT IN ('anonymous','blocked') ORDER BY id DESC LIMIT 2000", $this->s->repo()->carts_table(), $a, $b ), ARRAY_A );
 		$out  = array();
-		foreach ( (array) $rows as $r ) {
-			$items = json_decode( (string) $r['cart_contents'], true );
-			$meta  = json_decode( (string) $r['meta'], true );
-			$out[] = array(
-				'items'      => is_array( $items ) ? $items : array(),
-				'status'     => (string) $r['status'],
-				'ineligible' => is_array( $meta ) && ! empty( $meta['ineligible'] ) ? (string) $meta['ineligible'] : '',
-				'holdout'    => (int) $r['holdout'],
-			);
-		}
+		$last = PHP_INT_MAX;
+		$keep = array_flip( array( 'product_id', 'name', 'quantity', 'line_total', 'line_tax' ) );
+		do {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_carts; admin report.
+			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, cart_contents, CASE WHEN status = 'recovered' AND order_counts = 0 THEN 'unpaid' ELSE status END AS status, meta, holdout FROM %i WHERE abandoned_at_gmt BETWEEN %s AND %s AND status NOT IN ('anonymous','blocked') AND id < %d ORDER BY id DESC LIMIT 1000", $this->s->repo()->carts_table(), $a, $b, $last ), ARRAY_A );
+			foreach ( $rows as $r ) {
+				$last  = (int) $r['id'];
+				$items = json_decode( (string) $r['cart_contents'], true );
+				$meta  = json_decode( (string) $r['meta'], true );
+				$out[] = array(
+					'items'      => array_map( static function ( $item ) use ( $keep ) { return array_intersect_key( (array) $item, $keep ); }, is_array( $items ) ? $items : array() ),
+					'status'     => (string) $r['status'],
+					'ineligible' => is_array( $meta ) && ! empty( $meta['ineligible'] ) ? (string) $meta['ineligible'] : '',
+					'holdout'    => (int) $r['holdout'],
+				);
+			}
+		} while ( count( $rows ) >= 1000 );
 		return $out;
 	}
 

@@ -27,6 +27,10 @@ final class Link {
 
 	public function hooks(): void {
 		add_action( 'wp_loaded', array( $this, 'maybe_recover' ), 30 );
+	}
+
+	/** Unsubscribing works even while the tool is off, and in safe mode (see Module::boot_stats). */
+	public function unsubscribe_hooks(): void {
 		add_action( 'init', array( $this, 'maybe_unsubscribe' ), 20 );
 	}
 
@@ -290,7 +294,7 @@ final class Link {
 			'last_activity_gmt' => Services::gmt(),
 			'next_send_gmt'     => null,
 		);
-		if ( in_array( $cart['status'], array( Status::ABANDONED, Status::LOST ), true ) ) {
+		if ( Status::ABANDONED === $cart['status'] ) {
 			$repo->transition( $cart, Status::ACTIVE, $update );
 		} else {
 			$repo->update( (int) $cart['id'], $update );

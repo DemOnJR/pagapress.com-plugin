@@ -345,17 +345,11 @@ final class Portal {
 		}
 		$repo   = $this->s->repo();
 		$totals = $repo->totals_by_status( (int) $aff['id'] );
-		$sum    = static function ( array $statuses ) use ( $totals ) {
-			$v = 0.0;
-			foreach ( $statuses as $st ) {
-				$v += (float) ( $totals[ $st ]['amount'] ?? 0 );
-			}
-			return $v;
-		};
-		$conv = 0;
-		foreach ( $totals as $st => $t ) {
-			if ( ! in_array( $st, array( ReferralStatus::VOID, ReferralStatus::REJECTED ), true ) ) {
-				$conv += (int) $t['count'];
+		$home   = $this->s->currency();
+		$conv   = 0;
+		foreach ( $totals as $t ) {
+			if ( ! in_array( $t['status'], array( ReferralStatus::VOID, ReferralStatus::REJECTED ), true ) ) {
+				$conv += (int) $t['n'];
 			}
 		}
 		$commissions = array();
@@ -403,14 +397,16 @@ final class Portal {
 		$balance = $this->s->payouts()->balance( (int) $aff['id'] );
 		$sent    = $repo->payout_totals( (int) $aff['id'] );
 		$money   = array(
-			'pending'    => $sum( array( ReferralStatus::PENDING, ReferralStatus::FLAGGED ) ),
-			'approved'   => max( 0.0, $balance ),
-			'being_paid' => ( $sent['queued'] ?? 0.0 ) + ( $sent['sent'] ?? 0.0 ),
-			'paid'       => $sent['paid'] ?? 0.0,
+			'pending'    => PayoutMath::sums( $totals, array( ReferralStatus::PENDING, ReferralStatus::FLAGGED ), $home ),
+			'approved'   => array_map( static function ( $b ) { return max( 0.0, $b ); }, $balance ),
+			'being_paid' => PayoutMath::sums( $sent, array( 'queued', 'sent' ), $home ),
+			'paid'       => PayoutMath::sums( $sent, array( 'paid' ), $home ),
 		);
-		$texts   = array_map( array( __CLASS__, 'price' ), $money );
+		$texts   = array_map( array( __CLASS__, 'prices' ), $money );
+		$money   = array_map( static function ( $sums ) use ( $home ) { return $sums[ $home ]; }, $money );
+		$owed    = array_filter( $balance, static function ( $b ) { return $b < 0; } );
 		/* translators: %s: amount of money */
-		$texts['owed'] = $balance < 0 ? sprintf( __( '%s was taken back after you were paid. It comes off your next commissions.', 'paga' ), self::price( - $balance ) ) : '';
+		$texts['owed'] = $owed ? sprintf( __( '%s was taken back after you were paid. It comes off your next commissions.', 'paga' ), self::prices( array_map( 'abs', $owed ) ) ) : '';
 
 		$data = array(
 			'status'       => 'active',
@@ -505,6 +501,16 @@ final class Portal {
 	}
 
 	/** Money as the shop writes it, as plain text for the dashboard script. */
+	/** Amounts in several currencies, one after the other. @param array<string,float> $sums Currency => amount. */
+	private static function prices( array $sums ): string {
+		$some = array_filter( $sums );
+		$out  = array();
+		foreach ( $some ? $some : array_slice( $sums, 0, 1, true ) as $currency => $amount ) {
+			$out[] = self::price( (float) $amount, (string) $currency );
+		}
+		return implode( ' + ', $out );
+	}
+
 	private static function price( float $amount, string $currency = '' ): string {
 		return html_entity_decode( wp_strip_all_tags( wc_price( $amount, $currency ? array( 'currency' => $currency ) : array() ) ), ENT_QUOTES, 'UTF-8' );
 	}

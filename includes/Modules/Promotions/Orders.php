@@ -102,6 +102,13 @@ final class Orders {
 		try {
 			$s = $this->state();
 			if ( empty( $s['applied'] ) && empty( $s['codes'] ) && (float) ( $s['total'] ?? 0 ) <= 0 ) {
+				if ( $order->get_meta( self::META ) ) {
+					// A second try at paying, now without the promotion.
+					$order->delete_meta_data( self::META );
+					if ( $order->get_id() && doing_action( 'woocommerce_store_api_checkout_update_order_meta' ) ) {
+						$order->save_meta_data();
+					}
+				}
 				return;
 			}
 			$rules = array();

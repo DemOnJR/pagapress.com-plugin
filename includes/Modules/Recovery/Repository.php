@@ -356,6 +356,13 @@ final class Repository {
 		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i WHERE status = 'active' AND last_activity_gmt < %s AND (email <> '' OR phone <> '') ORDER BY last_activity_gmt ASC LIMIT %d", $this->carts_table(), $before, $limit ) ) );
 	}
 
+	/** Other carts of this shopper that still have emails to come. @return array[] */
+	public function in_sequence( string $email, int $not ): array {
+		global $wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE email = %s AND id <> %d AND status = 'abandoned' AND holdout = 0 AND paused = 0 AND next_step > 0 AND next_send_gmt IS NOT NULL", $this->carts_table(), strtolower( $email ), $not ), ARRAY_A );
+		return array_map( array( __CLASS__, 'hydrate' ), (array) $rows );
+	}
+
 	public function ids_due( string $now, int $limit = 50 ): array {
 		global $wpdb;
 		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i WHERE status = 'abandoned' AND paused = 0 AND holdout = 0 AND next_send_gmt IS NOT NULL AND next_send_gmt <= %s ORDER BY next_send_gmt ASC LIMIT %d", $this->carts_table(), $now, $limit ) ) );
@@ -467,10 +474,16 @@ final class Repository {
 		return $out;
 	}
 
-	/** Carts of an email (privacy tools). */
+	/**
+	 * Carts of a person (privacy tools): saved with their email address, with their account, or (without an address)
+	 * with the phone number of their account.
+	 */
 	public function find_by_email( string $email, int $limit = 100, int $offset = 0 ): array {
 		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE email = %s ORDER BY id ASC LIMIT %d OFFSET %d', $this->carts_table(), strtolower( $email ), $limit, $offset ), ARRAY_A );
+		$user  = get_user_by( 'email', $email );
+		$id    = $user ? (int) $user->ID : 0;
+		$phone = $user ? (string) get_user_meta( $id, 'billing_phone', true ) : '';
+		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE email = %s OR ( %d > 0 AND user_id = %d ) OR ( %s <> '' AND email = '' AND phone = %s ) ORDER BY id ASC LIMIT %d OFFSET %d", $this->carts_table(), strtolower( $email ), $id, $id, $phone, $phone, $limit, $offset ), ARRAY_A );
 		return array_map( array( __CLASS__, 'hydrate' ), (array) $rows );
 	}
 

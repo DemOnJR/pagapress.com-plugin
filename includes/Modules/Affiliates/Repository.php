@@ -14,6 +14,9 @@ defined( 'ABSPATH' ) || exit;
 final class Repository {
 
 	/** Adjustment types that move the affiliate balance directly (the others are already netted into referrals.amount). */
+	/** Rows read at a time by jobs that go through everything. */
+	const PAGE = 200;
+
 	const BALANCE_TYPES = array( 'clawback', 'manual', 'bonus' );
 
 	public function t( string $name ): string {
@@ -42,6 +45,15 @@ final class Repository {
 			return null;
 		}
 		$row = $this->db()->get_row( $this->db()->prepare( "SELECT * FROM {$this->t('affiliates')} WHERE user_id = %d", $user_id ), ARRAY_A );
+		return $row ? $row : null;
+	}
+
+	/** An affiliate whose account was deleted, by the address their payouts go to. */
+	public function orphan_by_email( string $email ): ?array {
+		if ( '' === $email ) {
+			return null;
+		}
+		$row = $this->db()->get_row( $this->db()->prepare( "SELECT a.* FROM {$this->t('affiliates')} a LEFT JOIN {$this->db()->users} u ON u.ID = a.user_id WHERE a.payout_email = %s AND u.ID IS NULL ORDER BY a.id DESC LIMIT 1", $email ), ARRAY_A );
 		return $row ? $row : null;
 	}
 
@@ -365,18 +377,27 @@ final class Repository {
 	}
 
 	/** Pending referrals whose hold is over. */
-	public function due_for_approval( string $now, int $limit = 200 ): array {
-		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT * FROM {$this->t('referrals')} WHERE status = 'pending' AND hold_until IS NOT NULL AND hold_until <= %s ORDER BY hold_until ASC LIMIT %d", $now, $limit ), ARRAY_A );
+	public function due_for_approval( string $now, int $after = 0, int $limit = self::PAGE ): array {
+		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT * FROM {$this->t('referrals')} WHERE status = 'pending' AND hold_until IS NOT NULL AND hold_until <= %s AND id > %d ORDER BY id ASC LIMIT %d", $now, $after, $limit ), ARRAY_A );
 	}
 
-	/** Per-status totals for one affiliate. */
-	public function totals_by_status( int $affiliate_id ): array {
-		$rows = (array) $this->db()->get_results( $this->db()->prepare( "SELECT status, COUNT(*) n, SUM(amount) amount, SUM(order_total) revenue FROM {$this->t('referrals')} WHERE affiliate_id = %d GROUP BY status", $affiliate_id ), ARRAY_A );
-		$out  = array();
-		foreach ( $rows as $r ) {
-			$out[ $r['status'] ] = array( 'count' => (int) $r['n'], 'amount' => (float) $r['amount'], 'revenue' => (float) $r['revenue'] );
+	/** @return int[] Orders of approved commissions that are on no payout list yet, by order id. */
+	public function unpaid_orders( int $after = 0, int $limit = self::PAGE ): array {
+		return array_map( 'intval', (array) $this->db()->get_col( $this->db()->prepare( "SELECT DISTINCT order_id FROM {$this->t('referrals')} WHERE status = 'approved' AND payout_id = 0 AND order_id > %d ORDER BY order_id ASC LIMIT %d", $after, $limit ) ) );
+	}
+
+	/** @return array<int,string> Affiliates who are not active: id => status. */
+	public function not_active(): array {
+		$out = array();
+		foreach ( (array) $this->db()->get_results( "SELECT id, status FROM {$this->t('affiliates')} WHERE status <> 'active'", ARRAY_A ) as $r ) {
+			$out[ (int) $r['id'] ] = (string) $r['status'];
 		}
 		return $out;
+	}
+
+	/** Totals for one affiliate. @return array[] Rows with status, currency, n and amount. */
+	public function totals_by_status( int $affiliate_id ): array {
+		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT status, currency, COUNT(*) n, SUM(amount) amount FROM {$this->t('referrals')} WHERE affiliate_id = %d GROUP BY status, currency", $affiliate_id ), ARRAY_A );
 	}
 
 	// ---- Adjustments ----------------------------------------------------------------------------------------
@@ -412,8 +433,8 @@ final class Repository {
 		return (bool) $this->db()->get_var( $this->db()->prepare( "SELECT id FROM {$this->t('adjustments')} WHERE wc_refund_id = %d AND referral_id = %d", $refund_id, $referral_id ) );
 	}
 
-	public function adjustments_for_affiliate( int $affiliate_id, int $limit = 50 ): array {
-		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT * FROM {$this->t('adjustments')} WHERE affiliate_id = %d ORDER BY id DESC LIMIT %d", $affiliate_id, $limit ), ARRAY_A );
+	public function adjustments_for_affiliate( int $affiliate_id, int $limit = 50, int $offset = 0 ): array {
+		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT * FROM {$this->t('adjustments')} WHERE affiliate_id = %d ORDER BY id DESC LIMIT %d OFFSET %d", $affiliate_id, $limit, $offset ), ARRAY_A );
 	}
 
 	// ---- Balances & payouts ---------------------------------------------------------------------------------
@@ -423,22 +444,26 @@ final class Repository {
 		$aff  = $affiliate_id > 0 ? $this->db()->prepare( ' AND affiliate_id = %d', $affiliate_id ) : '';
 		$lock = $for_update ? ' FOR UPDATE' : '';
 		$types = "'" . implode( "','", self::BALANCE_TYPES ) . "'";
-		$a    = (array) $this->db()->get_results( "SELECT 'r' kind, id, affiliate_id, amount FROM {$this->t('referrals')} WHERE status = 'approved' AND payout_id = 0$aff$lock", ARRAY_A );
-		$b    = (array) $this->db()->get_results( "SELECT 'a' kind, id, affiliate_id, amount FROM {$this->t('adjustments')} WHERE type IN ($types) AND payout_id = 0$aff$lock", ARRAY_A );
+		$a    = (array) $this->db()->get_results( "SELECT 'r' kind, id, affiliate_id, amount, currency FROM {$this->t('referrals')} WHERE status = 'approved' AND payout_id = 0$aff$lock", ARRAY_A );
+		$b    = (array) $this->db()->get_results( "SELECT 'a' kind, id, affiliate_id, amount, currency FROM {$this->t('adjustments')} WHERE type IN ($types) AND payout_id = 0$aff$lock", ARRAY_A );
 		return array_merge( $a, $b );
 	}
 
 	/**
-	 * Create a batch for every affiliate with a net balance ≥ threshold, locking the included rows atomically.
+	 * Create a batch for every affiliate with a net balance ≥ threshold, locking the included rows atomically. A batch
+	 * has one currency: what was earned in another one goes on a list of its own.
 	 *
+	 * @param int[]  $skip Affiliates to leave out.
+	 * @param string $home The shop's currency: rows without a currency are in it.
 	 * @return array{batch_id:int, payouts:int, total:float}
 	 */
-	public function create_batch( string $method, float $threshold, string $currency, callable $email_for, int $decimals = 2 ): array {
+	public function create_batch( string $method, float $threshold, string $currency, callable $email_for, int $decimals = 2, array $skip = array(), string $home = '' ): array {
 		$db = $this->db();
 		$db->query( 'START TRANSACTION' );
 		try {
 			$rows     = $this->balance_rows( 0, true );
-			$balances = PayoutMath::balances( $rows, $decimals );
+			$rows     = PayoutMath::by_currency( $rows, '' !== $home ? $home : $currency )[ $currency ] ?? array();
+			$balances = array_diff_key( PayoutMath::balances( $rows, $decimals ), array_flip( $skip ) );
 			$eligible = PayoutMath::eligible( $balances, $threshold );
 			if ( ! $eligible ) {
 				$db->query( 'ROLLBACK' );
@@ -522,17 +547,13 @@ final class Repository {
 		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT * FROM {$this->t('payouts')} WHERE batch_id = %d ORDER BY id ASC", $batch_id ), ARRAY_A );
 	}
 
-	public function payouts_for_affiliate( int $affiliate_id, int $limit = 50 ): array {
-		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT * FROM {$this->t('payouts')} WHERE affiliate_id = %d ORDER BY id DESC LIMIT %d", $affiliate_id, $limit ), ARRAY_A );
+	public function payouts_for_affiliate( int $affiliate_id, int $limit = 50, int $offset = 0 ): array {
+		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT * FROM {$this->t('payouts')} WHERE affiliate_id = %d ORDER BY id DESC LIMIT %d OFFSET %d", $affiliate_id, $limit, $offset ), ARRAY_A );
 	}
 
-	/** @return array<string,float> Payout status => amount, for one affiliate. */
+	/** Payouts of one affiliate. @return array[] Rows with status, currency and amount. */
 	public function payout_totals( int $affiliate_id ): array {
-		$out = array();
-		foreach ( (array) $this->db()->get_results( $this->db()->prepare( "SELECT status, SUM(amount) amount FROM {$this->t('payouts')} WHERE affiliate_id = %d GROUP BY status", $affiliate_id ), ARRAY_A ) as $r ) {
-			$out[ (string) $r['status'] ] = (float) $r['amount'];
-		}
-		return $out;
+		return (array) $this->db()->get_results( $this->db()->prepare( "SELECT status, currency, SUM(amount) amount FROM {$this->t('payouts')} WHERE affiliate_id = %d GROUP BY status, currency", $affiliate_id ), ARRAY_A );
 	}
 
 	public function payout( int $id ): ?array {
