@@ -10,6 +10,7 @@
 
 namespace PagaPress\Modules\Upsells;
 
+use PagaPress\Choices;
 use PagaPress\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -20,13 +21,22 @@ final class LinkedOrder {
 
 	/**
 	 * @param \WC_Order $parent Paid parent order.
-	 * @param array     $offer  Offer (Offers::get()).
+	 * @param array     $offer  Offer (Offers::get()), with `choice` for a product with options.
 	 * @return array{order_id:int,redirect:string}|\WP_Error
 	 */
 	public function __invoke( \WC_Order $parent, array $offer ) {
 		$product = Offers::product( $offer );
 		if ( ! $product ) {
 			return new \WP_Error( 'pagapress_upsell_product', __( 'Sorry, this offer is no longer available.', 'paga' ) );
+		}
+		$variation = array();
+		if ( Choices::needed( $product ) ) {
+			$picked = Choices::pick( $product, (string) ( $offer['choice'] ?? '' ) );
+			if ( ! $picked ) {
+				return new \WP_Error( 'pagapress_upsell_choice', empty( $offer['choice'] ) ? __( 'Please choose an option first.', 'paga' ) : __( 'This option is no longer available. Please choose another one.', 'paga' ) );
+			}
+			$product   = $picked['product'];
+			$variation = array( 'variation' => $picked['attributes'] );
 		}
 		$unit = Offers::price( $offer, $product );
 
@@ -57,7 +67,7 @@ final class LinkedOrder {
 			array(
 				'subtotal' => $excl,
 				'total'    => $excl,
-			)
+			) + $variation
 		);
 		if ( $item_id ) {
 			wc_add_order_item_meta( $item_id, '_pagapress_upsell_offer', (int) $offer['id'] );

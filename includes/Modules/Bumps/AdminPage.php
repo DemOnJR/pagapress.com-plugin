@@ -379,10 +379,10 @@ final class AdminPage {
 		if ( ! $id ) {
 			$this->row( 'pagapress-bump-template', __( 'Start from a template', 'paga' ), $pick, $pick_help );
 		}
-		$select  = '<select class="wc-product-search" style="width:100%;max-width:420px" id="pagapress-bump-offer" name="offer_id" required data-allow_clear="true" data-placeholder="' . esc_attr__( 'Search for a product or one of its options…', 'paga' ) . '" data-action="woocommerce_json_search_products_and_variations" data-exclude_type="variable,grouped,external">';
+		$select  = '<select class="wc-product-search" style="width:100%;max-width:420px" id="pagapress-bump-offer" name="offer_id" required data-allow_clear="true" data-placeholder="' . esc_attr__( 'Search for a product or one of its options…', 'paga' ) . '" data-action="woocommerce_json_search_products_and_variations" data-exclude_type="grouped,external">';
 		$select .= $prod ? '<option value="' . (int) $prod->get_id() . '" selected>' . esc_html( wp_strip_all_tags( $prod->get_formatted_name() ) ) . '</option>' : '';
 		$select .= '</select>';
-		$this->row( 'pagapress-bump-offer', __( 'Product', 'paga' ), $select, __( 'For a product with options, choose one option, for example one size.', 'paga' ) );
+		$this->row( 'pagapress-bump-offer', __( 'Product', 'paga' ), $select, __( 'With a product that has options, your customers choose the size or colour in the offer. To offer only one of them, choose that one here.', 'paga' ) );
 
 		$dt = '<select id="pagapress-bump-dtype" name="discount_type">';
 		foreach ( self::discount_labels() as $k => $label ) {
@@ -563,7 +563,7 @@ final class AdminPage {
 	/** Why the customer would not see the offer as set up ('' = nothing to warn about). Pure. */
 	public static function preview_note( bool $available, string $discount_type, float $base, float $price ): string {
 		if ( ! $available ) {
-			return __( 'Customers will not see this bump yet: the product is out of stock, cannot be bought, or is a variable product without a chosen variation.', 'paga' );
+			return __( 'Customers will not see this bump yet: the product is out of stock, cannot be bought, or none of its options can be bought.', 'paga' );
 		}
 		if ( 'none' !== $discount_type && $price >= $base ) {
 			return __( 'This discount does not lower the price, so customers see the normal price.', 'paga' );

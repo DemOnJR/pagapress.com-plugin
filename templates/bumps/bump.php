@@ -4,7 +4,7 @@
  *
  * Override: yourtheme/pagapress/bumps/bump.php
  *
- * @var array $card {id, slot, input_id, checked, headline, description, label, image, name, price, base, price_html, base_html, product, config}
+ * @var array $card {id, slot, input_id, checked, headline, description, label, image, name, price, base, price_html, base_html, product, config, choice: null or the size or colour to choose (see offer-choice.php), from: the price is the lowest of several}
  *
  * @package PagaPress
  */
@@ -29,15 +29,20 @@ $pagapress_desc_id = $card['input_id'] . '-desc';
 					<span class="pagapress-sr-only">
 						<?php
 						/* translators: 1: original price, 2: offer price */
-						echo esc_html( sprintf( __( 'Regular price %1$s, offer price %2$s', 'paga' ), wp_strip_all_tags( $card['base_html'] ), wp_strip_all_tags( $card['price_html'] ) ) );
+						echo esc_html( sprintf( empty( $card['from'] ) ? __( 'Regular price %1$s, offer price %2$s', 'paga' ) : /* translators: 1: lowest original price, 2: lowest offer price */ __( 'Regular price from %1$s, offer price from %2$s', 'paga' ), wp_strip_all_tags( $card['base_html'] ), wp_strip_all_tags( $card['price_html'] ) ) );
 						?>
 					</span>
-					<ins aria-hidden="true"><?php echo wp_kses_post( $card['price_html'] ); ?></ins>
+					<ins aria-hidden="true"><?php echo empty( $card['from'] ) ? '' : esc_html_x( 'From', 'before the lowest price', 'paga' ) . ' '; ?><?php echo wp_kses_post( $card['price_html'] ); ?></ins>
 				<?php else : ?>
-					<?php echo wp_kses_post( $card['price_html'] ); ?>
+					<?php echo empty( $card['from'] ) ? '' : esc_html_x( 'From', 'before the lowest price', 'paga' ) . ' '; ?><?php echo wp_kses_post( $card['price_html'] ); ?>
 				<?php endif; ?>
 			</p>
 		</div>
+		<?php
+		if ( ! empty( $card['choice'] ) ) {
+			\PagaPress\Templates::render( 'offer-choice', array( 'choice' => $card['choice'], 'required' => false ) );
+		}
+		?>
 		<div class="pagapress-bump__control">
 			<input type="checkbox" class="pagapress-bump__input" id="<?php echo esc_attr( $card['input_id'] ); ?>" value="1" data-bump-id="<?php echo esc_attr( (string) $card['id'] ); ?>" aria-describedby="<?php echo esc_attr( $pagapress_desc_id ); ?>" <?php checked( $card['checked'] ); ?> />
 			<label for="<?php echo esc_attr( $card['input_id'] ); ?>" class="pagapress-bump__label"><?php echo esc_html( $card['label'] ); ?></label>

@@ -10,6 +10,7 @@
 
 namespace PagaPress\Modules\Bumps;
 
+use PagaPress\Choices;
 use PagaPress\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -20,7 +21,7 @@ final class Visibility {
 	const CHOSEN = array( 'off', 'not_started', 'ended' );
 
 	/** Reasons that mean the offered product itself cannot be offered. */
-	const PRODUCT = array( 'no_product', 'deleted', 'unpublished', 'not_single', 'no_price', 'stock', 'blocked' );
+	const PRODUCT = array( 'no_product', 'deleted', 'unpublished', 'not_single', 'no_price', 'stock', 'no_choice', 'blocked' );
 
 	/** Condition types that name what to put in the cart. */
 	const TRIGGERS = array(
@@ -263,10 +264,7 @@ final class Visibility {
 		if ( 'publish' !== $product->get_status() || ( $product->get_parent_id() && ( ! $parent || 'publish' !== $parent->get_status() ) ) ) {
 			return 'unpublished';
 		}
-		if ( $product->is_type( array( 'variable', 'grouped', 'external' ) ) ) {
-			return 'not_single';
-		}
-		if ( $product->is_type( 'variation' ) && in_array( '', array_map( 'strval', (array) wc_get_product_variation_attributes( $id ) ), true ) ) {
+		if ( $product->is_type( array( 'grouped', 'external' ) ) ) {
 			return 'not_single';
 		}
 		if ( '' === (string) $product->get_price() ) {
@@ -274,6 +272,9 @@ final class Visibility {
 		}
 		if ( ! $product->is_in_stock() ) {
 			return 'stock';
+		}
+		if ( Choices::needed( $product ) && ! Choices::all( $product ) ) {
+			return 'no_choice';
 		}
 		return Module::offer_available( $product ) ? '' : 'blocked';
 	}
@@ -365,7 +366,9 @@ final class Visibility {
 			case 'unpublished':
 				return __( 'its product is not published.', 'paga' );
 			case 'not_single':
-				return __( 'its product cannot be added with one tick. For a product with options, choose one option.', 'paga' );
+				return __( 'its product is a group of products or is sold on another site, so it cannot be added here.', 'paga' );
+			case 'no_choice':
+				return __( 'none of its options (size, colour) can be bought now.', 'paga' );
 			case 'no_price':
 				return __( 'its product has no price.', 'paga' );
 			case 'stock':
@@ -493,7 +496,11 @@ final class Visibility {
 		$offer = (int) $config['offer_id'];
 		$id    = 0;
 		if ( ! empty( $config['require_in_cart'] ) ) {
-			$id = $offer;
+			$id      = $offer;
+			$product = wc_get_product( $offer );
+			if ( Choices::needed( $product ) ) {
+				return array( (string) $product->get_permalink(), 0 ); // The shopper has to choose an option first.
+			}
 		} else {
 			$rules = (array) $config['rules'];
 			if ( ! empty( $config['exclude_in_cart'] ) ) {

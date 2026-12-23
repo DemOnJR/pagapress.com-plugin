@@ -14,6 +14,7 @@ namespace PagaPress\Modules\Bumps;
 
 use PagaPress\Ajax;
 use PagaPress\Assets;
+use PagaPress\Choices;
 use PagaPress\Context;
 use PagaPress\Events;
 use PagaPress\Modules\AbstractModule;
@@ -263,7 +264,7 @@ class Module extends AbstractModule {
 		if ( null !== $this->records && ! $fresh ) {
 			return $this->records;
 		}
-		$in_cart = $this->bump_ids_in_cart();
+		$in_cart = $this->bumps_in_cart();
 		$out     = array();
 		foreach ( Repository::active() as $bump ) {
 			$product = wc_get_product( (int) $bump['config']['offer_id'] );
@@ -274,7 +275,8 @@ class Module extends AbstractModule {
 				'product'   => $product,
 				'offer_ids' => $product ? array_filter( array( $product->get_id(), $product->get_parent_id() ) ) : array(),
 				'available' => self::offer_available( $product ),
-				'in_cart'   => in_array( $bump['id'], $in_cart, true ),
+				'in_cart'   => isset( $in_cart[ $bump['id'] ] ),
+				'choice'    => $in_cart[ $bump['id'] ] ?? '', // Size or colour in the cart.
 			);
 		}
 		$this->records = (array) apply_filters( 'pagapress_bumps_records', $out );
@@ -282,7 +284,7 @@ class Module extends AbstractModule {
 	}
 
 	/**
-	 * Only simple-like products or fully specified variations can be one-click offers.
+	 * Anything the shopper can add from the offer itself; with options, at least one of them.
 	 *
 	 * @param \WC_Product|false|null $product Product.
 	 */
@@ -290,26 +292,19 @@ class Module extends AbstractModule {
 		if ( ! $product || ! $product->is_purchasable() || ! $product->is_in_stock() ) {
 			return false;
 		}
-		if ( $product->is_type( 'variable' ) || $product->is_type( 'grouped' ) || $product->is_type( 'external' ) ) {
+		if ( $product->is_type( 'grouped' ) || $product->is_type( 'external' ) || ( Choices::needed( $product ) && ! Choices::all( $product ) ) ) {
 			return false;
-		}
-		if ( $product->is_type( 'variation' ) ) {
-			foreach ( wc_get_product_variation_attributes( $product->get_id() ) as $value ) {
-				if ( '' === (string) $value ) {
-					return false; // "Any …" attribute: cannot be added without a choice.
-				}
-			}
 		}
 		return (bool) apply_filters( 'pagapress_bumps_offer_available', true, $product );
 	}
 
-	/** @return int[] */
-	private function bump_ids_in_cart(): array {
+	/** @return array<int,string> Bump id => key of the size or colour in the cart (see Choices). */
+	private function bumps_in_cart(): array {
 		$ids = array();
 		if ( function_exists( 'WC' ) && WC()->cart ) {
 			foreach ( WC()->cart->get_cart() as $item ) {
 				if ( ! empty( $item[ self::CART_KEY ] ) ) {
-					$ids[] = (int) $item[ self::CART_KEY ];
+					$ids[ (int) $item[ self::CART_KEY ] ] = empty( $item['variation_id'] ) ? '' : Choices::key( (int) $item['variation_id'], (array) $item['variation'] );
 				}
 			}
 		}
@@ -554,9 +549,10 @@ class Module extends AbstractModule {
 	 * @param int    $bump_id Bump id.
 	 * @param bool   $add     Add (true) or remove.
 	 * @param string $source  checkout|block|side_cart.
+	 * @param string $choice  Size or colour (see Choices), for a product with options.
 	 * @return array{ok:bool,in_cart:bool,message:string}
 	 */
-	public function toggle( int $bump_id, bool $add, string $source = 'checkout' ): array {
+	public function toggle( int $bump_id, bool $add, string $source = 'checkout', string $choice = '' ): array {
 		$cart   = WC()->cart;
 		$record = $this->find_record( $bump_id );
 		if ( ! $cart || ! $bump_id ) {
@@ -588,7 +584,8 @@ class Module extends AbstractModule {
 		if ( ! $record ) {
 			return array( 'ok' => false, 'in_cart' => false, 'message' => __( 'This offer is no longer available.', 'paga' ) );
 		}
-		if ( $record['in_cart'] ) {
+		$swap = $record['in_cart'] && '' !== $choice && $choice !== $record['choice'] && Choices::needed( $record['product'] );
+		if ( $record['in_cart'] && ! $swap ) {
 			/* translators: %s: product name */
 			return array( 'ok' => true, 'in_cart' => true, 'message' => sprintf( __( '%s added to your order.', 'paga' ), $name ) );
 		}
@@ -601,6 +598,16 @@ class Module extends AbstractModule {
 		$product_id   = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
 		$variation_id = $product->is_type( 'variation' ) ? $product->get_id() : 0;
 		$variation    = $variation_id ? wc_get_product_variation_attributes( $variation_id ) : array();
+		if ( Choices::needed( $product ) ) {
+			$picked = Choices::pick( $product, $choice );
+			if ( ! $picked ) {
+				return array( 'ok' => false, 'in_cart' => $record['in_cart'], 'message' => '' === $choice ? __( 'Please choose an option first.', 'paga' ) : __( 'This option is no longer available. Please choose another one.', 'paga' ) );
+			}
+			$product      = $picked['product'];
+			$variation_id = $product->get_id();
+			$variation    = $picked['attributes'];
+			$name         = $record['product']->get_name() . ' (' . $picked['label'] . ')';
+		}
 		$item_data    = (array) apply_filters( 'pagapress_bumps_cart_item_data', array( self::CART_KEY => $bump_id ), $bump_id, $record );
 
 		// Respect other plugins' add-to-cart validation (P1).
@@ -613,7 +620,17 @@ class Module extends AbstractModule {
 			if ( $notices && function_exists( 'wc_clear_notices' ) ) {
 				wc_clear_notices();
 			}
-			return array( 'ok' => false, 'in_cart' => false, 'message' => $msg );
+			return array( 'ok' => false, 'in_cart' => $record['in_cart'], 'message' => $msg );
+		}
+		if ( $swap ) {
+			foreach ( $cart->get_cart() as $old => $item ) {
+				if ( $old !== $key && (int) ( $item[ self::CART_KEY ] ?? 0 ) === $bump_id ) {
+					$cart->remove_cart_item( $old );
+				}
+			}
+			$this->records = null;
+			/* translators: %s: product name with the chosen size or colour */
+			return array( 'ok' => true, 'in_cart' => true, 'message' => sprintf( __( 'Changed to %s.', 'paga' ), $name ) );
 		}
 
 		$price = Pricing::price( (float) wc_get_price_to_display( $product ), $record['config']['discount_type'], (float) $record['config']['discount_value'] );
@@ -629,7 +646,8 @@ class Module extends AbstractModule {
 		$bump_id = isset( $_POST['bump_id'] ) ? absint( wp_unslash( $_POST['bump_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_toggle() via Ajax::verify().
 		$add     = isset( $_POST['add'] ) && in_array( sanitize_key( wp_unslash( $_POST['add'] ) ), array( '1', 'true', 'yes' ), true ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_toggle() via Ajax::verify().
 		$source  = isset( $_POST['source'] ) ? sanitize_key( wp_unslash( $_POST['source'] ) ) : 'checkout'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_toggle() via Ajax::verify().
-		$result  = $this->toggle( $bump_id, $add, $source );
+		$choice  = isset( $_POST['choice'] ) ? sanitize_text_field( wp_unslash( $_POST['choice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in ajax_toggle() via Ajax::verify().
+		$result  = $this->toggle( $bump_id, $add, $source, $choice );
 		WC()->cart->calculate_totals();
 		$payload = array(
 			'in_cart'   => $result['in_cart'],
@@ -679,7 +697,7 @@ class Module extends AbstractModule {
 		}
 		$data = is_array( $data ) ? $data : array();
 		$add  = isset( $data['add'] ) && filter_var( $data['add'], FILTER_VALIDATE_BOOLEAN );
-		$this->toggle( absint( $data['bump_id'] ?? 0 ), $add, 'block' );
+		$this->toggle( absint( $data['bump_id'] ?? 0 ), $add, 'block', is_string( $data['choice'] ?? null ) ? sanitize_text_field( $data['choice'] ) : '' );
 	}
 
 	/** Woo fragments (same shape as wc-ajax=get_refreshed_fragments) so mini-carts and the side cart stay in sync. */
@@ -728,10 +746,24 @@ class Module extends AbstractModule {
 		foreach ( BumpConfig::TEXTS as $key ) {
 			$config[ $key ] = Multilingual::translate( BumpConfig::text_name( (int) $bump['id'], $key ), (string) $config[ $key ] );
 		}
-		$base_raw = (float) $product->get_price();
+		$input_id = 'pagapress-bump-' . (int) $bump['id'] . '-' . $slot;
+		$choice   = Choices::field(
+			$product,
+			(string) ( $bump['choice'] ?? '' ),
+			static function ( $option ) use ( $config ) {
+				return (float) wc_get_price_to_display( $option, array( 'price' => Pricing::price( (float) $option->get_price(), $config['discount_type'], (float) $config['discount_value'] ) ) );
+			},
+			$input_id . '-choice'
+		);
+		$priced   = $product;
+		if ( $choice ) {
+			$picked = '' !== $choice['chosen'] ? Choices::pick( $product, $choice['chosen'] ) : null;
+			$priced = $picked ? $picked['product'] : $choice['low'];
+		}
+		$base_raw = (float) $priced->get_price();
 		$bump_raw = Pricing::price( $base_raw, $config['discount_type'], (float) $config['discount_value'] );
-		$base     = (float) wc_get_price_to_display( $product, array( 'price' => $base_raw ) );
-		$price    = (float) wc_get_price_to_display( $product, array( 'price' => $bump_raw ) );
+		$base     = (float) wc_get_price_to_display( $priced, array( 'price' => $base_raw ) );
+		$price    = (float) wc_get_price_to_display( $priced, array( 'price' => $bump_raw ) );
 		$image_id = $config['image_id'] ? (int) $config['image_id'] : (int) $product->get_image_id();
 		if ( ! $image_id && $product->get_parent_id() ) {
 			$parent   = wc_get_product( $product->get_parent_id() );
@@ -740,7 +772,9 @@ class Module extends AbstractModule {
 		return array(
 			'id'          => (int) $bump['id'],
 			'slot'        => $slot,
-			'input_id'    => 'pagapress-bump-' . (int) $bump['id'] . '-' . $slot,
+			'input_id'    => $input_id,
+			'choice'      => $choice,
+			'from'        => $choice && $choice['varies'] && '' === $choice['chosen'],
 			'checked'     => ! empty( $bump['in_cart'] ),
 			'headline'    => $config['headline'] ? $config['headline'] : $product->get_name(),
 			'description' => $config['description'],
@@ -781,7 +815,8 @@ class Module extends AbstractModule {
 	 */
 	public function checkout_fragments( $fragments ) {
 		$fragments = is_array( $fragments ) ? $fragments : array();
-		foreach ( array( 'before_customer_details', 'after_order_review' ) as $slot ) {
+		// WooCommerce prints the place above the payment methods only when the page loads, not when it redraws them.
+		foreach ( array( 'before_customer_details', 'before_payment', 'after_order_review' ) as $slot ) {
 			$fragments[ '.pagapress-bump-slot[data-slot="' . $slot . '"]' ] = $this->render_slot( $slot );
 		}
 		return $fragments;
@@ -822,6 +857,8 @@ class Module extends AbstractModule {
 					'added'   => __( 'Offer added to your order.', 'paga' ),
 					'removed' => __( 'Offer removed from your order.', 'paga' ),
 					'error'   => __( 'Sorry, this offer could not be updated.', 'paga' ),
+					'refused' => __( 'Sorry, this offer could not be added. It may be sold out.', 'paga' ),
+					'choose'  => __( 'Please choose an option first.', 'paga' ),
 				),
 			)
 		);

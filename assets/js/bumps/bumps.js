@@ -62,18 +62,57 @@
 		}
 	}
 
-	function toggle(input) {
+	/* ---------- Size or colour ---------- */
+
+	var chosen = {}; // Bump id => what the shopper picked before ticking: the checkout is drawn again in between.
+
+	function selectOf(el) {
+		var card = el.closest('.pagapress-bump');
+		return card ? card.querySelector('.pagapress-choice__select') : null;
+	}
+
+	function restoreChoices() {
+		Array.prototype.forEach.call(document.querySelectorAll('.pagapress-bump .pagapress-choice__select'), function (select) {
+			var card = select.closest('.pagapress-bump');
+			var value = chosen[card.getAttribute('data-bump-id')];
+			if (!value || card.querySelector('.pagapress-bump__input').checked || select.value) { return; }
+			select.value = value;
+			if (select.selectedIndex < 0) { select.selectedIndex = 0; } // Sold out meanwhile.
+		});
+	}
+
+	/** Another size of an offer that is in the cart already takes its place; before that, it is only remembered. */
+	function pick(select) {
+		var card = select.closest('.pagapress-bump');
+		var input = card && card.querySelector('.pagapress-bump__input');
+		if (!input) { return; }
+		chosen[card.getAttribute('data-bump-id')] = select.value;
+		select.removeAttribute('aria-invalid');
+		if (input.checked && select.value) { toggle(input, select); }
+	}
+
+	function toggle(input, from) {
+		var select = selectOf(input);
+		if (input.checked && select && !select.value) {
+			input.checked = false;
+			select.setAttribute('aria-invalid', 'true');
+			select.focus();
+			PagaPress.announce(i18n.choose, true);
+			return;
+		}
 		var id = input.getAttribute('data-bump-id');
 		var add = input.checked;
 		var slot = slotOf(input);
-		var focusId = input.id;
-		var hadFocus = document.activeElement === input;
+		var at = from || input;
+		var focusId = at.id;
+		var hadFocus = document.activeElement === at;
+		var choice = add && select ? select.value : '';
 		setBusy(input, true);
 
 		// A disabled box loses the focus: give it back, so that the keyboard stays where it was.
 		var release = function () {
 			setBusy(input, false);
-			if (hadFocus && (!document.activeElement || document.activeElement === document.body)) { input.focus({ preventScroll: true }); }
+			if (hadFocus && (!document.activeElement || document.activeElement === document.body)) { at.focus({ preventScroll: true }); }
 		};
 
 		var done = function (message) {
@@ -81,21 +120,27 @@
 			document.dispatchEvent(new CustomEvent('pagapress:bump-toggled', { detail: { bump_id: id, add: add, slot: slot } }));
 		};
 		var fail = function (err) {
-			input.checked = !add;
+			input.checked = from ? true : !add;
 			release();
 			PagaPress.announce((err && err.message) || i18n.error, true);
 		};
 
 		// Checkout block (order summary slot): Store API update callback.
 		if (data.isBlockCheckout && slot !== 'side_cart') {
-			Promise.resolve(PagaPress.refreshCheckout({ action: 'bump_toggle', bump_id: Number(id), add: add }))
+			Promise.resolve(PagaPress.refreshCheckout({ action: 'bump_toggle', bump_id: Number(id), add: add, choice: choice }))
 				.then(function () { return renderBlockSlot(focusId); })
-				.then(function () { done(); })
+				.then(function () {
+					// The Store API does not say that an offer was refused (sold out, other plugins): the new box does.
+					var now = document.getElementById(input.id);
+					var list = now && selectOf(now);
+					if (now && (now.checked !== add || (add && list && list.value !== choice))) { throw new Error(i18n.refused); }
+					done();
+				})
 				.catch(fail);
 			return;
 		}
 
-		PagaPress.post('bump_toggle', { bump_id: id, add: add ? 1 : 0, source: slot || 'checkout', fragments: slot === 'side_cart' || !data.onCheckout ? 1 : 0 })
+		PagaPress.post('bump_toggle', { bump_id: id, add: add ? 1 : 0, choice: choice, source: slot || 'checkout', fragments: slot === 'side_cart' || !data.onCheckout ? 1 : 0 })
 			.then(function (res) {
 				release();
 				if (res && res.fragments) { applyFragments(res.fragments); }
@@ -174,6 +219,7 @@
 				var el = document.getElementById(focusId);
 				if (el) { el.focus(); }
 			}
+			restoreChoices();
 			observeViews();
 		});
 	}
@@ -243,13 +289,15 @@
 		var input = e.target;
 		if (input && input.classList && input.classList.contains('pagapress-bump__input')) {
 			toggle(input);
+		} else if (input && input.classList && input.classList.contains('pagapress-choice__select') && input.closest('.pagapress-bump')) {
+			pick(input);
 		}
 	});
 
 	// Whole card is clickable (the checkbox + label remain the accessible control).
 	document.addEventListener('click', function (e) {
 		var card = e.target.closest && e.target.closest('.pagapress-bump');
-		if (!card || e.target.closest('input,label,a,button')) { return; }
+		if (!card || e.target.closest('input,label,a,button,select')) { return; }
 		var input = card.querySelector('.pagapress-bump__input');
 		if (input && !input.disabled) { input.click(); }
 	});
@@ -265,14 +313,14 @@
 			watchBlockCart();
 		}
 		if ($) {
-			$(document.body).on('updated_checkout wc_fragments_refreshed wc_fragments_loaded added_to_cart', function () { observeViews(); });
+			$(document.body).on('updated_checkout wc_fragments_refreshed wc_fragments_loaded added_to_cart', function () { restoreChoices(); observeViews(); });
 			$(document.body).on('updated_checkout', function () {
 				var el = refocus && document.getElementById(refocus);
 				if (el && (!document.activeElement || document.activeElement === document.body)) { el.focus({ preventScroll: true }); }
 				refocus = '';
 			});
 		}
-		document.addEventListener('pagapress:sidecart-rendered', observeViews);
+		document.addEventListener('pagapress:sidecart-rendered', function () { restoreChoices(); observeViews(); });
 	});
 
 	PagaPress.bumps = { applyFragments: applyFragments, renderBlockSlot: renderBlockSlot, observe: observeViews };

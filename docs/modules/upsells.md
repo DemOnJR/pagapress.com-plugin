@@ -17,7 +17,7 @@ Adds to the WooCommerce thank-you page **through hooks only** (`woocommerce_befo
 
 ### After-purchase offers
 
-Manage them in **Paga → Offers → After-purchase offers** (`pagapress-upsells`, CPT `pagapress_upsell`). Fields: offered product (simple product or a fully specified variation), discount (% off / amount off / fixed price), headline, description, priority (highest wins), and conditions — all filled-in conditions must match:
+Manage them in **Paga → Offers → After-purchase offers** (`pagapress-upsells`, CPT `pagapress_upsell`). Fields: offered product (with a product that has options, the customer picks the size or colour in the offer; choose one variation to offer only that one), discount (% off / amount off / fixed price), headline, description, priority (highest wins), and conditions — all filled-in conditions must match:
 
 - order contains any of these products
 - order contains a product in any of these categories (child categories count)

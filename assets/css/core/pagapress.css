@@ -67,3 +67,10 @@
 @media (prefers-reduced-motion: reduce) {
 	[class^="pagapress-"], [class^="pagapress-"] * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
+
+/* The list of sizes or colours in an offer. */
+.pagapress-choice { margin: 8px 0; max-width: 320px; }
+.pagapress-choice .pagapress-choice__label { display: block; margin: 0 0 4px; font-weight: 600; }
+.pagapress-choice .pagapress-choice__select { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 8px 12px; border: 1px solid var(--pagapress-control-border, #767676); border-radius: var(--pagapress-radius, 8px); background-color: var(--pagapress-bg, #fff); color: var(--pagapress-text, #1b1f24); font-size: 16px; line-height: 1.4; cursor: pointer; }
+.pagapress-choice .pagapress-choice__select:focus-visible { outline: none; box-shadow: var(--pagapress-focus); }
+.pagapress-choice .pagapress-choice__select[aria-invalid="true"] { border-color: var(--pagapress-danger, #b32d2e); box-shadow: 0 0 0 1px var(--pagapress-danger, #b32d2e); }

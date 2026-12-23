@@ -74,9 +74,9 @@ final class OfferAdmin {
 		echo '<table class="form-table" role="presentation"><tbody>';
 
 		echo '<tr><th scope="row"><label for="pagapress-upsell-product">' . esc_html__( 'Offered product', 'paga' ) . '</label></th><td>';
-		echo '<select id="pagapress-upsell-product" name="pagapress_upsell[product_id]" class="wc-product-search" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Search for a product…', 'paga' ) . '" data-action="woocommerce_json_search_products_and_variations" data-allow_clear="true" aria-describedby="pagapress-upsell-product-help">';
+		echo '<select id="pagapress-upsell-product" name="pagapress_upsell[product_id]" class="wc-product-search" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Search for a product…', 'paga' ) . '" data-action="woocommerce_json_search_products_and_variations" data-exclude_type="grouped,external" data-allow_clear="true" aria-describedby="pagapress-upsell-product-help">';
 		echo self::product_options( $offer && $offer['product_id'] ? array( $offer['product_id'] ) : array() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in product_options().
-		echo '</select><p class="description" id="pagapress-upsell-product-help">' . esc_html__( 'A simple product or a specific variation. Variable parents and variations with "any" attributes cannot be offered.', 'paga' ) . '</p></td></tr>';
+		echo '</select><p class="description" id="pagapress-upsell-product-help">' . esc_html__( 'With a product that has options, your customers choose the size or colour in the offer. To offer only one of them, choose that one here.', 'paga' ) . '</p></td></tr>';
 
 		$type = $offer ? $offer['discount_type'] : 'percent';
 		echo '<tr><th scope="row"><label for="pagapress-upsell-discount-type">' . esc_html__( 'Discount', 'paga' ) . '</label></th><td>';

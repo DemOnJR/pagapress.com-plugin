@@ -11,7 +11,7 @@ Each bump has:
 | Field | Notes |
 |---|---|
 | Turned on | The switch on top of the editor. |
-| Product | A simple product or a **specific** variation (all attributes set), searched by name. Variable, grouped and external products cannot be one-click offers. |
+| Product | Searched by name. With a product that has options, the shopper picks the size or colour in the offer, from one list of what can be bought now (up to 100 choices, with prices when they differ); changing it later swaps the item. To offer one option only, choose that variation. Grouped and external products cannot be offered. |
 | Discount | None, percentage off, fixed amount off, or fixed price. The bump price is never negative and never higher than the product price. |
 | Headline, description, picture, text next to the tick box | Without a headline the product name is used, without a picture the product's (or its parent's) picture. |
 | Place | Above the address form, above the payment methods, below the "Place order" button, below the order summary, or in the side cart. On the **Checkout block** every checkout place is shown in the order summary area. |
@@ -39,11 +39,11 @@ Settings (**Paga → Offers → Settings**, shared with after-purchase offers): 
 - Storage: CPT `pagapress_bump` (non-public), config in post meta `_pagapress_bump` (see `BumpConfig::defaults()`), counters `_pagapress_views`, `_pagapress_accepts`, `_pagapress_removes`, `_pagapress_orders`, `_pagapress_revenue`. Small autoloaded option `pagapress_bumps_active_slots` (slots with an active bump) avoids queries on pages without bumps.
 - A bump is a normal cart item with cart item data `pagapress_bump_id`. Price is set in `woocommerce_before_calculate_totals` at priority 20 from the product price at that moment (other plugins' earlier changes are respected, and the base is cached per product object to avoid compounding).
 - Order line items get hidden meta `_pagapress_bump_id`; orders get `_pagapress_bumps` = `['ids'=>int[], 'items'=>[['bump_id','product_id','qty','revenue']], 'revenue'=>float]` on `woocommerce_checkout_order_processed` and `woocommerce_store_api_checkout_order_processed` (idempotent).
-- Endpoints: `wc-ajax=pagapress_bump_toggle` (`bump_id`, `add`, `source`, `fragments`), `pagapress_bump_render` (`slot`), `pagapress_bump_view` (`bump_ids`, only used when Analytics is off). Block checkout: `PagaPress.refreshCheckout({action:'bump_toggle', bump_id, add})` → `pagapress_store_api_update`.
+- Endpoints: `wc-ajax=pagapress_bump_toggle` (`bump_id`, `add`, `choice`, `source`, `fragments`), `pagapress_bump_render` (`slot`), `pagapress_bump_view` (`bump_ids`, only used when Analytics is off). Block checkout: `PagaPress.refreshCheckout({action:'bump_toggle', bump_id, add, choice})` → `pagapress_store_api_update`.
 - Events: `bump_view` (client, once per bump per browser session), `bump_accept`, `bump_remove` (server, `reason` = `customer` | `rules`).
 - Pure classes (unit-tested): `RulesEngine`, `Pricing`, `BumpConfig`, `Selector`, and `Visibility::reason()`, `trigger()`, `conditions()` (the "why not showing" logic; `Visibility::all()` returns a reason code per bump).
 - Editor: `BumpConfig::templates()` / `from_template()`; admin-ajax `pagapress_bump_preview` (nonce `pagapress_bump_preview`, capability `manage_woocommerce`) renders `bumps/bump.php` for the posted form through `AdminPage::preview_data()` and saves nothing.
-- Templates: `bumps/slot.php`, `bumps/bump.php` (override in `yourtheme/pagapress/bumps/`).
+- Templates: `bumps/slot.php`, `bumps/bump.php` (override in `yourtheme/pagapress/bumps/`), `offer-choice.php` (the list of options, shared with after-purchase offers). A theme's own copy of `bumps/bump.php` made before 1.7.0 needs the `offer-choice` part to offer products with options.
 - JS API: `PagaPress.bumps.renderBlockSlot()`, `PagaPress.bumps.observe()`; DOM event `pagapress:bump-toggled` (`detail: {bump_id, add, slot}`), jQuery `pagapress_bump_toggled`.
 
 ### Hooks
