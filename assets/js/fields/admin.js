@@ -214,7 +214,10 @@
 			slot.textContent = '';
 			var type = typeSel.value;
 			if (type === 'field') {
-				slot.appendChild(select({ class: 'pagapress-fe__rule-field', 'aria-label': t.ruleField }, allFieldOptions(), r.field));
+				var fields = allFieldOptions();
+				// A field that is not in the list now (its plugin is off, say) stays chosen, so saving does not rewrite the rule.
+				if (r.field && !fields.some(function (o) { return o[0] === r.field; })) { fields.push([r.field, r.field]); }
+				slot.appendChild(select({ class: 'pagapress-fe__rule-field', 'aria-label': t.ruleField }, fields, r.field));
 			} else if (type === 'country') {
 				slot.appendChild(select({ class: 'pagapress-fe__rule-field', 'aria-label': t.ruleField }, [['billing_country', t.billing], ['shipping_country', t.shipping]], r.field || 'billing_country'));
 			}
@@ -329,7 +332,7 @@
 			var typeId = nextId('type');
 			var optId = nextId('opt');
 			var defId = nextId('def');
-			var typeSel = select({ id: typeId, class: 'pagapress-fe__type' }, (D.types || []).map(function (x) { return [x, x]; }), it.type);
+			var typeSel = select({ id: typeId, class: 'pagapress-fe__type' }, D.types || [], it.type);
 			var optWrap = h('p', { class: 'pagapress-fe__options-wrap' }, [
 				h('label', { for: optId, text: t.options }), h('br'),
 				h('textarea', { id: optId, class: 'large-text code pagapress-fe__options', rows: '4' })
@@ -446,7 +449,7 @@
 		var labelId = nextId('newlabel');
 		var typeId = nextId('newtype');
 		var label = h('input', { type: 'text', id: labelId, class: 'regular-text' });
-		var type = select({ id: typeId }, (D.types || []).map(function (x) { return [x, x]; }), 'text');
+		var type = select({ id: typeId }, D.types || [], 'text');
 		var btn = h('button', { type: 'button', class: 'button button-secondary', text: t.add });
 		btn.addEventListener('click', function () {
 			var text = label.value.trim();

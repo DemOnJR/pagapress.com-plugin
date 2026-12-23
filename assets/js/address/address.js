@@ -434,13 +434,16 @@
 		this.hint.id = this.id + '-hint';
 		this.hint.textContent = i18n.addNumber || '';
 		host.parentNode.insertBefore(this.hint, host.nextSibling);
-		var described = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
-		input.setAttribute('aria-describedby', described.concat(this.hint.id).join(' '));
 		this.digits = digits(input.value);
+		// The number comes after the street: leave a space, or it sticks to the name ("Via Roma12").
+		if (!before && !/\s$/.test(input.value)) { setNative(input, input.value + ' '); }
 		var at = before ? 0 : input.value.length;
 		if (before && input.value.charAt(0) !== ' ') {
 			setNative(input, ' ' + input.value);
 		}
+		// Linked last: WooCommerce's classic checkout drops aria-describedby on every input event.
+		var described = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+		input.setAttribute('aria-describedby', described.concat(this.hint.id).join(' '));
 		input.setSelectionRange(at, at);
 	};
 

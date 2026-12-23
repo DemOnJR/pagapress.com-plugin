@@ -230,4 +230,12 @@ class FieldsConfigTest extends PagaPress_TestCase {
 		$this->assertTrue( $out['billing_city']['required'] );
 		$this->assertFalse( isset( $out['billing_gone'] ) );
 	}
+
+	public function test_every_type_has_a_name() {
+		foreach ( array( false, true ) as $block ) {
+			$names = \PagaPress\Modules\Fields\FieldConfig::type_labels( $block );
+			$this->assertSame( \PagaPress\Modules\Fields\FieldConfig::TYPES, array_keys( $names ) );
+			$this->assertNotContains( '', array_values( $names ) );
+		}
+	}
 }

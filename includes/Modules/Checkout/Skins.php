@@ -132,7 +132,10 @@ final class Skins {
 		$radius = ( isset( $opts['radius'] ) && '' !== $opts['radius'] && is_numeric( $opts['radius'] ) ) ? max( 0, min( 40, (int) $opts['radius'] ) ) . 'px' : $t['radius'];
 		$font   = self::FONTS[ $opts['font'] ?? 'inherit' ] ?? 'inherit';
 
-		$focus_rgb = Contrast::rgb( $primary );
+		// A colour that hardly shows on this look (dark on dark, say) gets a lighter or darker edge and focus ring.
+		// Any other colour is left alone: "initial" lets the stylesheets fall back to the colour itself.
+		$ring      = Contrast::ensure( Contrast::ensure( $primary, $t['bg'], Contrast::AA_UI ), $t['surface'], Contrast::AA_UI );
+		$focus_rgb = Contrast::rgb( $ring );
 		return array(
 			'--pagapress-bg'               => $t['bg'],
 			'--pagapress-surface'          => $t['surface'],
@@ -141,6 +144,7 @@ final class Skins {
 			'--pagapress-border'           => $t['border'],
 			'--pagapress-primary'          => $primary,
 			'--pagapress-primary-contrast' => $pc,
+			'--pagapress-ring'             => $ring === $primary ? 'initial' : $ring,
 			// Links are on the page and on the order summary: readable on both.
 			'--pagapress-link'             => Contrast::ensure( Contrast::ensure( $primary, $t['bg'], Contrast::AA_TEXT ), $t['surface'], Contrast::AA_TEXT ),
 			'--pagapress-danger'           => $t['danger'],

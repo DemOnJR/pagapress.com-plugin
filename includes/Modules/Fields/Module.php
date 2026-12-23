@@ -909,6 +909,14 @@ class Module extends AbstractModule {
 		add_action( 'wp', array( $this, 'reset_locale' ), 1 );
 		add_action( 'woocommerce_store_api_checkout_update_customer_from_request', array( $this, 'keep_saved_address' ) );
 		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'restore_saved_address' ), 20, 0 );
+		// The Store API saves the account and can still refuse the order afterwards: put the address back then too.
+		add_filter(
+			'rest_request_after_callbacks',
+			function ( $response ) {
+				$this->restore_saved_address();
+				return $response;
+			}
+		);
 		if ( did_action( 'woocommerce_blocks_loaded' ) ) {
 			$this->register_digital_data();
 		} else {
@@ -1361,13 +1369,17 @@ class Module extends AbstractModule {
 		AdminFields::enqueue_pickers();
 		wp_enqueue_script( 'pagapress-fields-admin', PAGAPRESS_URL . 'assets/js/fields/admin.js', array( 'jquery', 'wc-enhanced-select', 'pagapress-admin' ), Assets::version( 'js/fields/admin.js' ), true );
 		$countries = function_exists( 'WC' ) && WC()->countries ? WC()->countries->get_allowed_countries() : array();
+		$types     = array();
+		foreach ( FieldConfig::type_labels( Context::is_block_checkout() ) as $type => $name ) {
+			$types[] = array( $type, $name );
+		}
 		wp_localize_script(
 			'pagapress-fields-admin',
 			'pagapressFieldsAdmin',
 			array(
 				'base'      => $this->base_fields(),
 				'config'    => $this->config(),
-				'types'     => FieldConfig::TYPES,
+				'types'     => $types,
 				'prefixes'  => array(
 					'billing'  => FieldConfig::prefix( 'billing' ),
 					'shipping' => FieldConfig::prefix( 'shipping' ),

@@ -27,7 +27,8 @@
 .pagapress-addr__option[aria-selected="true"] {
 	background: var(--pagapress-primary, #0f62d6);
 	color: var(--pagapress-primary-contrast, #fff);
-	outline: 2px solid transparent; /* visible in forced-colors mode */
+	outline: 2px solid var(--pagapress-ring, transparent); /* Transparent still shows in forced-colors mode. */
+	outline-offset: -2px;
 }
 .pagapress-addr__main { font-weight: 600; }
 .pagapress-addr__secondary { color: var(--pagapress-muted, #57606a); }

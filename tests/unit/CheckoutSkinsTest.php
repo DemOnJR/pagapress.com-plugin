@@ -52,6 +52,19 @@ class CheckoutSkinsTest extends PagaPress_TestCase {
 		$this->assertTrue( Contrast::ratio( $dark['--pagapress-link'], '#0d1117' ) >= 4.5 );
 	}
 
+	public function test_ring_only_for_a_colour_that_hardly_shows() {
+		$dark = Skins::vars( 'dark', array( 'primary' => '#1a1a80' ) );
+		$this->assertTrue( Contrast::ratio( $dark['--pagapress-ring'], Skins::get( 'dark' )['bg'] ) >= 3.0, 'ring ' . $dark['--pagapress-ring'] );
+		$this->assertTrue( Contrast::ratio( $dark['--pagapress-ring'], Skins::get( 'dark' )['surface'] ) >= 3.0, 'ring ' . $dark['--pagapress-ring'] );
+		$this->assertSame( '#1a1a80', $dark['--pagapress-primary'], 'the button keeps the chosen colour' );
+
+		// The looks' own colours and an ordinary own colour: no ring of their own, so nothing changes.
+		foreach ( array_keys( Skins::all() ) as $id ) {
+			$this->assertSame( 'initial', Skins::vars( $id )['--pagapress-ring'], $id );
+		}
+		$this->assertSame( 'initial', Skins::vars( 'clean', array( 'primary' => '#e5484d' ) )['--pagapress-ring'] );
+	}
+
 	public function test_radius_font_and_invalid_input() {
 		$vars = Skins::vars( 'nope', array( 'radius' => '12', 'font' => 'serif', 'primary' => 'javascript:alert(1)' ) );
 		$this->assertSame( '12px', $vars['--pagapress-radius'] );
