@@ -65,6 +65,7 @@ final class CartBridge {
 		add_action( 'woocommerce_after_calculate_totals', array( $this, 'after_totals' ), 30 );
 		add_action( 'woocommerce_after_calculate_totals', array( $this, 'save_state' ), 60 );
 		add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'loaded_from_session' ), 30 );
+		add_action( 'woocommerce_check_cart_items', array( Gift::class, 'refresh' ), 0 );
 		add_action( 'woocommerce_checkout_update_order_review', array( $this, 'guest_email' ), 5 );
 		add_filter( 'woocommerce_cart_shipping_packages', array( $this, 'shipping_packages' ), 30 );
 		add_filter( 'woocommerce_package_rates', array( $this, 'package_rates' ), 110, 2 );
@@ -343,8 +344,10 @@ final class CartBridge {
 					$cart->cart_contents[ $key ][ self::ORIG_KEY ] = (float) $product->get_price( 'edit' );
 				}
 				$product->set_price( 0 );
-				if ( ! empty( $item[ self::GIFT_KEY . '_qty' ] ) && (int) $item['quantity'] !== (int) $item[ self::GIFT_KEY . '_qty' ] ) {
-					$cart->cart_contents[ $key ]['quantity'] = (int) $item[ self::GIFT_KEY . '_qty' ];
+				// WooCommerce refuses an order with two of a product that is sold one per order.
+				$qty = $product->is_sold_individually() ? 1 : (int) ( $item[ self::GIFT_KEY . '_qty' ] ?? 0 );
+				if ( $qty && (int) $item['quantity'] !== $qty ) {
+					$cart->cart_contents[ $key ]['quantity'] = $qty;
 				}
 				continue;
 			}

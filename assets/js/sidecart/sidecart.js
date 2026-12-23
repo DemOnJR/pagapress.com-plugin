@@ -31,6 +31,10 @@
 	var sent = {}; // Line key => the quantity now being saved (-1: the line is being removed).
 	var queue = Promise.resolve(); // One change at a time, so an older answer never overwrites a newer one.
 	var shown = ''; // Cart hash of what the page shows.
+	var statusTimer = null;
+	var inside = null; // What had the focus last in the open side cart.
+	var pulled = 0; // How often the focus was fetched back since it opened.
+	var touched = 0; // When the shopper last pressed the mouse or the screen.
 
 	// Drawer checkout state.
 	var view = null;
@@ -72,10 +76,27 @@
 		return !data.mobile && window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
 	}
 
-	function status(message) {
+	/**
+	 * Say what happened. Screen readers hear all of it; the screen shows only what the cart itself does not.
+	 * @param {string} message
+	 * @param {string} [kind] 'error' or 'note': stays under the title until the next change.
+	 */
+	function status(message, kind) {
 		var el = root && root.querySelector('.pagapress-sc__status');
-		if (el) { el.textContent = message || ''; }
-		if (message) { PagaPress.announce(message); }
+		if (!el) {
+			if (message) { PagaPress.announce(message); }
+			return;
+		}
+		window.clearTimeout(statusTimer);
+		el.textContent = '';
+		el.classList.toggle('pagapress-sr-only', !kind);
+		el.classList.toggle('is-error', kind === 'error');
+		if (!message) { return; }
+		// Empty first: the same sentence a second time would not be read out.
+		statusTimer = window.setTimeout(function () {
+			el.textContent = message;
+			if (kind && el.scrollIntoView) { el.scrollIntoView({ block: 'nearest' }); }
+		}, 50);
 	}
 
 	function contents() {
@@ -88,13 +109,45 @@
 		return copy && copy.fragments && copy.hash && copy.hash === hash && copy.lang === document.documentElement.lang ? copy.fragments : null;
 	}
 
+	/* ---------- focus ---------- */
+
+	function focused() {
+		var active = document.activeElement;
+		return active && root && root.contains(active) ? active : null;
+	}
+
+	/** Where the focus goes when the part of the cart that had it was drawn again. */
+	function focusAgain(was) {
+		var find = function (key) {
+			return key && root.querySelector('[data-focus-key="' + key.replace(/["\\]/g, '\\$&') + '"]:not([disabled])');
+		};
+		var key = was.getAttribute('data-focus-key') || '';
+		var same = was.id ? document.getElementById(was.id) : null;
+		// With the last piece in stock "+" is switched off: stay on the same line.
+		return find(key) || (key.indexOf('inc-') === 0 && find('dec-' + key.slice(4))) || (same && root.contains(same) && !same.disabled && same) || root.querySelector('.pagapress-sc__title');
+	}
+
+	/** The page behind the open side cart must not take the focus: WooCommerce moves it to its notice half a second after loading. */
+	function keepFocus(e) {
+		var to = e.target;
+		if (!isOpen || !root || !to || !to.closest) { return; }
+		if (root.contains(to)) { inside = to; return; }
+		// Another dialog keeps it, and so does what the shopper clicked themselves.
+		if (to.closest('[role="dialog"], [aria-modal="true"]') || Date.now() - touched < 400 || ++pulled > 5) { return; }
+		if (inside && root.contains(inside)) { inside.focus(); }
+		if (!focused()) { titleEl().focus(); }
+	}
+
 	/* ---------- fragments ---------- */
 
-	function applyFragments(fragments, hash) {
+	/**
+	 * @param {Object} fragments
+	 * @param {string} [hash]
+	 * @param {Element} [was] What had the focus when the request left: a button that is off while it works loses it.
+	 */
+	function applyFragments(fragments, hash, was) {
 		if (!fragments) { return; }
-		var active = document.activeElement;
-		var focusKey = active && root && root.contains(active) ? active.getAttribute('data-focus-key') : null;
-		var hadFocus = active && root && root.contains(active);
+		var from = focused() || (!document.activeElement || document.activeElement === document.body ? was : null);
 
 		Object.keys(fragments).forEach(function (selector) {
 			var nodes;
@@ -107,9 +160,9 @@
 		[FRAG, 'span.pagapress-sc-count', 'span.paga-cart-total'].forEach(function (k) { if (fragments[k] !== undefined) { keep[k] = fragments[k]; } });
 		if (keep[FRAG]) { session(STORE, { hash: hash || cookie('woocommerce_cart_hash'), lang: document.documentElement.lang, fragments: keep }); }
 
-		if (hadFocus && isOpen) {
-			var target = focusKey && root.querySelector('[data-focus-key="' + focusKey + '"]');
-			(target || root.querySelector('.pagapress-sc__title')).focus();
+		if (from && isOpen && document.activeElement !== from) {
+			var target = focusAgain(from);
+			if (target) { target.focus(); }
 		}
 		afterRender();
 	}
@@ -165,6 +218,8 @@
 		if (!root || !data.drawer || mobileBlocked()) { return false; }
 		if (isOpen) { return true; }
 		isOpen = true;
+		inside = null;
+		pulled = 0;
 		root.hidden = false;
 		window.requestAnimationFrame(function () { root.classList.add('is-open'); });
 		document.documentElement.classList.add('pagapress-sc-lock');
@@ -181,6 +236,7 @@
 	function close() {
 		if (!isOpen) { return; }
 		isOpen = false;
+		status('');
 		root.classList.remove('is-open');
 		document.documentElement.classList.remove('pagapress-sc-lock');
 		setExpanded(false);
@@ -409,22 +465,49 @@
 		trigger(window.wc_cart_fragments_params ? 'wc_fragment_refresh' : 'wc_fragments_refreshed');
 	}
 
-	function action(name, payload) {
+	/**
+	 * @param {string} name
+	 * @param {Object} payload
+	 * @param {Function} [explain] Shows the reason of a failure in its own place; true when it did.
+	 */
+	function action(name, payload, explain) {
 		var c = contents();
+		var was = focused();
 		if (c) { c.setAttribute('aria-busy', 'true'); }
 		return PagaPress.post(name, payload)
 			.then(function (res) {
-				applyFragments(res.fragments, res.cart_hash);
-				status(res.message || i18n.updated);
+				applyFragments(res.fragments, res.cart_hash, was);
+				status(res.message || i18n.updated, res.show ? 'note' : '');
 				afterCartChange();
 				return res;
 			})
 			.catch(function (err) {
-				if (err && err.data && err.data.fragments) { applyFragments(err.data.fragments, err.data.cart_hash); }
+				var message = (err && err.message) || i18n.error;
+				if (err && err.data && err.data.fragments) { applyFragments(err.data.fragments, err.data.cart_hash, was); }
 				var c2 = contents();
 				if (c2) { c2.removeAttribute('aria-busy'); }
-				status((err && err.message) || i18n.error);
+				status(message, explain && explain(message) ? '' : 'error');
 			});
+	}
+
+	function applyCoupon(code) {
+		return action('sc_apply_coupon', { coupon: code }, function (message) {
+			var form = root && root.querySelector('.pagapress-sc__coupon');
+			var input = form && form.querySelector('input[name="coupon"]');
+			if (!input) { return false; }
+			var old = form.querySelector('.pagapress-sc__coupon-error');
+			if (old) { old.parentNode.removeChild(old); }
+			var p = document.createElement('p');
+			p.className = 'pagapress-sc__coupon-error';
+			p.id = 'pagapress-sc-coupon-error';
+			p.textContent = message;
+			form.appendChild(p);
+			// The cart was drawn again: give back what they typed, to correct it.
+			if (!input.value) { input.value = code; }
+			input.setAttribute('aria-invalid', 'true');
+			input.setAttribute('aria-describedby', p.id);
+			return true;
+		});
 	}
 
 	function lineEl(key) {
@@ -501,11 +584,13 @@
 	}
 
 	function addRecommendation(button) {
+		if (button.getAttribute('aria-disabled') === 'true') { return; }
+		var was = focused();
 		var fd = new FormData();
 		fd.append('product_id', button.getAttribute('data-product_id'));
 		fd.append('quantity', '1');
 		button.setAttribute('aria-busy', 'true');
-		button.disabled = true;
+		button.setAttribute('aria-disabled', 'true');
 		fetch(wcEndpoint('add_to_cart'), { method: 'POST', body: fd, credentials: 'same-origin' })
 			.then(function (r) { return r.json(); })
 			.then(function (json) {
@@ -513,7 +598,7 @@
 					if (json && json.product_url) { window.location.href = json.product_url; return; }
 					throw new Error('add');
 				}
-				applyFragments(json.fragments, json.cart_hash);
+				applyFragments(json.fragments, json.cart_hash, was);
 				selfAdd = true;
 				trigger('added_to_cart', [json.fragments, json.cart_hash, $ ? $(button) : null]);
 				selfAdd = false;
@@ -522,8 +607,8 @@
 			})
 			.catch(function () {
 				button.removeAttribute('aria-busy');
-				button.disabled = false;
-				status(i18n.error);
+				button.removeAttribute('aria-disabled');
+				status(i18n.error, 'error');
 			});
 	}
 
@@ -560,9 +645,13 @@
 	function onPageShow(e) {
 		if (!e.persisted) { return; }
 		leaving = false;
-		Array.prototype.forEach.call(document.querySelectorAll('.pagapress-buy-now[aria-busy], .pagapress-sc__rec-add[aria-busy]'), function (b) {
+		Array.prototype.forEach.call(document.querySelectorAll('.pagapress-buy-now[aria-busy]'), function (b) {
 			b.removeAttribute('aria-busy');
 			b.disabled = false;
+		});
+		Array.prototype.forEach.call(document.querySelectorAll('.pagapress-sc__rec-add[aria-busy]'), function (b) {
+			b.removeAttribute('aria-busy');
+			b.removeAttribute('aria-disabled');
 		});
 		refreshIfStale();
 	}
@@ -617,6 +706,8 @@
 		});
 
 		document.addEventListener('click', onClick);
+		document.addEventListener('pointerdown', function () { touched = Date.now(); }, true);
+		document.addEventListener('focusin', keepFocus);
 		document.addEventListener('keydown', function (e) {
 			if (isOpen && (e.key === 'Escape' || e.key === 'Esc')) { e.preventDefault(); close(); }
 		});
@@ -630,7 +721,7 @@
 			var input = form.querySelector('input[name="coupon"]');
 			if (input && input.value.trim()) {
 				var code = input.value.trim();
-				inOrder(function () { return action('sc_apply_coupon', { coupon: code }); });
+				inOrder(function () { return applyCoupon(code); });
 			}
 		});
 		// The bumps module asks us to apply its fragments so focus is preserved inside the drawer.

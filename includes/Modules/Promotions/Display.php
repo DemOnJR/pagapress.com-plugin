@@ -285,8 +285,8 @@ final class Display {
 		if ( $names ) {
 			$row['pagapress_promotions'] = array(
 				'label' => _n( 'Promotion:', 'Promotions:', count( $names ), 'paga' ),
-				// Emails in plain text decode everything but quotes: only what could be HTML is escaped.
-				'value' => htmlspecialchars( implode( ', ', $names ), ENT_NOQUOTES, 'UTF-8' ),
+				// WooCommerce drops a straight apostrophe from its plain-text emails: print the one WordPress uses in titles.
+				'value' => htmlspecialchars( str_replace( "'", '’', implode( ', ', $names ) ), ENT_NOQUOTES, 'UTF-8' ),
 			);
 		}
 		$out = array();

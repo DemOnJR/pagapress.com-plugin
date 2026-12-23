@@ -62,6 +62,23 @@ final class Gift {
 		return (float) $product->get_stock_quantity() - self::held( $product ) >= $qty ? $product : null;
 	}
 
+	/**
+	 * Gifts are put right while the cart is calculated, but the cart and checkout pages check the stock before that: a gift that
+	 * sold out would refuse the whole order, and the shopper cannot take it out. So calculate first.
+	 */
+	public static function refresh(): void {
+		$cart = WC()->cart;
+		if ( ! $cart || did_action( 'woocommerce_after_calculate_totals' ) ) {
+			return;
+		}
+		foreach ( $cart->get_cart() as $item ) {
+			if ( ! empty( $item['pagapress_gift'] ) || ! empty( $item['pagapress_promo_gift'] ) ) {
+				$cart->calculate_totals();
+				return;
+			}
+		}
+	}
+
 	/** Stock that unpaid orders hold back; the shopper's own unfinished order does not count. */
 	private static function held( \WC_Product $product ): float {
 		$own = WC()->session ? absint( WC()->session->get( 'order_awaiting_payment' ) ) : 0;

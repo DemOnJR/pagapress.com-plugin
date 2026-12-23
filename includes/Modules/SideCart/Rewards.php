@@ -8,6 +8,7 @@
 
 namespace PagaPress\Modules\SideCart;
 
+use PagaPress\Gift;
 use PagaPress\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -79,7 +80,7 @@ final class Rewards {
 		$ships = ! $cart || $cart->needs_shipping();
 		$tiers = array();
 		foreach ( $this->calculator()->tiers() as $tier ) {
-			if ( ( 'free_shipping' === $tier['type'] && ! $ships ) || ( 'free_gift' === $tier['type'] && ! self::gift_product( (int) $tier['value'] ) ) ) {
+			if ( ( 'free_shipping' === $tier['type'] && ! $ships ) || ( 'free_gift' === $tier['type'] && ! self::gift( (int) $tier['value'], (int) $tier['index'], $cart ) ) ) {
 				continue;
 			}
 			$tiers[] = $tier;
@@ -120,11 +121,15 @@ final class Rewards {
 		if ( '' === $country || ! array_key_exists( $country, (array) WC()->countries->get_shipping_countries() ) ) {
 			return null;
 		}
-		$coupon = false;
+		$coupon   = false;
+		$percents = array();
 		foreach ( (array) $cart->get_coupons() as $applied ) {
-			if ( $applied->is_valid() && $applied->get_free_shipping() ) {
-				$coupon = true;
-				break;
+			if ( ! $applied->is_valid() ) {
+				continue;
+			}
+			$coupon = $coupon || $applied->get_free_shipping();
+			if ( self::on_everything( $applied ) ) {
+				$percents[] = (float) $applied->get_amount();
 			}
 		}
 		$numbers = array(
@@ -133,6 +138,7 @@ final class Rewards {
 			'discount_tax' => (float) $cart->get_discount_tax(),
 			'incl_tax'     => $cart->display_prices_including_tax(),
 			'coupon'       => $coupon,
+			'percent'      => Rules::percent_off( $percents, 'yes' === get_option( 'woocommerce_calc_discounts_sequentially', 'no' ) ),
 			'decimals'     => wc_get_price_decimals(),
 		);
 		$goals   = array();
@@ -164,20 +170,33 @@ final class Rewards {
 		return Rules::closest_goal( $goals );
 	}
 
+	/** A percentage off that whatever the shopper adds will get as well. */
+	private static function on_everything( \WC_Coupon $coupon ): bool {
+		return $coupon->is_type( 'percent' ) && ! $coupon->get_exclude_sale_items() && ! $coupon->get_limit_usage_to_x_items()
+			&& ! $coupon->get_product_ids() && ! $coupon->get_excluded_product_ids() && ! $coupon->get_product_categories() && ! $coupon->get_excluded_product_categories();
+	}
+
 	public function enabled(): bool {
 		return (bool) $this->module->option( 'rewards_enabled' ) && ( $this->zone_tier() || ( new RewardsCalculator( $this->configured() ) )->has_tiers() );
 	}
 
-	/** The product a gift goal can really put in the cart, or null (gone, sold out, or its options are not chosen). */
-	public static function gift_product( int $product_id ) {
-		$product = $product_id > 0 ? wc_get_product( $product_id ) : null;
-		if ( ! $product || ! $product->is_purchasable() || ! $product->is_in_stock() || $product->is_type( array( 'variable', 'grouped', 'external' ) ) ) {
-			return null;
-		}
-		if ( $product->is_type( 'variation' ) && in_array( '', array_map( 'strval', wc_get_product_variation_attributes( $product->get_id() ) ), true ) ) {
-			return null;
-		}
-		return $product;
+	/**
+	 * The product a goal can really put in this cart, or null (gone, sold out, its options are not chosen, or the shopper is
+	 * buying the last one).
+	 *
+	 * @param int           $product_id Product.
+	 * @param int           $index      Which goal.
+	 * @param \WC_Cart|null $cart       Cart.
+	 */
+	private static function gift( int $product_id, int $index, $cart ): ?\WC_Product {
+		return Gift::for_cart(
+			$product_id,
+			1,
+			$cart,
+			static function ( $item ) use ( $index ) {
+				return self::is_gift( $item ) && (int) $item[ self::GIFT_KEY ] === $index;
+			}
+		);
 	}
 
 	public function hooks(): void {
@@ -192,6 +211,7 @@ final class Rewards {
 		add_action( 'woocommerce_before_calculate_totals', array( $this, 'gift_prices' ), 20 );
 		add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'gift_prices' ), 20 );
 		add_action( 'woocommerce_after_calculate_totals', array( $this, 'sync_gifts' ), 20 );
+		add_action( 'woocommerce_check_cart_items', array( Gift::class, 'refresh' ), 0 );
 		add_filter( 'woocommerce_get_item_data', array( $this, 'gift_item_data' ), 10, 2 );
 		add_filter( 'woocommerce_cart_item_quantity', array( $this, 'gift_quantity' ), 20, 3 );
 		add_filter( 'woocommerce_cart_item_remove_link', array( $this, 'gift_remove_link' ), 20, 2 );
@@ -360,6 +380,23 @@ final class Rewards {
 		return is_array( $item ) && ! empty( $item[ self::GIFT_KEY ] );
 	}
 
+	/**
+	 * Carts keep the gifts of goals. Without the side cart, or without goals, nothing makes them free: take them out before the
+	 * shopper pays for one.
+	 *
+	 * @param mixed $cart Cart.
+	 */
+	public static function clear( $cart ): void {
+		if ( ! $cart instanceof \WC_Cart ) {
+			return;
+		}
+		$gifts = array_filter( $cart->cart_contents, array( self::class, 'is_gift' ) );
+		if ( $gifts ) {
+			$cart->cart_contents = array_diff_key( $cart->cart_contents, $gifts );
+			$cart->calculate_totals();
+		}
+	}
+
 	/** @param \WC_Cart $cart Cart. */
 	public function gift_prices( $cart ): void {
 		if ( ! $cart ) {
@@ -401,6 +438,17 @@ final class Rewards {
 		$eligible = $has_real ? $this->calculator()->gifts( $this->amount( $cart ) ) : array();
 		$eligible = (array) apply_filters( 'pagapress_sidecart_eligible_gifts', $eligible, $cart );
 
+		// A gift that sold out, or whose last piece the shopper is buying, would make WooCommerce refuse the whole order.
+		foreach ( $eligible as $index => $product_id ) {
+			if ( self::gift( (int) $product_id, (int) $index, $cart ) ) {
+				continue;
+			}
+			unset( $eligible[ $index ] );
+			foreach ( $current[ $index ] ?? array() as $line ) {
+				$cart->remove_cart_item( $line['key'] ); // Now, so that a second goal with the same gift can have the last one.
+			}
+			unset( $current[ $index ] );
+		}
 		// Remove gifts that are no longer eligible (or duplicates).
 		foreach ( $current as $index => $lines ) {
 			foreach ( $lines as $n => $line ) {
@@ -415,13 +463,13 @@ final class Rewards {
 			if ( ! empty( $current[ $index ] ) ) {
 				continue;
 			}
-			$product = self::gift_product( (int) $product_id );
+			$product = self::gift( (int) $product_id, (int) $index, $cart ); // Again: the goal before this one may have taken the last one.
 			if ( ! $product ) {
 				continue;
 			}
 			$parent    = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
 			$variation = $product->is_type( 'variation' ) ? wc_get_product_variation_attributes( $product->get_id() ) : array();
-			$added = $cart->add_to_cart( $parent, 1, $product->is_type( 'variation' ) ? $product->get_id() : 0, $variation, array( self::GIFT_KEY => (int) $index ) );
+			$added     = $cart->add_to_cart( $parent, 1, $product->is_type( 'variation' ) ? $product->get_id() : 0, $variation, array( self::GIFT_KEY => (int) $index ) );
 			if ( $added ) {
 				do_action( 'pagapress_sidecart_gift_added', $added, (int) $product_id, (int) $index );
 			}

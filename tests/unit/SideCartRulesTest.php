@@ -34,6 +34,28 @@ class SideCartRulesTest extends PagaPress_TestCase {
 		$this->assertSame( array(), $state['unlocked'], 'its own count, not the cart amount of the other goals' );
 	}
 
+	public function test_zone_goal_asks_for_enough_when_a_percentage_goes_off() {
+		// 40.00 in the cart, 10% off: 36.00 counts. Adding 4.00 would bring 39.60, so 4.45 is needed.
+		$cart = $this->cart( array( 'subtotal' => 40.0, 'discount' => 4.0, 'percent' => 10.0 ) );
+		$goal = Rules::zone_goal( $this->method( 'min_amount' ), $cart );
+		$this->assertEquals( 4.45, round( $goal['amount'] - $goal['have'], 6 ) );
+		$this->assertTrue( Rules::zone_goal( $this->method( 'min_amount' ), $this->cart( array( 'subtotal' => 44.45, 'discount' => 4.45, 'percent' => 10.0 ) ) )['met'] );
+
+		$goal = Rules::zone_goal( $this->method( 'min_amount', 60, 'yes' ), $cart );
+		$this->assertEquals( 20.0, round( $goal['amount'] - $goal['have'], 6 ), 'this method counts before discounts' );
+		$goal = Rules::zone_goal( $this->method( 'min_amount' ), $this->cart( array( 'subtotal' => 40.0, 'discount' => 4.0 ) ) );
+		$this->assertEquals( 4.0, round( $goal['amount'] - $goal['have'], 6 ), 'a fixed amount off stays the same' );
+		$goal = Rules::zone_goal( $this->method( 'min_amount' ), $this->cart( array( 'subtotal' => 0.0, 'percent' => 50.0 ) ) );
+		$this->assertEquals( 0.0, $goal['have'], 'never below nothing' );
+	}
+
+	public function test_several_percentages_off() {
+		$this->assertEquals( 0.0, Rules::percent_off( array(), false ) );
+		$this->assertEquals( 30.0, Rules::percent_off( array( 10.0, 20.0 ), false ) );
+		$this->assertEquals( 28.0, Rules::percent_off( array( 10.0, 20.0 ), true ) );
+		$this->assertEquals( 100.0, Rules::percent_off( array( 60.0, 70.0 ), false ) );
+	}
+
 	public function test_zone_goal_needs_its_coupon() {
 		$this->assertSame( null, Rules::zone_goal( $this->method( 'both' ), $this->cart( array( 'subtotal' => 90.0 ) ) ) );
 		$this->assertTrue( Rules::zone_goal( $this->method( 'both' ), $this->cart( array( 'subtotal' => 90.0, 'coupon' => true ) ) )['met'] );

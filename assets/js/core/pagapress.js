@@ -162,8 +162,11 @@
 				var items = Array.prototype.filter.call(el.querySelectorAll(selector), function (n) { return n.offsetParent !== null; });
 				if (!items.length) { e.preventDefault(); return; }
 				var first = items[0], last = items[items.length - 1];
-				if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-				else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+				var active = document.activeElement;
+				// A title or the dialog itself can have the focus without being in the list: going back from there leaves the dialog too.
+				var atStart = active === first || !!(first.compareDocumentPosition(active) & window.Node.DOCUMENT_POSITION_PRECEDING);
+				if (e.shiftKey && atStart) { e.preventDefault(); last.focus(); }
+				else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
 			}
 			el.addEventListener('keydown', onKey);
 			var firstFocusable = el.querySelector(selector);

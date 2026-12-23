@@ -31,8 +31,14 @@
 }
 .pagapress-sc__close:hover, .pagapress-sc__remove:hover { background: var(--pagapress-surface, #f6f8fa); }
 .pagapress-sc button:focus-visible, .pagapress-sc a:focus-visible, .pagapress-sc input:focus-visible, .pagapress-sc-toggle:focus-visible {
-	outline: 2px solid var(--pagapress-primary, #1f6feb); outline-offset: 2px; box-shadow: var(--pagapress-focus, none);
+	outline: 2px solid var(--pagapress-ring, var(--pagapress-primary, #1f6feb)); outline-offset: 2px; box-shadow: var(--pagapress-focus, none);
 }
+
+/* What the shopper must read: why something did not work. */
+.pagapress-sc__status:not(.pagapress-sr-only):not(:empty) { margin: 12px 16px 0; padding: 10px 12px; border: 1px solid var(--pagapress-border, #d0d7de); border-radius: var(--pagapress-radius, 8px); background: var(--pagapress-surface, #f6f8fa); font-size: .95em; line-height: 1.4; }
+.pagapress-sc__status.is-error:not(.pagapress-sr-only):not(:empty) { border-color: var(--pagapress-danger, #cf222e); }
+.pagapress-sc .pagapress-sc__coupon-error { margin: 6px 0 0; color: var(--pagapress-danger, #cf222e); font-size: .9em; line-height: 1.4; }
+.pagapress-sc .pagapress-sc__coupon-row input[aria-invalid="true"] { border-color: var(--pagapress-danger, #cf222e); }
 
 .pagapress-sc__contents { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .pagapress-sc__contents[aria-busy="true"] { opacity: .65; transition: opacity .15s; }
@@ -91,6 +97,7 @@
 .pagapress-sc .pagapress-sc__panel[role] :is(.pagapress-sc__title, .pagapress-sc__item, .pagapress-sc__rec) { margin: 0; }
 .pagapress-sc .pagapress-sc__panel[role] button:is(.pagapress-sc__close, .pagapress-sc__remove, .pagapress-sc__step) { padding: 0; background: transparent; box-shadow: none; color: inherit; }
 .pagapress-sc .pagapress-sc__panel[role] .pagapress-btn--ghost { padding: 10px 18px; border: 1px solid var(--pagapress-border, #d0d7de); background: transparent; color: inherit; white-space: nowrap; }
+.pagapress-sc .pagapress-sc__panel[role] .pagapress-sc__actions .pagapress-btn--ghost { white-space: normal; }
 .pagapress-sc .pagapress-sc__panel[role] :is(.pagapress-sc__close, .pagapress-sc__remove, .pagapress-sc__step, .pagapress-btn--ghost):hover { background: var(--pagapress-surface, #f6f8fa); }
 .pagapress-sc .pagapress-sc__panel[role] input.pagapress-sc__qty-input { flex: none; width: 3.2em; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; }
 
@@ -101,7 +108,11 @@
 	width: 56px; height: 56px; border: 0; border-radius: 50%;
 	background: var(--pagapress-primary, #1f6feb); color: var(--pagapress-primary-contrast, #fff);
 	box-shadow: var(--pagapress-shadow, 0 8px 24px rgba(0,0,0,.12)); cursor: pointer;
+	outline: 1px solid var(--pagapress-ring, transparent); outline-offset: -1px; /* An edge for a colour that hardly shows on the page. */
 }
+/* Themes give every button a padding (Astra, Storefront, Twenty Twenty-One) that leaves no room for the icon: repeating the class wins. */
+.pagapress-sc-toggle.pagapress-sc-toggle.pagapress-sc-toggle { min-width: 56px; padding: 0; line-height: 1; }
+.pagapress-sc-toggle svg { flex: none; width: 24px; height: 24px; }
 .pagapress-sc-toggle--left { inset-inline-end: auto; inset-inline-start: 20px; }
 .pagapress-sc-toggle .pagapress-sc-count {
 	position: absolute; top: -4px; inset-inline-end: -4px; min-width: 22px; height: 22px; padding: 0 6px;
@@ -154,9 +165,19 @@
 	.pagapress-sc.is-checkout .pagapress-sc__panel { transition: none; }
 }
 
-/* Buy now */
-.pagapress-buy-now { margin-inline-start: 8px; }
+/* A phone held sideways: title, coupon and totals leave no room for the items, so the whole side cart scrolls. */
+@media (max-height: 480px) {
+	.pagapress-sc__panel { overflow-y: auto; overscroll-behavior: contain; }
+	.pagapress-sc__header { position: sticky; top: 0; z-index: 1; padding-block: 4px; background: var(--pagapress-bg, #fff); }
+	.pagapress-sc__status { scroll-margin-top: 60px; }
+	.pagapress-sc__contents { flex: none; }
+	.pagapress-sc__scroll { flex: none; overflow: visible; }
+	.pagapress-sc__checkout-bar { padding-block: 2px; }
+}
+
+/* Buy now. Themes set the margins of every button in a product form (Astra, the default block theme): repeating the class wins. */
+.pagapress-buy-now.pagapress-buy-now.pagapress-buy-now { margin-inline-start: 8px; }
 [dir="rtl"] .pagapress-sc__back svg { transform: scaleX(-1); }
-/* In WooCommerce's block product form the button takes a row of its own. */
-.wp-block-add-to-cart-form .pagapress-buy-now { margin: 8px 0 0; }
+/* In WooCommerce's block product form the button takes a row of its own (one more class than WooCommerce's rule for block themes). */
+.wp-block-add-to-cart-form .pagapress-buy-now.pagapress-buy-now.pagapress-buy-now.pagapress-buy-now { margin: 8px 0 0; }
 .pagapress-buy-now.disabled, .pagapress-buy-now[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }

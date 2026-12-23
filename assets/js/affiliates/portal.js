@@ -88,7 +88,9 @@
 		var plain = function (host) { return host.toLowerCase().replace(/^www\./, ''); };
 		var start = text.split(/[\/?#]/)[0];
 		var url;
-		if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text) && (start.indexOf('.') > 0 || plain(start) === plain(home.host))) { text = home.protocol + '//' + text; }
+		// "shop.com/page" is a full address without its beginning; "page.html" and "index.php/page" are pages of this shop.
+		var domain = plain(start) === plain(home.host) || (start.indexOf('.') > 0 && !/\.(php|html?)$/i.test(start));
+		if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text) && domain) { text = home.protocol + '//' + text; }
 		try { url = new URL(text || home.href, home.href); } catch (e) { return null; }
 		if (plain(url.host) !== plain(home.host) || !/^https?:$/.test(url.protocol)) { return null; }
 		url.protocol = home.protocol;

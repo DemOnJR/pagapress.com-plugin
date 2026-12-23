@@ -21,7 +21,7 @@ final class Rules {
 	 * How far the cart is towards one "Free shipping" method, counted as WC_Shipping_Free_Shipping::is_available() does.
 	 *
 	 * @param array $method [ 'requires', 'min_amount', 'ignore_discounts' ].
-	 * @param array $cart   [ 'subtotal' (as displayed), 'discount', 'discount_tax', 'incl_tax', 'coupon' (has a free shipping coupon), 'decimals' ].
+	 * @param array $cart   [ 'subtotal' (as displayed), 'discount', 'discount_tax', 'incl_tax', 'coupon' (has a free shipping coupon), 'percent' (off everything, also off what is added), 'decimals' ].
 	 * @return array|null [ 'amount', 'have', 'met' ]; null when there is nothing this method can promise.
 	 */
 	public static function zone_goal( array $method, array $cart ): ?array {
@@ -31,21 +31,53 @@ final class Rules {
 		if ( ! in_array( $requires, array( 'min_amount', 'either', 'both' ), true ) || $min <= 0 || ( 'both' === $requires && ! $coupon ) ) {
 			return null;
 		}
-		$total = (float) ( $cart['subtotal'] ?? 0 );
+		$total    = (float) ( $cart['subtotal'] ?? 0 );
+		$decimals = (int) ( $cart['decimals'] ?? 2 );
+		$percent  = 0.0;
 		if ( 'no' === ( $method['ignore_discounts'] ?? 'no' ) ) {
-			$total -= (float) ( $cart['discount'] ?? 0 );
+			$percent = (float) ( $cart['percent'] ?? 0 );
+			$total  -= (float) ( $cart['discount'] ?? 0 );
 			if ( ! empty( $cart['incl_tax'] ) ) {
 				$total -= (float) ( $cart['discount_tax'] ?? 0 );
 			}
 		}
-		$total = round( $total, (int) ( $cart['decimals'] ?? 2 ) );
+		$total = round( $total, $decimals );
 		$met   = $total >= $min || ( 'either' === $requires && $coupon );
 		return array(
 			'amount' => $min,
 			// WooCommerce compares without any tolerance: a goal that is not met must never look met.
-			'have'   => $met ? $min : max( 0.0, $total ),
+			'have'   => $met ? $min : max( 0.0, $min - self::to_spend( $min - $total, $percent, $decimals ) ),
 			'met'    => $met,
 		);
+	}
+
+	/**
+	 * What to add to the cart so that the total grows by an amount, when a percentage goes off everything.
+	 *
+	 * @param float $missing  What the total is short of.
+	 * @param float $percent  Percentage off.
+	 * @param int   $decimals Decimals of the currency.
+	 */
+	private static function to_spend( float $missing, float $percent, int $decimals ): float {
+		if ( $percent <= 0 || $percent >= 100 ) {
+			return $missing;
+		}
+		$unit = pow( 10, $decimals );
+		return ceil( round( $missing / ( 1 - $percent / 100 ) * $unit, 6 ) ) / $unit;
+	}
+
+	/**
+	 * Several percentages off, as WooCommerce adds them up.
+	 *
+	 * @param float[] $percents      Percentages.
+	 * @param bool    $one_after_one The shop's setting "Calculate coupon discounts sequentially".
+	 */
+	public static function percent_off( array $percents, bool $one_after_one ): float {
+		$left = 1.0;
+		foreach ( $percents as $percent ) {
+			$left = $one_after_one ? $left * ( 1 - $percent / 100 ) : $left - $percent / 100;
+		}
+		return round( 100 * ( 1 - max( 0.0, $left ) ), 6 );
 	}
 
 	/**
@@ -137,7 +169,7 @@ final class Rules {
 		}
 		$keys = array();
 		if ( $out['color'] ) {
-			$keys = array( '--pagapress-primary', '--pagapress-primary-contrast', '--pagapress-link', '--pagapress-focus' );
+			$keys = array( '--pagapress-primary', '--pagapress-primary-contrast', '--pagapress-link', '--pagapress-focus', '--pagapress-ring' );
 		}
 		if ( $out['radius'] ) {
 			$keys[] = '--pagapress-radius';

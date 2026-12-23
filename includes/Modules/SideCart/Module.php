@@ -13,6 +13,7 @@ namespace PagaPress\Modules\SideCart;
 use PagaPress\Ajax;
 use PagaPress\Assets;
 use PagaPress\Context;
+use PagaPress\Gift;
 use PagaPress\Modules\AbstractModule;
 use PagaPress\Modules\Checkout\Skins;
 use PagaPress\Settings;
@@ -30,6 +31,9 @@ class Module extends AbstractModule {
 
 	/** @var FastCheckout|null */
 	private $fast = null;
+
+	/** @var bool The side cart runs in this request (it is on, and not in safe mode). */
+	private $booted = false;
 
 	public function id(): string {
 		return 'sidecart';
@@ -390,10 +394,11 @@ class Module extends AbstractModule {
 				/* translators: %d: goal number */
 				return sprintf( __( 'Goal %d has no amount, so it does not show.', 'paga' ), $i );
 			}
-			$value = (float) $this->opt( 'tier' . $i . '_value' );
-			if ( 'free_gift' === $type && function_exists( 'wc_get_product' ) && ! Rewards::gift_product( (int) $value ) ) {
-				/* translators: %d: goal number */
-				return sprintf( __( 'Goal %d: the gift cannot be added to a cart. Choose a product that is in stock; for a product with options, choose one option.', 'paga' ), $i );
+			$value   = (float) $this->opt( 'tier' . $i . '_value' );
+			$problem = 'free_gift' === $type && function_exists( 'wc_get_product' ) ? Gift::problem( (int) $value ) : '';
+			if ( '' !== $problem ) {
+				/* translators: 1: goal number, 2: what is wrong with the gift, a whole sentence */
+				return sprintf( __( 'Goal %1$d: %2$s', 'paga' ), $i, $problem );
 			}
 			if ( in_array( $type, array( 'percent_discount', 'fixed_discount' ), true ) && $value <= 0 ) {
 				/* translators: %d: goal number */
@@ -420,9 +425,22 @@ class Module extends AbstractModule {
 	/** Runs even when the tool is off or in safe mode: a header must not show "[paga_cart]" as text then. */
 	public function boot_stats(): void {
 		add_shortcode( 'paga_cart', '__return_empty_string' );
+		add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'clear_gifts' ), 99 );
+	}
+
+	/**
+	 * Gifts of goals that are no longer given.
+	 *
+	 * @param mixed $cart Cart.
+	 */
+	public function clear_gifts( $cart ): void {
+		if ( ! $this->booted || ! $this->rewards()->enabled() ) {
+			Rewards::clear( $cart );
+		}
 	}
 
 	public function boot(): void {
+		$this->booted = true;
 		$this->rewards()->hooks();
 		$this->fast()->hooks();
 
@@ -494,7 +512,15 @@ class Module extends AbstractModule {
 	}
 
 	public function enqueue(): void {
-		if ( is_admin() || $this->fast()->is_embed() ) {
+		if ( is_admin() ) {
+			return;
+		}
+		if ( $this->fast()->is_embed() ) {
+			// The checkout inside the side cart: the rewards bar above it, and nothing else of the side cart.
+			if ( $this->page_bar_here() ) {
+				Assets::style( 'pagapress-sidecart', 'css/sidecart/sidecart.css' );
+				$this->add_look( 'pagapress-sidecart' );
+			}
 			return;
 		}
 		if ( ! $this->active_here() && ! $this->page_bar_here() ) {
@@ -641,8 +667,8 @@ class Module extends AbstractModule {
 	 * @param array  $cart_item_data Item data.
 	 */
 	public function flag_open_after_redirect( $key, $product_id = 0, $quantity = 1, $variation_id = 0, $variation = array(), $cart_item_data = array() ): void {
-		if ( ! empty( $cart_item_data[ Rewards::GIFT_KEY ] ) || ! empty( $cart_item_data['pagapress_bump_id'] ) ) {
-			return;
+		if ( ! empty( $cart_item_data[ Rewards::GIFT_KEY ] ) || ! empty( $cart_item_data['pagapress_promo_gift'] ) || ! empty( $cart_item_data['pagapress_bump_id'] ) ) {
+			return; // The shopper did not add these.
 		}
 		if ( FastCheckoutRules::is_buy_now( wp_unslash( $_REQUEST ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only flag.
 			return; // Buy now goes to checkout; do not pop the drawer open on a later page.
@@ -832,8 +858,9 @@ class Module extends AbstractModule {
 	 *
 	 * @param string $message Message.
 	 * @param bool   $ok      Success.
+	 * @param bool   $show    A success the shopper must read: the cart does not show it.
 	 */
-	private function reply( string $message = '', bool $ok = true ): void {
+	private function reply( string $message = '', bool $ok = true, bool $show = false ): void {
 		WC()->cart->calculate_totals();
 		$this->set_cart_cookies();
 		ob_start();
@@ -845,6 +872,7 @@ class Module extends AbstractModule {
 			'cart_hash' => WC()->cart->get_cart_hash(),
 			'count'     => (int) WC()->cart->get_cart_contents_count(),
 			'message'   => $message,
+			'show'      => $show,
 		);
 		if ( $ok ) {
 			wp_send_json_success( $payload );
@@ -873,7 +901,7 @@ class Module extends AbstractModule {
 	private function take_notices( string $type ): string {
 		$messages = array();
 		foreach ( wc_get_notices( $type ) as $notice ) {
-			$messages[] = wp_strip_all_tags( is_array( $notice ) ? $notice['notice'] : (string) $notice );
+			$messages[] = html_entity_decode( wp_strip_all_tags( is_array( $notice ) ? $notice['notice'] : (string) $notice ), ENT_QUOTES, 'UTF-8' ); // The script shows it as text.
 		}
 		return implode( ' ', $messages );
 	}
@@ -913,7 +941,7 @@ class Module extends AbstractModule {
 		}
 		WC()->cart->set_quantity( $key, $qty, true );
 		wc_clear_notices();
-		$this->reply( $note ?? __( 'Cart updated.', 'paga' ) );
+		$this->reply( $note ?? __( 'Cart updated.', 'paga' ), true, isset( $note ) );
 	}
 
 	public function ajax_remove(): void {
