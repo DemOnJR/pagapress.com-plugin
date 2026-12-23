@@ -137,7 +137,8 @@ final class OffersHub {
 		if ( $dated ) {
 			$cols = array_merge( $cols, array( __( 'Shown', 'paga' ), __( 'Accepted', 'paga' ), __( 'Accept rate', 'paga' ), __( 'Orders', 'paga' ), __( 'Revenue added', 'paga' ) ) );
 		}
-		echo '<table class="widefat striped pagapress-offers-all"><thead><tr>';
+		// On a narrow screen the table scrolls inside this box; it takes the focus so that the keyboard can scroll it too.
+		echo '<div class="pagapress-scroll" tabindex="0" role="region" aria-label="' . esc_attr__( 'All offers', 'paga' ) . '"><table class="widefat striped pagapress-offers-all"><thead><tr>';
 		foreach ( $cols as $col ) {
 			echo '<th scope="col">' . esc_html( $col ) . '</th>';
 		}
@@ -150,7 +151,7 @@ final class OffersHub {
 			}
 			echo '</tr>';
 		}
-		echo '</tbody></table>';
+		echo '</tbody></table></div>';
 		echo '<p class="description">' . esc_html__( 'Revenue added is the bump line (excluding tax) for order bumps, and the paid linked order for after-purchase offers.', 'paga' ) . '</p>';
 	}
 
@@ -165,7 +166,7 @@ final class OffersHub {
 			$kinds[] = array( __( 'Next-order coupon', 'paga' ), __( 'A coupon given after the order to bring the customer back. Set up under Settings.', 'paga' ), admin_url( 'admin.php?page=pagapress-bumps&tab=settings' ), __( 'Set up coupon', 'paga' ) );
 		}
 		if ( in_array( 'promotions', $enabled, true ) ) {
-			$kinds[] = array( __( 'Automatic discount', 'paga' ), __( 'A sale, quantity tier, buy X get Y or free shipping applied by itself in the cart. Lives under Discounts.', 'paga' ), admin_url( 'admin.php?page=pagapress-promotions' ), __( 'Open Discounts', 'paga' ) );
+			$kinds[] = array( __( 'Automatic discount', 'paga' ), __( 'A sale, quantity tier, buy X get Y or free shipping applied by itself in the cart. Lives under Promotions.', 'paga' ), admin_url( 'admin.php?page=pagapress-promotions' ), __( 'Open Promotions', 'paga' ) );
 		}
 		if ( ! $kinds ) {
 			return;

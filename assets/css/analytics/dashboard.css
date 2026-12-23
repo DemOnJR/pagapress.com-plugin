@@ -19,3 +19,6 @@
 .pagapress-admin .pagapress-chart-table { margin: 12px 0 24px; max-width: 900px; }
 .pagapress-admin .pagapress-chart-table summary { cursor: pointer; padding: 8px 0; min-height: 24px; }
 .pagapress-admin .pagapress-chart-table summary:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
+@media (max-width: 782px) {
+	.pagapress-admin .pagapress-funnel__bar { width: 40px; }
+}

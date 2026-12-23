@@ -53,7 +53,7 @@ final class Hub {
 				'group'       => 'checkout',
 				'slug'        => 'pagapress-checkout',
 				'title'       => __( 'Checkout design', 'paga' ),
-				'description' => __( 'How your checkout, side cart and thank-you page look and behave.', 'paga' ),
+				'description' => __( 'How your checkout and side cart look, and the words shoppers read.', 'paga' ),
 				'tabs'        => array(
 					self::tab( 'layout', __( 'Layout & style', 'paga' ), 'pagapress-checkout', array(), 'settings', array( 'checkout' ) ),
 					self::tab( 'sidecart', __( 'Side cart', 'paga' ), 'pagapress-checkout', array( 'tab' => 'sidecart' ), 'settings', array( 'sidecart' ) ),
@@ -101,7 +101,7 @@ final class Hub {
 				'id'          => 'promotions',
 				'group'       => 'revenue',
 				'slug'        => 'pagapress-promotions',
-				'title'       => __( 'Discounts', 'paga' ),
+				'title'       => __( 'Promotions', 'paga' ),
 				'description' => __( 'Automatic discounts: sales, quantity tiers, buy X get Y, free shipping and gifts.', 'paga' ),
 				'tabs'        => array(
 					self::tab( 'promotions', __( 'Promotions', 'paga' ), 'pagapress-promotions', array(), 'screen', array( 'promotions' ) ),

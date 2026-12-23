@@ -33,7 +33,7 @@ final class Module extends AbstractModule {
 	}
 
 	public function description(): string {
-		return __( 'Honest checkout metrics from real orders: funnel, conversion rate, AOV, order bump, after-purchase and recovered revenue. Optional GA4 dataLayer events.', 'paga' );
+		return __( 'What your checkout sells, from real orders: visits, orders, average order value and what each tool added. Can also send events to Google Tag Manager.', 'paga' );
 	}
 
 	public function defaults(): array {

@@ -208,7 +208,7 @@ final class AdminPage {
 		echo '<ul class="subsubsub">';
 		$i = 0;
 		foreach ( $labels as $k => $l ) {
-			echo ( $i++ ? ' | ' : '' ) . '<li><a href="' . esc_url( $this->url( array( 'tab' => 'affiliates', 'status' => $k ) ) ) . '"' . ( $status === $k ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $l ) . ' <span class="count">(' . (int) $counts[ $k ] . ')</span></a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<li><a href="' . esc_url( $this->url( array( 'tab' => 'affiliates', 'status' => $k ) ) ) . '"' . ( $status === $k ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $l ) . ' <span class="count">(' . (int) $counts[ $k ] . ')</span></a>' . ( ++$i < count( $labels ) ? ' |' : '' ) . '</li> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		echo '</ul>';
 		echo '<form method="get" class="search-box"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '" /><input type="hidden" name="tab" value="affiliates" /><label class="screen-reader-text" for="pagapress-aff-search">' . esc_html__( 'Search affiliates', 'paga' ) . '</label><input type="search" id="pagapress-aff-search" name="s" value="' . esc_attr( $search ) . '" /> <button class="button">' . esc_html__( 'Search', 'paga' ) . '</button></form>';

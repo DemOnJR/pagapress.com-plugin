@@ -41,7 +41,7 @@ final class ConflictRules {
 				'id'       => 'litespeed-esi',
 				'severity' => 'warning',
 				'title'    => __( 'LiteSpeed Cache: ESI is enabled', 'paga' ),
-				'advice'   => __( 'ESI blocks can serve stale nonces and cart fragments on the checkout, causing "session expired" errors and empty order reviews. Disable ESI, or make sure the cart and checkout pages are in "Do Not Cache URIs".', 'paga' ),
+				'advice'   => __( 'With ESI on, parts of the checkout can be out of date, which causes "session expired" errors and an empty order summary. Disable ESI, or make sure the cart and checkout pages are in "Do Not Cache URIs".', 'paga' ),
 				'when'     => array(
 					array(
 						'plugins' => array( 'litespeed-cache' ),
@@ -133,7 +133,7 @@ final class ConflictRules {
 				'id'       => 'page-cache',
 				'severity' => 'info',
 				'title'    => __( 'Page caching is active', 'paga' ),
-				'advice'   => __( 'The cart, checkout and my-account pages must never be page-cached (WooCommerce sends DONOTCACHEPAGE, but server/CDN caches may ignore it). Use "Test checkout caching" below, and add those pages to your cache exclusions.', 'paga' ),
+				'advice'   => __( 'The cart, checkout and my-account pages must never be page-cached (WooCommerce asks caches to skip them, but a server or CDN cache may not listen). Use "Test checkout caching" below, and add those pages to your cache exclusions.', 'paga' ),
 				'when'     => array(
 					array( 'plugins' => self::PAGE_CACHES ),
 					array( 'constants' => array( 'WP_CACHE' ) ),

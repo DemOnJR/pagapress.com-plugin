@@ -3,7 +3,9 @@
 .paga-goals__head, .paga-goals__row { display: grid; grid-template-columns: 9em 15em minmax(12em, 1fr) minmax(10em, 1fr) 5.5em; gap: 12px; align-items: center; }
 .paga-goals__head { padding: 0 12px 6px; font-weight: 600; }
 .paga-goals__row { margin: 0 0 8px; padding: 10px 12px; background: #fff; border: 1px solid #dcdcde; border-radius: 4px; }
-.paga-goals__cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* Positioned, so that the select hidden by WooCommerce's product search stays inside and does not widen the page. */
+.paga-goals__cell { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.paga-goals__gift { position: relative; min-width: 0; }
 .paga-goals__cell > select, .paga-goals__cell > input[type="text"] { width: 100%; max-width: 100%; }
 .paga-goals__cell .small-text { width: 6.5em; }
 .paga-goals__cell .select2-container { width: 100% !important; max-width: 100%; }

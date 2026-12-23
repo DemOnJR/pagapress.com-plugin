@@ -67,7 +67,7 @@ final class Module extends AbstractModule {
 				'key'   => 'delete_data',
 				'type'  => 'checkbox',
 				'label' => __( 'Also erase everything when the plugin is deleted', 'paga' ),
-				'help'  => __( 'Settings, figures, order bumps and offers are removed for good. What is saved on orders stays.', 'paga' ),
+				'help'  => __( 'Settings, figures, order bumps, offers and most details Paga saved on orders, such as delivery dates, are removed for good.', 'paga' ),
 			),
 		);
 	}

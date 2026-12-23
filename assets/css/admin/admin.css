@@ -96,3 +96,8 @@
 .pagapress-texts .form-table th, .pagapress-texts .form-table td { padding-block: 7px; }
 .pagapress-texts .form-table th { padding-top: 14px; }
 @media (max-width: 782px) { .pagapress-texts .form-table th { padding-top: 7px; padding-bottom: 2px; } }
+
+/* ---- Wide tables: they scroll inside their own box, never the whole page. */
+.pagapress-admin .pagapress-scroll { position: relative; max-width: 100%; overflow-x: auto; }
+@media print { .pagapress-admin .pagapress-scroll { overflow: visible; } }
+.pagapress-admin .pagapress-scroll:focus-visible { outline: 2px solid #2271b1; outline-offset: -2px; }

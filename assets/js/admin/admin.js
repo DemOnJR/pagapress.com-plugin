@@ -102,6 +102,41 @@ window.pagapressDecimal = (function (document) {
 	}, true);
 })(document);
 
+/* WooCommerce puts a search box in place of long lists, without the name of the field: say it to screen readers. */
+(function ($, document) {
+	'use strict';
+	if (!$) { return; }
+
+	function nameOf(select) {
+		return (select.getAttribute('aria-label') || (select.labels && select.labels[0] ? select.labels[0].textContent : '')).trim();
+	}
+
+	function nameBoxes() {
+		Array.prototype.forEach.call(document.querySelectorAll('.pagapress-admin select.select2-hidden-accessible'), function (select) {
+			var box = select.nextElementSibling;
+			var label = select.labels && select.labels[0];
+			if (!box || !box.classList.contains('select2-container')) { return; }
+			var one = box.querySelector('.select2-selection--single');
+			var value = box.querySelector('.select2-selection__rendered');
+			var search = box.querySelector('.select2-search__field');
+			if (one && value && value.id && label) {
+				label.id = label.id || value.id + '-label';
+				one.setAttribute('aria-labelledby', label.id + ' ' + value.id); // The name, then what is chosen.
+				value.setAttribute('aria-labelledby', label.id);
+			}
+			if (search && nameOf(select)) { search.setAttribute('aria-label', nameOf(select)); }
+		});
+	}
+
+	// WooCommerce draws the boxes on the same event: name them right after it.
+	$(document.body).on('wc-enhanced-select-init', function () { window.setTimeout(nameBoxes, 0); });
+	$(nameBoxes);
+	$(document.body).on('select2:open', '.pagapress-admin select', function () {
+		var search = document.querySelector('.select2-container--open .select2-search--dropdown .select2-search__field');
+		if (search && nameOf(this)) { search.setAttribute('aria-label', nameOf(this)); }
+	});
+})(window.jQuery, document);
+
 (function ($) {
 	'use strict';
 	if (!$) { return; }

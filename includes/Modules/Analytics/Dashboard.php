@@ -110,7 +110,7 @@ final class Dashboard {
 		);
 		echo '<h2>' . esc_html__( 'Checkout funnel', 'paga' ) . '</h2>';
 		echo '<p class="description">' . esc_html__( 'How many visitors reached each stage, each counted once.', 'paga' ) . '</p>';
-		echo '<table class="widefat striped pagapress-funnel"><thead><tr>';
+		echo '<div class="pagapress-scroll" tabindex="0" role="region" aria-label="' . esc_attr__( 'Checkout funnel', 'paga' ) . '"><table class="widefat striped pagapress-funnel"><thead><tr>';
 		echo '<th scope="col">' . esc_html__( 'Stage', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Sessions', 'paga' ) . '</th><th scope="col">' . esc_html__( '% of checkout views', 'paga' ) . '</th><th scope="col">' . esc_html__( '% of previous stage', 'paga' ) . '</th>';
 		echo '</tr></thead><tbody>';
 		foreach ( $funnel as $step ) {
@@ -120,7 +120,7 @@ final class Dashboard {
 			echo '<td><span class="pagapress-funnel__bar" aria-hidden="true"><span style="width:' . esc_attr( (string) $pct ) . '%"></span></span> ' . esc_html( null === $step['of_start'] ? '—' : number_format_i18n( (float) $step['of_start'], 1 ) . '%' ) . '</td>';
 			echo '<td>' . esc_html( null === $step['of_prev'] ? '—' : number_format_i18n( (float) $step['of_prev'], 1 ) . '%' ) . '</td></tr>';
 		}
-		echo '</tbody></table>';
+		echo '</tbody></table></div>';
 		echo '<p class="description">' . esc_html__( 'Step stages are only recorded by the multi-step checkout layout; one-page and block checkouts go straight from view to order.', 'paga' ) . '</p>';
 	}
 
@@ -160,7 +160,7 @@ final class Dashboard {
 			return;
 		}
 		echo '<p class="description">' . esc_html__( 'Views: times an offer was seen, once per visitor a day. Accepts: times it was taken. Revenue: what paid orders got from it.', 'paga' ) . '</p>';
-		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Offer', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Type', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Views', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Accepts', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Accept rate', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Revenue', 'paga' ) . '</th></tr></thead><tbody>';
+		echo '<div class="pagapress-scroll" tabindex="0" role="region" aria-label="' . esc_attr__( 'Top order bumps and after-purchase offers', 'paga' ) . '"><table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Offer', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Type', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Views', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Accepts', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Accept rate', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Revenue', 'paga' ) . '</th></tr></thead><tbody>';
 		foreach ( $top as $row ) {
 			// Order bumps have an editor of their own.
 			$bump = array( 'page' => 'pagapress-bumps', 'tab' => 'bumps', 'action' => 'edit', 'id' => $row['id'] );
@@ -172,6 +172,6 @@ final class Dashboard {
 			echo '<td>' . esc_html( null === $row['accept_rate'] ? '—' : number_format_i18n( (float) $row['accept_rate'], 1 ) . '%' ) . '</td>';
 			echo '<td>' . esc_html( $this->money( $row['revenue'] ) ) . '</td></tr>';
 		}
-		echo '</tbody></table>';
+		echo '</tbody></table></div>';
 	}
 }
