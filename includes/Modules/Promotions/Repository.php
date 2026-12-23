@@ -82,6 +82,44 @@ final class Repository {
 		return $all[ $id ] ?? null;
 	}
 
+	/**
+	 * What keeps a promotion from doing anything although it is switched on, in a sentence; '' when nothing does.
+	 *
+	 * @param array $rule Normalized rule.
+	 */
+	public static function problem( array $rule ): string {
+		$errors = RuleSchema::errors( $rule );
+		if ( $errors ) {
+			return implode( ' ', $errors );
+		}
+		if ( 'gift' === $rule['type'] ) {
+			return \PagaPress\Gift::problem( $rule['gift']['product_id'] );
+		}
+		if ( 'shipping' === $rule['type'] ) {
+			return '';
+		}
+		if ( self::gone( $rule['targets']['products'], $rule['targets']['categories'] ) ) {
+			return __( 'The products or categories it is for were deleted or are not published.', 'paga' );
+		}
+		return 'bogo' === $rule['type'] && 'products' === $rule['bogo']['get'] && self::gone( $rule['bogo']['get_products'], $rule['bogo']['get_categories'] )
+			? __( 'The products or categories shoppers would get were deleted or are not published.', 'paga' ) : '';
+	}
+
+	/** Were products or categories chosen, and can shoppers buy none of them any more? */
+	private static function gone( array $products, array $categories ): bool {
+		foreach ( $products as $id ) {
+			if ( \PagaPress\Gift::published( $id ) ) {
+				return false;
+			}
+		}
+		foreach ( $categories as $id ) {
+			if ( term_exists( $id, 'product_cat' ) ) {
+				return false;
+			}
+		}
+		return $products || $categories;
+	}
+
 	/** Save (insert when id is 0). Returns the saved rule. */
 	public static function save( array $rule ): array {
 		$rule = RuleSchema::normalize( $rule );

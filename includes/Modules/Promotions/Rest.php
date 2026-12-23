@@ -71,7 +71,7 @@ final class Rest {
 	 * @param int $days 7|30|90.
 	 */
 	public static function rows( int $days = 30 ): array {
-		$range = \PagaPress\Admin\ToolStats::range( \PagaPress\Admin\ToolStats::days( array( 'days' => $days ) ), time(), \PagaPress\Admin\ToolStats::offset() );
+		$range = \PagaPress\Admin\ToolStats::range( \PagaPress\Admin\ToolStats::days( array( 'days' => $days ) ), time(), wp_timezone() );
 		$stats = Repository::stats( $range['from'], $range['to'] );
 		$tz    = wp_timezone_string();
 		$rows  = array();
@@ -95,7 +95,7 @@ final class Rest {
 				),
 				'phase'   => RuleSchema::phase_of( $rule['type'] ),
 				'state'   => $status,
-				'invalid' => (bool) RuleSchema::errors( $rule ),
+				'problem' => Repository::problem( $rule ),
 				'stats'   => $used,
 			);
 		}

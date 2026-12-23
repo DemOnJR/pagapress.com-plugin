@@ -204,7 +204,7 @@ final class AdminPage {
 			'suspended' => __( 'Suspended', 'paga' ),
 			'rejected'  => __( 'Rejected', 'paga' ),
 		);
-		Status::render( $this->s->module->status() );
+		Status::render( Status::of( $this->s->module ) );
 		echo '<ul class="subsubsub">';
 		$i = 0;
 		foreach ( $labels as $k => $l ) {

@@ -127,12 +127,12 @@ final class Page {
 	/** Local dates of the chosen range and the period before (`?days=7|30|90`, the same switch as every tool). */
 	private function range(): array {
 		$days = ToolStats::days( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display filter.
-		return array( $days, ToolStats::local_dates( $days, Services::now(), ToolStats::offset() ) );
+		return array( $days, ToolStats::local_dates( $days, Services::now(), wp_timezone() ) );
 	}
 
 	/** Overview tab: range switch, cards with the change against the previous period, then the detail tables. */
 	private function render_overview(): void {
-		StatusLine::render( $this->s->module->status() );
+		StatusLine::render( StatusLine::of( $this->s->module ) );
 		list( $days, $d ) = $this->range();
 		$stats = $this->s->stats();
 		$st    = $stats->summary( $d['from'], $d['to'] );

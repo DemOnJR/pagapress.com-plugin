@@ -2,6 +2,7 @@
 
 use PagaPress\Modules\Promotions\CartContext;
 use PagaPress\Modules\Promotions\Engine;
+use PagaPress\Modules\Promotions\Reasons;
 use PagaPress\Modules\Promotions\RuleSchema;
 
 class PromotionsEngineTest extends PagaPress_TestCase {
@@ -181,6 +182,25 @@ class PromotionsEngineTest extends PagaPress_TestCase {
 		$res = $this->run_engine( $this->ctx( array( 'a' => array( 'price' => 10, 'qty' => 5 ) ) ), array( $rule ) );
 		$this->assertEquals( 8.4, $res['lines']['a']['price'] );
 		$this->assertEquals( 8.0, $res['savings'] );
+	}
+
+	/** The line must cost what the tiers promise, not a rounded average times the quantity. */
+	public function test_tiered_mode_adds_up_to_the_cent() {
+		$rule = array(
+			'type'  => 'tiers',
+			'tiers' => array(
+				'mode'  => 'tiered',
+				'tiers' => array(
+					array( 'min' => 2, 'type' => 'percent', 'value' => 10 ),
+					array( 'min' => 4, 'type' => 'percent', 'value' => 25 ),
+				),
+			),
+		);
+		foreach ( array( 1 => 10.0, 2 => 19.0, 3 => 28.0, 7 => 58.0 ) as $qty => $total ) {
+			$res = $this->run_engine( $this->ctx( array( 'a' => array( 'price' => 10, 'qty' => $qty ) ) ), array( $rule ) );
+			$this->assertSame( $total, round( $res['lines']['a']['price'] * $qty, 2 ), $qty . ' items' );
+			$this->assertEquals( 10.0 * $qty - $total, $res['savings'], $qty . ' items' );
+		}
 	}
 
 	public function test_tiers_count_across_set_mix_and_match() {
@@ -379,6 +399,116 @@ class PromotionsEngineTest extends PagaPress_TestCase {
 			)
 		);
 		$this->assertEquals( 90.0, $res['lines']['a']['price'] );
+	}
+
+	/** "No other discount" must never make a cart dearer than the prices in the shop. */
+	public function test_exclusive_all_gives_way_to_a_better_price() {
+		$rules = array(
+			array( 'id' => 1, 'type' => 'product', 'discount' => array( 'type' => 'percent', 'value' => 30 ) ),
+			array( 'id' => 2, 'type' => 'cart', 'stack' => 'exclusive_all', 'discount' => array( 'type' => 'percent', 'value' => 5 ) ),
+		);
+		$ctx = $this->ctx( array( 'a' => array( 'price' => 10, 'qty' => 3 ) ) );
+		$res = $this->run_engine( $ctx, $rules );
+		$this->assertEquals( 7.0, $res['lines']['a']['price'] );
+		$this->assertSame( array(), $res['coupons'] );
+		$this->assertEquals( 9.0, $res['savings'] );
+		$this->assertSame( 'not_best_price', $this->trace_for( $res, 2 )['reason'] );
+
+		$res = $this->run_engine( $ctx, $rules, array( 'line_strategy' => 'first' ) );
+		$this->assertEquals( 1.5, $res['savings'], 'the owner chose that the order decides' );
+	}
+
+	public function test_exclusive_all_percentage_leaves_better_priced_products_alone() {
+		$res = $this->run_engine(
+			$this->ctx(
+				array(
+					'sale'  => array( 'product_id' => 1, 'price' => 100 ),
+					'plain' => array( 'product_id' => 2, 'price' => 100 ),
+				)
+			),
+			array(
+				array( 'id' => 1, 'type' => 'product', 'targets' => array( 'products' => array( 1 ) ), 'discount' => array( 'type' => 'percent', 'value' => 30 ) ),
+				array( 'id' => 2, 'type' => 'cart', 'stack' => 'exclusive_all', 'discount' => array( 'type' => 'percent', 'value' => 15 ) ),
+			)
+		);
+		$this->assertEquals( 70.0, $res['lines']['sale']['price'] );
+		$this->assertEquals( 100.0, $res['lines']['plain']['price'] );
+		$this->assertEquals( array( 'plain' => 15.0 ), $res['coupons'][2]['lines'] );
+		$this->assertEquals( 45.0, $res['savings'] );
+	}
+
+	public function test_exclusive_all_quantity_discount_counts_from_the_original_price() {
+		$rules = array(
+			array( 'id' => 1, 'type' => 'product', 'discount' => array( 'type' => 'percent', 'value' => 10 ) ),
+			array( 'id' => 2, 'type' => 'tiers', 'stack' => 'exclusive_all', 'tiers' => array( 'mode' => 'bulk', 'tiers' => array( array( 'min' => 2, 'type' => 'percent', 'value' => 25 ) ) ) ),
+			array( 'id' => 3, 'type' => 'cart', 'discount' => array( 'type' => 'percent', 'value' => 10 ) ),
+		);
+		$res = $this->run_engine( $this->ctx( array( 'a' => array( 'price' => 100, 'qty' => 2 ) ) ), $rules );
+		$this->assertEquals( 75.0, $res['lines']['a']['price'], 'not on top of the 10%' );
+		$this->assertSame( array(), $res['coupons'] );
+		$this->assertSame( 'not_best_price', $this->trace_for( $res, 1 )['reason'] );
+		$this->assertSame( 'exclusive_all:2', $this->trace_for( $res, 3 )['reason'] );
+
+		$res = $this->run_engine( $this->ctx( array( 'a' => array( 'price' => 100, 'qty' => 1 ) ) ), $rules );
+		$this->assertEquals( 90.0, $res['lines']['a']['price'], 'too few items: the others apply' );
+		$this->assertEquals( 9.0, $res['coupons'][3]['total'] );
+	}
+
+	/** Two for one on one product may not take the discount off another product. */
+	public function test_exclusive_all_bogo_keeps_only_its_own_products() {
+		$res = $this->run_engine(
+			$this->ctx(
+				array(
+					'cup' => array( 'product_id' => 1, 'price' => 10, 'qty' => 2 ),
+					'tea' => array( 'product_id' => 2, 'price' => 50 ),
+				)
+			),
+			array(
+				array( 'id' => 1, 'type' => 'product', 'discount' => array( 'type' => 'percent', 'value' => 10 ) ),
+				array( 'id' => 2, 'type' => 'bogo', 'stack' => 'exclusive_all', 'targets' => array( 'products' => array( 1 ) ), 'bogo' => array( 'buy_qty' => 1, 'get_qty' => 1 ) ),
+			)
+		);
+		$this->assertEquals( 10.0, $res['lines']['cup']['price'] );
+		$this->assertEquals( 10.0, $res['coupons'][2]['total'] );
+		$this->assertEquals( 45.0, $res['lines']['tea']['price'] );
+	}
+
+	/** With "both count", a promotion for one product that wants no other of its kind left all other products dearer. */
+	public function test_exclusive_in_phase_leaves_other_products_alone() {
+		$res = $this->run_engine(
+			$this->ctx(
+				array(
+					'a' => array( 'product_id' => 1, 'price' => 100 ),
+					'b' => array( 'product_id' => 2, 'price' => 100 ),
+				)
+			),
+			array(
+				array( 'id' => 1, 'type' => 'product', 'discount' => array( 'type' => 'percent', 'value' => 10 ) ),
+				array( 'id' => 2, 'type' => 'product', 'stack' => 'exclusive_phase', 'targets' => array( 'products' => array( 1 ) ), 'discount' => array( 'type' => 'fixed', 'value' => 1 ) ),
+				array( 'id' => 3, 'type' => 'product', 'discount' => array( 'type' => 'percent', 'value' => 20 ) ),
+			),
+			array( 'line_strategy' => 'sum' )
+		);
+		$this->assertEquals( 72.0, $res['lines']['b']['price'] );
+		$this->assertEquals( 72.0, $res['lines']['a']['price'], 'the better of the two' );
+	}
+
+	public function test_reasons_are_sentences() {
+		$res = $this->run_engine(
+			$this->ctx( array( 'a' => array( 'price' => 100 ) ) ),
+			array(
+				array( 'id' => 1, 'name' => 'Ten off', 'type' => 'product', 'discount' => array( 'type' => 'percent', 'value' => 10 ) ),
+				array( 'id' => 2, 'name' => 'Club', 'type' => 'cart', 'stack' => 'exclusive_all', 'discount' => array( 'type' => 'percent', 'value' => 30 ) ),
+				array( 'id' => 3, 'type' => 'cart', 'conditions' => array( array( array( 'type' => 'subtotal', 'op' => 'gte', 'value' => 500 ) ) ), 'discount' => array( 'type' => 'percent', 'value' => 50 ) ),
+				array( 'id' => 4, 'type' => 'bogo', 'bogo' => array( 'buy_qty' => 5, 'get_qty' => 1 ) ),
+			)
+		);
+		$this->assertSame( '"Club" allows no other discount.', Reasons::text( $this->trace_for( $res, 1 )['reason'], $res['trace'] ) );
+		$this->assertSame( '', Reasons::text( $this->trace_for( $res, 2 )['reason'], $res['trace'] ) );
+		$this->assertSame( 'Its condition was not met: The cart is worth.', Reasons::text( $this->trace_for( $res, 3 )['reason'], $res['trace'] ) );
+		$this->assertSame( '"Club" allows no other discount.', Reasons::text( $this->trace_for( $res, 4 )['reason'], $res['trace'] ) );
+		$this->assertSame( 'It reached the most it can take off one order. The limit for one order was reached.', Reasons::text( 'applied,capped,order_cap' ) );
+		$this->assertSame( '"#7" allows no other promotion of the same kind.', Reasons::text( 'exclusive_phase:7' ) );
 	}
 
 	/* ---------------------------------------------------------------- guards */

@@ -209,6 +209,7 @@ final class Display {
 			'promotions',
 			array(
 				'noticeCookie' => PromoLinks::NOTICE_COOKIE,
+				'askEmail'     => 'checkout' === $page && ! is_user_logged_in() && CartBridge::needs_email(),
 				'i18n'         => array(
 					/* translators: 1: days, 2: hours, 3: minutes, 4: seconds */
 					'left'    => __( 'Ends in %1$sd %2$sh %3$sm %4$ss', 'paga' ),
@@ -284,7 +285,8 @@ final class Display {
 		if ( $names ) {
 			$row['pagapress_promotions'] = array(
 				'label' => _n( 'Promotion:', 'Promotions:', count( $names ), 'paga' ),
-				'value' => esc_html( implode( ', ', $names ) ),
+				// Emails in plain text decode everything but quotes: only what could be HTML is escaped.
+				'value' => htmlspecialchars( implode( ', ', $names ), ENT_NOQUOTES, 'UTF-8' ),
 			);
 		}
 		$out = array();
@@ -333,7 +335,7 @@ final class Display {
 		}
 		$out  = array();
 		$tz   = wp_timezone_string();
-		$cats = array_fill_keys( array_map( 'intval', $product->get_category_ids() ), true );
+		$cats = array_fill_keys( CartBridge::categories( $product ), true );
 		$ids  = array( $id, (int) $product->get_parent_id() );
 		foreach ( (array) ( Repository::compiled()['rules'] ?? array() ) as $rule ) {
 			if ( ! in_array( $rule['phase'], array( 'item', 'tiers', 'bogo' ), true ) ) {

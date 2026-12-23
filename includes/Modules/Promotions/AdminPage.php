@@ -71,6 +71,24 @@ final class AdminPage {
 		);
 	}
 
+	/** The conditions of a promotion, as the editor names them. */
+	public static function conditions(): array {
+		return array(
+			'subtotal'    => __( 'The cart is worth', 'paga' ),
+			'item_count'  => __( 'The number of items', 'paga' ),
+			'products'    => __( 'The cart has products', 'paga' ),
+			'categories'  => __( 'The cart has categories', 'paga' ),
+			'role'        => __( 'The customer is', 'paga' ),
+			'logged_in'   => __( 'Logged in', 'paga' ),
+			'first_order' => __( 'This is their first order', 'paga' ),
+			'order_count' => __( 'Orders before this one', 'paga' ),
+			'total_spent' => __( 'Spent before', 'paga' ),
+			'country'     => __( 'Billing country', 'paga' ),
+			'coupon'      => __( 'A coupon', 'paga' ),
+			'promo_link'  => __( 'They came from a promotion link', 'paga' ),
+		);
+	}
+
 	/** Every text the editor's script shows. */
 	private static function texts(): array {
 		return array(
@@ -96,7 +114,7 @@ final class AdminPage {
 			'colTotals'       => __( 'Order totals', 'paga' ),
 			'colActions'      => __( 'Actions', 'paga' ),
 			'figures'         => __( 'Orders: paid orders that got the promotion. Discount given: what it took off them. Order totals: the full value of those orders, not extra sales it caused.', 'paga' ),
-			'incomplete'      => __( 'Not complete, so it does not run', 'paga' ),
+			'broken'          => __( 'Not working', 'paga' ),
 			/* translators: %s: name shoppers see */
 			'shopName'        => __( 'Your name for it: %s', 'paga' ),
 			'edit'            => __( 'Edit', 'paga' ),
@@ -192,6 +210,7 @@ final class AdminPage {
 			'onlyProducts'    => __( 'Only these products', 'paga' ),
 			'onlyHelp'        => __( 'Leave empty for all products.', 'paga' ),
 			'onlyCats'        => __( 'Only these categories', 'paga' ),
+			'catsHelp'        => __( 'Categories inside them count too.', 'paga' ),
 			'leaveOut'        => __( 'Leave some products out', 'paga' ),
 			'exProducts'      => __( 'Not these products', 'paga' ),
 			'exCats'          => __( 'Not these categories', 'paga' ),
@@ -223,20 +242,7 @@ final class AdminPage {
 			'codes'           => __( 'Codes', 'paga' ),
 			'codesAny'        => __( 'Codes (empty = any coupon)', 'paga' ),
 			'needValue'       => __( 'Fill in every condition, or remove it.', 'paga' ),
-			'conditions'      => array(
-				'subtotal'    => __( 'The cart is worth', 'paga' ),
-				'item_count'  => __( 'The number of items', 'paga' ),
-				'products'    => __( 'The cart has products', 'paga' ),
-				'categories'  => __( 'The cart has categories', 'paga' ),
-				'role'        => __( 'The customer is', 'paga' ),
-				'logged_in'   => __( 'Logged in', 'paga' ),
-				'first_order' => __( 'This is their first order', 'paga' ),
-				'order_count' => __( 'Orders before this one', 'paga' ),
-				'total_spent' => __( 'Spent before', 'paga' ),
-				'country'     => __( 'Billing country', 'paga' ),
-				'coupon'      => __( 'A coupon', 'paga' ),
-				'promo_link'  => __( 'They came from a promotion link', 'paga' ),
-			),
+			'conditions'      => self::conditions(),
 			'ops'             => array(
 				'gte'     => __( 'at least', 'paga' ),
 				'gt'      => __( 'more than', 'paga' ),
@@ -267,6 +273,9 @@ final class AdminPage {
 			'stackable'       => __( 'Combines with them', 'paga' ),
 			'exclusivePhase'  => __( 'No other promotion of the same kind', 'paga' ),
 			'exclusiveAll'    => __( 'No other discount (shipping and gifts still apply)', 'paga' ),
+			'stackHelp'       => 'first' === \PagaPress\Settings::get( 'promotions', 'line_strategy' )
+				? __( 'With "No other discount", the others stop as soon as this one takes something off.', 'paga' )
+				: __( 'With "No other discount", shoppers get what is better for them: this promotion alone, or the others without it.', 'paga' ),
 			/* translators: %s: currency symbol */
 			'maxDiscount'     => __( 'Most it can take off one order (%s)', 'paga' ),
 			'noLimit'         => __( 'No limit', 'paga' ),
@@ -289,7 +298,7 @@ final class AdminPage {
 		echo '<div class="pagapress-promo-admin">';
 		// Hidden by the script while one promotion is edited, so that the screen has one job.
 		echo '<div id="pagapress-promo-overview">';
-		foreach ( $module ? $module->status() : array() as $item ) {
+		foreach ( \PagaPress\Admin\Status::of( $module ) as $item ) {
 			// "See the promotions" points at this very screen.
 			if ( isset( $item[2] ) && admin_url( 'admin.php?page=' . self::SLUG ) === $item[2] ) {
 				unset( $item[2], $item[3] );
@@ -308,7 +317,7 @@ final class AdminPage {
 	private function render_stats(): void {
 		$ts   = \PagaPress\Admin\ToolStats::class;
 		$days = $ts::days( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display filter.
-		$r    = $ts::range( $days, time(), $ts::offset() );
+		$r    = $ts::range( $days, time(), wp_timezone() );
 		$c    = Repository::totals( $r['from'], $r['to'] );
 		$v    = Repository::totals( $r['prev_from'], $r['prev_to'] );
 		$avg  = static function ( array $t ): float {

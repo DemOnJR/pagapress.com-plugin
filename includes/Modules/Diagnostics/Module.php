@@ -131,7 +131,7 @@ final class Module extends AbstractModule {
 			$cta  = __( 'Diagnostics settings', 'paga' );
 		} else {
 			$text = __( 'Paga bypass active — this is stock WooCommerce checkout', 'paga' );
-			$link = remove_query_arg( 'pagapress_bypass' );
+			$link = add_query_arg( 'pagapress_bypass', '0' ); // Also ends the cookie that keeps it on.
 			$cta  = __( 'Exit bypass', 'paga' );
 		}
 		echo '<div class="pagapress-bypass-banner" role="region" aria-label="' . esc_attr__( 'Paga bypass', 'paga' ) . '"><span>' . esc_html( $text ) . '</span> <a href="' . esc_url( $link ) . '">' . esc_html( $cta ) . '</a></div>';

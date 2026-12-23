@@ -127,15 +127,16 @@ class F1PromotionsReportsTest extends PagaPress_TestCase {
 		return RuleSchema::normalize( $over + array( 'id' => 1, 'name' => 'n', 'type' => 'cart', 'discount' => array( 'type' => 'percent', 'value' => 5 ) ) );
 	}
 
-	public function test_running_counts_only_what_works_now() {
+	public function test_running_are_those_switched_on_and_due() {
 		$now   = gmmktime( 12, 0, 0, 6, 15, 2026 );
 		$rules = array(
 			$this->rule( array() ),
 			$this->rule( array( 'status' => 'paused' ) ),
 			$this->rule( array( 'schedule' => array( 'start' => '2026-07-01 00:00' ) ) ),
-			$this->rule( array( 'discount' => array( 'type' => 'percent', 'value' => 0 ) ) ),
+			$this->rule( array( 'schedule' => array( 'end' => '2026-06-15 11:00' ) ) ),
+			$this->rule( array( 'schedule' => array( 'end' => '2026-06-15 13:00' ) ) ),
 		);
-		$this->assertSame( 1, RuleSchema::running( $rules, $now, 'UTC' ) );
+		$this->assertSame( array( 0, 4 ), array_keys( RuleSchema::running( $rules, $now, 'UTC' ) ) );
 	}
 
 	public function test_every_product_and_category_of_a_rule_is_listed() {

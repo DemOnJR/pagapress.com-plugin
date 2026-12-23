@@ -238,7 +238,7 @@ final class Orders {
 		if ( $skipped ) {
 			echo '<details><summary>' . esc_html__( 'Why other promotions did not apply', 'paga' ) . '</summary><ul>';
 			foreach ( $skipped as $t ) {
-				echo '<li>' . esc_html( (string) $t['name'] ) . ': <code>' . esc_html( (string) $t['reason'] ) . '</code></li>';
+				echo '<li><strong>' . esc_html( (string) $t['name'] ) . '</strong>: ' . esc_html( Reasons::text( (string) $t['reason'], (array) $meta['trace'] ) ) . '</li>';
 			}
 			echo '</ul></details>';
 		}

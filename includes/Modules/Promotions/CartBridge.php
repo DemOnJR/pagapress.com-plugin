@@ -16,6 +16,8 @@
 
 namespace PagaPress\Modules\Promotions;
 
+use PagaPress\Gift;
+
 defined( 'ABSPATH' ) || exit;
 
 final class CartBridge {
@@ -63,6 +65,7 @@ final class CartBridge {
 		add_action( 'woocommerce_after_calculate_totals', array( $this, 'after_totals' ), 30 );
 		add_action( 'woocommerce_after_calculate_totals', array( $this, 'save_state' ), 60 );
 		add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'loaded_from_session' ), 30 );
+		add_action( 'woocommerce_checkout_update_order_review', array( $this, 'guest_email' ), 5 );
 		add_filter( 'woocommerce_cart_shipping_packages', array( $this, 'shipping_packages' ), 30 );
 		add_filter( 'woocommerce_package_rates', array( $this, 'package_rates' ), 110, 2 );
 
@@ -177,7 +180,7 @@ final class CartBridge {
 				'price'        => $gift ? 0.0 : $orig,
 				'regular'      => $regular > 0 ? $regular : $orig,
 				'on_sale'      => $product->is_on_sale( 'edit' ),
-				'categories'   => array_map( 'intval', (array) $product->get_category_ids() ),
+				'categories'   => self::categories( $product ),
 				'subscription' => self::is_subscription( $product ),
 				'gift'         => $gift,
 				'bump'         => $bump,
@@ -239,6 +242,78 @@ final class CartBridge {
 			'currency'       => $currency,
 		);
 		return CartContext::from_array( (array) apply_filters( 'pagapress_promotions_context', $data, $cart ) );
+	}
+
+	/**
+	 * Every category a product is in, also those around them. A variation has the categories of its product.
+	 *
+	 * @return int[]
+	 */
+	public static function categories( \WC_Product $product ): array {
+		$parent = (int) $product->get_parent_id();
+		return array_map( 'intval', wc_get_product_cat_ids( $parent ? $parent : (int) $product->get_id() ) );
+	}
+
+	/** Does a running promotion ask what the shopper ordered before? For a guest only the email address tells. */
+	public static function needs_email(): bool {
+		foreach ( (array) ( Repository::compiled()['rules'] ?? array() ) as $rule ) {
+			if ( RuleSchema::needs_history( $rule ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The address a guest just typed at the classic checkout: a discount for first orders must not show there and be gone when
+	 * the order is placed. WooCommerce saves the customer right after this.
+	 *
+	 * @param mixed $posted The checkout form as a query string.
+	 */
+	public function guest_email( $posted ): void {
+		if ( is_user_logged_in() || ! WC()->customer || ! self::needs_email() ) {
+			return;
+		}
+		wp_parse_str( (string) $posted, $form );
+		$email = isset( $form['billing_email'] ) && is_string( $form['billing_email'] ) ? sanitize_email( $form['billing_email'] ) : '';
+		if ( is_email( $email ) ) {
+			WC()->customer->set_billing_email( $email );
+		}
+	}
+
+	/**
+	 * Carts keep what promotions put in them. While promotions are off nothing makes a gift free, and nobody knows the codes:
+	 * take both out before the shopper pays for the gift or reads that a coupon does not exist.
+	 *
+	 * @param mixed $cart Cart.
+	 */
+	public static function clear( $cart ): void {
+		if ( ! $cart instanceof \WC_Cart ) {
+			return;
+		}
+		$changed = false;
+		foreach ( $cart->cart_contents as $key => $item ) {
+			if ( self::is_gift( $item ) ) {
+				unset( $cart->cart_contents[ $key ] );
+				$changed = true;
+			}
+		}
+		$codes = (array) $cart->get_applied_coupons();
+		$other = array_values(
+			array_filter(
+				$codes,
+				static function ( $code ) {
+					return ! Api::is_pagapress_code( (string) $code );
+				}
+			)
+		);
+		if ( count( $other ) < count( $codes ) ) {
+			$cart->set_applied_coupons( $other );
+			$changed = true;
+		}
+		if ( $changed ) {
+			$cart->calculate_totals();
+		}
 	}
 
 	/**
@@ -393,29 +468,23 @@ final class CartBridge {
 				}
 			}
 			foreach ( $current as $rule_id => $keys ) {
+				$gift = $this->gift( $wanted[ $rule_id ] ?? null, (int) $rule_id, $cart );
 				foreach ( $keys as $n => $key ) {
-					$item    = $cart->get_cart_item( $key );
-					$product = (int) ( $item['variation_id'] ? $item['variation_id'] : $item['product_id'] );
-					if ( ! isset( $wanted[ $rule_id ] ) || (int) $wanted[ $rule_id ]['product_id'] !== $product || $n > 0 ) {
+					$item = $cart->get_cart_item( $key );
+					if ( ! $gift || $gift->get_id() !== (int) ( $item['variation_id'] ? $item['variation_id'] : $item['product_id'] ) || $n > 0 ) {
 						$cart->remove_cart_item( $key );
 						unset( $current[ $rule_id ][ $n ] );
 					}
 				}
 			}
 			foreach ( $wanted as $rule_id => $gift ) {
-				if ( ! empty( $current[ $rule_id ] ) ) {
-					continue;
-				}
-				$product = wc_get_product( (int) $gift['product_id'] );
-				if ( ! $product || ! $product->is_purchasable() || ! $product->is_in_stock() || $product->is_type( array( 'variable', 'grouped', 'external' ) ) ) {
+				$product = empty( $current[ $rule_id ] ) ? $this->gift( $gift, (int) $rule_id, $cart ) : null;
+				if ( ! $product ) {
 					continue;
 				}
 				$variation = $product->is_type( 'variation' ) ? wc_get_product_variation_attributes( $product->get_id() ) : array();
-				if ( in_array( '', array_map( 'strval', $variation ), true ) ) {
-					continue;
-				}
-				$parent = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
-				$added  = $cart->add_to_cart(
+				$parent    = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
+				$added     = $cart->add_to_cart(
 					$parent,
 					(int) $gift['qty'],
 					$product->is_type( 'variation' ) ? $product->get_id() : 0,
@@ -434,6 +503,18 @@ final class CartBridge {
 		} finally {
 			$this->syncing_gifts = false;
 		}
+	}
+
+	/** The gift of a promotion, when this cart can have it. */
+	private function gift( ?array $gift, int $rule_id, \WC_Cart $cart ): ?\WC_Product {
+		return $gift ? Gift::for_cart(
+			(int) $gift['product_id'],
+			(int) $gift['qty'],
+			$cart,
+			static function ( $item ) use ( $rule_id ) {
+				return (int) ( $item[ self::GIFT_KEY ] ?? 0 ) === $rule_id;
+			}
+		) : null;
 	}
 
 	public static function is_gift( $item ): bool {

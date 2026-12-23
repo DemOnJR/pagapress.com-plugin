@@ -1,5 +1,6 @@
 /**
- * PagaPress promotions: countdowns on product badges (`.pagapress-promo-countdown[data-end]`).
+ * PagaPress promotions: messages after a promotion link, the email address of guests at the classic checkout and
+ * countdowns on product badges (`.pagapress-promo-countdown[data-end]`).
  * The server-rendered text ("Ends <date>") stays as the accessible fallback; the live timer is aria-hidden
  * so screen readers are not spammed every second.
  */
@@ -65,8 +66,20 @@
 		window.setTimeout(function () { if (box.parentNode) { box.parentNode.removeChild(box); } }, 12000);
 	}
 
+	/**
+	 * Whether a guest gets a discount for first orders depends on the email address: work the order out again when it changes.
+	 * WooCommerce does that by itself for the address only.
+	 */
+	function watchEmail() {
+		if (!data.askEmail || !window.jQuery) { return; }
+		document.addEventListener('change', function (e) {
+			if (e.target.id === 'billing_email' && e.target.value && e.target.checkValidity()) { window.jQuery(document.body).trigger('update_checkout'); }
+		});
+	}
+
 	function init() {
 		linkNotice();
+		watchEmail();
 		Array.prototype.forEach.call(document.querySelectorAll('.pagapress-promo-countdown[data-end]'), function (el) {
 			var end = parseInt(el.getAttribute('data-end'), 10);
 			if (!end) { return; }

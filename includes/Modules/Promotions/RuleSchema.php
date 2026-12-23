@@ -308,20 +308,19 @@ final class RuleSchema {
 	}
 
 	/**
-	 * How many promotions are working at this moment: on, complete and inside their schedule.
+	 * The promotions that are switched on and inside their schedule at this moment.
 	 *
 	 * @param array  $rules Normalized rules.
 	 * @param int    $now   Unix timestamp.
 	 * @param string $tz    Timezone string.
 	 */
-	public static function running( array $rules, int $now, string $tz ): int {
-		$n = 0;
-		foreach ( $rules as $rule ) {
-			if ( 'active' === $rule['status'] && ! self::errors( $rule ) && Schedule::is_active( $rule['schedule'], $now, $tz ) ) {
-				++$n;
+	public static function running( array $rules, int $now, string $tz ): array {
+		return array_filter(
+			$rules,
+			static function ( $rule ) use ( $now, $tz ) {
+				return 'active' === $rule['status'] && Schedule::is_active( $rule['schedule'], $now, $tz );
 			}
-		}
-		return $n;
+		);
 	}
 
 	/**

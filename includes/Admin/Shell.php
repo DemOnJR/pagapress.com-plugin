@@ -107,7 +107,7 @@ final class Shell {
 				echo '<p class="description">' . esc_html( $module->description() ) . '</p>';
 			}
 			self::block_support_note( $module->block_support() );
-			Status::render( $module instanceof AbstractModule ? $module->status() : array() );
+			Status::render( Status::of( $module ) );
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="pagapress-settings-form">';
 			wp_nonce_field( 'pagapress_save_settings' );
 			echo '<input type="hidden" name="action" value="pagapress_save_settings" />';

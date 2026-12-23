@@ -218,15 +218,18 @@
 		rows.forEach(function (row) {
 			var r = row.rule;
 			var shown = r.label || r.name;
+			var pill = row.problem && row.state === 'active' ? ['warn', t.broken] : [row.state, t.states[row.state] || row.state];
 			var cell = function (label, children) { return h('td', { 'data-label': label }, children); };
 			var tr = h('tr');
 			tr.appendChild(h('td', { 'class': 'kp-table__name' }, [
 				h('strong', {}, h('a', { href: '#', text: shown, on: { click: function (e) { e.preventDefault(); edit(r, row.names); } } })),
-				row.invalid ? h('span', { 'class': 'kp-pill kp-pill--warn', text: t.incomplete }) : null,
 				r.name && r.name !== shown ? h('div', { 'class': 'description', text: fill(t.shopName, r.name) }) : null
 			]));
 			tr.appendChild(cell(t.colKind, t.kinds[r.type] || r.type));
-			tr.appendChild(cell(t.colStatus, h('span', { 'class': 'kp-pill kp-pill--' + row.state, text: t.states[row.state] || row.state })));
+			tr.appendChild(cell(t.colStatus, [
+				h('span', { 'class': 'kp-pill kp-pill--' + pill[0], text: pill[1] }),
+				row.problem ? h('div', { 'class': 'description', text: row.problem }) : null
+			]));
 			tr.appendChild(cell(t.colWhen, row.when || ''));
 			tr.appendChild(cell(t.colOrders, String(row.stats.orders)));
 			tr.appendChild(cell(t.colDiscount, row.money.discount));
@@ -532,7 +535,7 @@
 
 		// On which products.
 		var tProducts = picker('products', t.onlyProducts, r.targets.products, names.products, t.onlyHelp);
-		var tCats = picker('categories', t.onlyCats, r.targets.categories, names.categories);
+		var tCats = picker('categories', t.onlyCats, r.targets.categories, names.categories, t.catsHelp);
 		var tExP = picker('products', t.exProducts, r.targets.exclude_products, names.products);
 		var tExC = picker('categories', t.exCats, r.targets.exclude_categories, names.categories);
 		var tSale = input('checkbox', r.targets.exclude_sale);
@@ -573,7 +576,7 @@
 		form.appendChild(fold(t.more, [
 			field(t.internal, internal, t.internalHelp),
 			field(t.priority, priority, t.priorityHelp),
-			field(t.stack, stack),
+			field(t.stack, stack, t.stackHelp),
 			field(fill(t.maxDiscount, cfg.currency), maxd),
 			checkField(t.individual, indiv, t.individualHelp),
 			subsField,

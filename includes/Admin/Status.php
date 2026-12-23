@@ -9,9 +9,26 @@
 
 namespace PagaPress\Admin;
 
+use PagaPress\Modules\AbstractModule;
+
 defined( 'ABSPATH' ) || exit;
 
 final class Status {
+
+	/**
+	 * The status lines of a tool. In safe mode there is one: the tool is paused, whatever its settings say.
+	 *
+	 * @param object|null $module Tool.
+	 * @return array[] For render().
+	 */
+	public static function of( $module ): array {
+		$items = $module instanceof AbstractModule ? $module->status() : array();
+		// These two say it in their own words.
+		if ( ! $items || ! SafeMode::is_on() || in_array( $module->id(), array( 'diagnostics', 'guard' ), true ) ) {
+			return $items;
+		}
+		return array( array( 'off', __( 'Safe mode is on, so shoppers see none of this.', 'paga' ), '', '', __( 'Paused', 'paga' ) ) );
+	}
 
 	/**
 	 * @param array[] $items Each [ 'on'|'off'|'warning', text, url, link text, first word(s) ]; the last three may be left out.

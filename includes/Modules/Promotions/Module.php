@@ -173,11 +173,17 @@ final class Module extends AbstractModule {
 		$page    = admin_url( 'admin.php?page=' . AdminPage::SLUG );
 		$rules   = Repository::all();
 		$running = RuleSchema::running( $rules, time(), wp_timezone_string() );
+		$broken  = count( array_filter( array_map( array( Repository::class, 'problem' ), $running ) ) );
+		$running = count( $running ) - $broken;
 		if ( $running ) {
 			/* translators: %d: number of promotions */
-			$items = array( array( 'on', sprintf( _n( '%d promotion is running.', '%d promotions are running.', $running, 'paga' ), $running ), $page, __( 'See the promotions', 'paga' ) ) );
+			$items = array( array( 'on', sprintf( _n( '%d promotion is running.', '%d promotions are running.', $running, 'paga' ), $running ), $page, __( 'See the promotions', 'paga' ), __( 'On', 'paga' ) ) );
 		} else {
-			$items = array( array( 'off', __( 'No promotion is running.', 'paga' ), $page . '#new', __( 'Add a promotion', 'paga' ) ) );
+			$items = array( array( 'off', __( 'No promotion is running.', 'paga' ), $page . '#new', __( 'Add a promotion', 'paga' ), __( 'Off', 'paga' ) ) );
+		}
+		if ( $broken ) {
+			/* translators: %d: number of promotions */
+			$items[] = array( 'warning', sprintf( _n( '%d promotion is switched on but cannot work. The list says why.', '%d promotions are switched on but cannot work. The list says why.', $broken, 'paga' ), $broken ), $page, __( 'See the promotions', 'paga' ) );
 		}
 		if ( function_exists( 'wc_coupons_enabled' ) && ! wc_coupons_enabled() && array_intersect( array( 'cart', 'bogo' ), wp_list_pluck( wp_list_filter( $rules, array( 'status' => 'active' ) ), 'type' ) ) ) {
 			$items[] = array( 'warning', __( 'Coupons are switched off in WooCommerce, so cart discounts and buy X get Y do not apply.', 'paga' ), admin_url( 'admin.php?page=wc-settings' ), __( 'WooCommerce settings', 'paga' ) );
@@ -241,7 +247,11 @@ final class Module extends AbstractModule {
 		return $this->part( 'catalog' );
 	}
 
+	/** @var bool Promotions work in this request. */
+	private $booted = false;
+
 	public function boot(): void {
+		$this->booted = true;
 		Api::enable( true );
 		CustomerHistory::hooks();
 		$this->part( 'coupons' )->hooks();
@@ -255,8 +265,17 @@ final class Module extends AbstractModule {
 		do_action( 'pagapress_promotions_booted', $this );
 	}
 
+	/** Runs even when the tool is off or in safe mode. */
 	public function boot_stats(): void {
 		add_action( 'pagapress_order_stats', array( Orders::class, 'sync_usage' ), 10, 3 );
+		add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'clear_cart' ), 99 );
+	}
+
+	/** @param \WC_Cart $cart Cart. */
+	public function clear_cart( $cart ): void {
+		if ( ! $this->booted ) {
+			CartBridge::clear( $cart );
+		}
 	}
 
 	public function admin_boot(): void {
