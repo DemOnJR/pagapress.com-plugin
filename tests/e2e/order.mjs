@@ -78,8 +78,11 @@ async function buy(name, checkout) {
 			const panel = page.locator('.pagapress-sc.is-open .pagapress-sc__panel');
 			await panel.locator('.pagapress-sc__checkout').waitFor();
 			await panel.getByText('90.00').first().waitFor();
-			const [box, button] = [await panel.boundingBox(), await panel.locator('.pagapress-sc__checkout').boundingBox()];
-			assert.ok(button.x >= box.x && button.x + button.width <= box.x + box.width, 'the Checkout button runs past the side cart');
+			// Measured in one go: the side cart is drawn again once after it opened, and a button can be gone in between.
+			await page.waitForFunction(() => {
+				const [box, button] = ['.pagapress-sc.is-open .pagapress-sc__panel', '.pagapress-sc.is-open .pagapress-sc__checkout'].map((s) => document.querySelector(s)?.getBoundingClientRect());
+				return box && button && button.width > 0 && button.left >= box.left && button.right <= box.right;
+			}, null, { timeout: 15000 }).catch(() => assert.fail('the Checkout button runs past the side cart'));
 		});
 		await step('everybody can use the side cart', () => accessible(page, '.pagapress-sc'));
 		await step('the checkout takes the order', async () => {
