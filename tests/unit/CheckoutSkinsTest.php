@@ -65,6 +65,14 @@ class CheckoutSkinsTest extends PagaPress_TestCase {
 		$this->assertSame( 'initial', Skins::vars( 'clean', array( 'primary' => '#e5484d' ) )['--pagapress-ring'] );
 	}
 
+	public function test_only_the_dark_look_needs_fields_for_a_dark_page() {
+		foreach ( Skins::all() as $id => $t ) {
+			$this->assertSame( 'dark' === $id, Contrast::is_dark( $t['bg'] ), $id );
+		}
+		$this->assertTrue( Contrast::is_dark( '#222' ) );
+		$this->assertTrue( ! Contrast::is_dark( 'var(--page)' ), 'a colour Paga cannot read' );
+	}
+
 	public function test_radius_font_and_invalid_input() {
 		$vars = Skins::vars( 'nope', array( 'radius' => '12', 'font' => 'serif', 'primary' => 'javascript:alert(1)' ) );
 		$this->assertSame( '12px', $vars['--pagapress-radius'] );

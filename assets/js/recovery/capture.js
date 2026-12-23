@@ -171,6 +171,11 @@
 		return input.closest('#billing_email_field') || input.closest('.wc-block-components-text-input') || input.parentNode;
 	}
 
+	/** Starts where the field above it starts: form rows have some padding, and the theme decides how much. */
+	function inset(node, row) {
+		node.style.paddingInlineStart = window.getComputedStyle(row).paddingInlineStart;
+	}
+
 	/** Whether the node still belongs to the row: after it, with no other form row in between. */
 	function follows(row, node) {
 		for (var el = row.nextElementSibling; el; el = el.nextElementSibling) {
@@ -229,6 +234,7 @@
 			hint.id = 'pagapress-rc-hint';
 			hint.className = 'pagapress-rc-hint';
 			hint.setAttribute('aria-live', 'polite');
+			inset(hint, wrap);
 			wrap.parentNode.insertBefore(hint, wrap.nextSibling);
 			var described = (input.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
 			if (described.indexOf('pagapress-rc-hint') === -1) {
@@ -242,6 +248,7 @@
 			var box = document.createElement('div');
 			box.id = 'pagapress-rc-consent-wrap';
 			box.className = 'pagapress-rc-consent' + (consent.mode === 'notice' ? ' pagapress-rc-consent--notice' : '');
+			inset(box, wrap);
 			if (consent.mode === 'checkbox') {
 				var cb = document.createElement('input');
 				cb.type = 'checkbox';
@@ -275,6 +282,7 @@
 				var s = document.createElement('div');
 				s.id = 'pagapress-rc-sms-wrap';
 				s.className = 'pagapress-rc-consent';
+				inset(s, pwrap);
 				var scb = document.createElement('input');
 				scb.type = 'checkbox';
 				scb.id = 'pagapress-rc-sms-consent';

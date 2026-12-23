@@ -201,6 +201,7 @@ class Module extends AbstractModule {
 
 		add_action( 'woocommerce_review_order_after_submit', array( $this, 'render_trust' ) );
 		add_action( 'woocommerce_review_order_before_payment', array( $this, 'render_coupon' ) );
+		add_filter( 'render_block_woocommerce/checkout', array( $this, 'block_look' ), 9, 1 );
 		add_filter( 'render_block_woocommerce/checkout', array( $this, 'append_block_trust' ), 10, 1 );
 
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'store_layout_meta' ), 10, 1 );
@@ -450,7 +451,25 @@ class Module extends AbstractModule {
 		);
 	}
 
-	private function inline_css(): string {
+	/**
+	 * The Checkout block has its own colours for the fields of a dark page, behind a setting of the block. The look decides.
+	 *
+	 * @param string $content Block HTML.
+	 */
+	public function block_look( $content ) {
+		if ( ! is_string( $content ) || is_admin() || ! $this->is_pagapress_page() ) {
+			return $content;
+		}
+		$html = new \WP_HTML_Tag_Processor( $content );
+		if ( ! $html->next_tag( array( 'class_name' => 'wp-block-woocommerce-checkout' ) ) ) {
+			return $content;
+		}
+		$html->set_attribute( 'data-has-dark-controls', Contrast::is_dark( (string) ( $this->look()['--pagapress-bg'] ?? '' ) ) ? 'true' : 'false' );
+		return $html->get_updated_html();
+	}
+
+	/** @return array<string,string> The CSS variables of the look. */
+	private function look(): array {
 		$vars = Skins::vars(
 			(string) $this->opt( 'skin' ),
 			array(
@@ -465,8 +484,11 @@ class Module extends AbstractModule {
 		 * @param array  $vars --pagapress-* => value.
 		 * @param string $skin Skin id.
 		 */
-		$vars = (array) apply_filters( 'pagapress_checkout_skin_vars', $vars, (string) $this->opt( 'skin' ) );
-		$css  = Skins::css( 'body.pagapress-page', $vars );
+		return (array) apply_filters( 'pagapress_checkout_skin_vars', $vars, (string) $this->opt( 'skin' ) );
+	}
+
+	private function inline_css(): string {
+		$css  = Skins::css( 'body.pagapress-page', $this->look() );
 		$user = (string) $this->opt( 'custom_css', '' );
 		if ( '' !== trim( $user ) ) {
 			$css .= "\n" . str_ireplace( array( '</style', '<script' ), '', wp_strip_all_tags( $user ) );

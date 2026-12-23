@@ -28,6 +28,9 @@
 	color: var(--pagapress-link, var(--pagapress-primary));
 }
 
+/* WooCommerce's red and green (stars, frames of the fields, messages) are made for a white page. */
+.pagapress-page { --wc-red: var(--pagapress-danger); --wc-green: var(--pagapress-success); }
+
 /* ---------- Form controls (classic) ---------- */
 .pagapress-page form.checkout .form-row label,
 .pagapress-page form.woocommerce-checkout .form-row label {
@@ -46,7 +49,7 @@
 	padding: 10px 12px;
 	border: 1px solid var(--pagapress-border);
 	border-radius: var(--pagapress-radius);
-	background: var(--pagapress-bg);
+	background-color: var(--pagapress-bg); /* Not "background": the arrow of a list is a background image. */
 	color: var(--pagapress-text);
 	font: inherit;
 	line-height: 1.4;
@@ -469,6 +472,8 @@
 }
 .pagapress-page .wp-block-woocommerce-checkout .wc-block-components-text-input label,
 .pagapress-page .wp-block-woocommerce-checkout .wc-blocks-components-select__label { color: var(--pagapress-muted); }
+/* How many, on the picture: a disc in the colour of the text, so the number has the colour of the page. */
+.pagapress-page .wp-block-woocommerce-checkout .wc-block-components-order-summary-item__quantity span { color: var(--pagapress-bg); }
 .pagapress-page .wp-block-woocommerce-checkout .wc-block-components-button:not(.is-link),
 .pagapress-page .wp-block-woocommerce-checkout .wc-block-components-checkout-place-order-button {
 	background: var(--pagapress-primary);
@@ -541,7 +546,10 @@ body.pagapress-page .wc-block-components-notice-banner.is-error { border-inline-
 /* Dark skin: keep Woo's default white backgrounds from bleeding through. */
 .pagapress-skin-dark .woocommerce form .form-row .input-text,
 .pagapress-skin-dark .woocommerce form .form-row select,
-.pagapress-skin-dark .select2-dropdown { background: var(--pagapress-bg); color: var(--pagapress-text); }
+.pagapress-skin-dark .select2-dropdown { background-color: var(--pagapress-bg); color: var(--pagapress-text); }
+/* WooCommerce draws the arrow of a list in black: its enhanced lists first, then the plain ones. */
+.pagapress-skin-dark .select2-container .select2-selection__arrow b { filter: invert(1); }
+body.pagapress-skin-dark form.checkout .form-row select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e6edf3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 .pagapress-skin-dark .select2-results__option { color: var(--pagapress-text); }
 
 @media (prefers-reduced-motion: reduce) {
