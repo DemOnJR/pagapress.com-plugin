@@ -51,7 +51,7 @@ final class Privacy {
 		foreach ( $meta as $name => $value ) {
 			$name = (string) $name;
 			$key  = self::field_of( $name );
-			if ( '' === $key && 0 === strpos( $name, $prefix ) && isset( $fields[ substr( $name, strlen( $prefix ) ) ] ) ) {
+			if ( '' === $key && 0 === strncmp( $name, $prefix, strlen( $prefix ) ) && isset( $fields[ substr( $name, strlen( $prefix ) ) ] ) ) {
 				$key = substr( $name, strlen( $prefix ) );
 			}
 			if ( '' === $key || isset( $out[ $name ] ) || ! is_scalar( $value ) || '' === (string) $value ) {
