@@ -160,6 +160,13 @@ final class Limits {
 		self::$memo = array();
 	}
 
+	/** The customer's data is erased from the order: its place stays, but no longer says whose it was. */
+	public static function anonymize( $order ): void {
+		global $wpdb;
+		$wpdb->update( self::table(), array( 'user_id' => 0, 'person' => '' ), array( 'order_id' => $order->get_id() ), array( '%d', '%s' ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		self::$memo = array();
+	}
+
 	/** @param int $order_id Deleted order. */
 	public static function on_delete( $order_id ): void {
 		self::forget( array( 'order_id' => absint( $order_id ) ) );

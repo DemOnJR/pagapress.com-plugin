@@ -261,6 +261,7 @@ final class Module extends AbstractModule {
 		CustomerHistory::hooks();
 		$this->part( 'coupons' )->hooks();
 		$this->part( 'bridge' )->hooks();
+		( new RanOut( $this->bridge() ) )->hooks();
 		$this->part( 'links' )->hooks();
 		$this->part( 'catalog' )->hooks();
 		$this->part( 'display' )->hooks();
@@ -276,6 +277,7 @@ final class Module extends AbstractModule {
 		add_action( 'pagapress_order_stats', array( Limits::class, 'sync' ), 10, 1 );
 		add_action( 'woocommerce_before_delete_order', array( Limits::class, 'on_delete' ), 10, 1 );
 		add_action( 'woocommerce_delete_order', array( Limits::class, 'on_delete' ), 10, 1 );
+		add_action( 'woocommerce_privacy_remove_order_personal_data', array( Limits::class, 'anonymize' ), 10, 1 );
 		add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'clear_cart' ), 99 );
 	}
 

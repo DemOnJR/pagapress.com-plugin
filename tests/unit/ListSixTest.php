@@ -5,6 +5,9 @@ use PagaPress\Modules\Promotions\CartContext;
 use PagaPress\Modules\Promotions\Engine;
 use PagaPress\Modules\Promotions\Limits;
 use PagaPress\Modules\Promotions\CatalogPrices;
+use PagaPress\Modules\Delivery\Customer;
+use PagaPress\Modules\Delivery\Reminders;
+use PagaPress\Modules\Promotions\RanOut;
 use PagaPress\Modules\Promotions\RuleSchema;
 use PagaPress\Modules\Recovery\Payments;
 use PagaPress\Modules\Recovery\SmsReplies;
@@ -83,5 +86,31 @@ class ListSixTest extends PagaPress_TestCase {
 	public function test_twilio_signature() {
 		$fields = array( 'To' => '+18005551212', 'Body' => 'STOP', 'From' => '+14158675310', 'AccountSid' => 'AC1' );
 		$this->assertSame( 'Qo3PHXQxVdGdRgSLeeEEaOJhz3I=', SmsReplies::signature( 'https://mycompany.com/myapp.php?foo=1&bar=2', $fields, '12345' ) );
+	}
+
+	public function test_until_when_the_date_can_be_changed() {
+		$rome = new DateTimeZone( 'Europe/Rome' );
+		$this->assertSame( '2027-01-03 09:00', Customer::closes( '2027-01-04', '09:00', 24, $rome )->format( 'Y-m-d H:i' ) );
+		$this->assertSame( '2027-01-03 00:00', Customer::closes( '2027-01-04', '', 24, $rome )->format( 'Y-m-d H:i' ), 'no time: from the start of the day' );
+		$this->assertSame( '2027-01-04 09:00', Customer::closes( '2027-01-04', '09:00', 0, $rome )->format( 'Y-m-d H:i' ) );
+	}
+
+	public function test_when_a_reminder_is_due() {
+		$this->assertTrue( Reminders::due( '2027-01-05', '', '2027-01-02', '2027-01-04' ) );
+		$this->assertFalse( Reminders::due( '2027-01-05', '2027-01-05', '2027-01-02', '2027-01-04' ), 'only once' );
+		$this->assertTrue( Reminders::due( '2027-01-05', '2027-01-03', '2027-01-02', '2027-01-04' ), 'the date was changed' );
+		$this->assertFalse( Reminders::due( '2027-01-05', '', '2027-01-04', '2027-01-04' ), 'ordered today' );
+		$this->assertFalse( Reminders::due( '2027-01-04', '', '2027-01-02', '2027-01-04' ), 'today is too late' );
+		$this->assertTrue( Reminders::due( '2027-01-05', '2027-01-05|2', '2027-01-02', '2027-01-04' ) );
+		$this->assertFalse( Reminders::due( '2027-01-05', '2027-01-05|3', '2027-01-02', '2027-01-04' ), 'enough tries' );
+		$this->assertFalse( Reminders::good_hour( 9 ) );
+		$this->assertTrue( Reminders::good_hour( 10 ) );
+		$this->assertFalse( Reminders::good_hour( 20 ) );
+	}
+
+	public function test_a_promotion_that_ran_out_while_ordering() {
+		$trace = array( array( 'id' => 7, 'status' => 'skipped', 'reason' => 'limit_total' ), array( 'id' => 8, 'status' => 'skipped', 'reason' => 'no_matching_items' ), array( 'id' => 9, 'status' => 'skipped', 'reason' => 'limit_customer' ) );
+		$this->assertSame( array( 7 ), RanOut::gone( array( 7, 8 ), $trace ) );
+		$this->assertSame( array(), RanOut::gone( array(), $trace ), 'they never saw it' );
 	}
 }

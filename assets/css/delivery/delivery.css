@@ -65,3 +65,13 @@
 @media (forced-colors: active) {
 	.pagapress-delivery__chip-input:checked + .pagapress-delivery__chip-body { outline: 3px solid Highlight; }
 }
+
+/* Customers change the date of their order. */
+.pagapress-delivery-change { margin: 0 0 24px; }
+.pagapress-delivery-change summary { display: inline-block; padding: 10px 0; cursor: pointer; text-decoration: underline; }
+.pagapress-delivery-change form { display: grid; gap: 8px; max-width: 420px; padding: 4px 0 0; }
+.pagapress-delivery-change select { width: 100%; min-height: 44px; font-size: 16px; }
+.pagapress-delivery-change button { justify-self: start; min-height: 44px; }
+.pagapress-delivery-change__until { margin: 0; font-size: 0.9em; }
+.pagapress-delivery-change__message { margin: 0 0 8px; padding: 10px 14px; border-inline-start: 4px solid #1a7f37; background: #eef8f0; color: #14401f; }
+.pagapress-delivery-change__message.is-alert { border-color: #b32d2e; background: #fcf0f1; color: #6b1a1b; }

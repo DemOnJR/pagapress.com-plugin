@@ -129,6 +129,19 @@ final class OrderEditor {
 		}
 	}
 
+	/** Write the new date into the order and the bookings. */
+	public static function store( \WC_Order $order, array $meta ): void {
+		$order->update_meta_data( Service::META_KEY, $meta );
+		Service::sync_plain_meta( $order, $meta );
+		$order->delete_meta_data( self::META_MISSING );
+		$order->save_meta_data();
+		Bookings::reserve( (int) $order->get_id(), Service::booking_from_meta( $meta ) );
+		if ( in_array( $order->get_status(), Module::release_statuses(), true ) ) {
+			Bookings::set_status( (int) $order->get_id(), Bookings::RELEASED );
+		}
+		Service::flush_memo();
+	}
+
 	/**
 	 * Set, change or remove the booking of an order.
 	 *
@@ -183,15 +196,7 @@ final class OrderEditor {
 		$meta['fee'] = isset( $old['fee'] ) ? (float) $old['fee'] : 0.0;
 
 		$code = Service::engine( $ctx )->check( $date, $t['slot_id'], Service::now(), Service::booked( $ctx, $order_id ) );
-		$order->update_meta_data( Service::META_KEY, $meta );
-		Service::sync_plain_meta( $order, $meta );
-		$order->delete_meta_data( self::META_MISSING );
-		$order->save_meta_data();
-		Bookings::reserve( $order_id, Service::booking_from_meta( $meta ) );
-		if ( in_array( $order->get_status(), Module::release_statuses(), true ) ) {
-			Bookings::set_status( $order_id, Bookings::RELEASED );
-		}
-		Service::flush_memo();
+		self::store( $order, $meta );
 
 		$rows = array();
 		foreach ( Service::display_rows( $meta ) as $row ) {
@@ -214,7 +219,7 @@ final class OrderEditor {
 		}
 		$order->add_order_note( $note, 0, true );
 		/**
-		 * The shop changed the delivery / pickup booking of an order on the order screen.
+		 * The delivery / pickup booking of an order was changed: by the shop on the order screen, or by the customer.
 		 *
 		 * @param int       $order_id Order id.
 		 * @param array     $meta     New _pagapress_delivery meta ([] when removed).
