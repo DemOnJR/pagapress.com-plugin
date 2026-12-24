@@ -886,6 +886,12 @@ final class Module extends AbstractModule {
 		$this->succeed( array(), $order->get_checkout_order_received_url() );
 	}
 
+	/** A free gift of a promotion or a cart goal. Older orders have no mark on the goal's gift, only its price of 0. */
+	private static function was_gift( \WC_Order_Item_Product $item, $product ): bool {
+		return $item->get_meta( '_pagapress_promo_gift' ) || $item->get_meta( '_pagapress_cart_gift' )
+			|| ( $product && (float) $product->get_price() > 0 && 0.0 === (float) $item->get_subtotal() );
+	}
+
 	public function ajax_reorder(): void {
 		Ajax::verify();
 		$order = $this->request_order();
@@ -898,6 +904,9 @@ final class Module extends AbstractModule {
 		foreach ( $order->get_items() as $item ) {
 			/** @var \WC_Order_Item_Product $item */
 			$product = $item->get_product();
+			if ( self::was_gift( $item, $product ) ) {
+				continue; // It was free. Whoever still qualifies gets it again by itself.
+			}
 			if ( ! $product || ! $product->is_purchasable() || ! $product->is_in_stock() || ! apply_filters( 'pagapress_upsells_reorder_item', true, $item, $order ) ) {
 				$skipped[] = $item->get_name();
 				continue;

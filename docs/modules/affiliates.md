@@ -101,6 +101,7 @@ The matched rule and rate of every line are stored with the commission, in `refe
 
 ### Refunds
 Refunds are hooked on `woocommerce_create_refund`, `woocommerce_refund_created` and `woocommerce_order_refunded`.
+These hooks, and those for order statuses, also run while the tool is off and in safe mode.
 Each one is idempotent: the adjustments ledger is unique per (refund id, commission).
 
 * **Partial refund with items:** for each refunded line, commission × refunded qty / qty. When the quantity is 0,
@@ -127,6 +128,12 @@ Each one is idempotent: the adjustments ledger is unique per (refund id, commiss
 1. **Make a payout list** (`payout_batches`). Choose how to pay and a minimum (default 50). Every affiliate whose net balance is at or
    above the minimum is included. Net balance = approved unpaid commissions + open clawbacks + manual
    adjustments.
+   * Affiliates who are not active (suspended, rejected, waiting) are left out. When they have a balance, a tick box
+     adds them.
+   * One currency per list. When orders were paid in another currency, a second box chooses it. Store credit is only
+     possible in the shop's own currency.
+   * Before the list is made, the order of every commission on it is looked at again: refunds and cancellations made
+     while Paga was off are taken off first. The same happens before a commission is approved.
    * Included rows are locked (`payout_id`) inside one DB transaction, so nothing can be paid twice.
 2. **PayPal / bank transfer or other:** *Download the file*, a CSV. PayPal Payouts / Mass Pay format with no header row: `email, amount,
    currency, unique id (pagapress-aff-{payout id}), note`. Cells are protected against spreadsheet formulas. Then
@@ -182,7 +189,7 @@ the retention period (default 90 days). *Count again now* runs the job on demand
   * Server side, it checks `wp_has_consent( $category )` (WP Consent API), or the `wp_has_consent` filter used by
     consent plugins.
   * Coupon attribution keeps working without consent.
-* **Personal data:** a WordPress personal-data exporter and eraser for affiliates, including the payment text. Both also work while the tool is switched off. The eraser anonymises the
+* **Personal data:** a WordPress personal-data exporter and eraser for affiliates, including the payment text. Both also work while the tool is switched off, and after the affiliate's account was deleted (they are then found by their payout email; deleting an account suspends the affiliate). The eraser anonymises the
   profile, unlinks coupons and deletes visits. Commission and payout rows are kept as financial records.
 * **Privacy policy:** suggested privacy policy text is registered.
 

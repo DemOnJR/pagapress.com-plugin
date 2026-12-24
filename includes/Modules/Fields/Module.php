@@ -549,14 +549,9 @@ class Module extends AbstractModule {
 		}
 		$snapshot = array();
 		foreach ( $this->custom_entries() as $key => $e ) {
-			if ( 'shipping' === $e['section'] && empty( $data['ship_to_different_address'] ) && ! array_key_exists( $key, $data ) ) {
-				continue;
-			}
-			if ( ! array_key_exists( $key, $data ) ) {
-				continue;
-			}
-			$value = $this->sanitize_value( $e, $data[ $key ] );
+			$value = array_key_exists( $key, $data ) ? $this->sanitize_value( $e, $data[ $key ] ) : '';
 			if ( '' === $value ) {
+				$order->delete_meta_data( '_' . $key ); // After a failed payment the same order is used again.
 				continue;
 			}
 			$order->update_meta_data( '_' . $key, $value );
@@ -564,7 +559,11 @@ class Module extends AbstractModule {
 		}
 		if ( $snapshot ) {
 			$order->update_meta_data( self::META_SNAP, $snapshot );
+		} else {
+			$order->delete_meta_data( self::META_SNAP );
 		}
+		$order->delete_meta_data( Express::META_TYPE );
+		$order->delete_meta_data( Express::META_MISSING );
 		if ( $this->express_collect() ) {
 			$this->mark_missing( $order, Express::missing( $this->custom_entries(), $data, $this->hidden_now, ! empty( $data['ship_to_different_address'] ) ) );
 		}
@@ -618,6 +617,8 @@ class Module extends AbstractModule {
 		$order->update_meta_data( Express::META_TYPE, $this->express_type() );
 		if ( $missing ) {
 			$order->update_meta_data( Express::META_MISSING, array_values( $missing ) );
+		} else {
+			$order->delete_meta_data( Express::META_MISSING );
 		}
 	}
 

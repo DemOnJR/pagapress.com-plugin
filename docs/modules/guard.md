@@ -22,6 +22,8 @@ Stops card testing: bots that try stolen card numbers on your checkout, usually 
 
 **Who is counted.** A visitor is the address that connects to your server (an IPv6 visitor is their /64 network). If your site is behind Cloudflare or another proxy, tick "My site is behind a CDN or proxy"; otherwise every visitor looks like the proxy (the status line warns when it sees this). Do not tick it without a proxy: bots could then fake the forwarding header.
 
+Behind a proxy, the visitor is the last address in `X-Forwarded-For` that is not one of your proxies: whatever a visitor adds themself stands before it. Private addresses and Cloudflare are known. If two public proxies stand one after the other, name the inner one with the filter `pagapress_guard_trusted_proxies`, or all visitors count as one.
+
 **Never limited:** logged-in shop managers, and the addresses you list under "Addresses that are never limited".
 
 The Overview page warns you when 20 or more order attempts were refused today, and the email says the same.
@@ -38,4 +40,5 @@ Limits: the lock counts orders that reach the "Failed" status, which is what Str
 | Hook | Type | Args | Purpose |
 |---|---|---|---|
 | `pagapress_guard_skip` | filter | `bool $skip, string $where` | Exempt a request (`checkout`, `store_api`, `pay_page`, `payment_method`), for example a trusted headless client. |
+| `pagapress_guard_trusted_proxies` | filter | `string[] $proxies` | Addresses or ranges of your own public proxies besides Cloudflare. |
 | `pagapress_guard_blocked` | action | `string $reason, string $where` | A request was refused (`rate`, `locked`, `token`, `customer`) or a lock started (`lock`). |

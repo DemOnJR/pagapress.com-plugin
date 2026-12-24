@@ -100,6 +100,14 @@ final class Progress {
 			/* translators: %s: "1 of 3 emails sent" */
 			return sprintf( __( '%s, stopped: an email could not be sent', 'paga' ), $of );
 		}
+		if ( 'newer_cart' === ( $cart['stopped'] ?? '' ) ) {
+			/* translators: %s: "1 of 3 emails sent" */
+			return sprintf( __( '%s, the rest goes to a newer cart of this shopper', 'paga' ), $of );
+		}
+		if ( 'too_late' === ( $cart['stopped'] ?? '' ) ) {
+			/* translators: %s: "1 of 3 emails sent" */
+			return sprintf( __( '%s, stopped: it was too late for the next one', 'paga' ), $of );
+		}
 		if ( 'cancelled_by_admin' === ( $cart['stopped'] ?? '' ) ) {
 			/* translators: %s: "1 of 3 emails sent" */
 			return sprintf( __( '%s, cancelled', 'paga' ), $of );

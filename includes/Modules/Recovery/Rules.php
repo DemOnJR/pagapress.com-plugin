@@ -77,6 +77,7 @@ final class Rules {
 			'excluded_role'              => __( 'Excluded customer role', 'paga' ),
 			'excluded_product'           => __( 'Contains an excluded product', 'paga' ),
 			'excluded_category'          => __( 'Contains an excluded category', 'paga' ),
+			'too_late'                   => __( 'Left too long ago when reminders started again', 'paga' ),
 			'not_in_included_categories' => __( 'No product from the included categories', 'paga' ),
 		);
 		return $labels[ $reason ] ?? $reason;

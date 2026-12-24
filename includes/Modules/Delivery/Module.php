@@ -24,8 +24,9 @@ defined( 'ABSPATH' ) || exit;
 
 final class Module extends AbstractModule {
 
-	const FEE_ID   = 'pagapress-delivery-fee';
-	const BLOCK_NS = 'pagapress';
+	const BLOCK_DATES = 'pagapress_delivery_block_dates';
+	const FEE_ID      = 'pagapress-delivery-fee';
+	const BLOCK_NS    = 'pagapress';
 
 	/** Option: when an order last came in without the date picker having been shown. */
 	const NO_PICKER_OPTION = 'pagapress_delivery_no_picker';
@@ -426,7 +427,7 @@ final class Module extends AbstractModule {
 				);
 			}
 		}
-		$dates      = Service::available_dates( $ctx );
+		$dates      = Service::available_dates( $ctx, $this->resumed_order_id() );
 		$uses_slots = Service::uses_slots( $ctx );
 		$values     = array_column( $dates, 'date' );
 		$sel_date   = in_array( $choice['date'], $values, true ) ? $choice['date'] : '';
@@ -573,7 +574,11 @@ final class Module extends AbstractModule {
 	}
 
 	private function resumed_order_id(): int {
-		return function_exists( 'WC' ) && WC()->session ? absint( WC()->session->get( 'order_awaiting_payment' ) ) : 0;
+		if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+			return 0;
+		}
+		$id = absint( WC()->session->get( 'order_awaiting_payment' ) );
+		return $id ? $id : absint( WC()->session->get( 'store_api_draft_order' ) ); // The Checkout block keeps its own.
 	}
 
 	/**
@@ -832,22 +837,12 @@ final class Module extends AbstractModule {
 			return;
 		}
 
-		// The list is made before the cart is known: it reaches as far as the slowest product could push it.
 		$slowest = PrepDays::max_in_shop();
-		if ( $slowest > 0 ) {
-			foreach ( $contexts as $i => $ctx ) {
-				$last                     = Service::engine( array_merge( $ctx, array( 'extra_days' => $slowest ) ) )->last_date( Service::now() );
-				$contexts[ $i ]['window'] = (int) round( ( strtotime( $last . ' 12:00 UTC' ) - strtotime( Service::today() . ' 12:00 UTC' ) ) / DAY_IN_SECONDS );
-			}
-		}
+		$dates   = $this->block_dates( $contexts, $slowest );
 
 		// Options = union of rule-based dates / slots of every context (capacity is enforced per request).
-		$dates = array();
 		$slots = array();
 		foreach ( $contexts as $ctx ) {
-			foreach ( Service::available_dates( $ctx, 0, false ) as $d ) {
-				$dates[ $d['date'] ] = true;
-			}
 			if ( Service::uses_slots( $ctx ) ) {
 				$prefix = 'pickup' === $ctx['type'] && count( $locations ) > 1 ? Service::in_page_language( 'place', $ctx['location_id'], Service::location( $ctx['location_id'] )['name'] ) . ' · ' : '';
 				foreach ( Service::rules( $ctx )['slots'] as $slot ) {
@@ -859,9 +854,8 @@ final class Module extends AbstractModule {
 				}
 			}
 		}
-		ksort( $dates );
 		$date_options = array();
-		foreach ( array_keys( $dates ) as $date ) {
+		foreach ( $dates as $date ) {
 			$date_options[] = array(
 				'value' => $date,
 				'label' => Service::format_date( $date, 'weekday' ) . ' ' . Service::format_date( $date, 'day' ),
@@ -939,6 +933,41 @@ final class Module extends AbstractModule {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Every date of the Checkout block's list. WooCommerce wants its fields on every page, and this takes a while in a
+	 * shop with many places and slots, so it is kept for five minutes. What is really free is checked per request.
+	 *
+	 * @param array[] $contexts Contexts to join.
+	 * @param int     $slowest  Most extra preparation days of any product.
+	 * @return string[] Y-m-d.
+	 */
+	private function block_dates( array $contexts, int $slowest ): array {
+		// Somebody else's rules can depend on the visitor: never keep those.
+		$keep = ! has_filter( 'pagapress_delivery_slots_for_date' ) && ! has_filter( 'pagapress_delivery_available_dates' );
+		$key  = md5( (string) wp_json_encode( array( PAGAPRESS_VERSION, Service::today(), Service::settings(), Service::config(), $contexts, $slowest ) ) );
+		$kept = $keep ? get_transient( self::BLOCK_DATES ) : false;
+		if ( is_array( $kept ) && ( $kept['key'] ?? '' ) === $key && is_array( $kept['dates'] ?? null ) ) {
+			return $kept['dates'];
+		}
+		// The list is made before the cart is known: it reaches as far as the slowest product could push it.
+		$dates = array();
+		foreach ( $contexts as $ctx ) {
+			if ( $slowest > 0 ) {
+				$last          = Service::engine( array_merge( $ctx, array( 'extra_days' => $slowest ) ) )->last_date( Service::now() );
+				$ctx['window'] = (int) round( ( strtotime( $last . ' 12:00 UTC' ) - strtotime( Service::today() . ' 12:00 UTC' ) ) / DAY_IN_SECONDS );
+			}
+			foreach ( Service::available_dates( $ctx, 0, false ) as $d ) {
+				$dates[ $d['date'] ] = true;
+			}
+		}
+		ksort( $dates );
+		$dates = array_map( 'strval', array_keys( $dates ) );
+		if ( $keep ) {
+			set_transient( self::BLOCK_DATES, array( 'key' => $key, 'dates' => $dates ), 5 * MINUTE_IN_SECONDS );
+		}
+		return $dates;
 	}
 
 	/**

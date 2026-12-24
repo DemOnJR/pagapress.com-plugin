@@ -5,7 +5,7 @@ Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.1
+Stable tag: 1.7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,25 @@ Off by default. If you switch on "Send checkout and purchase events to Google Ta
 8. Order bump editor.
 
 == Changelog ==
+
+= 1.7.2 =
+Corrections to payouts, reminders, orders and protection. No new settings.
+
+* Affiliates: a refund or cancellation takes the commission back even while the tool is off or safe mode is on, and is checked again before a commission is approved or paid.
+* Affiliates: suspended affiliates are left out of payout lists, unless you tick them in. Each currency gets its own list and is never added to another.
+* Affiliates: commissions that have to wait no longer keep others from being approved.
+* Cart recovery: unsubscribe links also work while the tool is off.
+* Cart recovery: a reminder that is more than two days late is not sent any more, for example after the tool was off. Who ordered in the meantime gets none.
+* Cart recovery: a shopper with carts on two devices gets one series of emails, for the newest cart.
+* Cart recovery: new shopping after "Not recovered" starts a new cart with its own reminders.
+* Delivery dates: with the pickup places of the Checkout block, an order is booked at the place the customer chose.
+* Delivery dates: who comes back from a payment page can still choose their own time slot. The Checkout block's dates take less time on every page.
+* "Buy these items again" leaves out free gifts, and the after-purchase offer adds no tax for buyers who are exempt.
+* A second try after a failed payment no longer keeps removed answers or "You saved" of an ended promotion on the order.
+* Order bumps: free gifts and automatic discounts no longer count for the rules.
+* Checkout protection: behind Cloudflare or a proxy, a made-up address no longer gets around the limits.
+* Privacy: the export and erase tools of WordPress also find affiliates whose account was deleted, all of their commissions, and carts saved with only a phone number.
+* Large shops: old visits and expired coupons are deleted in one night, and the Cart recovery reports count everything.
 
 = 1.7.1 =
 Correct amounts, personal data and block themes. No new settings.
@@ -279,6 +298,9 @@ Fixed:
 * First release: checkout designs and layouts, field editor, address autocomplete, order bumps, side cart, post-purchase offers, cart recovery, analytics and diagnostics.
 
 == Upgrade Notice ==
+
+= 1.7.2 =
+Corrects affiliate payouts after refunds, late reminders, pickup places on the Checkout block and the limits behind Cloudflare. Suspended affiliates are now left out of payout lists unless you tick them in.
 
 = 1.7.1 =
 Correct amounts for the free shipping bar, after-purchase revenue and affiliate commissions, and your own checkout fields in personal data exports. After-purchase revenue can be lower than before: tax and shipping no longer count.

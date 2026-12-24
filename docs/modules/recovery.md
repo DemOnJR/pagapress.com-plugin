@@ -56,8 +56,14 @@ carts are never counted in statistics.
   automatically for logged-in customers.
 * **Never emails after a purchase**: *any* order (pending, on-hold, processing, custom statuses…) for the same
   session, customer or email closes the cart. Right before every message the live order table is checked again
-  (default: orders in the last 72 h), together with unsubscribes and consent. Block checkout drafts and
+  (orders since the shopper was last active, and at least the last 72 h), together with unsubscribes and consent. Block checkout drafts and
   subscription renewals are ignored.
+* **Never out of the blue**: a reminder that is more than two days late (the tool or the scheduler was off) is not sent,
+  and ends the sequence of that cart. *Send next now* still works.
+* **One sequence per person**: when the same email address leaves a second cart, on another device for example, the
+  newer cart goes on where the older one was, and the older one gets no more emails.
+* **Coming back**: a cart that is `lost` stays so. When its shopper changes the cart, a new one starts, with its own
+  sequence.
 * **Reliable sending**: one Action Scheduler job every 5 minutes (group `pagapress`) plus one daily cleanup job. 50
   carts per batch, per-cart lock, each (cart, step, channel) can only be sent once. A failed message is retried
   twice (after 15 and 60 minutes), then marked failed and the sequence stops. If the scheduler has not run for
@@ -108,7 +114,7 @@ carts are never counted in statistics.
   source and a text-version hash are stored per cart. IPs are stored only as salted hashes. Data is deleted after
   90 days (configurable). WordPress privacy export/erase is supported. On erase, only a keyed hash of the email
   stays on the opt-out list, so the person is never emailed again. Every email has RFC 8058 one-click
-  `List-Unsubscribe` headers and an unsubscribe link that stops all channels. The suggested privacy-policy text
+  `List-Unsubscribe` headers and an unsubscribe link that stops all channels, also while the tool is off. The suggested privacy-policy text
   appears under Settings → Privacy.
 * **SMS (Twilio)**: requires the shopper's SMS consent checkbox. Max 1 SMS per cart, deferred out of quiet hours
   (store timezone).
@@ -199,6 +205,7 @@ POST JSON `{event, id, timestamp, site, data}` for `cart.abandoned` (includes `r
 | `pagapress_recovery_coupon` / `pagapress_recovery_coupon_block_reason` | `WC_Coupon` before save / reason to skip a coupon |
 | `pagapress_recovery_allow_login` | `bool, WP_User, array $cart` (passwordless login) |
 | `pagapress_recovery_webhook_urls` / `pagapress_recovery_webhook_payload` | targets / payload (`$payload, $event`) |
+| `pagapress_recovery_too_late` | seconds a reminder may be late (172800) |
 | `pagapress_recovery_batch_size` / `pagapress_recovery_time_budget` | dispatcher batch (50) / seconds per run (45) |
 | `pagapress_recovery_payment_reminder` | `bool $send, WC_Order $order`: false leaves out the email after a failed payment |
 | `pagapress_recovery_payment_reminders_per_hour` / `pagapress_recovery_payment_reminders_per_ip` | limits against card testers (50 / 5) |

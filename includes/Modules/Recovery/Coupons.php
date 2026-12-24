@@ -119,8 +119,19 @@ final class Coupons {
 		);
 	}
 
-	/** Daily: delete expired, unused recovery coupons (batched). */
+	/** Daily: delete expired, unused recovery coupons, batch after batch, for 30 seconds at most. */
 	public function cleanup( int $batch = 100 ): int {
+		$started = time();
+		$deleted = 0;
+		do {
+			list( $seen, $gone ) = $this->cleanup_batch( $batch );
+			$deleted            += $gone;
+		} while ( $seen >= $batch && time() - $started < 30 );
+		return $deleted;
+	}
+
+	/** @return int[] Coupons looked at, coupons deleted. */
+	private function cleanup_batch( int $batch ): array {
 		$ids = get_posts(
 			array(
 				'post_type'      => 'shop_coupon',
@@ -156,7 +167,7 @@ final class Coupons {
 			$coupon->delete( true );
 			$deleted++;
 		}
-		return $deleted;
+		return array( count( $ids ), $deleted );
 	}
 
 	/** Expiry date for a code (for {coupon_expiry} on resend). */

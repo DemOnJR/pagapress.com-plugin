@@ -11,7 +11,7 @@ Adds to the WooCommerce thank-you page **through hooks only** (`woocommerce_befo
 | Order status timeline | `woocommerce_thankyou` @5 | Placed → Processing → Shipped → Delivered (orders without shippable items: Placed → Processing → Completed). Hidden for failed/cancelled/refunded. |
 | "What happens next" | `woocommerce_thankyou` @5 | Free HTML. Not shown for failed, cancelled or refunded orders. |
 | Customer note echo | `woocommerce_thankyou` @5 | Shows the note the customer typed at checkout. |
-| Buy again | `woocommerce_thankyou` @30 | Re-adds the order's items (with variations, through Woo's `woocommerce_order_again_cart_item_data` filter) to the cart and opens the cart. |
+| Buy again | `woocommerce_thankyou` @30 | Re-adds the order's items (with variations, through Woo's `woocommerce_order_again_cart_item_data` filter) to the cart and opens the cart. Free gifts are left out. |
 | Guest account prompt | `woocommerce_thankyou` @30 | Only for guest orders when guest checkout is allowed, no account exists for the email, and it is the same browser session that placed the order. Uses `wc_create_new_customer()`, links this order, copies addresses and logs the customer in. Earlier guest orders with the same email are linked (`wc_update_new_customer_past_orders()`) only after the customer sets a password through an emailed link, because the email typed at checkout is not verified. Respects "generate password" and "generate username" settings. |
 | After-purchase offer | `woocommerce_before_thankyou` @20; for on-hold orders `woocommerce_thankyou` @20 | On top for paid orders. An order still waiting for money (bank transfer, cheque) gets it below the order details, so payment instructions come first. |
 

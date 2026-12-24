@@ -25,7 +25,8 @@ final class Ledger {
 		$this->s = $s;
 	}
 
-	public function hooks(): void {
+	/** What happens to an order changes its commission. These run even while the tool is off (see Module::boot_stats). */
+	public function order_hooks(): void {
 		add_action( 'woocommerce_payment_complete', array( $this, 'on_paid' ), 20 );
 		add_action( 'woocommerce_order_status_processing', array( $this, 'on_paid' ), 20 );
 		add_action( 'woocommerce_order_status_completed', array( $this, 'on_paid' ), 20 );
@@ -33,7 +34,9 @@ final class Ledger {
 		add_action( 'woocommerce_create_refund', array( $this, 'on_create_refund' ), 20, 2 );
 		add_action( 'woocommerce_refund_created', array( $this, 'on_refund_created' ), 20, 2 );
 		add_action( 'woocommerce_order_refunded', array( $this, 'on_refund' ), 20, 2 );
+	}
 
+	public function hooks(): void {
 		add_action( self::APPROVE_HOOK, array( $this, 'approve_due' ) );
 		add_action( self::DAILY_HOOK, array( $this, 'daily' ) );
 		add_action( 'admin_init', array( $this, 'ensure_scheduled' ) );
@@ -446,32 +449,73 @@ final class Ledger {
 
 	/** Paid order statuses (an order that went back to on-hold/pending is not approved). */
 	private function paid_statuses(): array {
-		return (array) apply_filters( 'pagapress_affiliates_paid_statuses', array( 'processing', 'completed' ) );
+		return (array) apply_filters( 'pagapress_affiliates_paid_statuses', wc_get_is_paid_statuses() );
+	}
+
+	/** Catch up with an order: refunds and cancellations made while nothing was listening (the plugin was off). */
+	private function catch_up( $order ): void {
+		if ( ! $order instanceof \WC_Order ) {
+			return;
+		}
+		$this->apply_refunds( $order );
+		$ref = $this->s->repo()->referral_by_order( (int) $order->get_id(), true );
+		// A commission the shop gave back by hand stays, whatever became of the order.
+		if ( $ref && ! in_array( 'restore', array_column( $this->s->repo()->adjustments_for( (int) $ref['id'] ), 'type' ), true ) ) {
+			$this->on_status_changed( $order->get_id(), '', $order->get_status() );
+		}
+	}
+
+	/** Before a payout list is made: look at the order of every commission that would go on it. */
+	public function catch_up_unpaid(): void {
+		$after = 0;
+		do {
+			$rows = $this->s->repo()->unpaid_orders( $after );
+			foreach ( $rows as $order_id ) {
+				$after = $order_id;
+				$this->catch_up( wc_get_order( $order_id ) );
+			}
+		} while ( count( $rows ) >= Repository::PAGE );
 	}
 
 	/** Hourly job: approve pending commissions whose hold is over. */
 	public function approve_due( $now = null ): int {
-		$now   = is_numeric( $now ) ? (int) $now : time();
-		$rows  = $this->s->repo()->due_for_approval( gmdate( 'Y-m-d H:i:s', $now ) );
-		$count = 0;
-		foreach ( $rows as $ref ) {
-			$order = wc_get_order( (int) $ref['order_id'] );
-			$paid  = $order instanceof \WC_Order && in_array( $order->get_status(), $this->paid_statuses(), true );
-			$check = array(
-				'status'        => $ref['status'],
-				'flags'         => $ref['flags'],
-				'hold_until_ts' => strtotime( $ref['hold_until'] . ' UTC' ),
-			);
-			if ( ! ReferralStatus::auto_approvable( $check, $now, $paid ) ) {
-				continue;
+		$now     = is_numeric( $now ) ? (int) $now : time();
+		$started = time();
+		$count   = 0;
+		$after   = 0;
+		do {
+			// Page by page: commissions that have to wait (an order on hold) must not keep the ones behind them waiting.
+			$rows = $this->s->repo()->due_for_approval( gmdate( 'Y-m-d H:i:s', $now ), $after );
+			foreach ( $rows as $ref ) {
+				$after  = (int) $ref['id'];
+				$count += $this->approve_one( $ref, $now ) ? 1 : 0;
 			}
-			if ( $this->s->repo()->cas_status( (int) $ref['id'], ReferralStatus::PENDING, ReferralStatus::APPROVED, array( 'approved_at' => gmdate( 'Y-m-d H:i:s', $now ) ) ) ) {
-				++$count;
-				do_action( 'pagapress_affiliates_referral_status_changed', (int) $ref['id'], ReferralStatus::PENDING, ReferralStatus::APPROVED, ReferralStatus::ACTOR_SYSTEM );
-				$this->s->emails()->commission_approved( $this->s->repo()->referral( (int) $ref['id'] ) );
-			}
-		}
+		} while ( count( $rows ) >= Repository::PAGE && time() - $started < 45 );
 		return $count;
+	}
+
+	private function approve_one( array $ref, int $now ): bool {
+		$order = wc_get_order( (int) $ref['order_id'] );
+		$this->catch_up( $order );
+		$ref = $this->s->repo()->referral( (int) $ref['id'] );
+		if ( ! $ref ) {
+			return false;
+		}
+		$paid  = $order instanceof \WC_Order && in_array( $order->get_status(), $this->paid_statuses(), true );
+		$check = array(
+			'status'        => $ref['status'],
+			'flags'         => $ref['flags'],
+			'hold_until_ts' => strtotime( $ref['hold_until'] . ' UTC' ),
+		);
+		if ( ! ReferralStatus::auto_approvable( $check, $now, $paid ) ) {
+			return false;
+		}
+		if ( ! $this->s->repo()->cas_status( (int) $ref['id'], ReferralStatus::PENDING, ReferralStatus::APPROVED, array( 'approved_at' => gmdate( 'Y-m-d H:i:s', $now ) ) ) ) {
+			return false;
+		}
+		do_action( 'pagapress_affiliates_referral_status_changed', (int) $ref['id'], ReferralStatus::PENDING, ReferralStatus::APPROVED, ReferralStatus::ACTOR_SYSTEM );
+		$this->s->emails()->commission_approved( $this->s->repo()->referral( (int) $ref['id'] ) );
+		return true;
 	}
 
 	/**
@@ -749,7 +793,10 @@ final class Ledger {
 		$this->s->repo()->rollup( $from, $today, max( $cutoff, '' !== $last ? min( $last, gmdate( 'Y-m-d', time() - 2 * DAY_IN_SECONDS ) ) : $cutoff ) );
 		update_option( self::ROLLED_OPT, $today, false );
 		// Raw visits older than the retention window are now in stats_daily: delete them.
-		$this->s->repo()->prune_visits( $cutoff . ' 00:00:00' );
+		$started = time();
+		do {
+			$gone = $this->s->repo()->prune_visits( $cutoff . ' 00:00:00', 5000 );
+		} while ( $gone >= 5000 && time() - $started < 20 );
 		do_action( 'pagapress_affiliates_daily_done' );
 	}
 }

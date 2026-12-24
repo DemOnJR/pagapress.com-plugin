@@ -138,6 +138,13 @@ final class Service {
 		$rate = '';
 		foreach ( $order->get_shipping_methods() as $item ) {
 			$rate = $item->get_method_id() . ':' . $item->get_instance_id();
+			if ( 'pickup_location' === $item->get_method_id() ) {
+				// The Checkout block's own pickup places are numbered in the cart, but the order only has the name.
+				$rate = 'pickup_location:';
+				if ( ! self::location( (string) ( $choice['location'] ?? '' ) ) ) {
+					$choice['location'] = self::location_by_name( (string) $item->get_meta( 'pickup_location' ) );
+				}
+			}
 			break;
 		}
 		$ctx = self::context_from_rate( $rate, $choice );
@@ -165,9 +172,14 @@ final class Service {
 		if ( 0 !== strpos( $rate, 'pickup_location:' ) ) {
 			return '';
 		}
-		$index = (int) substr( $rate, strlen( 'pickup_location:' ) );
+		$index = substr( $rate, strlen( 'pickup_location:' ) );
 		$wc    = get_option( 'pickup_location_pickup_locations', array() );
-		$name  = is_array( $wc ) && isset( $wc[ $index ]['name'] ) ? strtolower( trim( (string) $wc[ $index ]['name'] ) ) : '';
+		return '' !== $index && is_array( $wc ) && isset( $wc[ (int) $index ]['name'] ) ? self::location_by_name( (string) $wc[ (int) $index ]['name'] ) : '';
+	}
+
+	/** Id of our pickup location with this name, '' when there is none. */
+	private static function location_by_name( string $name ): string {
+		$name = strtolower( trim( $name ) );
 		if ( '' === $name ) {
 			return '';
 		}

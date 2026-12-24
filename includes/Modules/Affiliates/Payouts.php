@@ -22,21 +22,31 @@ final class Payouts {
 	}
 
 	/**
-	 * @return array{batch_id:int, payouts:int, total:float}
+	 * @param string $currency   Currency of the list, '' for the shop's own.
+	 * @param bool   $not_active Also pay affiliates who are suspended, or not (or no longer) approved.
+	 * @return array{batch_id:int, payouts:int, total:float, error?:string}
 	 */
-	public function create_batch( string $method, ?float $threshold = null ): array {
+	public function create_batch( string $method, ?float $threshold = null, string $currency = '', bool $not_active = false ): array {
 		$method    = in_array( $method, self::METHODS, true ) ? $method : 'paypal';
 		$threshold = null === $threshold ? (float) $this->s->opt( 'min_payout', 50 ) : max( 0.0, $threshold );
 		$s         = $this->s;
+		$currency  = '' !== $currency ? strtoupper( $currency ) : $s->currency();
+		if ( 'store_credit' === $method && $currency !== $s->currency() ) {
+			// A coupon is always in the shop's own currency.
+			return array( 'batch_id' => 0, 'payouts' => 0, 'total' => 0.0, 'error' => 'currency' );
+		}
+		$s->ledger()->catch_up_unpaid();
 		$result    = $this->s->repo()->create_batch(
 			$method,
 			$threshold,
-			$this->s->currency(),
+			$currency,
 			static function ( int $aff_id ) use ( $s ) {
 				$aff = $s->repo()->affiliate( $aff_id );
 				return $aff ? $s->payout_email( $aff ) : '';
 			},
-			$this->s->decimals()
+			$this->s->decimals(),
+			$not_active ? array() : array_keys( $s->repo()->not_active() ),
+			$s->currency()
 		);
 		if ( $result['batch_id'] > 0 ) {
 			do_action( 'pagapress_affiliates_payout_batch_created', $result['batch_id'], $method, $result );
@@ -210,9 +220,12 @@ final class Payouts {
 		return $n;
 	}
 
-	/** Current (unpaid, unlocked) net balance of one affiliate. */
-	public function balance( int $affiliate_id ): float {
-		$b = PayoutMath::balances( $this->s->repo()->balance_rows( $affiliate_id ), $this->s->decimals() );
-		return (float) ( $b[ $affiliate_id ] ?? 0.0 );
+	/** Current (unpaid, unlocked) net balance of one affiliate. @return array<string,float> Currency => amount. */
+	public function balance( int $affiliate_id ): array {
+		$out = array();
+		foreach ( PayoutMath::by_currency( $this->s->repo()->balance_rows( $affiliate_id ), $this->s->currency() ) as $currency => $rows ) {
+			$out[ $currency ] = (float) ( PayoutMath::balances( $rows, $this->s->decimals() )[ $affiliate_id ] ?? 0.0 );
+		}
+		return $out;
 	}
 }
