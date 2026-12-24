@@ -3,7 +3,7 @@
  * Plugin Name:       Paga – Checkout, Cart Recovery & Order Bumps for WooCommerce
  * Plugin URI:        https://pagapress.com/
  * Description:       Checkout for WooCommerce: one-page or multi-step, side cart, order bumps, cart recovery, promotions and delivery slots.
- * Version:           1.7.2
+ * Version:           1.8.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Paga
@@ -38,7 +38,7 @@ if ( defined( 'PAGAPRESS_VERSION' )
 	return;
 }
 
-define( 'PAGAPRESS_VERSION', '1.7.2' );
+define( 'PAGAPRESS_VERSION', '1.8.0' );
 define( 'PAGAPRESS_SUPPORT_URL', 'https://github.com/sponsors/DemOnJR' );
 define( 'PAGAPRESS_FILE', __FILE__ );
 define( 'PAGAPRESS_DIR', plugin_dir_path( __FILE__ ) );

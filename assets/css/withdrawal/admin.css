@@ -1,0 +1,15 @@
+/* Withdrawals: the list, stacked on phones. */
+.pagapress-withdrawal-admin .pagapress-withdrawal-table { max-width: 1100px; }
+.pagapress-withdrawal-admin .pagapress-withdrawal-table td { vertical-align: middle; overflow-wrap: anywhere; }
+
+@media (max-width: 782px) {
+	.pagapress-withdrawal-admin .pagapress-withdrawal-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+	.pagapress-withdrawal-admin .pagapress-withdrawal-table,
+	.pagapress-withdrawal-admin .pagapress-withdrawal-table tbody,
+	.pagapress-withdrawal-admin .pagapress-withdrawal-table tr,
+	.pagapress-withdrawal-admin .pagapress-withdrawal-table td { display: block; }
+	.pagapress-withdrawal-admin .pagapress-withdrawal-table tr { padding-block: 6px; border-block-end: 1px solid #c3c4c7; }
+	.pagapress-withdrawal-admin .pagapress-withdrawal-table td { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; padding-block: 4px; text-align: end; }
+	.pagapress-withdrawal-admin .pagapress-withdrawal-table td::before { content: attr(data-label); flex: 0 0 auto; color: #50575e; text-align: start; }
+	.pagapress-withdrawal-admin .pagapress-withdrawal-table td .button { min-height: 44px; line-height: 2.8; }
+}

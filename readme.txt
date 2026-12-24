@@ -5,7 +5,7 @@ Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.2
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,6 +50,8 @@ It works with both the **classic checkout** (shortcode) and the **Checkout block
 * Checkout protection against card testing: a limit on order attempts per visitor, a lock after repeated failed payments, WooCommerce's Store API rate limiting switched on, and an optional strict check that refuses orders posted straight to the checkout endpoints. An email tells you when many orders are refused.
 * Block a customer from their order, or let in a visitor who was locked out by mistake.
 * Express pay safety: Apple Pay and Google Pay orders are not refused because of a required custom field. The customer is asked for the answer on the order confirmation page.
+* Withdrawal button for shops that sell to consumers in the EU: a link on orders and at the bottom of every page, a short form that also works for guests, a confirmation by email with date and time, and a list for you. Off by default.
+* Save all Paga settings to a file and load them into another shop, for example from a test shop to the live one. You see what is in the file first, and can undo it afterwards.
 * Diagnostics: known conflicts with your plugins, a report for support, a link that opens the checkout without Paga (`?pagapress_bypass=1`), and a list of everything that runs on your checkout.
 
 = In your language =
@@ -132,6 +134,14 @@ Off by default. If you switch on "Send checkout and purchase events to Google Ta
 8. Order bump editor.
 
 == Changelog ==
+
+= 1.8.0 =
+Two new tools: the EU withdrawal button, and saving and loading your settings.
+
+* New: withdrawal button. Since 19 June 2026, shops that sell to consumers in the EU have to let them withdraw from a contract online. Paga adds a link on orders, in order emails and at the bottom of every page, a form in two steps that also works for guests, and a confirmation by email with date and time. Off by default: switch it on under Paga > Modules.
+* New: Paga > Withdrawals lists what came in and what is still to do. Orders and payments are never changed by themselves.
+* New: Paga > Diagnostics > Save & load settings puts everything you set up into one file. Load it into another shop, for example from a test shop to the live one. Products are recognised by SKU or web address, and a promotion or offer whose product is missing arrives switched off.
+* New: undo for a loaded file. Passwords, keys, orders, carts and affiliates are never in the file.
 
 = 1.7.2 =
 Corrections to payouts, reminders, orders and protection. No new settings.
@@ -298,6 +308,9 @@ Fixed:
 * First release: checkout designs and layouts, field editor, address autocomplete, order bumps, side cart, post-purchase offers, cart recovery, analytics and diagnostics.
 
 == Upgrade Notice ==
+
+= 1.8.0 =
+New: a withdrawal button for shops that sell to consumers in the EU (off by default), and all settings as a file that you can load into another shop.
 
 = 1.7.2 =
 Corrects affiliate payouts after refunds, late reminders, pickup places on the Checkout block and the limits behind Cloudflare. Suspended affiliates are now left out of payout lists unless you tick them in.

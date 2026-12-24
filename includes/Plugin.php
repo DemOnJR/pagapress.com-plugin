@@ -43,6 +43,7 @@ final class Plugin {
 			Modules\SideCart\Module::class,
 			Modules\Upsells\Module::class,
 			Modules\Delivery\Module::class,
+			Modules\Withdrawal\Module::class,
 			Modules\Promotions\Module::class,
 			Modules\Affiliates\Module::class,
 			Modules\Recovery\Module::class,

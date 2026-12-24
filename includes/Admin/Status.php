@@ -23,8 +23,8 @@ final class Status {
 	 */
 	public static function of( $module ): array {
 		$items = $module instanceof AbstractModule ? $module->status() : array();
-		// These two say it in their own words.
-		if ( ! $items || ! SafeMode::is_on() || in_array( $module->id(), array( 'diagnostics', 'guard' ), true ) ) {
+		// These say it in their own words, or work in safe mode too.
+		if ( ! $items || ! SafeMode::is_on() || in_array( $module->id(), array( 'diagnostics', 'guard', 'withdrawal' ), true ) ) {
 			return $items;
 		}
 		return array( array( 'off', __( 'Safe mode is on, so shoppers see none of this.', 'paga' ), '', '', __( 'Paused', 'paga' ) ) );
