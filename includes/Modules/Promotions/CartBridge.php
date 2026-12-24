@@ -161,6 +161,7 @@ final class CartBridge {
 	public function context( \WC_Cart $cart ): CartContext {
 		$lines    = array();
 		$subtotal = 0.0;
+		$switched = false; // Does a currency switcher convert prices by itself, after us?
 		foreach ( $cart->get_cart() as $key => $item ) {
 			$product = $item['data'] ?? null;
 			if ( ! $product instanceof \WC_Product ) {
@@ -172,6 +173,7 @@ final class CartBridge {
 			if ( $gift && ! empty( $item[ self::GIFT_KEY ] ) ) {
 				$orig = (float) ( $item[ self::ORIG_KEY ] ?? $orig );
 			}
+			$switched = $switched || abs( VirtualCoupons::converted( $product ) - 1 ) > 0.001;
 			$qty     = (int) $item['quantity'];
 			$regular = (float) $product->get_regular_price( 'edit' );
 			$lines[ (string) $key ] = array(
@@ -241,7 +243,7 @@ final class CartBridge {
 			'promo_codes'    => WC()->session ? (array) WC()->session->get( self::S_CODES, array() ) : array(),
 			'now'            => time(),
 			'timezone'       => function_exists( 'wp_timezone_string' ) ? wp_timezone_string() : 'UTC',
-			'rate'           => (float) apply_filters( 'pagapress_promotions_currency_rate', 1.0, $currency ),
+			'rate'           => $switched ? 1.0 : (float) apply_filters( 'pagapress_promotions_currency_rate', 1.0, $currency ), // Twice would be wrong.
 			'decimals'       => wc_get_price_decimals(),
 			'currency'       => $currency,
 		);

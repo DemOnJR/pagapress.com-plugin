@@ -95,14 +95,15 @@ final class Stats {
 		$msgs          = $this->s->repo()->messages_table();
 		list( $a, $b ) = self::day_bounds_gmt( $from, $to, self::site_tz() );
 		$inel          = '%"ineligible"%';
+		$main          = \PagaPress\Admin\ToolStats::main_currency(); // Amounts in another currency are not added.
 
 		$row = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_carts; admin report, must be live.
 			$wpdb->prepare(
 				"SELECT
 					COUNT(*) AS abandoned,
 					SUM(c.status = 'recovered' AND c.order_counts = 1) AS recovered,
-					SUM(CASE WHEN c.status = 'recovered' AND c.order_counts = 1 THEN c.order_total ELSE 0 END) AS revenue,
-					SUM(CASE WHEN c.status IN ('recovered','converted') AND c.order_counts = 1 THEN c.discount_cost ELSE 0 END) AS discount,
+					SUM(CASE WHEN c.status = 'recovered' AND c.order_counts = 1 AND c.currency IN ('', %s) THEN c.order_total ELSE 0 END) AS revenue,
+					SUM(CASE WHEN c.status IN ('recovered','converted') AND c.order_counts = 1 AND c.currency IN ('', %s) THEN c.discount_cost ELSE 0 END) AS discount,
 					SUM(c.holdout = 0 AND (c.meta IS NULL OR c.meta NOT LIKE %s) AND c.status IN ('recovered','converted') AND c.order_counts = 1) AS t_bought,
 					SUM(c.holdout = 0 AND (c.meta IS NULL OR c.meta NOT LIKE %s)) AS t_total,
 					SUM(c.holdout = 1 AND c.status IN ('recovered','converted') AND c.order_counts = 1) AS h_bought,
@@ -111,6 +112,8 @@ final class Stats {
 					SUM(EXISTS (SELECT 1 FROM %i m WHERE m.cart_id = c.id AND m.channel = 'email' AND m.status IN ('sent','clicked','opened'))) AS emailed
 				FROM %i c
 				WHERE c.abandoned_at_gmt BETWEEN %s AND %s AND c.status NOT IN ('anonymous','blocked')",
+				$main,
+				$main,
 				$inel,
 				$inel,
 				$msgs,
@@ -313,10 +316,11 @@ final class Stats {
 		);
 		$rec = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT x.step, COUNT(*) AS recovered, SUM(c.order_total) AS revenue
+				"SELECT x.step, COUNT(*) AS recovered, SUM(IF(c.currency IN ('', %s), c.order_total, 0)) AS revenue
 				FROM %i c INNER JOIN (SELECT cart_id, MAX(step) AS step FROM %i WHERE clicked_gmt IS NOT NULL GROUP BY cart_id) x ON x.cart_id = c.id
 				WHERE c.status = 'recovered' AND c.order_counts = 1 AND c.abandoned_at_gmt BETWEEN %s AND %s
 				GROUP BY x.step",
+				\PagaPress\Admin\ToolStats::main_currency(),
 				$carts,
 				$msgs,
 				$a,

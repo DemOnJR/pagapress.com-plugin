@@ -30,12 +30,24 @@ class WithdrawalTest extends PagaPress_TestCase {
 		$this->assertSame( 'abc', Rules::plain( 'abcdef', 3 ) );
 	}
 
-	public function test_the_same_statement_twice_is_one(): void {
-		$a = Rules::key( 5, 'a@example.com', '5', array( 9 => '1 × Cup' ), '' );
-		$this->assertSame( $a, Rules::key( 5, 'other@example.com', '#5', array( 9 => '1 × Cup' ), ' ' ) );
-		$this->assertFalse( $a === Rules::key( 5, 'a@example.com', '5', array( 10 => '1 × Tee' ), '' ) );
-		$this->assertSame( Rules::key( 0, 'A@example.com ', ' x1', array(), '' ), Rules::key( 0, 'a@example.com', 'X1', array(), '' ) );
-		$this->assertFalse( Rules::key( 0, 'a@example.com', 'x1', array(), '' ) === Rules::key( 0, 'b@example.com', 'x1', array(), '' ) );
+	public function test_the_same_form_twice_is_one_and_a_new_form_is_new(): void {
+		$v = array( 'items' => array( 9 ), 'qty' => array( 9 => '1' ), 'note' => '' );
+		$this->assertSame( Rules::key( 'aa', '5.x', $v ), Rules::key( 'aa', '5.x', $v ) );
+		$this->assertFalse( Rules::key( 'aa', '5.x', $v ) === Rules::key( 'bb', '5.x', $v ), 'the second of two cups' );
+		$this->assertFalse( Rules::key( 'aa', '5.x', $v ) === Rules::key( 'aa', '5.x', array( 'items' => array( 10 ) ) + $v ), 'back button, other item with the same name' );
+	}
+
+	public function test_part_of_a_quantity(): void {
+		$this->assertSame( 3.0, Rules::left( 3, 0, array() ) );
+		$this->assertSame( 2.0, Rules::left( 3, 0, array( 1.0 ) ) );
+		$this->assertSame( 2.0, Rules::left( 3, 1, array( 1.0 ) ), 'withdrawn, then refunded: the same one' );
+		$this->assertSame( 0.0, Rules::left( 3, 0, array( 1.0, 2.0 ) ) );
+		$this->assertSame( 0.0, Rules::left( 3, 0, array( null ) ), 'sent before 1.8.1: all of it' );
+		$this->assertSame( 3.0, Rules::quantity( '', 3.0 ) );
+		$this->assertSame( 1.0, Rules::quantity( '1', 3.0 ) );
+		$this->assertSame( 0.5, Rules::quantity( '0,5', 3.0 ) );
+		$this->assertSame( 3.0, Rules::quantity( '9', 3.0 ) );
+		$this->assertSame( 0.0, Rules::quantity( '-1', 3.0 ) );
 	}
 
 	public function test_number_of_a_signed_value(): void {

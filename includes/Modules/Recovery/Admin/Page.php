@@ -142,6 +142,7 @@ final class Page {
 			return number_format_i18n( 100 * (float) $v, 1 ) . '%';
 		};
 		Shell::range_picker( $days, array( 'page' => self::SLUG ) );
+		\PagaPress\Admin\ToolStats::currency_note();
 		Shell::cards(
 			array(
 				ToolStats::card( __( 'Abandoned carts', 'paga' ), number_format_i18n( $st['abandoned'] ), $st['abandoned'], $pv['abandoned'] ),

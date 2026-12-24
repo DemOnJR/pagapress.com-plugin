@@ -242,7 +242,7 @@ final class ThankYouContent {
 	}
 
 	/** Shipping method choices: method ids plus every zone instance ("flat_rate:3"). */
-	private static function shipping_choices(): array {
+	public static function shipping_choices(): array {
 		$out = array();
 		if ( ! function_exists( 'WC' ) || ! WC()->shipping() ) {
 			return $out;
@@ -314,7 +314,7 @@ final class ThankYouContent {
 		) as $v => $l ) {
 			echo '<option value="' . esc_attr( $v ) . '" ' . selected( $b['position'], $v, false ) . '>' . esc_html( $l ) . '</option>';
 		}
-		echo '</select> &nbsp; <label for="' . esc_attr( $id . '-priority' ) . '">' . esc_html__( 'Priority', 'paga' ) . '</label> <input type="number" step="1" class="small-text" id="' . esc_attr( $id . '-priority' ) . '" name="' . esc_attr( $n . '[priority]' ) . '" value="' . esc_attr( (string) $b['priority'] ) . '" aria-describedby="pagapress-cb-priority-help" /></td></tr>';
+		echo '</select> &nbsp; <label for="' . esc_attr( $id . '-priority' ) . '">' . esc_html__( 'Priority (highest first)', 'paga' ) . '</label> <input type="number" step="1" class="small-text" id="' . esc_attr( $id . '-priority' ) . '" name="' . esc_attr( $n . '[priority]' ) . '" value="' . esc_attr( (string) $b['priority'] ) . '" aria-describedby="pagapress-cb-priority-help" /></td></tr>';
 
 		echo '<tr><th scope="row"><label for="' . esc_attr( $id . '-products' ) . '">' . esc_html__( 'Order contains any of these products', 'paga' ) . '</label></th><td>';
 		echo '<select id="' . esc_attr( $id . '-products' ) . '" name="' . esc_attr( $n . '[conditions][products][]' ) . '" multiple="multiple" class="wc-product-search" style="width:100%;max-width:420px" data-placeholder="' . esc_attr__( 'Any product', 'paga' ) . '" data-action="woocommerce_json_search_products_and_variations">';

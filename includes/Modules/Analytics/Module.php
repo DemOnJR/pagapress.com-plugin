@@ -117,10 +117,12 @@ final class Module extends AbstractModule {
 			return;
 		}
 		$plan = Repository::plan( $rows, (bool) $counts, (float) $net, $this->order_bumps( $order ), OrderStats::offer_net( $order ) );
+		$other = ToolStats::other_currency( $order ); // Counted, but its amounts are not added to the others.
 		foreach ( $plan['update'] as $id => $change ) {
-			$this->repo()->update_row( $id, $change[0], $change[1] );
+			$this->repo()->update_row( $id, $change[0], $other ? 0.0 : $change[1] );
 		}
 		foreach ( $plan['insert'] as $row ) {
+			$row['value'] = $other ? 0.0 : $row['value'];
 			$this->repo()->insert( $row['event'], array_merge( $row, array( 'order_id' => $order->get_id(), 'meta' => array() ) ), $row['created_at'] );
 		}
 	}
@@ -161,6 +163,9 @@ final class Module extends AbstractModule {
 			return;
 		}
 		$row = EventSanitizer::normalize( (array) $props );
+		if ( $row['value'] && ToolStats::other_currency( $row['order_id'] ? wc_get_order( $row['order_id'] ) : null ) ) {
+			$row['value'] = 0.0; // Dollars are not euros: the event counts, its amount does not.
+		}
 		if ( '' !== $row['session'] ) {
 			// Privacy: never store the raw Woo session/customer id.
 			$row['session'] = substr( wp_hash( 'pagapress_session|' . $row['session'] ), 0, 32 );

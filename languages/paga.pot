@@ -99,7 +99,7 @@ msgstr ""
 
 #. translators: %s: names
 #, php-format
-msgid "Not found in this shop: %s. They are left out, and promotions and offers that need them are loaded switched off."
+msgid "Not found in this shop: %s. They are left out, and what needs them is loaded switched off."
 msgstr ""
 
 msgid "Shipping methods cannot be matched between two shops: check the delivery and side cart settings afterwards."
@@ -761,6 +761,11 @@ msgid "Affiliate referrals"
 msgstr ""
 
 msgid "Discounts given"
+msgstr ""
+
+#. translators: %s: currency code
+#, php-format
+msgid "Amounts are in %s. Orders in another currency are counted, but their amounts are not added."
 msgstr ""
 
 msgid "These are all-time totals. Turn on Reports to see each tool's results for the last 7, 30 or 90 days, compared with the period before."
@@ -4841,6 +4846,9 @@ msgstr ""
 msgid "Additional checkout fields"
 msgstr ""
 
+msgid "(optional)"
+msgstr ""
+
 msgid "Order notes"
 msgstr ""
 
@@ -5565,6 +5573,9 @@ msgstr ""
 msgid "Other products"
 msgstr ""
 
+msgid "Shoppers put these in the cart themselves, then the discount appears. To add a present for them, choose \"Free gift\" as the kind of promotion."
+msgstr ""
+
 msgid "Products they get"
 msgstr ""
 
@@ -6146,10 +6157,18 @@ msgstr ""
 msgid "Your code will be applied as soon as you add something to your cart."
 msgstr ""
 
+msgid "Your code will be applied as soon as your cart qualifies for it."
+msgstr ""
+
 msgid "Paga welcome popup (single use, locked to the email)"
 msgstr ""
 
 msgid "Sorry, this promotion link is not valid or has expired."
+msgstr ""
+
+#. translators: %s: coupon code
+#, php-format
+msgid "Coupon “%s” will be applied as soon as your cart qualifies for it."
 msgstr ""
 
 #. translators: %s: coupon code
@@ -8577,10 +8596,25 @@ msgstr ""
 msgid "A thank-you gift for your next order"
 msgstr ""
 
+msgid "Shoppers do not see this offer: its product cannot be sold right now."
+msgstr ""
+
+msgid "Shoppers do not see this offer yet: choose a product."
+msgstr ""
+
+msgid "After-purchase offers are switched off, so shoppers see none of them."
+msgstr ""
+
+msgid "Open the settings"
+msgstr ""
+
 msgid "Offered product"
 msgstr ""
 
 msgid "Add this to your order"
+msgstr ""
+
+msgid "Priority (highest first)"
 msgstr ""
 
 msgid "Only one offer is shown per order. When several fit, the one with the highest number wins."
@@ -8673,6 +8707,12 @@ msgid "Create your first offer"
 msgstr ""
 
 msgid "not offerable"
+msgstr ""
+
+msgid "Not shown: this product cannot be sold"
+msgstr ""
+
+msgid "Not shown: choose a product"
 msgstr ""
 
 msgid "Add after-purchase offer"
@@ -8920,6 +8960,12 @@ msgid "Shoppers find it on their orders. The link at the bottom of every page is
 msgstr ""
 
 msgid "See the page"
+msgstr ""
+
+msgid "WooCommerce's own withdrawal form is on too. What customers send there is not in this list. Switch one of the two off."
+msgstr ""
+
+msgid "WooCommerce features"
 msgstr ""
 
 #. translators: %s: email address
@@ -9440,6 +9486,9 @@ msgstr ""
 msgid "no right of withdrawal"
 msgstr ""
 
+msgid "How many?"
+msgstr ""
+
 msgid "Order number"
 msgstr ""
 
@@ -9452,7 +9501,7 @@ msgstr ""
 msgid "Email address you ordered with"
 msgstr ""
 
-msgid "Anything to add, for example a smaller quantity (optional)"
+msgid "Anything to add? (optional)"
 msgstr ""
 
 msgid "Only part of the order? Which items? (optional)"

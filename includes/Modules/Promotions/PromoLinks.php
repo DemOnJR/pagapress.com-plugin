@@ -123,11 +123,12 @@ final class PromoLinks {
 					'message' => '',
 				);
 				if ( WC()->cart && ! WC()->cart->is_empty() ) {
-					WC()->cart->apply_coupon( $coupon ); // Woo adds its own notice.
+					if ( ! WC()->cart->has_discount( $coupon ) && ! WC()->cart->apply_coupon( $coupon ) && self::keep( $coupon ) ) { // Woo adds its own notice.
+						/* translators: %s: coupon code */
+						$out['message'] = sprintf( __( 'Coupon “%s” will be applied as soon as your cart qualifies for it.', 'paga' ), wc_strtoupper( $coupon ) );
+					}
 				} else {
-					$pending   = (array) WC()->session->get( self::S_PENDING, array() );
-					$pending[] = $coupon;
-					WC()->session->set( self::S_PENDING, array_values( array_unique( $pending ) ) );
+					self::keep( $coupon );
 					/* translators: %s: coupon code */
 					$out['message'] = sprintf( __( 'Coupon “%s” will be applied as soon as you add something to your cart.', 'paga' ), wc_strtoupper( $coupon ) );
 				}
@@ -153,7 +154,20 @@ final class PromoLinks {
 		return '' !== $to ? $to : home_url( '/' );
 	}
 
-	/** Apply coupons stored by a link once the cart has items. */
+	/** Remember a coupon until the cart can have it. False when it never will: gone, expired or used up. */
+	public static function keep( string $code ): bool {
+		$coupon = new \WC_Coupon( $code );
+		$until  = $coupon->get_date_expires();
+		if ( ! $coupon->get_id() || ( $until && $until->getTimestamp() < time() ) || ( $coupon->get_usage_limit() > 0 && $coupon->get_usage_count() >= $coupon->get_usage_limit() ) ) {
+			return false;
+		}
+		$pending   = (array) WC()->session->get( self::S_PENDING, array() );
+		$pending[] = $code;
+		WC()->session->set( self::S_PENDING, array_slice( array_values( array_unique( $pending ) ), -5 ) );
+		return true;
+	}
+
+	/** Apply the coupons of links and the popup as soon as the cart qualifies; until then without a word. */
 	public function apply_pending(): void {
 		if ( ! function_exists( 'WC' ) || ! WC()->session || ! WC()->cart || WC()->cart->is_empty() ) {
 			return;
@@ -164,8 +178,13 @@ final class PromoLinks {
 		}
 		WC()->session->set( self::S_PENDING, array() );
 		foreach ( $pending as $code ) {
-			if ( ! WC()->cart->has_discount( (string) $code ) ) {
+			if ( WC()->cart->has_discount( (string) $code ) ) {
+				continue;
+			}
+			if ( true === ( new \WC_Discounts( WC()->cart ) )->is_coupon_valid( new \WC_Coupon( (string) $code ) ) ) {
 				WC()->cart->apply_coupon( (string) $code );
+			} else {
+				self::keep( (string) $code );
 			}
 		}
 	}

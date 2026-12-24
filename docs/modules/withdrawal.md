@@ -11,7 +11,7 @@ Switch it on under **Paga → Modules**. Paga makes a page called "Withdraw from
 **What a customer does**
 
 1. They press **Withdraw from contract** on the order (My Account and the order confirmation page), in one of their order emails, or at the bottom of any page.
-2. From an order, their name, email address and items are filled in, and they can untick items they keep. Without one, for example as a guest, they type the order number, or describe the order.
+2. From an order, their name, email address and items are filled in, and they can untick items they keep or change how many of an item they give back. What is left can be withdrawn later. Without one, for example as a guest, they type the order number, or describe the order.
 3. They press **Confirm withdrawal**. The page shows what was received and when, and the same goes out by email at once, with date, time and time zone.
 
 A form is never refused because the order number is unknown: the customer gets the same answer, and you see "not found" in the list. This way nobody can use the form to find out who ordered what.
@@ -27,7 +27,9 @@ A form is never refused because the order number is unknown: the customer gets t
 
 **Who sees the button on an order.** Everyone, if your shop is in the EU. If it is elsewhere, customers with a billing or delivery address in the EU. Iceland, Liechtenstein and Norway count too. Orders that were never paid, were cancelled or are fully refunded have no button.
 
-**Against misuse.** A visitor can send 20 forms an hour, and forms that do not come from an order can name the same email address five times a day. Sending the same form twice counts once.
+**Against misuse.** A visitor can send 20 forms an hour, and forms that do not come from an order can name the same email address five times a day. Sending the same form twice counts once. Behind a proxy that your shop does not know about, all visitors look like one, so the limit there is 200; to set the proxy, see Checkout protection.
+
+**WooCommerce's own form.** WooCommerce has a plain withdrawal form since version 11.1, off by default. Use one of the two: what customers send there is not in Paga's list. Paga says so when both are on.
 
 **Safe mode.** The button stays while safe mode is on, as you have to offer it. If the tool is off, the page asks customers to write to you instead.
 

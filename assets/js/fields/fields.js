@@ -11,6 +11,7 @@
 	var data = K.data('fields');
 	var conditions = data.conditions || {};
 	var facts = data.facts || { products: [], categories: [], subtotal: 0 };
+	var hidden = {};
 	var TRUTHY = ['1', 'yes', 'on', 'true'];
 
 	function list(v) {
@@ -18,7 +19,14 @@
 		return (Array.isArray(v) ? v : [v]).map(function (x) { return String(x === null || x === undefined ? '' : x).trim(); }).filter(Boolean);
 	}
 
+	/** The answer the server will see: that of a hidden field is empty, and without another address shipping is billing. */
 	function value(name) {
+		if (hidden[name]) { return ''; }
+		if (name.indexOf('shipping_') === 0) {
+			var elsewhere = document.querySelector('#ship-to-different-address-checkbox');
+			var billing = 'billing_' + name.slice(9);
+			if (elsewhere && !elsewhere.checked && document.querySelector('[name="' + billing + '"]')) { return value(billing); }
+		}
 		var els = document.querySelectorAll('[name="' + name + '"], [name="' + name + '[]"]');
 		if (!els.length) { return ''; }
 		var el = els[0];
@@ -72,11 +80,25 @@
 		return c.match === 'any' ? results.indexOf(true) !== -1 : results.indexOf(false) === -1;
 	}
 
+	/** A field can depend on another one that is hidden itself: repeat until nothing changes. */
+	function decide() {
+		var keys = Object.keys(conditions);
+		hidden = {};
+		for (var round = 0; round <= keys.length; round++) {
+			var next = {};
+			keys.forEach(function (key) { if (hidden[key] || !visible(conditions[key])) { next[key] = true; } });
+			var same = Object.keys(next).length === Object.keys(hidden).length;
+			hidden = next;
+			if (same) { return; }
+		}
+	}
+
 	function apply() {
+		decide();
 		Object.keys(conditions).forEach(function (key) {
 			var row = document.getElementById(key + '_field');
 			if (!row) { return; }
-			var show = visible(conditions[key]);
+			var show = !hidden[key];
 			var wasHidden = row.classList.contains('pagapress-cond-hidden');
 			row.classList.toggle('pagapress-cond-hidden', !show);
 			row.hidden = !show;
@@ -97,6 +119,35 @@
 		var el = document.querySelector('.pagapress-fields-facts');
 		if (!el) { return; }
 		try { facts = JSON.parse(el.getAttribute('data-facts') || '{}'); } catch (e) { /* keep previous */ }
+	}
+
+	/** WooCommerce has one label for the city of both addresses. Where the shop set them apart, give each its own again. */
+	function applyOwn() {
+		var own = data.own || {};
+		Object.keys(own).forEach(function (key) {
+			var row = document.getElementById(key + '_field');
+			var label = row && row.querySelector('label');
+			var input = document.getElementById(key);
+			if (!label) { return; }
+			var set = own[key];
+			if (set.label) {
+				Array.prototype.slice.call(label.childNodes).forEach(function (n) { if (n.nodeType === 3) { label.removeChild(n); } });
+				label.insertBefore(document.createTextNode(set.label + '\u00a0'), label.firstChild);
+			}
+			if (set.placeholder && input && input.tagName === 'INPUT') { input.placeholder = set.placeholder; }
+			if (set.required === undefined) { return; }
+			var must = set.required && row.style.display !== 'none'; // Not where the country does not have this field.
+			var mark = label.querySelector('.required, .optional');
+			row.classList.toggle('validate-required', must);
+			if (input && must) { input.setAttribute('aria-required', 'true'); } else if (input) { input.removeAttribute('aria-required'); }
+			if (mark && mark.classList.contains(must ? 'required' : 'optional')) { return; }
+			if (mark) { label.removeChild(mark); }
+			mark = document.createElement('span');
+			mark.className = must ? 'required' : 'optional';
+			mark.textContent = must ? '*' : data.optional;
+			if (must) { mark.setAttribute('aria-hidden', 'true'); }
+			label.appendChild(mark);
+		});
 	}
 
 	/** Address rows a cart of downloads and services does without: shown again as soon as something needs shipping. */
@@ -135,6 +186,8 @@
 		form.addEventListener('change', apply);
 		form.addEventListener('input', K.debounce(apply, 120));
 		if (window.jQuery) {
+			window.jQuery(document.body).on('country_to_state_changing', function () { window.setTimeout(applyOwn, 0); });
+			window.setTimeout(applyOwn, 0);
 			window.jQuery(document.body).on('updated_checkout country_to_state_changed', function () {
 				readFacts();
 				applyDigital();

@@ -204,7 +204,7 @@ class FieldsConfigTest extends PagaPress_TestCase {
 	}
 
 	public function test_country_locale_never_requires_a_hidden_field() {
-		update_option( 'pagapress_fields_config', json_encode( array( 'billing' => array( array( 'key' => 'billing_postcode', 'required' => true ) ) ) ) );
+		update_option( 'pagapress_fields_config', json_encode( array( 'billing' => array( array( 'key' => 'billing_postcode', 'required' => true ) ), 'shipping' => array( array( 'key' => 'shipping_postcode', 'required' => true ), array( 'key' => 'shipping_city', 'label' => 'Town' ) ) ) ) );
 		$locale = ( new \PagaPress\Modules\Fields\Module() )->filter_locale(
 			array(
 				'AE' => array( 'postcode' => array( 'required' => false, 'hidden' => true ) ),
@@ -213,6 +213,18 @@ class FieldsConfigTest extends PagaPress_TestCase {
 		);
 		$this->assertFalse( $locale['AE']['postcode']['required'] );
 		$this->assertTrue( $locale['IT']['postcode']['required'] );
+		$this->assertFalse( isset( $locale['IT']['city'] ), 'set for one address only: fields.js does it, or the other address would get it too' );
+	}
+
+	public function test_the_answer_of_a_hidden_field_counts_as_empty() {
+		$rule   = static function ( $field, $value ) {
+			return array( 'rules' => array( array( 'type' => 'field', 'operator' => 'equals', 'field' => $field, 'value' => $value ) ) );
+		};
+		$config = FC::sanitize( array( 'billing' => array( array( 'key' => 'billing_pagapress_c', 'custom' => true, 'conditions' => $rule( 'billing_pagapress_b', 'yes' ) ), array( 'key' => 'billing_pagapress_b', 'custom' => true, 'conditions' => $rule( 'billing_pagapress_a', 'yes' ) ), array( 'key' => 'billing_pagapress_a', 'custom' => true ) ) ) );
+		$this->assertSame( array(), FC::hidden_by_conditions( $config, array( 'values' => array( 'billing_pagapress_a' => 'yes', 'billing_pagapress_b' => 'yes' ) ) ) );
+		$hidden = FC::hidden_by_conditions( $config, array( 'values' => array( 'billing_pagapress_a' => 'no', 'billing_pagapress_b' => 'yes' ) ) );
+		sort( $hidden );
+		$this->assertSame( array( 'billing_pagapress_b', 'billing_pagapress_c' ), $hidden );
 	}
 
 	public function test_fields_with_rules_become_optional_where_rules_do_not_run() {

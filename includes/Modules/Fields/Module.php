@@ -385,48 +385,91 @@ class Module extends AbstractModule {
 	}
 
 	/**
-	 * Unprefixed address keys => label/required overrides (billing wins, shipping as fallback).
-	 * On a My Account address form only that form's section counts.
+	 * Unprefixed address keys => label/required overrides. On a My Account address form only that form's section counts. The
+	 * Checkout block has one set for both addresses: billing wins. WooCommerce's script on the classic checkout has one set too:
+	 * there only what both addresses share goes in, and fields.js puts each address's own settings back (own_settings()).
 	 */
 	private function locale_overrides(): array {
 		$form = $this->address_form();
-		$at   = $form . '|' . Multilingual::language();
+		$both = '' === $form && ! $this->block_request();
+		$at   = $form . '|' . ( $both ? 'both|' : '' ) . Multilingual::language();
 		if ( isset( $this->overrides[ $at ] ) ) {
 			return $this->overrides[ $at ];
 		}
-		$keys   = array( 'address_1', 'address_2', 'city', 'state', 'postcode', 'company', 'country' );
-		$cache  = array();
-		$config = $this->shopper_config();
-		foreach ( '' !== $form ? array( $form ) : array( 'shipping', 'billing' ) as $section ) {
-			foreach ( $config[ $section ] as $e ) {
-				$base = substr( (string) $e['key'], strlen( $section ) + 1 );
-				if ( ! in_array( $base, $keys, true ) || ! empty( $e['custom'] ) ) {
-					continue;
-				}
-				$args = array();
-				if ( isset( $e['label'] ) && '' !== $e['label'] ) {
-					$args['label'] = $e['label'];
-				}
-				if ( isset( $e['required'] ) && 'country' !== $base ) {
-					$args['required'] = (bool) $e['required'];
-				}
-				if ( isset( $e['placeholder'] ) && '' !== $e['placeholder'] ) {
-					$args['placeholder'] = $e['placeholder'];
-				}
-				if ( '' !== $form && ! empty( $e['conditions'] ) ) {
-					// Rules do not run here: optional, or WooCommerce's own setting when our changes stay off this form.
-					if ( $this->opt( 'apply_account' ) ) {
-						$args['required'] = false;
-					} else {
-						unset( $args['required'] );
+		if ( $both ) {
+			$all   = array( $this->section_overrides( 'billing' ), $this->section_overrides( 'shipping' ) );
+			$cache = array();
+			foreach ( array_intersect_key( $all[0], $all[1] ) as $base => $args ) {
+				$cache[ $base ] = array_uintersect_assoc(
+					$args,
+					$all[1][ $base ],
+					static function ( $a, $b ) {
+						return $a === $b ? 0 : 1;
 					}
-				}
-				if ( $args ) {
-					$cache[ $base ] = $args;
-				}
+				);
+			}
+			$cache = array_filter( $cache );
+		} else {
+			$cache = array();
+			foreach ( '' !== $form ? array( $form ) : array( 'shipping', 'billing' ) as $section ) {
+				$cache = array_merge( $cache, $this->section_overrides( $section, $form ) );
 			}
 		}
 		$this->overrides[ $at ] = $cache;
+		return $cache;
+	}
+
+	/** What the classic checkout has to set itself after a change of country: field name => label, required, placeholder. */
+	private function own_settings(): array {
+		$out = array();
+		$all = array( 'billing' => $this->section_overrides( 'billing' ), 'shipping' => $this->section_overrides( 'shipping' ) );
+		foreach ( $all as $section => $fields ) {
+			foreach ( $fields as $base => $args ) {
+				if ( $args !== ( $all[ 'billing' === $section ? 'shipping' : 'billing' ][ $base ] ?? null ) ) {
+					$out[ $section . '_' . $base ] = $args;
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Unprefixed address keys of one section => label/required/placeholder.
+	 *
+	 * @param string $section billing | shipping.
+	 * @param string $form    The My Account form it is for, else ''.
+	 */
+	private function section_overrides( string $section, string $form = '' ): array {
+		$keys   = array( 'address_1', 'address_2', 'city', 'state', 'postcode', 'company', 'country' );
+		$cache  = array();
+		$config = $this->shopper_config();
+		foreach ( $config[ $section ] as $e ) {
+			$base = substr( (string) $e['key'], strlen( $section ) + 1 );
+			if ( ! in_array( $base, $keys, true ) || ! empty( $e['custom'] ) ) {
+				continue;
+			}
+			$args = array();
+			if ( isset( $e['label'] ) && '' !== $e['label'] ) {
+				$args['label'] = $e['label'];
+			}
+			if ( isset( $e['required'] ) && 'country' !== $base ) {
+				$args['required'] = (bool) $e['required'];
+			}
+			if ( isset( $e['placeholder'] ) && '' !== $e['placeholder'] ) {
+				$args['placeholder'] = $e['placeholder'];
+			}
+			if ( '' !== $form && ! empty( $e['conditions'] ) ) {
+				// Rules do not run here: optional, or WooCommerce's own setting when our changes stay off this form.
+				if ( $this->opt( 'apply_account' ) ) {
+					$args['required'] = false;
+				} else {
+					unset( $args['required'] );
+				}
+			}
+			if ( $args ) {
+				$cache[ $base ] = $args;
+			}
+		}
 		return $cache;
 	}
 
@@ -777,7 +820,7 @@ class Module extends AbstractModule {
 			case 'email':
 				return sanitize_email( $value );
 			case 'number':
-				return is_numeric( $value ) ? (string) ( $value + 0 ) : '';
+				return is_numeric( $value ) ? trim( (string) $value ) : ''; // As typed: a customer number can start with zeros.
 			case 'textarea':
 				return sanitize_textarea_field( $value );
 			case 'select':
@@ -1155,7 +1198,8 @@ class Module extends AbstractModule {
 			return;
 		}
 		$map = $this->conditional_map();
-		if ( ! $map && ! $digital ) {
+		$own = $this->own_settings();
+		if ( ! $map && ! $digital && ! $own ) {
 			return;
 		}
 		Assets::style( 'pagapress-fields', 'css/fields/fields.css' );
@@ -1164,6 +1208,8 @@ class Module extends AbstractModule {
 			self::ID,
 			array(
 				'conditions' => (object) $map,
+				'own'        => (object) $own,
+				'optional'   => __( '(optional)', 'paga' ),
 				'facts'      => $this->cart_facts(),
 			)
 		);

@@ -123,6 +123,21 @@ final class VirtualCoupons {
 	}
 
 	/**
+	 * Promotions are worked out in the shop's own currency. A currency switcher that changes prices only when they are read
+	 * makes the product cost more or less in the cart: the discount has to change with it.
+	 *
+	 * @param mixed $product Product of the cart line.
+	 */
+	public static function converted( $product ): float {
+		if ( ! $product instanceof \WC_Product || get_woocommerce_currency() === \PagaPress\Admin\ToolStats::main_currency() ) {
+			return 1.0;
+		}
+		$stored = (float) $product->get_price( 'edit' );
+		$shown  = (float) $product->get_price();
+		return $stored > 0 && $shown > 0 ? $shown / $stored : 1.0;
+	}
+
+	/**
 	 * Per-line amount for rule coupons. In the cart `$item` is the cart item array; when an order is
 	 * recalculated in the admin it is a WC_Order_Item_Product carrying the amounts saved at checkout.
 	 */
@@ -137,6 +152,7 @@ final class VirtualCoupons {
 			$entry = $this->entry( $code );
 			$key   = (string) ( $item['key'] ?? '' );
 			$line  = $entry ? (float) ( $entry['lines'][ $key ] ?? 0 ) : 0.0;
+			$line *= self::converted( $item['data'] ?? null );
 			$qty   = max( 1, (int) ( $item['quantity'] ?? 1 ) );
 		} elseif ( $item instanceof \WC_Order_Item_Product ) {
 			$saved = (array) $item->get_meta( self::ORDER_ITEM_KEY );
@@ -350,7 +366,7 @@ final class VirtualCoupons {
 		$saved = array();
 		foreach ( $this->entries as $code => $entry ) {
 			if ( 'rule' === $entry['source'] && ! empty( $entry['lines'][ $cart_item_key ] ) ) {
-				$saved[ $code ] = (float) $entry['lines'][ $cart_item_key ];
+				$saved[ $code ] = (float) $entry['lines'][ $cart_item_key ] * self::converted( $values['data'] ?? null );
 			}
 		}
 		if ( $saved && $item instanceof \WC_Order_Item_Product ) {

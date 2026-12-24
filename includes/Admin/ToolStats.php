@@ -258,6 +258,25 @@ final class ToolStats {
 		return array( $label, $value, $note, self::delta( $cur, $prev ) );
 	}
 
+	/** The currency the shop is run in, whatever a currency switcher shows. */
+	public static function main_currency(): string {
+		return (string) get_option( 'woocommerce_currency', '' );
+	}
+
+	/** Is this order (or, without one, this visit) in another currency? Its amounts must not be added to the others. */
+	public static function other_currency( $order = null ): bool {
+		$currency = $order instanceof \WC_Order ? (string) $order->get_currency() : ( function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : '' );
+		return '' !== $currency && '' !== self::main_currency() && $currency !== self::main_currency();
+	}
+
+	/** Say what the amounts are, in a shop with several currencies. */
+	public static function currency_note(): void {
+		if ( \PagaPress\Modules\Promotions\CurrencySwitchers::active() ) {
+			/* translators: %s: currency code */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Amounts are in %s. Orders in another currency are counted, but their amounts are not added.', 'paga' ), self::main_currency() ) ) . '</p>';
+		}
+	}
+
 	/** Note shown where dated stats are missing. */
 	public static function unavailable_note(): void {
 		echo '<div class="notice notice-info inline"><p>' . esc_html__( 'These are all-time totals. Turn on Reports to see each tool\'s results for the last 7, 30 or 90 days, compared with the period before.', 'paga' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-modules' ) ) . '">' . esc_html__( 'Open Modules', 'paga' ) . '</a></p></div>';

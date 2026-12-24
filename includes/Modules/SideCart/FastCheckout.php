@@ -78,7 +78,7 @@ final class FastCheckout {
 		}
 		// Handlers stay on so a cached product page with a Buy now button keeps working after the option changes.
 		add_filter( 'woocommerce_add_to_cart_redirect', array( $this, 'buy_now_redirect' ), 99, 2 );
-		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'buy_now_empty_cart' ), 9999, 2 );
+		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'buy_now_empty_cart' ), 9999, 4 );
 
 		if ( $this->module->option( 'skip_cart' ) ) {
 			add_action( 'template_redirect', array( $this, 'maybe_skip_cart' ), 20 );
@@ -216,10 +216,17 @@ final class FastCheckout {
 	 *
 	 * @param bool $passed     Validation result so far.
 	 * @param int  $product_id Product id.
+	 * @param mixed $quantity  Quantity.
+	 * @param int  $variation_id Variation id.
 	 */
-	public function buy_now_empty_cart( $passed, $product_id = 0 ) {
+	public function buy_now_empty_cart( $passed, $product_id = 0, $quantity = 1, $variation_id = 0 ) {
 		static $done = false;
 		if ( ! $passed || $done || ! $this->module->option( 'buy_now_empty_cart' ) || ! $this->is_buy_now_request() || ! WC()->cart || WC()->cart->is_empty() ) {
+			return $passed;
+		}
+		// WooCommerce looks at the stock only after this: a page from a cache may still offer what is sold out.
+		$product = wc_get_product( $variation_id ? $variation_id : $product_id );
+		if ( ! $product || ! $product->is_purchasable() || ! $product->is_in_stock() || ! $product->has_enough_stock( (float) $quantity ) ) {
 			return $passed;
 		}
 		$done = true;

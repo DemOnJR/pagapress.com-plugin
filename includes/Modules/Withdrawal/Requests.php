@@ -31,6 +31,7 @@ final class Requests {
 				note text NULL,
 				status varchar(20) NOT NULL DEFAULT 'new',
 				mailed tinyint(1) NOT NULL DEFAULT 0,
+				locale varchar(20) NOT NULL DEFAULT '',
 				PRIMARY KEY  (id),
 				UNIQUE KEY unique_key (unique_key),
 				KEY order_id (order_id),
@@ -46,7 +47,12 @@ final class Requests {
 		}
 		$items        = json_decode( (string) $row['items'], true );
 		$row['id']    = (int) $row['id'];
-		$row['items'] = is_array( $items ) ? array_map( 'strval', $items ) : array(); // Order line id => "2 × Name".
+		$row['items'] = array(); // Order line id => "2 × Name".
+		$row['qty']   = array(); // Order line id => 2.0; null = all of it (before 1.8.1).
+		foreach ( is_array( $items ) ? $items : array() as $line => $item ) {
+			$row['items'][ $line ] = (string) ( is_array( $item ) ? ( $item[0] ?? '' ) : $item );
+			$row['qty'][ $line ]   = is_array( $item ) ? (float) ( $item[1] ?? 0 ) : null;
+		}
 		$row['time']  = (int) strtotime( $row['created'] . ' UTC' );
 		$row['note']  = (string) $row['note'];
 		return $row;
@@ -55,20 +61,25 @@ final class Requests {
 	/**
 	 * Store a withdrawal; the same one sent again returns the first.
 	 *
-	 * @param array $r order_id, order_text, name, email, items, note.
+	 * @param array $r key, order_id, order_text, name, email, items (line id => [ text, quantity ]), note.
 	 * @return array|null Row with 'fresh' => bool; null when the database refused it.
 	 */
 	public static function add( array $r ): ?array {
 		global $wpdb;
-		$key = Rules::key( (int) $r['order_id'], $r['email'], $r['order_text'], $r['items'], $r['note'] );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table; the unique key makes a double click one withdrawal.
-		$new = $wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i (unique_key, created, order_id, order_text, name, email, items, note) VALUES (%s, %s, %d, %s, %s, %s, %s, %s)', self::table(), $key, gmdate( 'Y-m-d H:i:s' ), (int) $r['order_id'], $r['order_text'], $r['name'], $r['email'], (string) wp_json_encode( $r['items'], JSON_UNESCAPED_UNICODE | JSON_FORCE_OBJECT ), $r['note'] ) );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
-		$row = self::read( $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE unique_key = %s', self::table(), $key ), ARRAY_A ) );
+		$new = $wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i (unique_key, created, order_id, order_text, name, email, items, note, locale) VALUES (%s, %s, %d, %s, %s, %s, %s, %s, %s)', self::table(), $r['key'], gmdate( 'Y-m-d H:i:s' ), (int) $r['order_id'], $r['order_text'], $r['name'], $r['email'], (string) wp_json_encode( $r['items'], JSON_UNESCAPED_UNICODE ), $r['note'], determine_locale() ) );
+		$row = self::by_key( $r['key'] );
 		if ( $row ) {
 			$row['fresh'] = 1 === (int) $new;
 		}
 		return $row;
+	}
+
+	/** What the same form already stored. */
+	public static function by_key( string $key ): ?array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
+		return self::read( $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE unique_key = %s', self::table(), $key ), ARRAY_A ) );
 	}
 
 	public static function get( int $id ): ?array {

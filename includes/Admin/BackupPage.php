@@ -149,7 +149,7 @@ final class BackupPage {
 		}
 		if ( $missing ) {
 			/* translators: %s: names */
-			Status::line( 'warning', sprintf( __( 'Not found in this shop: %s. They are left out, and promotions and offers that need them are loaded switched off.', 'paga' ), implode( ', ', array_slice( $missing, 0, 15 ) ) . ( count( $missing ) > 15 ? '…' : '' ) ) );
+			Status::line( 'warning', sprintf( __( 'Not found in this shop: %s. They are left out, and what needs them is loaded switched off.', 'paga' ), implode( ', ', array_slice( $missing, 0, 15 ) ) . ( count( $missing ) > 15 ? '…' : '' ) ) );
 		}
 		if ( home_url() !== (string) ( $file['shop'] ?? '' ) ) {
 			echo '<p>' . esc_html__( 'Shipping methods cannot be matched between two shops: check the delivery and side cart settings afterwards.', 'paga' ) . '</p>';

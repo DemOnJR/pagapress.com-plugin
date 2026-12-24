@@ -44,6 +44,8 @@ Rules: events ending in `_view` are de-duplicated per session + object (+ `step`
 
 Front: sets `pagapressFront.modules.analytics.enabled` (core JS then persists `PagaPress.track()` calls). DOM events `pagapress:*` are emitted by core JS; GA4 pushes are also emitted as `pagapress:ga4`.
 
+Several currencies: amounts are in the shop's own currency. An order in another one is counted, but its amount is stored as 0, because Paga does not know the exchange rate.
+
 REST: `GET /wp-json/pagapress/v1/analytics/summary?days=7|30|90` (capability `manage_woocommerce`) returns `{days, range, currency, kpis, funnel, daily, top}`.
 
 Code: SQL in `Repository`, math (rates, AOV, deltas, ranges, series) in `Metrics` (unit-tested), `Chart` (SVG), `Ga4` (payload builders), `EventSanitizer` (PII rules).

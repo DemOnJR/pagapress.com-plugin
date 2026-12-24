@@ -170,13 +170,14 @@ final class Popup {
 			WC()->customer->save();
 		}
 		$applied = false;
+		$waiting = __( 'Your code will be applied as soon as you add something to your cart.', 'paga' );
 		if ( WC()->cart && ! WC()->cart->is_empty() ) {
 			$applied = WC()->cart->has_discount( $code ) || WC()->cart->apply_coupon( $code );
 			wc_clear_notices();
-		} else {
-			$pending   = (array) WC()->session->get( PromoLinks::S_PENDING, array() );
-			$pending[] = $code;
-			WC()->session->set( PromoLinks::S_PENDING, array_values( array_unique( $pending ) ) );
+			$waiting = __( 'Your code will be applied as soon as your cart qualifies for it.', 'paga' );
+		}
+		if ( ! $applied ) {
+			PromoLinks::keep( $code );
 		}
 
 		// Hand the email to cart recovery (it applies its own consent and rules).
@@ -200,7 +201,7 @@ final class Popup {
 			array(
 				'code'    => wc_strtoupper( $code ),
 				'applied' => $applied,
-				'message' => $applied ? Settings::text( 'promotions', 'popup_success' ) : __( 'Your code will be applied as soon as you add something to your cart.', 'paga' ),
+				'message' => $applied ? Settings::text( 'promotions', 'popup_success' ) : $waiting,
 			)
 		);
 	}

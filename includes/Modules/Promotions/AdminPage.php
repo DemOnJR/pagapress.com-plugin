@@ -31,10 +31,8 @@ final class AdminPage {
 			$roles[] = array( 'id' => $id, 'name' => translate_user_role( $name ) );
 		}
 		$methods = array();
-		if ( function_exists( 'WC' ) && WC()->shipping() ) {
-			foreach ( WC()->shipping()->get_shipping_methods() as $id => $m ) {
-				$methods[] = array( 'id' => $id, 'name' => $m->get_method_title() );
-			}
+		foreach ( \PagaPress\Modules\Upsells\ThankYouContent::shipping_choices() as $id => $name ) {
+			$methods[] = array( 'id' => $id, 'name' => $name );
 		}
 		$countries = array();
 		if ( function_exists( 'WC' ) && WC()->countries ) {
@@ -191,6 +189,7 @@ final class AdminPage {
 			'getFrom'         => __( 'Gets which products', 'paga' ),
 			'same'            => __( 'The same ones (the cheapest is discounted)', 'paga' ),
 			'other'           => __( 'Other products', 'paga' ),
+			'otherHelp'       => __( 'Shoppers put these in the cart themselves, then the discount appears. To add a present for them, choose "Free gift" as the kind of promotion.', 'paga' ),
 			'getProducts'     => __( 'Products they get', 'paga' ),
 			'getCats'         => __( 'Categories they get', 'paga' ),
 			'reward'          => __( 'Discount on what they get', 'paga' ),
@@ -339,6 +338,7 @@ final class AdminPage {
 			__( 'Discount results', 'paga' ),
 			$days
 		);
+		$ts::currency_note();
 		/* translators: %d: number of days */
 		echo '<h2>' . esc_html( sprintf( __( 'Promotions (figures for the last %d days)', 'paga' ), $days ) ) . '</h2>';
 	}

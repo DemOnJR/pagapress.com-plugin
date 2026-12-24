@@ -132,4 +132,17 @@ final class Multilingual {
 		}
 		return null;
 	}
+
+	/**
+	 * Switch to the language the shop itself is run in, for a message to the owner. WooCommerce's own function asks
+	 * get_locale(), which WPML and Polylang answer with the language of the visitor.
+	 *
+	 * @return bool Switched: call restore_previous_locale() afterwards.
+	 */
+	public static function to_shop_language(): bool {
+		$locale = get_option( 'WPLANG' );
+		$locale = false === $locale && is_multisite() ? get_site_option( 'WPLANG' ) : $locale;
+		$locale = $locale ? (string) $locale : 'en_US';
+		return $locale !== determine_locale() && switch_to_locale( $locale );
+	}
 }
