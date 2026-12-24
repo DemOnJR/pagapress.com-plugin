@@ -515,12 +515,13 @@
 		var bWhat = select([['same', t.same], ['products', t.other]], r.bogo.get);
 		var bProducts = picker('products', t.getProducts, r.bogo.get_products, names.products);
 		var bCats = picker('categories', t.getCats, r.bogo.get_categories, names.categories);
+		var bOther = h('p', { 'class': 'description', text: t.otherHelp });
 		var bType = select([['free', t.free], ['percent', t.percentOff], ['fixed', t.amountEach]], r.bogo.discount_type);
 		var bVal = decimal(r.bogo.value);
 		var bValField = field(t.value, bVal);
 		var bMax = input('number', r.bogo.max_apps, { min: '0', step: '1', 'class': 'small-text' });
 		var bogoBox = section(t.secBogo, [
-			field(t.buyQty, bBuy), field(t.getQty, bGet), field(t.getFrom, bWhat), bProducts, bCats,
+			field(t.buyQty, bBuy), field(t.getQty, bGet), field(t.getFrom, bWhat), bOther, bProducts, bCats,
 			field(t.reward, bType), bValField, field(t.maxApps, bMax, t.maxAppsHelp)
 		], 'kp-type kp-type--bogo');
 		var sType = select([['free', t.shipFree], ['percent', t.shipPercent]], r.shipping.type);
@@ -602,7 +603,7 @@
 			var price = discType.querySelector('option[value=price]');
 			price.hidden = price.disabled = kind === 'cart';
 			if (kind === 'cart' && discType.value === 'price') { discType.value = 'fixed'; }
-			bProducts.hidden = bCats.hidden = bWhat.value !== 'products';
+			bOther.hidden = bProducts.hidden = bCats.hidden = bWhat.value !== 'products';
 			bValField.hidden = bType.value === 'free';
 			sValField.hidden = sType.value === 'free';
 			// Only kinds that change what is shown on a product have a label there; the table belongs to quantities.

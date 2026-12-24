@@ -12,6 +12,8 @@ namespace PagaPress\Modules\Withdrawal;
 
 use PagaPress\Assets;
 use PagaPress\ClientIp;
+use PagaPress\Modules\Guard\Limiter;
+use PagaPress\Multilingual;
 use PagaPress\Settings;
 use PagaPress\Templates;
 
@@ -203,11 +205,13 @@ final class Page {
 					'email' => $order ? $order->get_billing_email() : '',
 					'order' => '',
 					'items' => array_keys( $lines ),
+					'qty'   => array(),
 					'note'  => '',
 				),
 				'errors'  => $this->form['errors'] ?? array(),
 				'message' => $this->form['message'] ?? '',
 				'ref'     => $order ? Orders::ref( $order ) : '',
+				'once'    => wp_generate_password( 20, false ),
 				'action'  => self::ACTION,
 				'confirm' => '' !== trim( $confirm ) ? $confirm : __( 'Confirm withdrawal', 'paga' ),
 				'contact' => self::shop_email(),
@@ -246,6 +250,7 @@ final class Page {
 			'email' => isset( $_POST['paga_email'] ) ? sanitize_email( wp_unslash( $_POST['paga_email'] ) ) : '',
 			'order' => str_replace( "\n", ' ', $text( 'paga_order', 100 ) ),
 			'items' => isset( $_POST['paga_items'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['paga_items'] ) ) : array(),
+			'qty'   => isset( $_POST['paga_qty'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['paga_qty'] ) ) : array(),
 			'note'  => $text( 'paga_note', 1000 ),
 		);
 		$ref    = isset( $_POST['paga_ref'] ) ? sanitize_text_field( wp_unslash( $_POST['paga_ref'] ) ) : '';
@@ -257,10 +262,13 @@ final class Page {
 			$say = __( 'This page was open for a long time. Nothing was sent yet: please press the button once more.', 'paga' );
 		} elseif ( ! empty( $_POST['paga_url'] ) ) {
 			$say = __( 'Nothing was sent yet: please leave the hidden field empty and press the button once more.', 'paga' );
-		} else {
-			$errors = $this->check( $values, $order );
 		}
-		$row = '' === $say && ! $errors ? $this->send( $values, $order ) : null;
+		$key = Rules::key( isset( $_POST['paga_once'] ) ? sanitize_text_field( wp_unslash( $_POST['paga_once'] ) ) : '', $ref, $values );
+		$row = '' === $say ? Requests::by_key( $key ) : null; // The same form again, such as a double click: show the first one.
+		if ( '' === $say && ! $row ) {
+			$errors = $this->check( $values, $order );
+			$row    = $errors ? null : $this->send( $values, $order, $key );
+		}
 		if ( is_string( $row ) ) {
 			$say = $row;
 		} elseif ( is_array( $row ) ) {
@@ -288,19 +296,22 @@ final class Page {
 		return $errors;
 	}
 
-	/** Lines of the order that were ticked: id => text. */
+	/** Lines of the order that were ticked: id => [ text, quantity ]. */
 	private static function chosen( array $values, \WC_Order $order ): array {
 		$out = array();
 		foreach ( Orders::lines( $order ) as $id => $line ) {
 			if ( 'open' === $line['state'] && in_array( $id, $values['items'], true ) ) {
-				$out[ $id ] = $line['text'];
+				$qty = Rules::quantity( (string) ( $values['qty'][ $id ] ?? '' ), $line['left'] );
+				if ( $qty > 0 ) {
+					$out[ $id ] = array( Orders::text( $qty, $line['name'] ), $qty );
+				}
 			}
 		}
 		return $out;
 	}
 
 	/** @return array|string The withdrawal, or why it could not be taken. */
-	private function send( array $values, ?\WC_Order $order ) {
+	private function send( array $values, ?\WC_Order $order, string $key ) {
 		if ( $order && in_array( Orders::state( $order ), array( 'closed', 'none' ), true ) ) {
 			return __( 'This order cannot be withdrawn from.', 'paga' );
 		}
@@ -312,6 +323,7 @@ final class Page {
 		$found = $order ? $order : Orders::find( $values['order'], $values['email'] );
 		$row   = Requests::add(
 			array(
+				'key'        => $key,
 				'order_id'   => $found ? $found->get_id() : 0,
 				'order_text' => $order ? $order->get_order_number() : $values['order'],
 				'name'       => $values['name'],
@@ -326,11 +338,15 @@ final class Page {
 		}
 		if ( $row['fresh'] ) {
 			Mail::confirm( $row );
+			$away = Multilingual::to_shop_language(); // The shop reads its own language, whatever the customer speaks.
 			Mail::tell_shop( $row );
 			if ( $found ) {
 				$what = $row['items'] ? implode( ', ', $row['items'] ) : ( '' !== $row['note'] ? $row['note'] : __( 'The whole order', 'paga' ) );
 				/* translators: %s: items */
 				$found->add_order_note( sprintf( __( 'The customer withdrew from the contract: %s', 'paga' ), $what ) );
+			}
+			if ( $away ) {
+				restore_previous_locale();
 			}
 			/**
 			 * A customer withdrew. Nothing was refunded or cancelled.
@@ -350,12 +366,15 @@ final class Page {
 			/** This filter is documented in includes/Modules/Guard/Module.php */
 			$ip = ClientIp::behind_proxy( array_map( 'sanitize_text_field', wp_unslash( array_filter( $_SERVER, 'is_string' ) ) ), (array) apply_filters( 'pagapress_guard_trusted_proxies', array() ) );
 		}
+		// All visitors behind a proxy the shop did not tell us about look like one, so that one may send more.
+		$most = ! Settings::get( 'guard', 'behind_proxy' ) && Limiter::looks_proxied( array_map( 'sanitize_text_field', wp_unslash( array_filter( $_SERVER, 'is_string' ) ) ) ) ? 10 * self::LIMIT : self::LIMIT;
 		$key  = 'pagapress_wd_' . substr( hash_hmac( 'sha256', $ip, wp_salt( 'nonce' ) ), 0, 32 );
-		$seen = (int) get_transient( $key );
-		if ( $seen >= self::LIMIT || Requests::recent( $email ) >= 5 ) {
+		$seen = get_transient( $key );
+		$seen = is_array( $seen ) && $seen[1] > time() ? $seen : array( 0, time() + HOUR_IN_SECONDS ); // How many, and until when they count.
+		if ( $seen[0] >= $most || Requests::recent( $email ) >= 5 ) {
 			return false;
 		}
-		set_transient( $key, $seen + 1, HOUR_IN_SECONDS );
+		set_transient( $key, array( $seen[0] + 1, $seen[1] ), max( 1, $seen[1] - time() ) );
 		return true;
 	}
 }

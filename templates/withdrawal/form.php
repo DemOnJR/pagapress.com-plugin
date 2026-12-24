@@ -5,15 +5,16 @@
  * Override: yourtheme/pagapress/withdrawal/form.php
  *
  * @var \WC_Order|null $order   Order of the link, or null: then its number is asked for.
- * @var array[]        $lines   Line id => [ text, state: open | done | excluded ].
+ * @var array[]        $lines   Line id => [ text, name, left: how many can go, state: open | done | excluded ].
  * @var string         $state   State of the order.
  * @var string         $note    A sentence about that state.
  * @var bool           $closed  No form for this order.
  * @var string[]       $orders  Orders of the customer who is signed in: address => text.
- * @var array          $values  name, email, order, items, note.
+ * @var array          $values  name, email, order, items, qty (line id => how many), note.
  * @var string[]       $errors  Field => what is wrong.
  * @var string         $message Why nothing was sent.
  * @var string         $ref     Signed reference of the order.
+ * @var string         $once    Mark of this form: the same form sent twice counts once.
  * @var string         $action  Field name of the button.
  * @var string         $confirm Text of the button.
  * @var string         $contact Email address of the shop.
@@ -67,6 +68,12 @@ $pagapress_field = static function ( string $key, string $label, string $type, s
 							<input type="checkbox" name="paga_items[]" value="<?php echo esc_attr( (string) $id ); ?>" <?php checked( 'open' === $line['state'] && in_array( $id, $values['items'], true ) ); ?> <?php disabled( 'open' !== $line['state'] ); ?> />
 							<span><?php echo esc_html( $line['text'] ); ?><?php echo 'done' === $line['state'] ? ' (' . esc_html__( 'already sent', 'paga' ) . ')' : ( 'excluded' === $line['state'] ? ' (' . esc_html__( 'no right of withdrawal', 'paga' ) . ')' : '' ); ?></span>
 						</label>
+						<?php if ( 'open' === $line['state'] && $line['left'] > 1 ) : ?>
+							<p class="pagapress-withdrawal__qty">
+								<label for="paga-withdraw-qty-<?php echo esc_attr( (string) $id ); ?>"><?php esc_html_e( 'How many?', 'paga' ); ?><span class="screen-reader-text"> <?php echo esc_html( $line['name'] ); ?></span></label>
+								<input type="number" id="paga-withdraw-qty-<?php echo esc_attr( (string) $id ); ?>" name="paga_qty[<?php echo esc_attr( (string) $id ); ?>]" value="<?php echo esc_attr( (string) ( $values['qty'][ $id ] ?? $line['left'] ) ); ?>" min="0" max="<?php echo esc_attr( (string) $line['left'] ); ?>" step="any" />
+							</p>
+						<?php endif; ?>
 					<?php endforeach; ?>
 					<?php if ( isset( $errors['items'] ) ) : ?>
 						<span class="pagapress-withdrawal__error" id="paga-withdraw-items-error"><?php echo esc_html( $errors['items'] ); ?></span>
@@ -78,11 +85,12 @@ $pagapress_field = static function ( string $key, string $label, string $type, s
 			<?php $pagapress_field( 'name', __( 'Your name', 'paga' ), 'text', 'name' ); ?>
 			<?php $pagapress_field( 'email', $order ? __( 'Email address for the confirmation', 'paga' ) : __( 'Email address you ordered with', 'paga' ), 'email', 'email' ); ?>
 			<p class="pagapress-withdrawal__field">
-				<label for="paga-withdraw-note"><?php echo esc_html( $order ? __( 'Anything to add, for example a smaller quantity (optional)', 'paga' ) : __( 'Only part of the order? Which items? (optional)', 'paga' ) ); ?></label>
+				<label for="paga-withdraw-note"><?php echo esc_html( $order ? __( 'Anything to add? (optional)', 'paga' ) : __( 'Only part of the order? Which items? (optional)', 'paga' ) ); ?></label>
 				<textarea id="paga-withdraw-note" name="paga_note" rows="3" maxlength="1000"><?php echo esc_textarea( $values['note'] ); ?></textarea>
 			</p>
 			<p class="pagapress-withdrawal__trap" aria-hidden="true"><label for="paga-withdraw-url"><?php esc_html_e( 'Leave this field empty', 'paga' ); ?></label><input type="text" id="paga-withdraw-url" name="paga_url" value="" tabindex="-1" autocomplete="off" /></p>
 			<input type="hidden" name="paga_ref" value="<?php echo esc_attr( $ref ); ?>" />
+			<input type="hidden" name="paga_once" value="<?php echo esc_attr( $once ?? '' ); ?>" />
 			<?php wp_nonce_field( $action, '_wpnonce', false ); ?>
 			<p><button type="submit" class="button wp-element-button" name="<?php echo esc_attr( $action ); ?>" value="1"><?php echo esc_html( $confirm ); ?></button></p>
 		</form>

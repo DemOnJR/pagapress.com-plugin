@@ -34,31 +34,64 @@ final class Orders {
 		return $state;
 	}
 
+	/** "2 × Name". */
+	public static function text( float $qty, string $name ): string {
+		/* translators: 1: quantity, 2: product name */
+		return sprintf( __( '%1$s × %2$s', 'paga' ), wc_format_localized_decimal( (string) $qty ), $name );
+	}
+
 	/**
-	 * Lines of the order: id => [ 'text' => "2 × Name", 'state' => 'open' | 'done' (withdrawn before) | 'excluded' ].
+	 * Lines of the order: id => [ 'text' => "2 × Name", 'name' => Name, 'left' => how many can go,
+	 * 'state' => 'open' | 'done' (withdrawn before) | 'excluded' ].
 	 */
 	public static function lines( \WC_Order $order ): array {
-		$done = array();
+		$sent = array();
 		foreach ( Requests::of_order( $order->get_id() ) as $r ) {
-			$done += $r['items'];
+			foreach ( $r['qty'] as $id => $qty ) {
+				$sent[ (int) $id ][] = $qty;
+			}
 		}
-		$products   = array_map( 'intval', (array) Settings::get( Module::ID, 'exclude_products', array() ) );
-		$categories = array_map( 'intval', (array) Settings::get( Module::ID, 'exclude_categories', array() ) );
+		$products   = self::everywhere( (array) Settings::get( Module::ID, 'exclude_products', array() ), 'product' );
+		$categories = self::everywhere( (array) Settings::get( Module::ID, 'exclude_categories', array() ), 'product_cat' );
 		$out        = array();
 		foreach ( $order->get_items() as $id => $item ) {
-			$qty = (float) $item->get_quantity() + (float) $order->get_qty_refunded_for_item( $id );
-			if ( ! $item instanceof \WC_Order_Item_Product || $qty <= 0 ) {
+			$ordered  = (float) $item->get_quantity();
+			$refunded = -1 * (float) $order->get_qty_refunded_for_item( $id );
+			if ( ! $item instanceof \WC_Order_Item_Product || $ordered - $refunded <= 0 ) {
 				continue;
 			}
-			$ids      = array_filter( array( (int) $item->get_product_id(), (int) $item->get_variation_id() ) );
-			$excluded = array_intersect( $ids, $products ) || ( $categories && $item->get_product_id() && array_intersect( wc_get_product_cat_ids( $item->get_product_id() ), $categories ) );
+			$product  = (int) $item->get_product_id();
+			$ids      = self::everywhere( array_filter( array( $product, (int) $item->get_variation_id() ) ), 'product' );
+			$excluded = array_intersect( $ids, $products ) || ( $categories && $product && array_intersect( self::everywhere( wc_get_product_cat_ids( $product ), 'product_cat' ), $categories ) );
+			$left     = Rules::left( $ordered, $refunded, $sent[ (int) $id ] ?? array() );
+			$name     = wp_strip_all_tags( html_entity_decode( $item->get_name(), ENT_QUOTES, 'UTF-8' ) );
 			$out[ (int) $id ] = array(
-				/* translators: 1: quantity, 2: product name */
-				'text'  => sprintf( __( '%1$s × %2$s', 'paga' ), wc_format_localized_decimal( (string) $qty ), wp_strip_all_tags( html_entity_decode( $item->get_name(), ENT_QUOTES, 'UTF-8' ) ) ),
-				'state' => isset( $done[ (int) $id ] ) ? 'done' : ( $excluded ? 'excluded' : 'open' ),
+				'text'  => self::text( $left > 0 ? $left : $ordered - $refunded, $name ),
+				'name'  => $name,
+				'left'  => $left,
+				'state' => $left <= 0 ? 'done' : ( $excluded ? 'excluded' : 'open' ),
 			);
 		}
 		return $out;
+	}
+
+	/**
+	 * Numbers of products or categories, with those of the same thing in the shop's main language: with WPML and Polylang
+	 * each language has its own.
+	 *
+	 * @param array  $ids  Numbers.
+	 * @param string $type product | product_cat.
+	 * @return int[]
+	 */
+	private static function everywhere( array $ids, string $type ): array {
+		$out = array_map( 'intval', $ids );
+		// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own filters; Polylang answers them too.
+		$main = $out && has_filter( 'wpml_object_id' ) ? (string) apply_filters( 'wpml_default_language', '' ) : '';
+		foreach ( '' !== $main ? $out : array() as $id ) {
+			$out[] = (int) apply_filters( 'wpml_object_id', $id, 'product' === $type && 'product_variation' === get_post_type( $id ) ? 'product_variation' : $type, true, $main );
+		}
+		// phpcs:enable
+		return array_values( array_unique( array_filter( $out ) ) );
 	}
 
 	/** Proves that the link was shown to the customer: on the order, or in an email about it. */

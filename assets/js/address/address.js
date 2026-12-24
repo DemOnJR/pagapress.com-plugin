@@ -275,11 +275,12 @@
 		var self = this;
 		var q = String(this.input.value || '').trim();
 		var country = this.country();
+		if (document.activeElement !== this.input) { return; }
 		if (q.length < (cfg.minChars || 3) || country === null) { this.close(); return; }
 		var seq = ++this.seq;
 		this.input.setAttribute('aria-busy', 'true');
 		provider.search(q, country).then(function (items) {
-			if (seq !== self.seq) { return; }
+			if (seq !== self.seq || document.activeElement !== self.input) { return; } // They went on to the next field.
 			self.query = q;
 			self.render(items || []);
 		}).catch(function () {

@@ -437,6 +437,16 @@ final class Rewards {
 			return;
 		}
 		$this->syncing = true;
+		if ( function_exists( 'WC' ) && WC()->cart && WC()->cart !== $cart ) {
+			// A copy of the cart, such as the renewals WooCommerce Subscriptions works out: a gift is given once.
+			foreach ( $cart->get_cart() as $key => $item ) {
+				if ( self::is_gift( $item ) ) {
+					unset( $cart->cart_contents[ $key ] );
+				}
+			}
+			$this->syncing = false;
+			return;
+		}
 
 		$has_real = false;
 		$current  = array(); // tier index => cart key.

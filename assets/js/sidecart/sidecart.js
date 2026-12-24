@@ -147,6 +147,8 @@
 	 */
 	function applyFragments(fragments, hash, was) {
 		if (!fragments) { return; }
+		var typed = root && root.querySelector('input[name="coupon"]');
+		typed = typed ? typed.value : '';
 		var from = focused() || (!document.activeElement || document.activeElement === document.body ? was : null);
 
 		Object.keys(fragments).forEach(function (selector) {
@@ -154,6 +156,9 @@
 			try { nodes = document.querySelectorAll(selector); } catch (e) { return; }
 			Array.prototype.forEach.call(nodes, function (node) { node.outerHTML = fragments[selector]; });
 		});
+
+		var coupon = root && root.querySelector('input[name="coupon"]');
+		if (coupon && typed && !coupon.value) { coupon.value = typed; } // Half typed while a quantity was saved.
 
 		shown = cookie('woocommerce_cart_hash');
 		var keep = {};
@@ -461,8 +466,9 @@
 		} else if (data.onCart && document.querySelector('form.woocommerce-cart-form')) {
 			trigger('wc_update_cart');
 		}
-		// Let themes / Woo's cart-fragments script resync (it re-fetches only when it is loaded).
-		trigger(window.wc_cart_fragments_params ? 'wc_fragment_refresh' : 'wc_fragments_refreshed');
+		// The answer already had the mini-carts of themes too. Asking WooCommerce's own script to fetch them again would draw
+		// the side cart a second time and take the focus away.
+		trigger('wc_fragments_refreshed');
 	}
 
 	/**
@@ -567,7 +573,12 @@
 		var row = input.closest('.pagapress-sc__qty');
 		var key = row && row.getAttribute('data-key');
 		if (!key || sent[key] === -1) { return; }
-		wanted[key] = Math.max(0, parseInt(input.value, 10) || 0);
+		var qty = parseInt(input.value, 10);
+		if (isNaN(qty)) { // Emptied, not zero: the product stays.
+			input.value = wanted[key] !== undefined ? String(wanted[key]) : input.defaultValue;
+			return;
+		}
+		wanted[key] = Math.max(0, qty);
 		window.clearTimeout(qtyTimers[key]);
 		qtyTimers[key] = window.setTimeout(function () { saveQty(key); }, 450);
 	}

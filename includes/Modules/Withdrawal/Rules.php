@@ -49,15 +49,38 @@ final class Rules {
 	}
 
 	/**
-	 * The same statement sent twice (a double click, the back button) is one withdrawal.
+	 * The same form sent twice (a double click, the back button) is one withdrawal. The form carries a mark of its own, so
+	 * the same words in a new form are a new withdrawal: somebody may give back one cup today and the other tomorrow.
 	 *
-	 * @param int      $order_id Order, 0 when unknown.
-	 * @param string   $email    Email address.
-	 * @param string   $order    Order number as typed.
-	 * @param string[] $items    What is withdrawn.
-	 * @param string   $note     Note.
+	 * @param string $once   Mark of the form.
+	 * @param string $ref    Signed reference of the order, '' without one.
+	 * @param array  $values What was typed and ticked.
 	 */
-	public static function key( int $order_id, string $email, string $order, array $items, string $note ): string {
-		return sha1( implode( '|', array( $order_id ? $order_id : strtolower( trim( $email ) ) . '|' . strtolower( trim( $order ) ), implode( "\n", $items ), trim( $note ) ) ) );
+	public static function key( string $once, string $ref, array $values ): string {
+		return sha1( $once . '|' . $ref . '|' . serialize( $values ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Only hashed, never read back.
+	}
+
+	/**
+	 * How many of an order line can still be withdrawn.
+	 *
+	 * @param float        $ordered  Quantity of the line.
+	 * @param float        $refunded Refunded by the shop.
+	 * @param float|null[] $sent     Quantities withdrawn before; null = all of it.
+	 */
+	public static function left( float $ordered, float $refunded, array $sent ): float {
+		if ( in_array( null, $sent, true ) ) {
+			return 0.0;
+		}
+		// What was withdrawn is refunded later: the same goods, so the larger of the two counts, not both.
+		return max( 0.0, round( $ordered - max( $refunded, (float) array_sum( $sent ) ), 4 ) );
+	}
+
+	/** A quantity as typed, between one and what is left; '' = all that is left. */
+	public static function quantity( string $typed, float $left ): float {
+		$typed = str_replace( ',', '.', trim( $typed ) );
+		if ( '' === $typed ) {
+			return $left;
+		}
+		return is_numeric( $typed ) && $typed > 0 ? min( $left, (float) $typed ) : 0.0;
 	}
 }

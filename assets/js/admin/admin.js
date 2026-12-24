@@ -149,7 +149,7 @@ window.pagapressDecimal = (function (document) {
 		$('.pagapress-settings-form').on('submit', function (e) {
 			var ok = true;
 			$(this).find('textarea[data-pagapress-json]').each(function () {
-				var v = $.trim(this.value);
+				var v = String(this.value || '').trim();
 				this.setCustomValidity('');
 				if (v) {
 					try { JSON.parse(v); this.setCustomValidity(''); }

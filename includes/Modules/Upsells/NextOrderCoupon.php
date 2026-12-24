@@ -77,11 +77,12 @@ final class NextOrderCoupon {
 	}
 
 	public function context( \WC_Order $order ): array {
+		$had = $order->get_meta( self::META );
 		return array(
 			'status'           => (string) $order->get_status(),
 			'total'            => (float) $order->get_total(),
 			'email'            => (string) $order->get_billing_email(),
-			'already_issued'   => (bool) $order->get_meta( self::META ),
+			'already_issued'   => $had && ! ( is_array( $had ) && 'revoked' === ( $had['state'] ?? '' ) ), // Taken back with a cancellation that was undone: a new one.
 			'is_upsell_child'  => (bool) $order->get_meta( '_pagapress_upsell_parent' ),
 			'used_next_coupon' => $this->used_coupon_id( $order ) > 0,
 		);
@@ -136,7 +137,7 @@ final class NextOrderCoupon {
 		try {
 			// Re-check from the database: a concurrent request may have finished first.
 			$fresh = wc_get_order( $id );
-			if ( $fresh instanceof \WC_Order && $fresh->get_meta( self::META ) ) {
+			if ( $fresh instanceof \WC_Order && $this->context( $fresh )['already_issued'] ) {
 				return null;
 			}
 			$data = $this->create( $order, $settings );

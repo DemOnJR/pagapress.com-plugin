@@ -256,10 +256,13 @@ class Module extends AbstractModule {
 				return $hit;
 			}
 		}
+		if ( get_transient( 'pagapress_addr_down' ) ) {
+			return array(); // It did not answer a moment ago: do not keep every shopper waiting for it.
+		}
 		$res = wp_remote_get(
 			$url,
 			array(
-				'timeout'    => 5,
+				'timeout'    => 3,
 				'user-agent' => 'Paga/' . PAGAPRESS_VERSION . ' (' . home_url( '/' ) . ')',
 				'headers'    => array( 'Accept' => 'application/json' ),
 			)
@@ -268,6 +271,7 @@ class Module extends AbstractModule {
 			if ( function_exists( 'wc_get_logger' ) ) {
 				wc_get_logger()->warning( 'Paga address: Photon request failed: ' . ( is_wp_error( $res ) ? $res->get_error_message() : wp_remote_retrieve_response_code( $res ) ), array( 'source' => 'pagapress' ) );
 			}
+			set_transient( 'pagapress_addr_down', 1, MINUTE_IN_SECONDS );
 			return array();
 		}
 		$json     = json_decode( (string) wp_remote_retrieve_body( $res ), true );

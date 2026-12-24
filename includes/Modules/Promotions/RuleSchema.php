@@ -176,6 +176,7 @@ final class RuleSchema {
 		$r['limits'] = array(
 			'total'    => min( 9999999, max( 0, (int) ( $l['total'] ?? 0 ) ) ),
 			'customer' => min( 9999, max( 0, (int) ( $l['customer'] ?? 0 ) ) ),
+			'since'    => max( 0, (int) ( $l['since'] ?? 0 ) ), // When the limit was set: orders before it have no place.
 		);
 
 		$t                = is_array( $raw['targets'] ?? null ) ? $raw['targets'] : array();
@@ -234,7 +235,16 @@ final class RuleSchema {
 		$r['shipping'] = array(
 			'type'    => $shtype,
 			'value'   => 'free' === $shtype ? 100.0 : self::percent( $sh['value'] ?? 0 ),
-			'methods' => array_values( array_filter( array_map( 'sanitize_key', array_map( 'strval', (array) ( $sh['methods'] ?? array() ) ) ) ) ),
+			'methods' => array_values(
+				array_filter(
+					array_map(
+						static function ( $id ) {
+							return (string) preg_replace( '/[^a-z0-9_:\-]/', '', strtolower( (string) $id ) ); // "flat_rate", or one rate: "flat_rate:3".
+						},
+						array_filter( (array) ( $sh['methods'] ?? array() ), 'is_scalar' )
+					)
+				)
+			),
 		);
 
 		$g         = is_array( $raw['gift'] ?? null ) ? $raw['gift'] : array();

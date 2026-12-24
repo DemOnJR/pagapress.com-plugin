@@ -109,6 +109,7 @@ final class OffersHub {
 				return ToolStats::get( $t, 'bump_' . $suffix, $field ) + ToolStats::get( $t, 'upsell_' . $suffix, $field );
 			};
 			Shell::range_picker( $days, array( 'page' => 'pagapress-bumps', 'tab' => 'all' ) );
+			ToolStats::currency_note();
 			$rate_c = ToolStats::rate( $sum( $c, 'accept' ), $sum( $c, 'view' ) );
 			$rate_v = ToolStats::rate( $sum( $v, 'accept' ), $sum( $v, 'view' ) );
 			Shell::cards(

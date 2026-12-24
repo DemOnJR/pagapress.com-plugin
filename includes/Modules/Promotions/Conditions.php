@@ -38,6 +38,25 @@ final class Conditions {
 		return array( false, $first_fail );
 	}
 
+	/**
+	 * Could this shopper get the promotion with the right cart? Looks only at who they are (pure).
+	 *
+	 * @param array       $groups Normalized condition groups.
+	 * @param CartContext $ctx    Context; only the customer counts.
+	 */
+	public static function for_shopper( array $groups, CartContext $ctx ): bool {
+		foreach ( $groups as $group ) {
+			$ok = true;
+			foreach ( $group as $c ) {
+				$ok = $ok && ( ! in_array( $c['type'], array( 'role', 'logged_in' ), true ) || self::check( $c, $ctx ) );
+			}
+			if ( $ok ) {
+				return true;
+			}
+		}
+		return ! $groups;
+	}
+
 	public static function check( array $c, CartContext $ctx ): bool {
 		$v = $c['value'];
 		switch ( $c['type'] ) {

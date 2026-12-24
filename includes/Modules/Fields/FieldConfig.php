@@ -448,12 +448,20 @@ final class FieldConfig {
 	 */
 	public static function hidden_by_conditions( array $config, array $ctx ): array {
 		$hidden = array();
-		foreach ( self::index( $config ) as $key => $e ) {
-			if ( ! empty( $e['conditions'] ) && empty( $e['hidden'] ) && ! RuleEvaluator::visible( $e['conditions'], $ctx ) ) {
-				$hidden[] = $key;
+		$fields = self::index( $config );
+		// The answer of a hidden field counts as empty, which can hide the next one: repeat until nothing changes.
+		do {
+			$before = count( $hidden );
+			foreach ( $fields as $key => $e ) {
+				if ( ! isset( $hidden[ $key ] ) && ! empty( $e['conditions'] ) && empty( $e['hidden'] ) && ! RuleEvaluator::visible( $e['conditions'], $ctx ) ) {
+					$hidden[ $key ] = $key;
+				}
 			}
-		}
-		return $hidden;
+			foreach ( $hidden as $key ) {
+				$ctx['values'][ $key ] = '';
+			}
+		} while ( count( $hidden ) > $before );
+		return array_values( $hidden );
 	}
 
 	/**

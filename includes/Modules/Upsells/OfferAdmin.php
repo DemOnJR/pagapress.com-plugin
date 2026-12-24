@@ -21,6 +21,7 @@ final class OfferAdmin {
 		add_action( 'deleted_post', array( __CLASS__, 'flush' ) );
 		add_action( 'trashed_post', array( __CLASS__, 'flush' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ), 20 );
+		add_action( 'admin_notices', array( __CLASS__, 'why_not_shown' ) );
 		add_filter( 'parent_file', array( __CLASS__, 'parent_file' ) );
 		add_filter( 'submenu_file', array( __CLASS__, 'submenu_file' ) );
 	}
@@ -32,6 +33,25 @@ final class OfferAdmin {
 	private static function is_offer_screen(): bool {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		return $screen && Offers::CPT === $screen->post_type;
+	}
+
+	/** On the screen of an offer that is published and still never shows: say what is missing. */
+	public static function why_not_shown(): void {
+		$post = get_post();
+		if ( ! self::is_offer_screen() || ! $post || 'publish' !== $post->post_status ) {
+			return;
+		}
+		$offer = Offers::get( $post->ID );
+		if ( $offer && ! Offers::product( $offer ) ) {
+			echo '<div class="notice notice-warning"><p>' . esc_html( $offer['product_id'] ? __( 'Shoppers do not see this offer: its product cannot be sold right now.', 'paga' ) : __( 'Shoppers do not see this offer yet: choose a product.', 'paga' ) ) . '</p></div>';
+		}
+		self::offers_off();
+	}
+
+	private static function offers_off(): void {
+		if ( ! \PagaPress\Settings::get( 'upsells', 'offers' ) ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'After-purchase offers are switched off, so shoppers see none of them.', 'paga' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=pagapress-bumps&tab=settings' ) ) . '">' . esc_html__( 'Open the settings', 'paga' ) . '</a></p></div>';
+		}
 	}
 
 	public static function parent_file( $file ) {
@@ -97,7 +117,7 @@ final class OfferAdmin {
 		echo '<tr><th scope="row"><label for="pagapress-upsell-copy">' . esc_html__( 'Description', 'paga' ) . '</label></th><td>';
 		echo '<textarea class="large-text" rows="4" id="pagapress-upsell-copy" name="pagapress_upsell[copy]">' . esc_textarea( $offer ? $offer['copy'] : '' ) . '</textarea></td></tr>';
 
-		echo '<tr><th scope="row"><label for="pagapress-upsell-priority">' . esc_html__( 'Priority', 'paga' ) . '</label></th><td>';
+		echo '<tr><th scope="row"><label for="pagapress-upsell-priority">' . esc_html__( 'Priority (highest first)', 'paga' ) . '</label></th><td>';
 		echo '<input type="number" step="1" class="small-text" id="pagapress-upsell-priority" name="pagapress_upsell[priority]" value="' . esc_attr( $offer ? (string) $offer['priority'] : '10' ) . '" aria-describedby="pagapress-upsell-priority-help" />';
 		echo '<p class="description" id="pagapress-upsell-priority-help">' . esc_html__( 'Only one offer is shown per order. When several fit, the one with the highest number wins.', 'paga' ) . '</p></td></tr>';
 		echo '</tbody></table>';
@@ -194,6 +214,7 @@ final class OfferAdmin {
 		$c      = $p['cur'];
 		$v      = $p['prev'];
 		\PagaPress\Admin\Shell::range_picker( $days, array( 'page' => 'pagapress-upsells' ) );
+		$ts::currency_note();
 		$card = static function ( string $label, string $event, string $field = 'count', string $note = '' ) use ( $ts, $c, $v ) {
 			$cur = $ts::get( $c, $event, $field );
 			return $ts::card( $label, 'sum' === $field ? $ts::money( $cur ) : number_format_i18n( $cur ), $cur, $ts::get( $v, $event, $field ), $note );
@@ -243,6 +264,7 @@ final class OfferAdmin {
 			return;
 		}
 		echo '<p>' . esc_html__( 'After paying, the customer sees one offer on the thank-you page. If they accept it, a second order is made and they pay for it: nobody is charged without confirming.', 'paga' ) . ' ' . esc_html__( 'When several offers fit, the first one in this list is shown.', 'paga' ) . '</p>';
+		self::offers_off();
 		$by = self::render_stats();
 		$query = new \WP_Query(
 			array(
@@ -268,7 +290,7 @@ final class OfferAdmin {
 			'price'   => '= %s',
 		);
 		$cols = null === $by ? '' : '<th scope="col">' . esc_html__( 'Shown', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Accepted', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Accept rate', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Paid revenue', 'paga' ) . '</th>';
-		echo '<div style="overflow-x:auto"><table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Offer', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Product', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Discount', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Priority', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Status', 'paga' ) . '</th>' . $cols . '</tr></thead><tbody>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped parts.
+		echo '<div style="overflow-x:auto"><table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Offer', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Product', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Discount', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Priority (highest first)', 'paga' ) . '</th><th scope="col">' . esc_html__( 'Status', 'paga' ) . '</th>' . $cols . '</tr></thead><tbody>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped parts.
 		foreach ( $query->posts as $post ) {
 			$offer   = Offers::get( $post->ID );
 			$product = $offer['product_id'] ? wc_get_product( $offer['product_id'] ) : null;
@@ -278,7 +300,8 @@ final class OfferAdmin {
 			echo '<td>' . ( $product ? esc_html( wp_strip_all_tags( $product->get_formatted_name() ) ) : '—' ) . ( $product && ! $valid ? ' <span class="pagapress-badge pagapress-badge--lost">' . esc_html__( 'not offerable', 'paga' ) . '</span>' : '' ) . '</td>';
 			echo '<td>' . esc_html( sprintf( $types[ $offer['discount_type'] ], $amount ) ) . '</td>';
 			echo '<td>' . esc_html( (string) $offer['priority'] ) . '</td>';
-			echo '<td>' . esc_html( get_post_status_object( $post->post_status ) ? get_post_status_object( $post->post_status )->label : $post->post_status ) . '</td>';
+			$live = 'publish' === $post->post_status;
+			echo '<td>' . ( $live && ! $valid ? '<strong>' . esc_html( $product ? __( 'Not shown: this product cannot be sold', 'paga' ) : __( 'Not shown: choose a product', 'paga' ) ) . '</strong>' : esc_html( get_post_status_object( $post->post_status ) ? get_post_status_object( $post->post_status )->label : $post->post_status ) ) . '</td>';
 			if ( null !== $by ) {
 				$shown    = (int) ( $by['upsell_view'][ $post->ID ]['count'] ?? 0 );
 				$accepted = (int) ( $by['upsell_accept'][ $post->ID ]['count'] ?? 0 );

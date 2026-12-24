@@ -596,7 +596,7 @@ final class Module extends AbstractModule {
 				$note = __( 'Free shipping: it ships together with your order.', 'paga' );
 			} elseif ( 'flat' === $mode && (float) $this->opt( 'shipping_flat' ) > 0 ) {
 				/* translators: %s: shipping amount */
-				$note = sprintf( __( 'Plus %s shipping.', 'paga' ), wp_strip_all_tags( wc_price( (float) $this->opt( 'shipping_flat' ) ) ) );
+				$note = sprintf( __( 'Plus %s shipping.', 'paga' ), wp_strip_all_tags( wc_price( self::shipping_to_display( (float) $this->opt( 'shipping_flat' ) ) ) ) );
 			}
 		}
 
@@ -616,6 +616,11 @@ final class Module extends AbstractModule {
 				'order'         => $order,
 			)
 		);
+	}
+
+	/** The amount with its tax, in a shop that shows prices with tax: the customer pays that. */
+	private static function shipping_to_display( float $amount ): float {
+		return wc_tax_enabled() && 'incl' === get_option( 'woocommerce_tax_display_shop' ) ? $amount + (float) array_sum( \WC_Tax::calc_shipping_tax( $amount, \WC_Tax::get_shipping_tax_rates() ) ) : $amount;
 	}
 
 	/** The order of an accepted offer that still waits for its payment (pending or failed), if any. */

@@ -34,6 +34,7 @@ final class Dashboard {
 			echo '<li><a class="button' . ( $range === $days ? ' button-primary' : '' ) . '" href="' . esc_url( add_query_arg( 'days', $range, $base ) ) . '"' . $curr . '>' . esc_html( $label ) . '</a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		echo '</ul></nav>';
+		\PagaPress\Admin\ToolStats::currency_note();
 		echo '<p class="description">' . esc_html__( 'Visits and clicks of people who manage the shop are not counted. Their real orders are.', 'paga' ) . '</p>';
 
 		$this->render_kpis( $summary['kpis'] );

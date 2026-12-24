@@ -133,7 +133,9 @@ final class Repository {
 		if ( ! Limits::has( $rule ) && isset( $all[ $rule['id'] ] ) && Limits::has( $all[ $rule['id'] ] ) ) {
 			Limits::forget( array( 'rule_id' => $rule['id'] ) ); // A limit set again later counts from then on.
 		}
-		$all[ $rule['id'] ] = $rule;
+		$had                     = $all[ $rule['id'] ] ?? null;
+		$rule['limits']['since'] = Limits::has( $rule ) ? ( $had && Limits::has( $had ) ? $had['limits']['since'] : time() ) : 0;
+		$all[ $rule['id'] ]      = $rule;
 		self::store( $all );
 		return $rule;
 	}
@@ -221,6 +223,11 @@ final class Repository {
 	}
 
 	/** @return array<int,array{orders:int, discount:float, revenue:float}> */
+	/** Amounts in another currency are not added to those of the shop's own. */
+	private static function main_currency(): string {
+		return substr( \PagaPress\Admin\ToolStats::main_currency(), 0, 3 );
+	}
+
 	/**
 	 * Usage per rule, all time or between two GMT datetimes.
 	 *
@@ -235,10 +242,11 @@ final class Repository {
 		}
 		global $wpdb;
 		$table = self::table();
+		$main  = self::main_currency();
 		if ( $from ) {
-			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT rule_id, COUNT(*) AS orders, SUM(discount) AS discount, SUM(order_total) AS revenue FROM %i WHERE created_gmt BETWEEN %s AND %s GROUP BY rule_id', $table, $from, $to ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_usage; result cached below.
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT rule_id, COUNT(*) AS orders, SUM(IF(currency IN ('', %s), discount, 0)) AS discount, SUM(IF(currency IN ('', %s), order_total, 0)) AS revenue FROM %i WHERE created_gmt BETWEEN %s AND %s GROUP BY rule_id", $main, $main, $table, $from, $to ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_usage; result cached below.
 		} else {
-			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT rule_id, COUNT(*) AS orders, SUM(discount) AS discount, SUM(order_total) AS revenue FROM %i GROUP BY rule_id', $table ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_usage; result cached with wp_cache_set() below.
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT rule_id, COUNT(*) AS orders, SUM(IF(currency IN ('', %s), discount, 0)) AS discount, SUM(IF(currency IN ('', %s), order_total, 0)) AS revenue FROM %i GROUP BY rule_id", $main, $main, $table ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_usage; result cached with wp_cache_set() below.
 		}
 		$out   = array();
 		foreach ( (array) $rows as $r ) {
@@ -261,7 +269,7 @@ final class Repository {
 	public static function totals( string $from, string $to ): array {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_usage; admin cards, short range.
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT COUNT(*) AS orders, COALESCE(SUM(d),0) AS discount, COALESCE(SUM(t),0) AS order_totals FROM (SELECT order_id, SUM(discount) AS d, MAX(order_total) AS t FROM %i WHERE created_gmt BETWEEN %s AND %s GROUP BY order_id) x', self::table(), $from, $to ), ARRAY_A );
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT COUNT(*) AS orders, COALESCE(SUM(d),0) AS discount, COALESCE(SUM(t),0) AS order_totals FROM (SELECT order_id, SUM(IF(currency IN ('', %s), discount, 0)) AS d, MAX(IF(currency IN ('', %s), order_total, 0)) AS t FROM %i WHERE created_gmt BETWEEN %s AND %s GROUP BY order_id) x", self::main_currency(), self::main_currency(), self::table(), $from, $to ), ARRAY_A );
 		return array(
 			'orders'       => (int) ( $row['orders'] ?? 0 ),
 			'discount'     => (float) ( $row['discount'] ?? 0 ),

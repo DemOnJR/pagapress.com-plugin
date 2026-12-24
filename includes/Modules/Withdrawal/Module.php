@@ -8,6 +8,7 @@
 
 namespace PagaPress\Modules\Withdrawal;
 
+use Automattic\WooCommerce\Utilities\FeaturesUtil;
 use PagaPress\Assets;
 use PagaPress\Modules\AbstractModule;
 use PagaPress\Settings;
@@ -72,7 +73,12 @@ final class Module extends AbstractModule {
 		if ( ! Page::id() ) {
 			return array( array( 'warning', __( 'The page with the form is missing or not published, so nobody can withdraw.', 'paga' ), AdminPage::url( 'page' ), __( 'Make the page', 'paga' ) ) );
 		}
-		return array( array( 'on', $this->opt( 'footer_link' ) ? __( 'Shoppers find it at the bottom of every page and on their orders.', 'paga' ) : __( 'Shoppers find it on their orders. The link at the bottom of every page is off, so put the page in your menu.', 'paga' ), Page::url(), __( 'See the page', 'paga' ) ) );
+		$out = array( array( 'on', $this->opt( 'footer_link' ) ? __( 'Shoppers find it at the bottom of every page and on their orders.', 'paga' ) : __( 'Shoppers find it on their orders. The link at the bottom of every page is off, so put the page in your menu.', 'paga' ), Page::url(), __( 'See the page', 'paga' ) ) );
+		// WooCommerce has a plain form of its own since 11.1, off by default: two forms would mean two lists.
+		if ( class_exists( FeaturesUtil::class ) && FeaturesUtil::feature_is_enabled( 'order_withdrawal' ) ) {
+			$out[] = array( 'warning', __( 'WooCommerce\'s own withdrawal form is on too. What customers send there is not in this list. Switch one of the two off.', 'paga' ), admin_url( 'admin.php?page=wc-settings&tab=advanced&section=features' ), __( 'WooCommerce features', 'paga' ) );
+		}
+		return $out;
 	}
 
 	public function admin_pages(): array {

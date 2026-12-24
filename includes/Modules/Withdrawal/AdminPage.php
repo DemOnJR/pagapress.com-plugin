@@ -35,7 +35,11 @@ final class AdminPage {
 		} elseif ( $row && ( 'done' === $do || 'new' === $do ) ) {
 			Requests::update( $id, array( 'status' => $do ) );
 		} elseif ( $row && 'mail' === $do ) {
-			$do = Mail::confirm( $row ) ? 'mail' : 'failed';
+			$away = '' !== $row['locale'] && $row['locale'] !== determine_locale() && switch_to_locale( $row['locale'] );
+			$do   = Mail::confirm( $row ) ? 'mail' : 'failed';
+			if ( $away ) {
+				restore_previous_locale();
+			}
 		} elseif ( $row && 'delete' === $do && 'done' === $row['status'] ) {
 			Requests::delete( $id );
 		}

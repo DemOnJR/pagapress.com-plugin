@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 final class Install {
 
 	const DB_VERSION_OPTION = 'pagapress_db_version';
-	const DB_VERSION        = '1.5.0';
+	const DB_VERSION        = '1.5.1';
 	const SCHEDULE_FLAGS    = array( 'pagapress_rc_sched_ok', 'pagapress_aff_sched_ok', 'pagapress_analytics_purge_checked', 'pagapress_delivery_reminders_checked', Jobs::SEEN );
 
 	public static function activate(): void {

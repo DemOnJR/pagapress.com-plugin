@@ -143,8 +143,8 @@ final class Limits {
 		}
 		$rules = Repository::all();
 		foreach ( array_keys( (array) $meta['rules'] ) as $id ) {
-			if ( ! isset( $rules[ (int) $id ] ) || ! self::has( $rules[ (int) $id ] ) ) {
-				continue;
+			if ( ! isset( $rules[ (int) $id ] ) || ! self::has( $rules[ (int) $id ] ) || (int) $order->get_meta( Orders::TRACKED ) < $rules[ (int) $id ]['limits']['since'] ) {
+				continue; // Also an order from before the limit, when its status changes now.
 			}
 			global $wpdb;
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table pagapress_promo_places; UNIQUE order_id + rule_id makes it safe to repeat.

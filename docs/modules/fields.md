@@ -50,7 +50,7 @@ billing fields → *Contact information* section, shipping fields → address fo
 
 ### How it is applied
 * `woocommerce_checkout_fields` at priority **9999**, plus `woocommerce_billing_fields` / `woocommerce_shipping_fields` (9999; they note which fields the country hides, and apply the changes when "apply to My Account" is on). The merge (`FieldConfig::apply()`) is idempotent and never removes a field unless its entry says `hidden`.
-* `woocommerce_get_country_locale` / `woocommerce_get_country_locale_default` (9999): mirrors changed labels/required flags of address fields (never `required` where the country hides the field).
+* `woocommerce_get_country_locale` / `woocommerce_get_country_locale_default` (9999): mirrors changed labels/required flags of address fields (never `required` where the country hides the field). On the classic checkout only what billing and shipping share goes in; `fields.js` sets what differs, because WooCommerce's script knows one label for both.
 * `woocommerce_checkout_posted_data` (20): blanks values of fields hidden by conditions; `woocommerce_after_checkout_validation` (20): removes their `{key}_required` / `{key}_validation` errors and validates custom select/radio/number/date values.
 * Rule logic: `PagaPress\Modules\Fields\RuleEvaluator` (pure, unit-tested), mirrored in `assets/js/fields/fields.js`. Cart facts are refreshed through the `.pagapress-fields-facts` fragment on `update_order_review`.
 

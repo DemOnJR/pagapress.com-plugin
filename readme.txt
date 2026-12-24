@@ -5,7 +5,7 @@ Tags: woocommerce, checkout, abandoned cart, order bump, side cart
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -134,6 +134,28 @@ Off by default. If you switch on "Send checkout and purchase events to Google Ta
 8. Order bump editor.
 
 == Changelog ==
+
+= 1.8.1 =
+Corrects faults in loading settings, the withdrawal form, the checkout, promotions and shops with several currencies.
+
+* Fix: loading settings into another shop. Checkout fields that depend on a product now follow that product. Thank-you texts, checkout fields and cart recovery that were only for something missing in the other shop arrive hidden or switched off, instead of applying to everyone.
+* Fix: loading your own older file keeps products whose web address changed, and Undo no longer leaves a renamed promotion twice.
+* New: customers can withdraw from part of a quantity, for example one of three. The others can still be withdrawn later.
+* Fix: withdrawals. Two order lines with the same name count separately, excluded products are recognised in every language, your emails come in the language of your shop, and guests behind a proxy no longer share one limit.
+* New: Paga tells you when WooCommerce's own withdrawal form is on as well.
+* Fix: an order was refused for a required field the shopper could not see, when the field depended on the delivery country.
+* Fix: billing and shipping fields keep their own labels and rules after a change of country, and a follow-up question disappears together with the question before it.
+* Fix: number fields keep zeros at the start.
+* Fix: side cart. Emptying the quantity box no longer removes the product, a half-typed coupon code stays, and free gifts are not repeated on subscription renewals.
+* Fix: "Buy now" on a product that just sold out no longer empties the cart.
+* Fix: address suggestions no longer open after the shopper has moved on, and an address service that is down no longer slows the shop.
+* Fix: a coupon from a link or the welcome popup is kept until the cart qualifies for it.
+* New: free or cheaper shipping can be limited to a single shipping rate.
+* Fix: a new limit on a promotion counts only orders placed after you set it.
+* Fix: prices for one customer group are no longer shown to everyone, and customers who ordered as a guest no longer get the first-order discount again.
+* Fix: several currencies. Cart discounts and "Buy X, get Y" are right in every currency, and reports no longer add different currencies together.
+* Improved: the list of after-purchase offers says why an offer is not shown, and priority fields say that the highest number comes first.
+* Fix: after-purchase offers announce shipping with its tax, and an order whose cancellation is undone gets a new next-order coupon.
 
 = 1.8.0 =
 Two new tools: the EU withdrawal button, and saving and loading your settings.
@@ -308,6 +330,9 @@ Fixed:
 * First release: checkout designs and layouts, field editor, address autocomplete, order bumps, side cart, post-purchase offers, cart recovery, analytics and diagnostics.
 
 == Upgrade Notice ==
+
+= 1.8.1 =
+Corrects faults in loading settings into another shop, the withdrawal form, the checkout and promotions. Recommended if you sell in several currencies or loaded a settings file into another shop.
 
 = 1.8.0 =
 New: a withdrawal button for shops that sell to consumers in the EU (off by default), and all settings as a file that you can load into another shop.

@@ -337,11 +337,14 @@ final class Display {
 		$tz   = wp_timezone_string();
 		$cats = array_fill_keys( CartBridge::categories( $product ), true );
 		$ids  = array( $id, (int) $product->get_parent_id() );
+		$user = wp_get_current_user();
+		$who  = CartContext::from_array( array( 'lines' => array(), 'customer' => array( 'logged_in' => $user->ID > 0, 'user_id' => (int) $user->ID, 'roles' => array_values( (array) $user->roles ), 'email' => '' ) ) );
 		foreach ( (array) ( Repository::compiled()['rules'] ?? array() ) as $rule ) {
 			if ( ! in_array( $rule['phase'], array( 'item', 'tiers', 'bogo' ), true ) ) {
 				continue;
 			}
-			if ( ! Schedule::is_active( $rule['schedule'], time(), $tz ) || Limits::used_up( $rule ) ) {
+			// A price for wholesale customers is not everybody's business.
+			if ( ! Schedule::is_active( $rule['schedule'], time(), $tz ) || Limits::used_up( $rule ) || ! Conditions::for_shopper( $rule['conditions'], $who ) ) {
 				continue;
 			}
 			$m   = $rule['match'];

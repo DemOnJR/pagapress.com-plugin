@@ -53,6 +53,8 @@ final class Backup {
 		'any_product_in_cart' => 'product',
 		'categories'          => 'category',
 		'category_in_cart'    => 'category',
+		'cart_product'        => 'product', // Checkout fields.
+		'cart_category'       => 'category',
 	);
 
 	/** Parts of a file in the order they are shown: key => name. */
@@ -116,11 +118,22 @@ final class Backup {
 		return array( 'slug' => $post->post_name, 'name' => wp_strip_all_tags( $post->post_title ), 'sku' => 'product' === $kind ? (string) get_post_meta( $id, '_sku', true ) : '' );
 	}
 
-	/** The number of the same thing in this shop, 0 when it is not here. */
-	private static function find( string $kind, int $id, array $was ): int {
+	/**
+	 * The number of the same thing in this shop, 0 when it is not here.
+	 *
+	 * @param string $kind Kind.
+	 * @param int    $id   Number in the file.
+	 * @param array  $was  What it was there: slug, name, sku.
+	 * @param bool   $own  The file is from this shop: the same number with one thing in common is the same product, also
+	 *                     when it got another address since.
+	 */
+	private static function find( string $kind, int $id, array $was, bool $own ): int {
 		$here = self::describe( $kind, $id );
 		$slug = (string) ( $was['slug'] ?? '' );
 		$sku  = (string) ( $was['sku'] ?? '' );
+		if ( $own && $here && ( $here['slug'] === $slug || $here['name'] === (string) ( $was['name'] ?? '' ) || ( '' !== $sku && $here['sku'] === $sku ) ) ) {
+			return $id;
+		}
 		if ( $here && '' !== $slug && $here['slug'] === $slug && ( '' === $sku || $here['sku'] === $sku ) ) {
 			return $id;
 		}
@@ -249,12 +262,18 @@ final class Backup {
 		return $out;
 	}
 
+	/** Was the file made in this shop? */
+	private static function is_own( array $file ): bool {
+		return home_url() === ( $file['shop'] ?? '' );
+	}
+
 	/** Products, categories and pages of the file that are not in this shop: names. */
 	public static function missing( array $file ): array {
 		$out = array();
+		$own = self::is_own( $file );
 		foreach ( array( 'product', 'category', 'page' ) as $kind ) {
 			foreach ( isset( $file['refs'][ $kind ] ) && is_array( $file['refs'][ $kind ] ) ? $file['refs'][ $kind ] : array() as $id => $was ) {
-				if ( is_array( $was ) && ! self::find( $kind, (int) $id, $was ) ) {
+				if ( is_array( $was ) && ! self::find( $kind, (int) $id, $was, $own ) ) {
 					$out[] = sanitize_text_field( (string) ( $was['name'] ?? $id ) );
 				}
 			}
@@ -271,18 +290,22 @@ final class Backup {
 	 *
 	 * @param array    $file From read().
 	 * @param string[] $want Parts.
-	 * @return array [ 'off' => names of offers loaded switched off, 'added' => [ part => ids ] ]
+	 * @param bool     $back Put back what was here a moment ago: every number is right as it is.
+	 * @return array [ 'off' => names of what was loaded switched off, 'added' => [ part => ids ] ]
 	 */
-	public static function load( array $file, array $want ): array {
+	public static function load( array $file, array $want, bool $back = false ): array {
 		$lost = 0;
 		$seen = array();
-		$own  = home_url() === ( $file['shop'] ?? '' );
-		$map  = static function ( string $kind, int $id ) use ( $file, $own, &$lost, &$seen ) {
+		$own  = self::is_own( $file );
+		$map  = static function ( string $kind, int $id ) use ( $file, $own, $back, &$lost, &$seen ) {
+			if ( $back ) {
+				return $id;
+			}
 			if ( ! isset( $seen[ $kind ][ $id ] ) ) {
 				// Unknown to the file: it was deleted before the file was made. Here it stays as it was; elsewhere the
 				// number could be another product.
 				$was                  = $file['refs'][ $kind ][ $id ] ?? null;
-				$seen[ $kind ][ $id ] = is_array( $was ) ? self::find( $kind, $id, $was ) : ( $own ? $id : 0 );
+				$seen[ $kind ][ $id ] = is_array( $was ) ? self::find( $kind, $id, $was, $own ) : ( $own ? $id : 0 );
 			}
 			$lost += $seen[ $kind ][ $id ] || 'image' === $kind ? 0 : 1;
 			return $seen[ $kind ][ $id ];
@@ -293,31 +316,62 @@ final class Backup {
 				continue;
 			}
 			if ( in_array( $key, array( 'promotions', 'bumps', 'offers' ), true ) ) {
-				self::load_list( $key, $part, $map, $lost, $done );
+				self::load_list( $key, $part, $map, $lost, $done, $back );
 				continue;
 			}
-			$part = self::map_ids( $part, $map );
-			if ( 'settings' === $key ) {
-				self::load_settings( $part );
-			} elseif ( 'fields' === $key ) {
+			if ( 'thankyou' === $key ) {
+				foreach ( $part as $i => $block ) {
+					$before = $lost;
+					$block  = is_array( $block ) ? self::map_ids( $block, $map ) : array();
+					if ( $lost > $before && ! empty( $block['enabled'] ) ) {
+						$block['enabled'] = false; // Without its product it would show on every order.
+						$done['off'][]    = sanitize_text_field( (string) ( ! empty( $block['title'] ) ? $block['title'] : ( $block['heading'] ?? '' ) ) );
+					}
+					$part[ $i ] = $block;
+				}
+				ThankYouContent::save( self::clean( $part ) );
+				continue;
+			}
+			if ( 'fields' === $key ) {
+				foreach ( $part as $section => $list ) {
+					foreach ( is_array( $list ) ? $list : array() as $i => $field ) {
+						$before = $lost;
+						$field  = is_array( $field ) ? self::map_ids( $field, $map ) : array();
+						if ( $lost > $before && empty( $field['hidden'] ) ) {
+							$field['hidden'] = true; // Its rule has no product here: it would show at the wrong time, or never.
+							$done['off'][]   = sanitize_text_field( (string) ( ! empty( $field['label'] ) ? $field['label'] : ( $field['key'] ?? '' ) ) );
+						}
+						$part[ $section ][ $i ] = $field;
+					}
+				}
 				$fields = Plugin::instance()->module( 'fields' );
 				if ( $fields instanceof FieldsModule ) {
 					$fields->save_config( $part );
 				}
+				continue;
+			}
+			$only = isset( $part['values']['recovery']['include_categories'] ) ? (array) $part['values']['recovery']['include_categories'] : array();
+			$part = self::map_ids( $part, $map );
+			if ( 'settings' === $key ) {
+				if ( $only && empty( $part['values']['recovery']['include_categories'] ) && ! empty( $part['modules']['recovery'] ) ) {
+					$part['modules']['recovery'] = false; // No category left means every cart: the shop has to choose again first.
+					$done['off'][]               = __( 'Cart recovery', 'paga' );
+				}
+				self::load_settings( $part );
 			} elseif ( 'delivery' === $key ) {
 				Delivery::save_config( $part );
-			} elseif ( 'thankyou' === $key ) {
-				ThankYouContent::save( self::clean( $part ) );
 			}
 		}
 		return $done;
 	}
 
 	/** Promotions, order bumps or offers, one by one. */
-	private static function load_list( string $key, array $list, callable $map, int &$lost, array &$done ): void {
+	private static function load_list( string $key, array $list, callable $map, int &$lost, array &$done, bool $back ): void {
 		$have = array(); // Name => ids here.
+		$here = array(); // Id => name here.
 		foreach ( 'promotions' === $key ? Promotions::all() : ( 'bumps' === $key ? Bumps::all() : self::offers() ) as $one ) {
 			$have[ sanitize_text_field( (string) ( $one['title'] ?? $one['name'] ?? '' ) ) ][] = (int) $one['id'];
+			$here[ (int) $one['id'] ] = sanitize_text_field( (string) ( $one['title'] ?? $one['name'] ?? '' ) );
 		}
 		foreach ( $list as $one ) {
 			if ( ! is_array( $one ) ) {
@@ -328,12 +382,14 @@ final class Backup {
 			$one    = self::map_ids( $one, $map );
 			$gone   = $lost > $before;
 			$name   = sanitize_text_field( (string) ( $one['title'] ?? $one['name'] ?? '' ) );
-			$ids    = $have[ $name ] ?? array();
+			// Putting back: the same one, also when it was given another name since.
+			$called = $back && isset( $here[ $old ] ) ? $here[ $old ] : $name;
+			$ids    = $have[ $called ] ?? array();
 			$at     = array_search( $old, $ids, true );
 			$at     = false === $at ? array_key_first( $ids ) : $at;
 			$id     = null === $at ? 0 : $ids[ $at ];
 			if ( null !== $at ) {
-				unset( $have[ $name ][ $at ] );
+				unset( $have[ $called ][ $at ] );
 			}
 			// A list of products that lost its products would mean "all products": never let that run by itself.
 			if ( $gone ) {
@@ -456,7 +512,7 @@ final class Backup {
 			}
 		}
 		Offers::flush();
-		self::load( $b['file'], array_keys( $b['file']['parts'] ) );
+		self::load( $b['file'], array_keys( $b['file']['parts'] ), true );
 		delete_option( self::BEFORE );
 		return true;
 	}

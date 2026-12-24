@@ -37,18 +37,26 @@ final class CustomerHistory {
 			'return' => 'objects',
 			'type'   => 'shop_order',
 		);
+		$asked = array();
 		if ( $user_id ) {
-			$args['customer_id'] = $user_id;
-		} else {
-			$args['billing_email'] = $email;
+			$asked[] = array( 'customer_id' => $user_id );
+			$user    = get_userdata( $user_id );
+			$email   = $user ? (string) $user->user_email : '';
+		}
+		if ( '' !== $email ) {
+			$asked[] = array( 'billing_email' => $email ); // Of somebody with an account: what they ordered before they had it.
+		}
+		$orders = array();
+		foreach ( function_exists( 'wc_get_orders' ) ? $asked : array() as $who ) {
+			foreach ( (array) wc_get_orders( $args + $who ) as $order ) {
+				$orders[ $order->get_id() ] = $order;
+			}
 		}
 		$count = 0;
 		$spent = 0.0;
-		if ( function_exists( 'wc_get_orders' ) ) {
-			foreach ( (array) wc_get_orders( $args ) as $order ) {
-				$count++;
-				$spent += (float) $order->get_total() - (float) $order->get_total_refunded();
-			}
+		foreach ( $orders as $order ) {
+			$count++;
+			$spent += (float) $order->get_total() - (float) $order->get_total_refunded();
 		}
 		$out = array(
 			'order_count' => $count,
@@ -69,6 +77,10 @@ final class CustomerHistory {
 			delete_transient( self::key( (int) $order->get_customer_id(), '' ) );
 		}
 		delete_transient( self::key( 0, (string) $order->get_billing_email() ) );
+		$user = $order->get_customer_id() ? false : get_user_by( 'email', (string) $order->get_billing_email() );
+		if ( $user ) {
+			delete_transient( self::key( (int) $user->ID, '' ) );
+		}
 	}
 
 	private static function key( int $user_id, string $email ): string {
